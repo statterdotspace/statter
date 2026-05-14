@@ -1,0 +1,52 @@
+{
+  "name": "@statter/source",
+  "version": "0.0.0",
+  "license": "MIT",
+  "private": true,
+  "packageManager": "yarn@1.22.22",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "check-types": "turbo run check-types",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "start:api": "turbo run dev --filter=api",
+    "start:web": "turbo run dev --filter=web",
+    "start:worker": "turbo run dev --filter=worker",
+    "start:scheduler": "turbo run dev --filter=scheduler",
+    "start:slack-bot": "turbo run dev --filter=slack-bot",
+    "start:telegram-bot": "turbo run dev --filter=telegram-bot",
+    "docker:up": "docker compose -f ./infra/docker/docker-compose.yml up -w --build",
+    "docker:down": "docker compose -f ./infra/docker/docker-compose.yml down -v",
+    "build:migrations": "tsc -p packages/database/tsconfig.migrations.json",
+    "typeorm": "TS_NODE_PROJECT=packages/database/tsconfig.datasource.json typeorm-ts-node-commonjs -d packages/database/src/data-source.ts",
+    "migration:run": "yarn typeorm migration:run",
+    "migration:revert": "yarn typeorm migration:revert",
+    "migration:generate": "TS_NODE_PROJECT=packages/database/tsconfig.datasource.json typeorm-ts-node-commonjs migration:generate -d packages/database/src/data-source.ts",
+    "migration:create": "typeorm-ts-node-commonjs migration:create",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^19.8.1",
+    "@commitlint/config-conventional": "^19.8.1",
+    "@statter/core": "*",
+    "@types/node": "20.19.9",
+    "dotenv": "^17.4.2",
+    "husky": "^9.1.7",
+    "pg": "^8.22.0",
+    "prettier": "~3.6.2",
+    "reflect-metadata": "^0.2.2",
+    "ts-node": "^10.9.2",
+    "turbo": "^2.5.6",
+    "typeorm": "^0.3.30",
+    "typescript": "^5.9.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

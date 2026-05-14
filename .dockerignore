@@ -1,0 +1,40 @@
+**/node_modules/
+
+# Lockfiles from other package managers
+package-lock.json
+pnpm-lock.yaml
+
+# Build outputs
+dist/
+**/dist/
+**/.next/
+out/
+*.tsbuildinfo
+**/*.tsbuildinfo
+
+# Turborepo
+.turbo/
+**/.turbo/
+
+# Git
+.git/
+.gitignore
+
+# CI/CD
+.github/
+
+infra/docker/docker-compose.yml
+
+# IDE
+.idea/
+.vscode/
+*.local
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*
+
+coverage/
+tests/
+test-statter/

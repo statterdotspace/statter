@@ -1,0 +1,53 @@
+'use client';
+
+import { useParams } from 'next/navigation';
+import { useIncidents } from '@/entities/incident';
+import { ListFooterBar } from '@/shared/ui/list-footer-bar';
+import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
+import { IncidentFilters, IncidentList } from '@/widgets/incidents';
+
+const IncidentsPageClient = () => {
+  const params = useParams<{ workspaceSlug: string }>();
+  const workspaceSlug = params.workspaceSlug;
+  const { page, perPage, setPage, search, setSearch, status, setStatus, sortOrder, setSortOrder, listQuery } =
+    useIncidents();
+  const incidents = listQuery.data?.data ?? [];
+
+  return (
+    <PageContainer>
+      <PageHeader>
+        <PageTitle>Incidents</PageTitle>
+      </PageHeader>
+      <PageContent className="space-y-4">
+        <IncidentFilters
+          search={search}
+          onSearchChange={setSearch}
+          status={status}
+          onStatusChange={setStatus}
+          sortOrder={sortOrder}
+          onSortOrderChange={setSortOrder}
+        />
+
+        <IncidentList
+          isLoading={listQuery.isLoading}
+          incidents={incidents}
+          workspaceSlug={workspaceSlug}
+        />
+
+        {listQuery.data?.meta ? (
+          <ListFooterBar
+            selectedCount={0}
+            itemLabel="incidents"
+            page={page}
+            perPage={perPage}
+            total={listQuery.data.meta.total}
+            totalPages={listQuery.data.meta.totalPages}
+            onPageChange={setPage}
+          />
+        ) : null}
+      </PageContent>
+    </PageContainer>
+  );
+};
+
+export { IncidentsPageClient };

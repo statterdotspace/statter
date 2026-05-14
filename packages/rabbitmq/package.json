@@ -1,0 +1,35 @@
+{
+  "name": "@statter/rabbitmq",
+  "version": "0.0.1",
+  "private": true,
+  "type": "commonjs",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.lib.json",
+    "dev": "tsc -p tsconfig.lib.json --watch",
+    "lint": "eslint src",
+    "check-types": "tsc -p tsconfig.lib.json --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.28",
+    "@nestjs/config": "^4.0.4",
+    "amqplib": "^2.0.1",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@statter/core": "*",
+    "@types/node": "20.19.9",
+    "eslint": "^9.39.2",
+    "typescript": "^5.9.2"
+  }
+}

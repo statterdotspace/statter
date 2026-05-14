@@ -1,0 +1,99 @@
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { MonitorOrm, MonitorStatus } from '@statter/database';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { CheckJobPayload } from '@statter/utils';
+import { Repository } from 'typeorm';
+import { randomUUID } from 'crypto';
+import { RabbitMqPublisherService } from './rabbitmq-publisher.service';
+
+@Injectable()
+export class MonitorDispatchService implements OnModuleInit {
+  private readonly logger = new Logger(MonitorDispatchService.name);
+  private isDispatching = false;
+
+  constructor(
+    @InjectRepository(MonitorOrm)
+    private readonly monitorRepo: Repository<MonitorOrm>,
+    private readonly rabbitMqPublisherService: RabbitMqPublisherService
+  ) {}
+
+  async onModuleInit(): Promise<void> {
+    this.logger.log('Scheduler started (cron-based) with interval=1m');
+    void this.dispatchDueMonitors();
+  }
+
+  @Cron(CronExpression.EVERY_MINUTE, {
+    name: 'monitor-dispatch',
+  })
+  async handleCronTick(): Promise<void> {
+    Logger.log('Scheduler started');
+    await this.dispatchDueMonitors();
+  }
+
+  private async dispatchDueMonitors(): Promise<void> {
+    if (this.isDispatching) {
+      return;
+    }
+
+    this.isDispatching = true;
+    const now = new Date();
+    const batchSize = this.readPositiveInt('SCHEDULER_BATCH_SIZE', 200);
+
+    try {
+      const dueMonitors = await this.monitorRepo
+        .createQueryBuilder('monitor')
+        .where('monitor.status = :status', { status: MonitorStatus.ACTIVE })
+        .andWhere(
+          `EXTRACT(EPOCH FROM (NOW() - COALESCE(monitor.last_queued_at, monitor.last_check_at, monitor.created_at))) >= monitor.interval_seconds`
+        )
+        .orderBy('monitor.last_queued_at', 'ASC', 'NULLS FIRST')
+        .limit(batchSize)
+        .getMany();
+
+      if (dueMonitors.length > 0) {
+        await Promise.all(
+          dueMonitors.map(async (monitor) => {
+            const job: CheckJobPayload = {
+              jobId: randomUUID(),
+              monitorId: monitor.id,
+              workspaceId: monitor.workspaceId,
+              projectId: monitor.projectId,
+              url: monitor.url ?? null,
+              type: monitor.type,
+              region: monitor.region,
+              timeoutMs: monitor.timeoutMs,
+              expectedStatus: monitor.expectedStatus ?? null,
+              degradedThresholdMs: monitor.degradedThresholdMs ?? null,
+              config: monitor.config ?? null,
+              queuedAt: now.toISOString(),
+            };
+
+            await this.rabbitMqPublisherService.publishCheckJob(job);
+          })
+        );
+
+        await this.monitorRepo
+          .createQueryBuilder()
+          .update()
+          .set({ lastQueuedAt: () => "DATE_TRUNC('second', NOW())" })
+          .whereInIds(dueMonitors.map((monitor) => monitor.id))
+          .execute();
+      }
+      this.logger.debug(`Dispatch tick completed: published=${dueMonitors.length}`);
+    } catch (error) {
+      this.logger.error('Scheduler tick failed', error);
+    } finally {
+      this.isDispatching = false;
+    }
+  }
+
+  private readPositiveInt(envName: string, fallback: number): number {
+    const value = Number(process.env[envName] ?? fallback);
+    if (!Number.isFinite(value) || value <= 0) {
+      return fallback;
+    }
+
+    return Math.floor(value);
+  }
+}

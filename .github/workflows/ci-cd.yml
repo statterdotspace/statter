@@ -1,0 +1,22 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main, staging]
+
+jobs:
+  lint:
+    uses: ./.github/workflows/lint.yml
+
+  test:
+    uses: ./.github/workflows/test.yml
+
+  build:
+    uses: ./.github/workflows/build.yml
+
+  deploy:
+    needs: [lint, test, build]
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: ${{ github.ref_name == 'main' && 'production' || 'staging' }}
+    secrets: inherit

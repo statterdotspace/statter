@@ -1,0 +1,123 @@
+import { z } from 'zod';
+
+const MONITOR_TYPES = ['http', 'https', 'tcp', 'ping', 'dns', 'ssl'] as const;
+const DNS_RECORD_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS'] as const;
+
+const configSchema = z
+  .object({
+    host: z.string().optional(),
+    port: z.number().int().min(1).max(65535).optional(),
+    hostname: z.string().optional(),
+    recordType: z.enum(DNS_RECORD_TYPES).optional(),
+    expectedValue: z.string().optional(),
+    warnDays: z.number().int().min(1).optional(),
+  })
+  .passthrough()
+  .optional();
+
+const validatePerTypeFields = (
+  data: {
+    type: (typeof MONITOR_TYPES)[number];
+    url?: string;
+    config?: Record<string, unknown>;
+  },
+  ctx: z.RefinementCtx
+) => {
+  switch (data.type) {
+    case 'http':
+    case 'https': {
+      if (!data.url || data.url.trim().length === 0) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['url'], message: 'URL is required' });
+        return;
+      }
+      try {
+        new URL(data.url);
+      } catch {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['url'], message: 'Enter a valid URL' });
+      }
+      return;
+    }
+    case 'tcp': {
+      if (!data.config?.host) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['config', 'host'], message: 'Host is required' });
+      }
+      if (!data.config?.port) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['config', 'port'], message: 'Port is required' });
+      }
+      return;
+    }
+    case 'dns': {
+      if (!data.config?.hostname) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['config', 'hostname'], message: 'Hostname is required' });
+      }
+      if (!data.config?.recordType) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['config', 'recordType'], message: 'Record type is required' });
+      }
+      return;
+    }
+    case 'ssl': {
+      if (!data.config?.host) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['config', 'host'], message: 'Host is required' });
+      }
+      return;
+    }
+    case 'ping': {
+      if (!data.config?.host) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['config', 'host'], message: 'Host is required' });
+      }
+      return;
+    }
+  }
+};
+
+export const monitorListSchema = z.object({
+  page: z.number().int().min(1).default(1),
+  perPage: z.number().int().min(1).max(100).default(10),
+  projectId: z.string().uuid().optional(),
+  search: z.string().max(255).optional(),
+  sortBy: z.enum(['createdAt', 'updatedAt', 'name', 'lastCheckAt']).default('createdAt'),
+  sortOrder: z.enum(['ASC', 'DESC']).default('DESC'),
+  status: z.enum(['active', 'paused', 'disabled']).optional(),
+  type: z.enum(MONITOR_TYPES).optional(),
+  region: z.enum(['eu', 'ua', 'us', 'asia']).optional(),
+});
+
+export const createMonitorSchema = z
+  .object({
+    projectId: z.string().uuid('Select a project'),
+    name: z.string().min(1).max(255),
+    description: z.string().max(5000).optional(),
+    url: z.string().max(2048).optional(),
+    type: z.enum(MONITOR_TYPES),
+    region: z.enum(['eu', 'ua', 'us', 'asia']),
+    intervalSeconds: z.number().int().min(10).max(86400).default(60),
+    timeoutMs: z.number().int().min(100).max(120000).default(10000),
+    expectedStatus: z.number().int().min(100).max(599).optional(),
+    status: z.enum(['active', 'paused', 'disabled']).default('active'),
+    sloTargetPct: z.number().min(0).max(100).default(99.9),
+    config: configSchema,
+  })
+  .superRefine(validatePerTypeFields);
+
+export const updateMonitorSchema = z
+  .object({
+    name: z.string().min(1).max(255).optional(),
+    description: z.string().max(5000).optional(),
+    url: z.string().max(2048).optional(),
+    type: z.enum(MONITOR_TYPES).optional(),
+    region: z.enum(['eu', 'ua', 'us', 'asia']).optional(),
+    intervalSeconds: z.number().int().min(10).max(86400).optional(),
+    timeoutMs: z.number().int().min(100).max(120000).optional(),
+    expectedStatus: z.number().int().min(100).max(599).optional(),
+    status: z.enum(['active', 'paused', 'disabled']).optional(),
+    sloTargetPct: z.number().min(0).max(100).optional(),
+    config: configSchema,
+  })
+  .superRefine((data, ctx) => {
+    if (data.type) {
+      validatePerTypeFields(
+        { type: data.type, url: data.url, config: data.config },
+        ctx
+      );
+    }
+  });

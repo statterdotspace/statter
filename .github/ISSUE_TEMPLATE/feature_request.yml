@@ -1,0 +1,62 @@
+name: 💡 Feature Request
+description: Have a new idea/feature for Statter? We'd love to hear it!
+title: "[FEATURE] <what do you want to add>"
+labels: ["enhancement", "⏳ awaiting approval"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A brief description of the enhancement you propose. Include the problem it solves and any approaches you considered.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: app
+    attributes:
+      label: "📦 Related app(s)"
+      description: Which part of the monorepo does this relate to?
+      multiple: true
+      options:
+        - api (NestJS)
+        - web (Next.js)
+        - scheduler
+        - worker
+        - libs (database / config / utils)
+        - infra / docker
+        - General / cross-cutting
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots / Mockups
+      description: Please add screenshots or mockups if applicable.
+    validations:
+      required: false
+
+  - type: textarea
+    id: extrainfo
+    attributes:
+      label: Additional information
+      description: Is there anything else we should know about this idea?
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: no-duplicate-issues
+    attributes:
+      label: "👀 Have you checked if this issue has been raised before?"
+      options:
+        - label: "I checked and didn't find a similar issue"
+          required: true
+
+  - type: dropdown
+    id: willing-to-work
+    attributes:
+      label: Are you willing to work on this issue?
+      description: This is absolutely not required, but we are happy to guide you in the contribution process.
+      options:
+        - "Yes, I am willing to submit a PR!"
+        - "No, just suggesting"

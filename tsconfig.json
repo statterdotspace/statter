@@ -1,0 +1,6 @@
+{
+  "extends": "@statter/core/typescript/base.json",
+  "compilerOptions": {
+    "strictNullChecks": true
+  }
+}

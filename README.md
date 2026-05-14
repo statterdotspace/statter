@@ -1,0 +1,76 @@
+# Statter
+
+Uptime monitoring platform — a [Turborepo](https://turborepo.dev) monorepo built
+with **NestJS** and **Next.js**, managed with **yarn (classic) workspaces**.
+
+## Requirements
+
+- Node.js 20+
+- yarn 1.x
+- Docker (PostgreSQL, RabbitMQ, Redis)
+
+## Getting started
+
+```bash
+# Install dependencies (single lockfile at the repo root)
+yarn install
+
+# Start infrastructure
+yarn docker:up
+
+# Run an app in dev mode
+yarn start:api          # NestJS API on :4000
+yarn start:web          # Next.js frontend on :3000
+yarn start:scheduler
+yarn start:worker
+```
+
+## Common tasks
+
+Turborepo orchestrates per-package scripts and respects the dependency graph
+(`turbo.json`).
+
+```bash
+yarn build              # build everything (turbo run build)
+yarn lint               # lint everything
+yarn test               # run tests
+yarn check-types        # type-check everything
+
+# Scope to one workspace
+yarn turbo run build --filter=api
+yarn turbo run dev   --filter=web
+
+# Only what changed since the base branch
+yarn turbo run build --affected
+```
+
+## Workspaces
+
+| Path                   | Description                                            |
+| ---------------------- | ----------------------------------------------------- |
+| `apps/api`             | NestJS REST API (auth, workspaces, monitors, billing) |
+| `apps/web`             | Next.js frontend (Feature-Sliced Design)              |
+| `apps/scheduler`       | Publishes check jobs to RabbitMQ on a cron            |
+| `apps/worker`          | Consumes check jobs, performs HTTP/SSL checks         |
+| `apps/slack-bot`       | Slack OAuth / notification service                    |
+| `apps/telegram-bot`    | Telegram bot service                                  |
+| `packages/database`    | TypeORM entities, `DatabaseModule`, migrations        |
+| `packages/config`      | NestJS config factories                               |
+| `packages/utils`       | Shared types & helpers                                |
+| `packages/rabbitmq`    | Shared RabbitMQ module & base publisher/consumer      |
+| `packages/core`        | `@statter/core` — shared TypeScript / ESLint / Jest presets (subpath exports) |
+
+Internal libraries are consumed via the `@statter/*` alias, resolved through
+yarn-workspace `node_modules` symlinks to each package's built `dist/`.
+
+## Database migrations
+
+```bash
+yarn build:migrations       # compile migrations
+yarn migration:run          # apply
+yarn migration:revert       # roll back
+yarn migration:generate ./packages/database/src/migrations/<Name>
+```
+
+See [CLAUDE.md](CLAUDE.md) for the full architecture overview and coding
+conventions.

@@ -1,0 +1,74 @@
+import { MonitorRegion, MonitorStatus, MonitorType } from '@statter/database';
+import {
+  IsEnum,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUrl,
+  IsUUID,
+  Max,
+  MaxLength,
+  Min,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
+
+const HTTP_TYPES: MonitorType[] = [MonitorType.HTTP, MonitorType.HTTPS];
+
+export class CreateMonitorDto {
+  @IsUUID('4')
+  projectId!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  name!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(5000)
+  description?: string;
+
+  @ValidateIf((o: CreateMonitorDto) => HTTP_TYPES.includes(o.type))
+  @IsUrl({ require_tld: false })
+  @MaxLength(2048)
+  url?: string;
+
+  @IsEnum(MonitorType)
+  type!: MonitorType;
+
+  @IsEnum(MonitorRegion)
+  region!: MonitorRegion;
+
+  @IsOptional()
+  @IsInt()
+  @Min(10)
+  @Max(86400)
+  intervalSeconds?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(100)
+  @Max(120000)
+  timeoutMs?: number;
+
+  @ValidateIf((o: CreateMonitorDto) => HTTP_TYPES.includes(o.type) && o.expectedStatus !== undefined)
+  @IsInt()
+  @Min(100)
+  @Max(599)
+  expectedStatus?: number;
+
+  @IsOptional()
+  @IsEnum(MonitorStatus)
+  status?: MonitorStatus;
+
+  @IsOptional()
+  @Min(0)
+  @Max(100)
+  sloTargetPct?: number;
+
+  @IsOptional()
+  @IsObject()
+  config?: Record<string, unknown>;
+}

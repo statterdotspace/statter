@@ -1,0 +1,12 @@
+{
+  "extends": "@statter/core/typescript/nestjs.json",
+  "compilerOptions": {
+    "baseUrl": "./",
+    "outDir": "./dist",
+    "target": "es2021",
+    "declaration": false,
+    "declarationMap": false
+  },
+  "include": ["src/**/*.ts", "overrides.d.ts"],
+  "exclude": ["node_modules", "dist"]
+}
