@@ -30,7 +30,7 @@ const useAuthSuccessRedirect = () => {
 
     document.cookie = `${WORKSPACE_COOKIE_NAME}=${encodeURIComponent(firstWorkspace.id)};path=/;max-age=31536000;samesite=lax`;
 
-    router.replace(`/${firstWorkspace.slug}`);
+    router.replace(`/${firstWorkspace.slug}/monitors`);
     router.refresh();
   };
 

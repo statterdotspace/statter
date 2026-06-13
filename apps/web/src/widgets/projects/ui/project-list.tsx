@@ -31,12 +31,6 @@ const ProjectList = ({
 }: ProjectListProps) => {
   return (
     <section className="space-y-3">
-      <div className="flex items-center justify-end px-1">
-        {meta ? (
-          <span className="text-xs tracking-wide text-neutral-500 uppercase">{meta.total} total</span>
-        ) : null}
-      </div>
-
       {isLoading ? (
         <div className="space-y-3">
           <Skeleton className="h-28 rounded-2xl" />

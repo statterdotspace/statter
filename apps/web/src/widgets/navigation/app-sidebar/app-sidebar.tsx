@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  AppWindowMac,
   Building2,
   ChevronDown,
   ChevronsUpDown,
@@ -45,9 +44,8 @@ const buildMainMenu = (workspaceSlug: string) => [
   {
     title: '',
     links: [
-      { name: 'Dashboard', path: `/${workspaceSlug}`, icon: AppWindowMac },
-      { name: 'Projects', path: `/${workspaceSlug}/projects`, icon: FolderKanban },
       { name: 'Monitors', path: `/${workspaceSlug}/monitors`, icon: ServerIcon },
+      { name: 'Projects', path: `/${workspaceSlug}/projects`, icon: FolderKanban },
       { name: 'Incidents', path: `/${workspaceSlug}/incidents`, icon: IncidentIcon },
     ],
   },
@@ -100,7 +98,7 @@ const AppSidebar = ({
     setCurrentWorkspaceId(next.id);
     persistWorkspaceSelection(next.id);
     setIsSwitching(true);
-    router.push(`/${next.slug}`);
+    router.push(`/${next.slug}/monitors`);
   };
 
   const mainMenu = buildMainMenu(selectedWorkspaceSlug);

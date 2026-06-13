@@ -103,7 +103,7 @@ const useCreateWorkspaceFlow = ({ onSuccess }: UseCreateWorkspaceFlowOptions = {
 
       toast.success(WORKSPACE_FLOW_MESSAGES.CREATE_SUCCESS);
       onSuccess?.();
-      router.replace(`/${createdWorkspace.slug}`);
+      router.replace(`/${createdWorkspace.slug}/monitors`);
       router.refresh();
     } catch (error) {
       toast.error(getErrorMessage(error, WORKSPACE_FLOW_MESSAGES.CREATE_FAILED));

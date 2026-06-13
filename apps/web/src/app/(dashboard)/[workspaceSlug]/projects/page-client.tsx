@@ -12,12 +12,23 @@ import {
 import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
 import { ListFooterBar } from '@/shared/ui/list-footer-bar';
 import { useProjects } from '@/entities/project';
-import { ProjectList } from '@/widgets/projects';
+import { ProjectFilters, ProjectList } from '@/widgets/projects';
 
 const ProjectsPageClient = () => {
   const params = useParams<{ workspaceSlug: string }>();
   const workspaceSlug = params?.workspaceSlug;
-  const { page, perPage, setPage, listQuery } = useProjects();
+  const {
+    page,
+    perPage,
+    setPage,
+    listQuery,
+    search,
+    setSearch,
+    sortBy,
+    setSortBy,
+    sortOrder,
+    setSortOrder,
+  } = useProjects();
   const projects = listQuery.data?.data ?? [];
 
   const editProject = useEditProject();
@@ -54,6 +65,15 @@ const ProjectsPageClient = () => {
           onOpenChange={projectSelection.setIsBulkDeleteDialogOpen}
           onConfirm={projectSelection.handleBulkDeleteConfirm}
           isSubmitting={projectSelection.isDeletingSelection}
+        />
+
+        <ProjectFilters
+          search={search}
+          onSearchChange={setSearch}
+          sortBy={sortBy}
+          onSortByChange={setSortBy}
+          sortOrder={sortOrder}
+          onSortOrderChange={setSortOrder}
         />
 
         <ProjectList

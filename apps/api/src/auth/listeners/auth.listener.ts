@@ -23,6 +23,8 @@ export class AuthListener {
 
     this.logger.log(`OTP CODE for ${event.identifier} -> ${code}`);
 
+    if (process.env.NODE_ENV !== 'production') return;
+
     const emailPayload = buildVerificationEmail(code, event.type);
 
     await this.mailerService.send({

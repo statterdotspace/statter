@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { MailerService } from '../../core/modules/mailer/mailer.service';
 import {
@@ -24,6 +24,12 @@ export class InvitationsListener {
       role: event.role,
       inviteUrl: event.inviteUrl,
     });
+
+    Logger.log(
+      `Sending invitation email to ${event.email} for workspace ${event.workspaceName} with role ${event.role} and invite URL ${event.inviteUrl}`
+    );
+
+    if (process.env.NODE_ENV !== 'production') return;
 
     await this.mailerService.send({
       to: event.email,

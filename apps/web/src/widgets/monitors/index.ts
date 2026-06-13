@@ -1,3 +1,4 @@
+export { MonitorFilters } from './ui/monitor-filters';
 export { MonitorDetailsLoadingState } from './ui/monitor-details-loading-state';
 export { MonitorDetailsNotFoundState } from './ui/monitor-details-not-found-state';
 export { MonitorDetailsPageHeader } from './ui/monitor-details-page-header';

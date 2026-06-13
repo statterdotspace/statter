@@ -32,5 +32,5 @@ export default async function RootPage() {
     redirect(ROUTES.SIGN_IN);
   }
 
-  redirect(`/${selectedWorkspace.slug}`);
+  redirect(`/${selectedWorkspace.slug}/monitors`);
 }
