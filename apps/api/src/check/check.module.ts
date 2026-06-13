@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { CheckService } from './check.service';
 import { CheckController } from './check.controller';
+import { IncidentController } from './incident.controller';
+import { MonitorIncidentController } from './monitor-incident.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CheckOrm, MonitorOrm } from '@statter/database';
 import { WorkspaceModule } from '../workspace/workspace.module';
@@ -29,7 +31,7 @@ import { CheckResultConsumerService } from './check-result-consumer.service';
       }),
     }),
   ],
-  controllers: [CheckController],
+  controllers: [CheckController, IncidentController, MonitorIncidentController],
   providers: [
     CheckService,
     CheckResultConsumerService,

@@ -6,8 +6,8 @@ interface ListFooterBarProps {
   selectedCount: number;
   itemLabel: string;
   isDeletingSelection?: boolean;
-  onClearSelection: () => void;
-  onDeleteSelected: () => void;
+  onClearSelection?: () => void;
+  onDeleteSelected?: () => void;
   page: number;
   perPage: number;
   total: number;
