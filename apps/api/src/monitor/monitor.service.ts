@@ -98,6 +98,10 @@ export class MonitorService {
     return await this.monitorRepo.findOne({ where: { id } });
   }
 
+  async countByWorkspaceId(workspaceId: string) {
+    return await this.monitorRepo.count({ where: { workspaceId } });
+  }
+
   async createMonitor(params: Partial<MonitorOrm>) {
     return await this.monitorRepo.save(params);
   }

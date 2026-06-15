@@ -7,3 +7,4 @@ export * from './invitations.entity';
 export * from './project.entity';
 export * from './monitor.entity';
 export * from './workspace-integration.entity';
+export * from './subscription.entity';

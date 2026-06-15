@@ -8,6 +8,7 @@ import mailConfig from './server/mail.config';
 import rabbitmqConfig from './server/rabbitmq.config';
 import telegramConfig from './server/telegram.config';
 import slackConfig from './server/slack.config';
+import paddleConfig from './server/paddle.config';
 
 export const serverConfig = [
   databaseConfig,
@@ -20,6 +21,7 @@ export const serverConfig = [
   rabbitmqConfig,
   telegramConfig,
   slackConfig,
+  paddleConfig,
 ];
 
 export {
@@ -33,6 +35,7 @@ export {
   rabbitmqConfig,
   telegramConfig,
   slackConfig,
+  paddleConfig,
 };
 
 export * from './server/types';

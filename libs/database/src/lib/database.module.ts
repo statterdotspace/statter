@@ -6,6 +6,7 @@ import {
   InvitationOrm,
   MonitorOrm,
   ProjectOrm,
+  SubscriptionOrm,
   UserOrm,
   WorkspaceMemberOrm,
   WorkspaceOrm,
@@ -30,6 +31,7 @@ import {
           ProjectOrm,
           MonitorOrm,
           CheckOrm,
+          SubscriptionOrm,
         ],
         autoLoadEntities: true,
         migrations: [

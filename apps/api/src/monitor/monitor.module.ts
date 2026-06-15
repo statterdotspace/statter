@@ -6,12 +6,26 @@ import { CheckOrm, MonitorOrm } from '@statter/database';
 import { WorkspaceModule } from '../workspace/workspace.module';
 import { ProjectModule } from '../project/project.module';
 import { MonitorExistsGuard } from './guards/monitor-exists.guard';
+import { MonitorIntervalGuard } from './guards/monitor-interval.guard';
+import { MonitorLimitGuard } from './guards/monitor-limit.guard';
 import { MonitorWriteGuard } from './guards/monitor-write.guard';
 
 @Module({
   imports: [TypeOrmModule.forFeature([MonitorOrm, CheckOrm]), WorkspaceModule, ProjectModule],
   controllers: [MonitorController],
-  providers: [MonitorService, MonitorExistsGuard, MonitorWriteGuard],
-  exports: [MonitorService, MonitorExistsGuard, MonitorWriteGuard],
+  providers: [
+    MonitorService,
+    MonitorExistsGuard,
+    MonitorWriteGuard,
+    MonitorLimitGuard,
+    MonitorIntervalGuard,
+  ],
+  exports: [
+    MonitorService,
+    MonitorExistsGuard,
+    MonitorWriteGuard,
+    MonitorLimitGuard,
+    MonitorIntervalGuard,
+  ],
 })
 export class MonitorModule {}

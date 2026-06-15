@@ -71,6 +71,10 @@ export class ProjectService {
     });
   }
 
+  async countByWorkspaceId(workspaceId: string) {
+    return await this.projectRepo.count({ where: { workspaceId } });
+  }
+
   async findBySlugInWorkspace(workspaceId: string, slug: string) {
     return await this.projectRepo.findOne({
       where: {

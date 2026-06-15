@@ -61,3 +61,11 @@ export enum NotificationChannel {
   TELEGRAM = 'telegram',
   SLACK = 'slack',
 }
+
+export enum SubscriptionStatus {
+  ACTIVE = 'active',
+  TRIALING = 'trialing',
+  PAST_DUE = 'past_due',
+  PAUSED = 'paused',
+  CANCELED = 'canceled',
+}

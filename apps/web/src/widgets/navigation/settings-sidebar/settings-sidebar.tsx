@@ -10,6 +10,7 @@ const buildSettingsMenu = (workspaceSlug: string) => [
       { name: 'General', path: `/${workspaceSlug}/settings` },
       { name: 'Members', path: `/${workspaceSlug}/settings/members` },
       { name: 'Integrations', path: `/${workspaceSlug}/settings/integrations` },
+      { name: 'Billing', path: `/${workspaceSlug}/settings/billing` },
     ],
   },
   {

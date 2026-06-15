@@ -16,6 +16,8 @@ import { MailerModule } from './core/modules/mailer/mailer.module';
 import { InvitationsModule } from './invitations/invitations.module';
 import { MembersModule } from './members/members.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { PaddleModule } from './core/modules/paddle/paddle.module';
+import { BillingModule } from './billing/billing.module';
 
 @Module({
   imports: [
@@ -34,6 +36,8 @@ import { NotificationsModule } from './notifications/notifications.module';
     CheckModule,
     MembersModule,
     NotificationsModule,
+    PaddleModule,
+    BillingModule,
   ],
   controllers: [AppController],
 })

@@ -8,7 +8,7 @@ import { AppModule } from './app.module';
 dotenv.config();
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
 
   const configService = app.get(ConfigService);
   const frontendUrl = configService.get<string>('app.frontendUrl') ?? 'http://localhost:3000';

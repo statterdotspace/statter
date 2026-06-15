@@ -26,6 +26,7 @@ import { UpdateProjectDto } from './dto/request/update-project.dto';
 import { ProjectResponseDto } from './dto/response/project-response.dto';
 import { CurrentProject } from './decorators/current-project.decorator';
 import { ProjectExistsGuard } from './guards/project-exists.guard';
+import { ProjectLimitGuard } from './guards/project-limit.guard';
 import { ProjectWriteGuard } from './guards/project-write.guard';
 import { ProjectService } from './project.service';
 import { ListProjectsQueryDto } from './dto/request/list-projects-query.dto';
@@ -45,7 +46,7 @@ export class ProjectController {
   }
 
   @Post()
-  @UseGuards(WorkspaceWriteGuard)
+  @UseGuards(WorkspaceWriteGuard, ProjectLimitGuard)
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentUser('id') userId: string,

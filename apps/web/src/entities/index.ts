@@ -1,4 +1,5 @@
 export * from './auth';
+export * from './billing';
 export * from './check';
 export * from './incident';
 export * from './integration';

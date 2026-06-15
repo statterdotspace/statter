@@ -28,6 +28,8 @@ import { UpdateMonitorDto } from './dto/request/update-monitor.dto';
 import { MonitorResponseDto } from './dto/response/monitor-response.dto';
 import { CurrentMonitor } from './decorators/current-monitor.decorator';
 import { MonitorExistsGuard } from './guards/monitor-exists.guard';
+import { MonitorIntervalGuard } from './guards/monitor-interval.guard';
+import { MonitorLimitGuard } from './guards/monitor-limit.guard';
 import { MonitorWriteGuard } from './guards/monitor-write.guard';
 import { MonitorService } from './monitor.service';
 
@@ -49,7 +51,7 @@ export class MonitorController {
   }
 
   @Post()
-  @UseGuards(WorkspaceWriteGuard)
+  @UseGuards(WorkspaceWriteGuard, MonitorLimitGuard, MonitorIntervalGuard)
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentUser() user: UserOrm,
@@ -147,7 +149,7 @@ export class MonitorController {
   }
 
   @Patch(':monitorId')
-  @UseGuards(MonitorExistsGuard, MonitorWriteGuard)
+  @UseGuards(MonitorExistsGuard, MonitorWriteGuard, MonitorIntervalGuard)
   async update(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm,
