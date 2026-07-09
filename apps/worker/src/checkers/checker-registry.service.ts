@@ -8,7 +8,8 @@ export class CheckerRegistryService {
   private readonly checkerByType = new Map<string, Checker>();
 
   constructor(httpsCheckerService: HttpsCheckerService) {
-    this.checkerByType.set(httpsCheckerService.type, httpsCheckerService);
+    this.checkerByType.set('https', httpsCheckerService);
+    this.checkerByType.set('http', httpsCheckerService);
   }
 
   resolve(job: CheckJobPayload): Checker | null {

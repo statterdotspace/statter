@@ -1,7 +1,6 @@
 import type { CheckStatus } from '@/entities/check';
-import type { MonitorRegion } from '@/entities/monitor';
 
-export type IncidentStatus = Exclude<CheckStatus, 'up'>;
+export type IncidentStatus = 'open' | 'resolved';
 
 export interface IncidentMonitor {
   id: string;
@@ -13,13 +12,11 @@ export interface IncidentMonitor {
 export interface Incident {
   id: string;
   monitorId: string;
-  checkedAt: string;
-  status: CheckStatus;
-  statusCode: number | null;
-  latencyMs: number | null;
-  region: MonitorRegion;
-  responseSizeBytes: number | null;
-  errorMessage: string | null;
+  workspaceId: string;
+  status: IncidentStatus;
+  cause: CheckStatus;
+  startedAt: string;
+  resolvedAt: string | null;
   monitor: IncidentMonitor;
 }
 

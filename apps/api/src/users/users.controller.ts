@@ -41,6 +41,7 @@ export class UsersController {
 
   @Get('me')
   async getMe(@CurrentUser() user: UserOrm) {
+    console.log(user);
     return toDto(UserResponseDto, user);
   }
 

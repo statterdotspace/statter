@@ -2,12 +2,17 @@ import { Controller, Headers, Logger, Post, Req, UnauthorizedException } from '@
 import { RawBodyRequest } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Request } from 'express';
-import { EventName, SubscriptionCreatedNotification, SubscriptionNotification } from '@paddle/paddle-node-sdk';
+import {
+  EventName,
+  SubscriptionCreatedNotification,
+  SubscriptionNotification,
+} from '@paddle/paddle-node-sdk';
 import { SubscriptionStatus, WorkspacePlan } from '@statter/database';
-import { PaddleService } from '../core/modules/paddle/paddle.service';
-import { WorkspaceService } from '../workspace/workspace.service';
-import { getPlanByPriceId, PLAN_LIMITS } from './billing-plans';
+import { PaddleService } from '@/core/modules/paddle/paddle.service';
+import { WorkspaceService } from '@/workspace/workspace.service';
 import { BillingService } from './billing.service';
+import { getPlanByPriceId } from '@/billing/helpers/get-plan-by-price-id';
+import { PLAN_LIMITS } from '@/billing/constants/limits.constants';
 
 @Controller('billing/webhook')
 export class BillingWebhookController {
@@ -65,7 +70,7 @@ export class BillingWebhookController {
     }
 
     const priceId = data.items[0]?.price?.id ?? null;
-    const plan = priceId ? getPlanByPriceId(priceId, this.configService) : null;
+    const plan = priceId ? getPlanByPriceId(priceId) : null;
 
     await this.billingService.upsertByWorkspaceId(workspaceId, {
       paddleCustomerId: data.customerId,

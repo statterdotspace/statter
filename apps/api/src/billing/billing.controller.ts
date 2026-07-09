@@ -1,5 +1,11 @@
-import { Controller, ForbiddenException, Get, NotFoundException, Post, UseGuards } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import {
+  Controller,
+  ForbiddenException,
+  Get,
+  NotFoundException,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { SubscriptionStatus, WorkspaceOrm } from '@statter/database';
 import { toDto } from '@statter/utils';
 import { PaddleService } from '../core/modules/paddle/paddle.service';
@@ -9,23 +15,23 @@ import { WorkspaceExistsGuard } from '../workspace/guards/workspace-exists.guard
 import { WorkspaceHeaderGuard } from '../workspace/guards/workspace-header.guard';
 import { WorkspaceMemberGuard } from '../workspace/guards/workspace-member.guard';
 import { WorkspaceWriteGuard } from '../workspace/guards/workspace-write.guard';
-import { getBillingPlans } from './billing-plans';
 import { BillingService } from './billing.service';
 import { PlanResponseDto } from './dto/response/plan-response.dto';
 import { SubscriptionResponseDto } from './dto/response/subscription-response.dto';
+import { getBillingPlans } from '@/billing/helpers/get-billing-plans';
 
 @Auth()
 @Controller('billing')
 export class BillingController {
   constructor(
     private readonly billingService: BillingService,
-    private readonly paddleService: PaddleService,
-    private readonly configService: ConfigService
+    private readonly paddleService: PaddleService
   ) {}
 
+  // TODO: delete this. move to web
   @Get('plans')
   getPlans() {
-    return getBillingPlans(this.configService).map((plan) => toDto(PlanResponseDto, plan));
+    return getBillingPlans().map((plan) => toDto(PlanResponseDto, plan));
   }
 
   @Get('subscription')

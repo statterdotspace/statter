@@ -10,6 +10,7 @@ import {
   UserOrm,
   WorkspaceMemberOrm,
   WorkspaceOrm,
+  IncidentOrm,
 } from '../entities';
 
 @Module({
@@ -32,6 +33,7 @@ import {
           MonitorOrm,
           CheckOrm,
           SubscriptionOrm,
+          IncidentOrm,
         ],
         autoLoadEntities: true,
         migrations: [

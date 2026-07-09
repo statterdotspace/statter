@@ -6,9 +6,7 @@ import { AppModule } from './app.module';
 dotenv.config();
 
 async function bootstrap() {
-  const app = await NestFactory.createApplicationContext(AppModule, {
-    bufferLogs: true,
-  });
+  const app = await NestFactory.createApplicationContext(AppModule);
 
   app.enableShutdownHooks();
   Logger.log('Worker service is running');

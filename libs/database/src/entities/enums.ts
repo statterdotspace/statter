@@ -56,6 +56,11 @@ export enum CheckStatus {
   TIMEOUT = 'timeout',
 }
 
+export enum IncidentStatus {
+  OPEN = 'open',
+  RESOLVED = 'resolved',
+}
+
 export enum NotificationChannel {
   EMAIL = 'email',
   TELEGRAM = 'telegram',

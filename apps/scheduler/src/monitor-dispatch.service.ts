@@ -41,19 +41,15 @@ export class MonitorDispatchService implements OnModuleInit {
     const batchSize = this.readPositiveInt('SCHEDULER_BATCH_SIZE', 200);
 
     try {
-      const candidates = await this.monitorRepo.find({
-        where: {
-          status: MonitorStatus.ACTIVE,
-        },
-        order: {
-          lastQueuedAt: 'ASC',
-        },
-        take: batchSize * 5,
-      });
-
-      const dueMonitors = candidates
-        .filter((monitor) => this.isMonitorDue(monitor, now))
-        .slice(0, batchSize);
+      const dueMonitors = await this.monitorRepo
+        .createQueryBuilder('monitor')
+        .where('monitor.status = :status', { status: MonitorStatus.ACTIVE })
+        .andWhere(
+          `EXTRACT(EPOCH FROM (NOW() - COALESCE(monitor.last_queued_at, monitor.last_check_at, monitor.created_at))) >= monitor.interval_seconds`
+        )
+        .orderBy('monitor.last_queued_at', 'ASC', 'NULLS FIRST')
+        .limit(batchSize)
+        .getMany();
 
       if (dueMonitors.length > 0) {
         await Promise.all(
@@ -76,10 +72,12 @@ export class MonitorDispatchService implements OnModuleInit {
           })
         );
 
-        await this.monitorRepo.update(
-          dueMonitors.map((monitor) => monitor.id),
-          { lastQueuedAt: now }
-        );
+        await this.monitorRepo
+          .createQueryBuilder()
+          .update()
+          .set({ lastQueuedAt: () => "DATE_TRUNC('second', NOW())" })
+          .whereInIds(dueMonitors.map((monitor) => monitor.id))
+          .execute();
       }
       this.logger.debug(`Dispatch tick completed: published=${dueMonitors.length}`);
     } catch (error) {
@@ -87,15 +85,6 @@ export class MonitorDispatchService implements OnModuleInit {
     } finally {
       this.isDispatching = false;
     }
-  }
-
-  private isMonitorDue(monitor: MonitorOrm, now: Date): boolean {
-    const anchorTimestamp =
-      monitor.lastQueuedAt?.getTime() ??
-      monitor.lastCheckAt?.getTime() ??
-      monitor.createdAt.getTime();
-    const elapsedMs = now.getTime() - anchorTimestamp;
-    return elapsedMs >= monitor.intervalSeconds * 1000;
   }
 
   private readPositiveInt(envName: string, fallback: number): number {

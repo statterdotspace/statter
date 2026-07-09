@@ -99,6 +99,15 @@ export class MonitorOrm {
   @Column({ name: 'degraded_threshold_ms', type: 'int', nullable: true, default: null })
   degradedThresholdMs!: number | null;
 
+  @Column({ name: 'consecutive_failures', type: 'int', default: 0 })
+  consecutiveFailures!: number;
+
+  @Column({ name: 'consecutive_successes', type: 'int', default: 0 })
+  consecutiveSuccesses!: number;
+
+  @Column({ name: 'active_incident_id', type: 'uuid', nullable: true })
+  activeIncidentId!: string | null;
+
   @OneToMany(() => CheckOrm, (check) => check.monitor)
   checks!: CheckOrm[];
 

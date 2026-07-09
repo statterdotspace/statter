@@ -6,7 +6,7 @@ import { CurrentWorkspace } from '../workspace/decorators/current-workspace.deco
 import { WorkspaceExistsGuard } from '../workspace/guards/workspace-exists.guard';
 import { WorkspaceHeaderGuard } from '../workspace/guards/workspace-header.guard';
 import { WorkspaceMemberGuard } from '../workspace/guards/workspace-member.guard';
-import { CheckService } from './check.service';
+import { IncidentService } from './incident.service';
 import { ListIncidentsQueryDto } from './dto/request/list-incidents-query.dto';
 import { IncidentResponseDto } from './dto/response/incident-response.dto';
 
@@ -14,7 +14,7 @@ import { IncidentResponseDto } from './dto/response/incident-response.dto';
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
 export class IncidentController {
-  constructor(private readonly checkService: CheckService) {}
+  constructor(private readonly incidentService: IncidentService) {}
 
   @Get()
   async list(
@@ -28,7 +28,7 @@ export class IncidentController {
     const page = query.page ?? 1;
     const perPage = query.perPage ?? 10;
 
-    const incidents = await this.checkService.findIncidentsByWorkspaceId(workspace.id, {
+    const incidents = await this.incidentService.findByWorkspaceId(workspace.id, {
       page,
       perPage,
       monitorId: query.monitorId,

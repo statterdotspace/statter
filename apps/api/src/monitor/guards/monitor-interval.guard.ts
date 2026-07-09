@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
-import { PLAN_LIMITS } from '../../billing/billing-plans';
-import { RequestContext } from '../../core/types/request-context.types';
+import { RequestContext } from '@/core/types/request-context.types';
+import { PLAN_LIMITS } from '@/billing/constants/limits.constants';
 
 @Injectable()
 export class MonitorIntervalGuard implements CanActivate {

@@ -1,8 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CheckService } from './check.service';
 import { CheckController } from './check.controller';
-import { IncidentController } from './incident.controller';
-import { MonitorIncidentController } from './monitor-incident.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CheckOrm, MonitorOrm } from '@statter/database';
 import { WorkspaceModule } from '../workspace/workspace.module';
@@ -16,6 +14,7 @@ import { WsJwtAuthGuard } from './guards/ws-jwt-auth.guard';
 import { WsExceptionFilter } from '../core/filters/ws-exception.filter';
 import { CheckResultListener } from './listeners/check-result.listener';
 import { CheckResultConsumerService } from './check-result-consumer.service';
+import { IncidentModule } from '../incident/incident.module';
 
 @Module({
   imports: [
@@ -24,6 +23,7 @@ import { CheckResultConsumerService } from './check-result-consumer.service';
     MonitorModule,
     UsersModule,
     RabbitMqModule,
+    IncidentModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
@@ -31,7 +31,7 @@ import { CheckResultConsumerService } from './check-result-consumer.service';
       }),
     }),
   ],
-  controllers: [CheckController, IncidentController, MonitorIncidentController],
+  controllers: [CheckController],
   providers: [
     CheckService,
     CheckResultConsumerService,

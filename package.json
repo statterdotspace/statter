@@ -3,8 +3,10 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
-    "api": "nx serve api",
-    "web": "nx dev web",
+    "start:api": "nx serve api",
+    "start:web": "nx dev web",
+    "start:worker": "nx serve worker",
+    "start:scheduler": "nx serve scheduler",
     "docker:up": "docker compose -f ./infra/docker/docker-compose.yml up -w --build",
     "docker:down": "docker compose -f ./infra/docker/docker-compose.yml down -v",
     "affected:apps": "npx ts-node --project scripts/tsconfig.json scripts/nx/get-affected-projects-cli.ts --type=app",

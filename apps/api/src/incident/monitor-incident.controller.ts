@@ -14,14 +14,14 @@ import { MonitorExistsGuard } from '../monitor/guards/monitor-exists.guard';
 import { WorkspaceExistsGuard } from '../workspace/guards/workspace-exists.guard';
 import { WorkspaceHeaderGuard } from '../workspace/guards/workspace-header.guard';
 import { WorkspaceMemberGuard } from '../workspace/guards/workspace-member.guard';
-import { CheckService } from './check.service';
+import { IncidentService } from './incident.service';
 import { IncidentResponseDto } from './dto/response/incident-response.dto';
 
 @Controller('monitors/:monitorId/incidents')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, MonitorExistsGuard)
 @Auth()
 export class MonitorIncidentController {
-  constructor(private readonly checkService: CheckService) {}
+  constructor(private readonly incidentService: IncidentService) {}
 
   @Get(':incidentId')
   async getById(
@@ -29,7 +29,7 @@ export class MonitorIncidentController {
     @Param('incidentId', ParseUUIDPipe) incidentId: string,
     @CurrentMonitor() monitor: MonitorOrm
   ) {
-    const incident = await this.checkService.findIncidentByIdAndMonitorId(incidentId, monitor.id);
+    const incident = await this.incidentService.findByIdAndMonitorId(incidentId, monitor.id);
 
     if (!incident) {
       throw new NotFoundException('Incident not found');
