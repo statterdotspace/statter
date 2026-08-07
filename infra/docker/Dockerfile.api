@@ -4,8 +4,8 @@
 FROM node:20-slim AS deps
 WORKDIR /app
 
-COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile
+COPY package.json package-lock.json ./
+RUN npm install
 
 # ── build app ───────────────────────────────────────
 FROM deps AS builder
@@ -15,9 +15,9 @@ ENV NX_DAEMON=false
 
 COPY . .
 
-RUN yarn nx build api
+RUN npx nx build api
 
-RUN yarn build:migrations
+RUN npm run build:migrations
 
 # ── run prod image ──────────────────────────────────
 FROM node:20-slim AS runner
@@ -25,7 +25,7 @@ WORKDIR /app
 
 COPY --from=builder --chown=node:node /app/dist/apps/api ./
 
-RUN yarn install --production --frozen-lockfile
+RUN npm install --omit=dev
 
 USER node
 
