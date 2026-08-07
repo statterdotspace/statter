@@ -1,5 +1,10 @@
 node_modules/
 
+# Lockfile is generated on macOS and omits Linux-native optional deps
+# (npm bug #4828). Keep it out of the build context so every `npm install`
+# inside the images resolves fresh for Linux.
+package-lock.json
+
 dist/
 apps/web/.next/
 
