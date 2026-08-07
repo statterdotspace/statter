@@ -21,7 +21,12 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm install
+        # Drop the lockfile so npm resolves platform-specific optional deps
+        # freshly on the Linux runner (npm bug: optional deps are not
+        # self-healed from a lockfile generated on another platform, #4828).
+        run: |
+          rm -f package-lock.json
+          npm install
 
       - name: Run tests
         run: npm test
