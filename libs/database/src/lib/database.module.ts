@@ -11,6 +11,7 @@ import {
   WorkspaceMemberOrm,
   WorkspaceOrm,
   IncidentOrm,
+  MaintenanceWindowOrm,
 } from '../entities';
 
 @Module({
@@ -34,13 +35,14 @@ import {
           CheckOrm,
           SubscriptionOrm,
           IncidentOrm,
+          MaintenanceWindowOrm,
         ],
         autoLoadEntities: true,
         migrations: [
           'dist/database/migrations/**/*.{js,ts}',
           'src/database/migrations/**/*.{js,ts}',
         ],
-        synchronize: true,
+        synchronize: false,
       }),
     } as TypeOrmModuleAsyncOptions),
   ],

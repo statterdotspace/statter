@@ -10,7 +10,9 @@ import { getErrorMessage, monitorApi } from '@/shared/api';
 import type { EditMonitorPayload } from '../../shared/model/types';
 import { toast } from 'sonner';
 
-const editMonitorSchema = createMonitorSchema.omit({ projectId: true });
+const editMonitorSchema = createMonitorSchema.refine((data) => !!data.projectId, {
+  message: 'Project ID is required',
+});
 
 const editMonitorDefaults: EditMonitorPayload = {
   name: '',
@@ -22,6 +24,8 @@ const editMonitorDefaults: EditMonitorPayload = {
   timeoutMs: 10000,
   expectedStatus: 200,
   status: 'active',
+  sloTargetPct: 99.9,
+  config: {},
 };
 
 interface UseEditMonitorOptions {
@@ -42,7 +46,7 @@ const useEditMonitor = ({ monitorId }: UseEditMonitorOptions = {}) => {
   });
 
   const form = useForm<EditMonitorPayload>({
-    resolver: zodResolver(editMonitorSchema),
+    resolver: zodResolver(editMonitorSchema) as never,
     defaultValues: editMonitorDefaults,
   });
 
@@ -74,13 +78,15 @@ const useEditMonitor = ({ monitorId }: UseEditMonitorOptions = {}) => {
     form.reset({
       name: editingMonitor.name,
       description: editingMonitor.description ?? '',
-      url: editingMonitor.url,
+      url: editingMonitor.url ?? '',
       type: editingMonitor.type,
       region: editingMonitor.region,
       intervalSeconds: editingMonitor.intervalSeconds,
       timeoutMs: editingMonitor.timeoutMs,
-      expectedStatus: editingMonitor.expectedStatus,
+      expectedStatus: editingMonitor.expectedStatus ?? undefined,
       status: editingMonitor.status,
+      sloTargetPct: editingMonitor.sloTargetPct ?? 99.9,
+      config: (editingMonitor.config ?? {}) as EditMonitorPayload['config'],
     });
   }, [editingMonitor]);
 

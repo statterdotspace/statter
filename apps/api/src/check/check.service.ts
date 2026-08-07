@@ -8,18 +8,11 @@ import {
   CHECK_RESULT_INGESTED_EVENT,
   CheckRealtimeMonitorSnapshot,
 } from './events/check-result-ingested.event';
-import type { StatsPeriod } from './dto/request/monitor-stats-query.dto';
 import type {
   ChartBucket,
   DailyUptimeBar,
   MonitorStatsResponse,
 } from './dto/response/monitor-stats-response.dto';
-
-const periodToHours: Record<StatsPeriod, number> = {
-  '24h': 24,
-  '7d': 168,
-  '30d': 720,
-};
 
 @Injectable()
 export class CheckService {
@@ -73,10 +66,11 @@ export class CheckService {
     });
   }
 
-  async getStats(monitorId: string, period: StatsPeriod): Promise<MonitorStatsResponse> {
-    const hours = periodToHours[period];
-    const periodSeconds = hours * 3600;
-    const bucketTrunc = hours <= 24 ? 'hour' : 'day';
+  async getStats(monitorId: string, from: Date, to: Date): Promise<MonitorStatsResponse> {
+    const spanMs = to.getTime() - from.getTime();
+    const bucketTrunc = spanMs <= 2 * 24 * 60 * 60 * 1000 ? 'hour' : 'day';
+    const fromIso = from.toISOString();
+    const toIso = to.toISOString();
 
     const [aggregateRow] = await this.checkRepo.query<
       Array<{
@@ -102,14 +96,20 @@ export class CheckService {
           LEAD(checked_at) OVER (ORDER BY checked_at) AS next_checked_at
         FROM checks
         WHERE monitor_id = $1
-          AND checked_at > NOW() - ($2 * INTERVAL '1 second')
+          AND checked_at >= $2
+          AND checked_at <= $3
       ),
       latency_stats AS (
         SELECT
-          ROUND(AVG(latency_ms))::bigint                                                              AS avg_ms,
-          ROUND(percentile_cont(0.50) WITHIN GROUP (ORDER BY latency_ms))::bigint                    AS p50_ms,
-          ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms))::bigint                    AS p95_ms,
-          ROUND(percentile_cont(0.99) WITHIN GROUP (ORDER BY latency_ms))::bigint                    AS p99_ms,
+          -- Response-time metrics only over successful responses; error/timeout
+          -- latencies would otherwise skew (or, for null-latency timeouts, be dropped).
+          ROUND(AVG(latency_ms) FILTER (WHERE status IN ('up', 'degraded')))::bigint                  AS avg_ms,
+          ROUND(percentile_cont(0.50) WITHIN GROUP (ORDER BY latency_ms)
+            FILTER (WHERE status IN ('up', 'degraded')))::bigint                                       AS p50_ms,
+          ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms)
+            FILTER (WHERE status IN ('up', 'degraded')))::bigint                                       AS p95_ms,
+          ROUND(percentile_cont(0.99) WITHIN GROUP (ORDER BY latency_ms)
+            FILTER (WHERE status IN ('up', 'degraded')))::bigint                                       AS p99_ms,
           COUNT(*)                                                                                     AS total_checks,
           COUNT(*) FILTER (WHERE status = 'up')                                                       AS up_checks,
           COUNT(*) FILTER (WHERE status = 'down')                                                     AS down_checks,
@@ -138,7 +138,7 @@ export class CheckService {
       SELECT ls.*, uc.uptime_pct, uc.downtime_minutes
       FROM latency_stats ls, uptime_calc uc
       `,
-      [monitorId, periodSeconds]
+      [monitorId, fromIso, toIso]
     );
 
     const chartRows = await this.checkRepo.query<
@@ -153,7 +153,7 @@ export class CheckService {
     >(
       `
       SELECT
-        DATE_TRUNC($3, checked_at)                                                      AS bucket,
+        DATE_TRUNC($4, checked_at)                                                      AS bucket,
         region,
         ROUND(AVG(latency_ms))::bigint                                                  AS avg_ms,
         ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms))::bigint         AS p95_ms,
@@ -161,12 +161,14 @@ export class CheckService {
         COUNT(*) FILTER (WHERE status = 'up')                                           AS up_checks
       FROM checks
       WHERE monitor_id = $1
-        AND checked_at > NOW() - ($2 * INTERVAL '1 second')
+        AND checked_at >= $2
+        AND checked_at <= $3
         AND latency_ms IS NOT NULL
+        AND status IN ('up', 'degraded')
       GROUP BY bucket, region
       ORDER BY bucket ASC
       `,
-      [monitorId, periodSeconds, bucketTrunc]
+      [monitorId, fromIso, toIso, bucketTrunc]
     );
 
     const dailyRows = await this.checkRepo.query<
@@ -206,7 +208,6 @@ export class CheckService {
     }));
 
     return {
-      period,
       uptimePct: aggregateRow.uptime_pct !== null ? Number(aggregateRow.uptime_pct) : 100,
       downtimeMinutes:
         aggregateRow.downtime_minutes !== null ? Number(aggregateRow.downtime_minutes) : 0,
@@ -276,6 +277,8 @@ export class CheckService {
       lastCheckAt: checkedAt,
       lastStatus: payload.status,
       lastLatencyMs: payload.latencyMs ?? null,
+      // Only overwrite SSL expiry when the checker actually reported one.
+      ...(payload.sslExpiresAt ? { sslExpiresAt: new Date(payload.sslExpiresAt) } : {}),
     });
 
     const monitorSnapshot: CheckRealtimeMonitorSnapshot = {

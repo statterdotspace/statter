@@ -4,6 +4,7 @@ import { IncidentOrm, MonitorOrm } from '@statter/database';
 import { IncidentService } from './incident.service';
 import { IncidentController } from './incident.controller';
 import { MonitorIncidentController } from './monitor-incident.controller';
+import { IncidentExistsGuard } from './guards/incident-exists.guard';
 import { WorkspaceModule } from '../workspace/workspace.module';
 import { MonitorModule } from '../monitor/monitor.module';
 
@@ -14,7 +15,7 @@ import { MonitorModule } from '../monitor/monitor.module';
     MonitorModule,
   ],
   controllers: [IncidentController, MonitorIncidentController],
-  providers: [IncidentService],
+  providers: [IncidentService, IncidentExistsGuard],
   exports: [IncidentService],
 })
 export class IncidentModule {}

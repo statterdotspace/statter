@@ -1,0 +1,47 @@
+import type { MaintenanceWindow } from '../model/types';
+
+export type MaintenanceWindowStatus = 'active' | 'upcoming' | 'past';
+
+export const getMaintenanceWindowStatus = (
+  window: Pick<MaintenanceWindow, 'startsAt' | 'endsAt' | 'recurrence'>
+): MaintenanceWindowStatus => {
+  const now = Date.now();
+  const start = new Date(window.startsAt).getTime();
+
+  // Recurring rules have no single end; they're "upcoming" until the anchor
+  // passes, then "active" for as long as they keep repeating (until the optional
+  // `endsAt` bound, if any).
+  if (window.recurrence && window.recurrence !== 'once') {
+    const until = window.endsAt ? new Date(window.endsAt).getTime() : null;
+    if (start > now) return 'upcoming';
+    if (until != null && until < now) return 'past';
+    return 'active';
+  }
+
+  const end = window.endsAt ? new Date(window.endsAt).getTime() : start;
+  if (end < now) return 'past';
+  if (start > now) return 'upcoming';
+  return 'active';
+};
+
+export const maintenanceWindowFilterOptions = [
+  { value: 'all', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'upcoming', label: 'Upcoming' },
+  { value: 'past', label: 'Past' },
+] as const;
+
+const localIsoOffsetMinutes = () => new Date().getTimezoneOffset();
+
+/** Convert an ISO string to a value acceptable by <input type="datetime-local"> in local time. */
+export const isoToLocalInput = (iso: string): string => {
+  const d = new Date(iso);
+  const local = new Date(d.getTime() - localIsoOffsetMinutes() * 60_000);
+  return local.toISOString().slice(0, 16);
+};
+
+/** Convert a local datetime-local value back to an ISO string. */
+export const localInputToIso = (localValue: string): string => {
+  if (!localValue) return '';
+  return new Date(localValue).toISOString();
+};

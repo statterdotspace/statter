@@ -15,6 +15,7 @@ import { WsExceptionFilter } from '../core/filters/ws-exception.filter';
 import { CheckResultListener } from './listeners/check-result.listener';
 import { CheckResultConsumerService } from './check-result-consumer.service';
 import { IncidentModule } from '../incident/incident.module';
+import { MaintenanceWindowModule } from '../maintenance-window/maintenance-window.module';
 
 @Module({
   imports: [
@@ -24,6 +25,7 @@ import { IncidentModule } from '../incident/incident.module';
     UsersModule,
     RabbitMqModule,
     IncidentModule,
+    MaintenanceWindowModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({

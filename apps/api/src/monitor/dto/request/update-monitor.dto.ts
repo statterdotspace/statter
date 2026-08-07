@@ -2,6 +2,7 @@ import { MonitorRegion, MonitorStatus, MonitorType } from '@statter/database';
 import {
   IsEnum,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   IsUrl,
@@ -57,4 +58,13 @@ export class UpdateMonitorDto {
   @IsOptional()
   @IsEnum(MonitorStatus)
   status?: MonitorStatus;
+
+  @IsOptional()
+  @Min(0)
+  @Max(100)
+  sloTargetPct?: number;
+
+  @IsOptional()
+  @IsObject()
+  config?: Record<string, unknown>;
 }

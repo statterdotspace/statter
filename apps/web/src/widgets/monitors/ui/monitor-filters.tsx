@@ -77,6 +77,10 @@ const MonitorFilters = ({
       </div>
 
       <Select
+        items={{
+          [ALL_VALUE]: 'All projects',
+          ...Object.fromEntries(projects.map((project) => [project.id, project.name])),
+        }}
         value={projectId ?? ALL_VALUE}
         onValueChange={(value) =>
           onProjectChange(value === ALL_VALUE ? undefined : (value ?? undefined))
@@ -98,6 +102,10 @@ const MonitorFilters = ({
       </Select>
 
       <Select
+        items={{
+          [ALL_VALUE]: 'All statuses',
+          ...Object.fromEntries(monitorStatusOptions.map((option) => [option, option])),
+        }}
         value={status ?? ALL_VALUE}
         onValueChange={(value) =>
           onStatusChange(value === ALL_VALUE ? undefined : (value as MonitorStatus))
@@ -119,6 +127,10 @@ const MonitorFilters = ({
       </Select>
 
       <Select
+        items={{
+          [ALL_VALUE]: 'All types',
+          ...Object.fromEntries(monitorTypeOptions.map((option) => [option, option.toUpperCase()])),
+        }}
         value={type ?? ALL_VALUE}
         onValueChange={(value) =>
           onTypeChange(value === ALL_VALUE ? undefined : (value as MonitorType))
@@ -140,6 +152,10 @@ const MonitorFilters = ({
       </Select>
 
       <Select
+        items={{
+          [ALL_VALUE]: 'All regions',
+          ...Object.fromEntries(monitorRegionOptions.map((option) => [option, option.toUpperCase()])),
+        }}
         value={region ?? ALL_VALUE}
         onValueChange={(value) =>
           onRegionChange(value === ALL_VALUE ? undefined : (value as MonitorRegion))
@@ -162,6 +178,7 @@ const MonitorFilters = ({
 
       <div className="ml-auto flex items-center gap-1.5">
         <Select
+          items={Object.fromEntries(sortByOptions.map((option) => [option.value, option.label]))}
           value={sortBy}
           onValueChange={(value) =>
             value && onSortByChange(value as NonNullable<MonitorListQuery['sortBy']>)

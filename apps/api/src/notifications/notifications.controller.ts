@@ -1,10 +1,8 @@
 import {
   Body,
-  ConflictException,
   Controller,
   Delete,
   Get,
-  NotFoundException,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -12,7 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { WorkspaceOrm } from '@statter/database';
+import { NotificationOrm, WorkspaceOrm } from '@statter/database';
 import { toDto } from '@statter/utils';
 import * as crypto from 'crypto';
 import { Auth } from '../auth/decorators/auth.decorator';
@@ -22,9 +20,12 @@ import { WorkspaceExistsGuard } from '../workspace/guards/workspace-exists.guard
 import { WorkspaceHeaderGuard } from '../workspace/guards/workspace-header.guard';
 import { WorkspaceMemberGuard } from '../workspace/guards/workspace-member.guard';
 import { WorkspaceWriteGuard } from '../workspace/guards/workspace-write.guard';
-import { CreateNotificationIntegrationDto } from './dto/request/create-notification-integration.dto';
-import { UpdateNotificationIntegrationDto } from './dto/request/update-notification-integration.dto';
-import { WorkspaceIntegrationResponseDto } from './dto/response/notification-integration-response.dto';
+import { CurrentNotification } from './decorators/current-notification.decorator';
+import { CreateNotificationDto } from './dto/request/create-notification.dto';
+import { UpdateNotificationDto } from './dto/request/update-notification.dto';
+import { NotificationResponseDto } from './dto/response/notification-response.dto';
+import { NotificationChannelUniqueGuard } from './guards/notification-channel-unique.guard';
+import { NotificationExistsGuard } from './guards/notification-exists.guard';
 import { NotificationsService } from './notifications.service';
 
 const TELEGRAM_CONNECT_TOKEN_TTL_MS = 10 * 60 * 1000; // 10 minutes
@@ -39,76 +40,57 @@ export class NotificationsController {
     private readonly configService: ConfigService
   ) {}
 
-  // ─── Integrations CRUD ───────────────────────────────────────────────────
+  // ─── Notifications CRUD ───────────────────────────────────────────────────
 
   @Post()
-  @UseGuards(WorkspaceWriteGuard)
+  @UseGuards(WorkspaceWriteGuard, NotificationChannelUniqueGuard)
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
-    @Body() dto: CreateNotificationIntegrationDto
+    @Body() dto: CreateNotificationDto
   ) {
-    const existing = await this.notificationsService.findByWorkspaceAndChannel(
-      workspace.id,
-      dto.channel
-    );
-    if (existing) {
-      throw new ConflictException(`Integration for channel "${dto.channel}" already exists`);
-    }
-
-    const integration = await this.notificationsService.create({
+    const notification = await this.notificationsService.create({
       workspaceId: workspace.id,
       channel: dto.channel,
       config: dto.config,
       enabled: dto.enabled ?? true,
     });
 
-    return toDto(WorkspaceIntegrationResponseDto, integration);
+    return toDto(NotificationResponseDto, notification);
   }
 
   @Get()
   async list(@CurrentWorkspace() workspace: WorkspaceOrm) {
-    const integrations = await this.notificationsService.findAllByWorkspaceId(workspace.id);
-    return integrations.map((i) => toDto(WorkspaceIntegrationResponseDto, i));
+    const notifications = await this.notificationsService.findAllByWorkspaceId(workspace.id);
+    return notifications.map((i) => toDto(NotificationResponseDto, i));
   }
 
-  @Get(':integrationId')
-  async getById(
-    @CurrentWorkspace() workspace: WorkspaceOrm,
-    @Param('integrationId', ParseUUIDPipe) integrationId: string
+  @Get(':notificationId')
+  @UseGuards(NotificationExistsGuard)
+  getById(
+    @Param('notificationId', ParseUUIDPipe) _notificationId: string,
+    @CurrentNotification() notification: NotificationOrm
   ) {
-    const integration = await this.notificationsService.findById(integrationId);
-    if (!integration || integration.workspaceId !== workspace.id) {
-      throw new NotFoundException('Integration not found');
-    }
-    return toDto(WorkspaceIntegrationResponseDto, integration);
+    return toDto(NotificationResponseDto, notification);
   }
 
-  @Patch(':integrationId')
-  @UseGuards(WorkspaceWriteGuard)
+  @Patch(':notificationId')
+  @UseGuards(WorkspaceWriteGuard, NotificationExistsGuard)
   async update(
-    @CurrentWorkspace() workspace: WorkspaceOrm,
-    @Param('integrationId', ParseUUIDPipe) integrationId: string,
-    @Body() dto: UpdateNotificationIntegrationDto
+    @Param('notificationId', ParseUUIDPipe) _notificationId: string,
+    @CurrentNotification() notification: NotificationOrm,
+    @Body() dto: UpdateNotificationDto
   ) {
-    const integration = await this.notificationsService.findById(integrationId);
-    if (!integration || integration.workspaceId !== workspace.id) {
-      throw new NotFoundException('Integration not found');
-    }
-    const updated = await this.notificationsService.update(integrationId, dto);
-    return toDto(WorkspaceIntegrationResponseDto, updated!);
+    const updated = await this.notificationsService.update(notification.id, dto);
+    return toDto(NotificationResponseDto, updated!);
   }
 
-  @Delete(':integrationId')
-  @UseGuards(WorkspaceWriteGuard)
+  @Delete(':notificationId')
+  @UseGuards(WorkspaceWriteGuard, NotificationExistsGuard)
   async remove(
-    @CurrentWorkspace() workspace: WorkspaceOrm,
-    @Param('integrationId', ParseUUIDPipe) integrationId: string
+    @Param('notificationId', ParseUUIDPipe) _notificationId: string,
+    @CurrentNotification() notification: NotificationOrm
   ) {
-    const integration = await this.notificationsService.findById(integrationId);
-    if (!integration || integration.workspaceId !== workspace.id) {
-      throw new NotFoundException('Integration not found');
-    }
-    await this.notificationsService.delete(integrationId);
+    await this.notificationsService.delete(notification.id);
     return { success: true };
   }
 

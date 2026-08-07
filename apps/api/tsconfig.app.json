@@ -18,4 +18,5 @@
     }
   },
   "include": ["src/**/*.ts", "overrides.d.ts"],
+  "exclude": ["src/**/*.spec.ts", "src/**/*.test.ts", "jest.config.ts", "jest.setup.ts"]
 }

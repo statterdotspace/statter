@@ -1,0 +1,95 @@
+name: 🐛 Bug
+description: Report an issue to help improve Statter.
+title: "[BUG] <what is the issue>"
+labels: ["bug", "⏳ awaiting approval"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A brief description of the issue, including what you tried and what didn't work.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: app
+    attributes:
+      label: "📦 Affected app(s)"
+      description: Which part of the monorepo is affected?
+      multiple: true
+      options:
+        - api (NestJS)
+        - web (Next.js)
+        - scheduler
+        - worker
+        - libs (database / config / utils)
+        - infra / docker
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce
+      description: What do we have to do to reproduce/experience this bug?
+      placeholder: |
+        1. Go to '...'
+        2. Click on '...'
+        3. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots / Logs
+      description: Please add screenshots or relevant log output if applicable.
+    validations:
+      required: false
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Please complete the following where relevant.
+      value: |
+        - OS:
+        - Node.js version:
+        - Browser (if web):
+        - Deployment: local / docker / production
+    validations:
+      required: false
+
+  - type: textarea
+    id: extrainfo
+    attributes:
+      label: Additional information
+      description: Is there anything else we should know about this bug?
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: no-duplicate-issues
+    attributes:
+      label: "👀 Have you checked if this issue has been raised before?"
+      options:
+        - label: "I checked and didn't find a similar issue"
+          required: true
+
+  - type: checkboxes
+    id: read-contributing
+    attributes:
+      label: "📖 Have you read the Contributing Guidelines?"
+      options:
+        - label: "I have read and understood the [Contributing Guidelines](https://github.com/statterdotspace/statter/blob/main/.github/CONTRIBUTING.md)"
+          required: true
+
+  - type: dropdown
+    id: willing-to-work
+    attributes:
+      label: Are you willing to work on this issue?
+      description: This is absolutely not required, but we are happy to guide you in the contribution process.
+      options:
+        - "Yes, I am willing to submit a PR!"
+        - "No, just reporting"

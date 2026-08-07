@@ -2,53 +2,88 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import type { Check, StatsPeriod } from '@/entities';
-import { checkApi } from '@/shared/api';
+import { format } from 'date-fns';
+import { checkApi, incidentApi, monitorApi } from '@/shared/api';
+import {
+  bucketForSpanMs,
+  dateRangePresetLabel,
+  makeDateRangeValue,
+  type DateRangeValue,
+} from '@/shared/lib/date-range';
 
-export type TimeRange = StatsPeriod;
+export type ChartRegion = 'eu' | 'ua' | 'us' | 'asia';
 
 export interface ChartPoint {
   date: string;
   eu: number | null;
   ua: number | null;
+  us: number | null;
+  asia: number | null;
 }
 
-const timeRangeLabelByValue: Record<TimeRange, string> = {
-  '24h': 'Last 24 hours',
-  '7d': 'Last 7 days',
-  '30d': 'Last 30 days',
-};
+const ALL_REGIONS: ChartRegion[] = ['eu', 'ua', 'us', 'asia'];
+
+const rangeLabel = (range: DateRangeValue): string =>
+  range.preset === 'custom'
+    ? `${format(range.from, 'LLL d')} – ${format(range.to, 'LLL d, y')}`
+    : dateRangePresetLabel(range.preset);
 
 interface UseMonitorDetailsInsightsOptions {
   monitorId: string;
-  checks: Check[];
 }
 
-const useMonitorDetailsInsights = ({ monitorId, checks }: UseMonitorDetailsInsightsOptions) => {
-  const [timeRange, setTimeRange] = useState<TimeRange>('24h');
-  const isHourlyRange = timeRange === '24h';
-  const timeRangeLabel = timeRangeLabelByValue[timeRange];
+const useMonitorDetailsInsights = ({ monitorId }: UseMonitorDetailsInsightsOptions) => {
+  const [range, setRange] = useState<DateRangeValue>(() => makeDateRangeValue('last_24h'));
+  const spanMs = range.to.getTime() - range.from.getTime();
+  const isHourlyRange = bucketForSpanMs(spanMs) === 'hour';
+  const timeRangeLabel = rangeLabel(range);
 
+  // Chart latency for the selected range.
   const statsQuery = useQuery({
-    queryKey: ['monitor-stats', monitorId, timeRange],
-    queryFn: () => checkApi.stats(monitorId, timeRange),
+    queryKey: ['monitor-stats', monitorId, range.from.getTime(), range.to.getTime()],
+    queryFn: () => checkApi.stats(monitorId, { from: range.from, to: range.to }),
+    staleTime: 60_000,
+  });
+
+  // Headline KPIs use a fixed 30-day window, independent of the chart range.
+  const kpiRange = useMemo(() => makeDateRangeValue('last_30d'), []);
+  const kpiStatsQuery = useQuery({
+    queryKey: ['monitor-stats', monitorId, 'kpi-30d'],
+    queryFn: () => checkApi.stats(monitorId, { from: kpiRange.from, to: kpiRange.to }),
+    staleTime: 60_000,
+  });
+
+  // Uptime/downtime + current status — single incident-based source of truth.
+  const summaryQuery = useQuery({
+    queryKey: ['monitor-uptime-summary', monitorId],
+    queryFn: () => monitorApi.uptimeSummary(monitorId),
+    staleTime: 60_000,
+  });
+
+  // Real incidents (grouped downtime periods), not raw failed checks.
+  const incidentsQuery = useQuery({
+    queryKey: ['monitor-incidents', monitorId],
+    queryFn: () => incidentApi.list({ monitorId, perPage: 20, page: 1 }),
     staleTime: 60_000,
   });
 
   const stats = statsQuery.data;
+  const kpiStats = kpiStatsQuery.data;
+  const summary = summaryQuery.data;
 
-  // Build chart points from bucketed stats data
+  // Build chart points, one series per region that actually has data.
   const chartData = useMemo<ChartPoint[]>(() => {
     if (!stats?.chart.length) return [];
 
-    // Group by bucket timestamp, merge eu+ua per bucket
     const bucketMap = new Map<string, ChartPoint>();
     for (const bucket of stats.chart) {
       const key = bucket.bucket;
-      const existing = bucketMap.get(key) ?? { date: key, eu: null, ua: null };
+      const existing =
+        bucketMap.get(key) ?? { date: key, eu: null, ua: null, us: null, asia: null };
       const value = bucket.p95Ms ?? bucket.avgMs;
-      if (bucket.region === 'eu') existing.eu = value;
-      if (bucket.region === 'ua') existing.ua = value;
+      if ((ALL_REGIONS as string[]).includes(bucket.region)) {
+        existing[bucket.region as ChartRegion] = value;
+      }
       bucketMap.set(key, existing);
     }
 
@@ -57,47 +92,46 @@ const useMonitorDetailsInsights = ({ monitorId, checks }: UseMonitorDetailsInsig
     );
   }, [stats]);
 
-  // Incidents still from raw check history (realtime-aware)
-  const now = Date.now();
-  const rangeMs =
-    timeRange === '24h' ? 86_400_000 : timeRange === '7d' ? 604_800_000 : 2_592_000_000;
-
-  const incidents = useMemo(
-    () =>
-      checks
-        .filter(
-          (c) => c.status !== 'up' && now - new Date(c.checkedAt).getTime() <= rangeMs
-        )
-        .sort((a, b) => new Date(b.checkedAt).getTime() - new Date(a.checkedAt).getTime())
-        .slice(0, 20),
-    [checks, now, rangeMs]
+  const chartRegions = useMemo<ChartRegion[]>(
+    () => ALL_REGIONS.filter((r) => chartData.some((p) => p[r] !== null)),
+    [chartData]
   );
 
+  const period30d = summary?.periods.find((p) => p.period === 'Last 30 days') ?? null;
+
   return {
-    timeRange,
-    setTimeRange,
+    range,
+    setRange,
     isHourlyRange,
     timeRangeLabel,
-    isLoading: statsQuery.isLoading,
+    isLoading: kpiStatsQuery.isLoading || summaryQuery.isLoading,
 
-    // Metrics from backend SQL
-    uptimePct: stats?.uptimePct ?? null,
-    downtimeMinutes: stats?.downtimeMinutes ?? null,
-    avgMs: stats?.avgMs ?? null,
-    p50Ms: stats?.p50Ms ?? null,
-    p95Ms: stats?.p95Ms ?? null,
-    p99Ms: stats?.p99Ms ?? null,
-    totalChecks: stats?.totalChecks ?? 0,
-    upChecks: stats?.upChecks ?? 0,
-    downChecks: stats?.downChecks ?? 0,
-    timeoutChecks: stats?.timeoutChecks ?? 0,
-    degradedChecks: stats?.degradedChecks ?? 0,
+    // Headline latency (fixed 30d window, successful checks only)
+    avgMs: kpiStats?.avgMs ?? null,
+    p50Ms: kpiStats?.p50Ms ?? null,
+    p95Ms: kpiStats?.p95Ms ?? null,
+    p99Ms: kpiStats?.p99Ms ?? null,
+    totalChecks: kpiStats?.totalChecks ?? 0,
 
-    // 30-day daily bar (always 30d, from backend)
-    dailyUptime: stats?.dailyUptime ?? [],
+    // Incident-based uptime (single source of truth)
+    current: summary?.current ?? null,
+    uptime30dPct: period30d?.uptimePct ?? null,
+    downtime30dSeconds: period30d?.downtimeSeconds ?? null,
+    hasUptimeData: (kpiStats?.totalChecks ?? 0) > 0,
 
+    // 30-day daily bar + period table (both incident-based)
+    dailyUptime: summary?.daily ?? [],
+    periodStats: summary?.periods ?? [],
+    isSummaryLoading: summaryQuery.isLoading,
+
+    // Real incidents
+    incidents: incidentsQuery.data?.data ?? [],
+    isIncidentsLoading: incidentsQuery.isLoading,
+
+    // Chart (selected range)
     chartData,
-    incidents,
+    chartRegions,
+    isChartLoading: statsQuery.isLoading,
   };
 };
 

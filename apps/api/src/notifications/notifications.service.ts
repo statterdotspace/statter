@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { NotificationChannel, WorkspaceIntegrationOrm } from '@statter/database';
+import { NotificationChannel, NotificationOrm } from '@statter/database';
 import { Repository } from 'typeorm';
 
 @Injectable()
 export class NotificationsService {
   constructor(
-    @InjectRepository(WorkspaceIntegrationOrm)
-    private readonly repo: Repository<WorkspaceIntegrationOrm>
+    @InjectRepository(NotificationOrm)
+    private readonly repo: Repository<NotificationOrm>
   ) {}
 
   findAllByWorkspaceId(workspaceId: string) {
@@ -26,11 +26,11 @@ export class NotificationsService {
     return this.repo.findOne({ where: { workspaceId, channel } });
   }
 
-  create(params: Partial<WorkspaceIntegrationOrm>) {
+  create(params: Partial<NotificationOrm>) {
     return this.repo.save(params);
   }
 
-  async update(id: string, params: Partial<WorkspaceIntegrationOrm>) {
+  async update(id: string, params: Partial<NotificationOrm>) {
     await this.repo.update(id, params);
     return this.findById(id);
   }

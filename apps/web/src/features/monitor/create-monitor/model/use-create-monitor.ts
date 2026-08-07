@@ -27,7 +27,7 @@ const useCreateMonitor = ({ projectId }: UseCreateMonitorOptions = {}) => {
   );
 
   const form = useForm<CreateMonitorPayload>({
-    resolver: zodResolver(createMonitorSchema),
+    resolver: zodResolver(createMonitorSchema) as never,
     defaultValues: createDefaults,
   });
 

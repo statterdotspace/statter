@@ -29,8 +29,8 @@ import { UserResponseDto } from './dto/response/user-response.dto';
 import { UsersService } from './users.service';
 import { PASSWORD_CHANGE_REQUEST_EVENT } from './events/password-change-request.event';
 
-@Controller('users')
 @Auth()
+@Controller('users')
 export class UsersController {
   constructor(
     private readonly usersService: UsersService,

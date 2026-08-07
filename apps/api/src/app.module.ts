@@ -18,6 +18,8 @@ import { MembersModule } from './members/members.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PaddleModule } from './core/modules/paddle/paddle.module';
 import { BillingModule } from './billing/billing.module';
+import { AnalyticsModule } from './analytics/analytics.module';
+import { MaintenanceWindowModule } from './maintenance-window/maintenance-window.module';
 
 @Module({
   imports: [
@@ -36,8 +38,10 @@ import { BillingModule } from './billing/billing.module';
     CheckModule,
     MembersModule,
     NotificationsModule,
-    PaddleModule,
-    BillingModule,
+    // PaddleModule,
+    // BillingModule,
+    AnalyticsModule,
+    MaintenanceWindowModule,
   ],
   controllers: [AppController],
 })

@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -16,7 +15,8 @@ import { MonitorOrm, UserOrm, WorkspaceOrm } from '@statter/database';
 import { toDto, toPaginatedDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { ProjectService } from '../project/project.service';
+import { BodyProjectExistsGuard } from '../project/guards/body-project-exists.guard';
+import { QueryProjectExistsGuard } from '../project/guards/query-project-exists.guard';
 import { CurrentWorkspace } from '../workspace/decorators/current-workspace.decorator';
 import { WorkspaceExistsGuard } from '../workspace/guards/workspace-exists.guard';
 import { WorkspaceHeaderGuard } from '../workspace/guards/workspace-header.guard';
@@ -26,7 +26,9 @@ import { CreateMonitorDto } from './dto/request/create-monitor.dto';
 import { ListMonitorsQueryDto } from './dto/request/list-monitors-query.dto';
 import { UpdateMonitorDto } from './dto/request/update-monitor.dto';
 import { MonitorResponseDto } from './dto/response/monitor-response.dto';
+import { extractDomain } from './lib/extract-domain';
 import { CurrentMonitor } from './decorators/current-monitor.decorator';
+import { MonitorConfigGuard } from './guards/monitor-config.guard';
 import { MonitorExistsGuard } from './guards/monitor-exists.guard';
 import { MonitorIntervalGuard } from './guards/monitor-interval.guard';
 import { MonitorLimitGuard } from './guards/monitor-limit.guard';
@@ -37,48 +39,37 @@ import { MonitorService } from './monitor.service';
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
 export class MonitorController {
-  constructor(
-    private readonly monitorService: MonitorService,
-    private readonly projectService: ProjectService
-  ) {}
-
-  private assertWorkspace(workspace: WorkspaceOrm | null): WorkspaceOrm {
-    if (!workspace) {
-      throw new BadRequestException('x-workspace-id header is required');
-    }
-
-    return workspace;
-  }
+  constructor(private readonly monitorService: MonitorService) {}
 
   @Post()
-  @UseGuards(WorkspaceWriteGuard, MonitorLimitGuard, MonitorIntervalGuard)
+  @UseGuards(
+    WorkspaceWriteGuard,
+    MonitorLimitGuard,
+    MonitorIntervalGuard,
+    BodyProjectExistsGuard,
+    MonitorConfigGuard
+  )
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentUser() user: UserOrm,
     @Body() dto: CreateMonitorDto
   ) {
-    const currentWorkspace = this.assertWorkspace(workspace);
-    const project = await this.projectService.findByIdAndWorkspaceId(
-      dto.projectId,
-      currentWorkspace.id
-    );
-    if (!project) {
-      throw new NotFoundException('Project not found in workspace');
-    }
-
     const monitor = await this.monitorService.createMonitor({
-      workspaceId: currentWorkspace.id,
+      workspaceId: workspace.id,
       projectId: dto.projectId,
       createdById: user.id,
       name: dto.name,
       description: dto.description,
-      url: dto.url,
+      url: dto.url ?? null,
+      domain: extractDomain(dto.url ?? null),
       type: dto.type,
       region: dto.region,
       intervalSeconds: dto.intervalSeconds,
       timeoutMs: dto.timeoutMs,
-      expectedStatus: dto.expectedStatus,
+      expectedStatus: dto.expectedStatus ?? null,
       status: dto.status,
+      sloTargetPct: dto.sloTargetPct,
+      config: dto.config ?? null,
     });
 
     return toDto(MonitorResponseDto, {
@@ -88,22 +79,12 @@ export class MonitorController {
   }
 
   @Get()
+  @UseGuards(QueryProjectExistsGuard)
   async list(@CurrentWorkspace() workspace: WorkspaceOrm, @Query() query: ListMonitorsQueryDto) {
-    const currentWorkspace = this.assertWorkspace(workspace);
     const page = query.page ?? 1;
     const perPage = query.perPage ?? 10;
 
-    if (query.projectId) {
-      const project = await this.projectService.findByIdAndWorkspaceId(
-        query.projectId,
-        currentWorkspace.id
-      );
-      if (!project) {
-        throw new NotFoundException('Project not found in workspace');
-      }
-    }
-
-    const monitors = await this.monitorService.findManyByWorkspaceId(currentWorkspace.id, {
+    const monitors = await this.monitorService.findManyByWorkspaceId(workspace.id, {
       page,
       perPage,
       projectId: query.projectId,
@@ -149,13 +130,16 @@ export class MonitorController {
   }
 
   @Patch(':monitorId')
-  @UseGuards(MonitorExistsGuard, MonitorWriteGuard, MonitorIntervalGuard)
+  @UseGuards(MonitorExistsGuard, MonitorWriteGuard, MonitorIntervalGuard, MonitorConfigGuard)
   async update(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm,
     @Body() dto: UpdateMonitorDto
   ) {
-    const updated = await this.monitorService.updateMonitorById(monitor.id, dto);
+    const patch: Partial<MonitorOrm> = { ...dto };
+    // Keep the derived domain in sync whenever the URL changes.
+    if (dto.url !== undefined) patch.domain = extractDomain(dto.url ?? null);
+    const updated = await this.monitorService.updateMonitorById(monitor.id, patch);
 
     if (!updated) {
       throw new NotFoundException('Monitor not found');

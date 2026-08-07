@@ -2,6 +2,7 @@ import type {
   CreateMonitorPayload,
   Monitor,
   MonitorListQuery,
+  MonitorUptimeSummary,
   UpdateMonitorPayload,
 } from '@/entities';
 import type { PaginatedResponse, SuccessResponse } from './types';
@@ -37,6 +38,13 @@ const monitorApi = {
 
   async remove(monitorId: string): Promise<SuccessResponse> {
     const response = await apiClient.delete<SuccessResponse>(`/monitors/${monitorId}`);
+    return response.data;
+  },
+
+  async uptimeSummary(monitorId: string): Promise<MonitorUptimeSummary> {
+    const response = await apiClient.get<MonitorUptimeSummary>(
+      `/monitors/${monitorId}/incidents/report`
+    );
     return response.data;
   },
 };

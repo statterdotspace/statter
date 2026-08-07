@@ -1,4 +1,4 @@
-import type { Check, CheckHistoryQuery, CheckListQuery, MonitorStats, StatsPeriod } from '@/entities';
+import type { Check, CheckHistoryQuery, CheckListQuery, MonitorStats } from '@/entities';
 import type { PaginatedResponse } from './types';
 import { apiClient } from './api-client';
 
@@ -23,9 +23,9 @@ const checkApi = {
     return response.data;
   },
 
-  async stats(monitorId: string, period: StatsPeriod = '24h'): Promise<MonitorStats> {
+  async stats(monitorId: string, range: { from: Date; to: Date }): Promise<MonitorStats> {
     const response = await apiClient.get<MonitorStats>(`/monitors/${monitorId}/checks/stats`, {
-      params: { period },
+      params: { from: range.from.toISOString(), to: range.to.toISOString() },
     });
     return response.data;
   },

@@ -34,6 +34,8 @@ export enum MonitorType {
   HTTPS = 'https',
   TCP = 'tcp',
   PING = 'ping',
+  DNS = 'dns',
+  SSL = 'ssl',
 }
 
 export enum MonitorRegion {

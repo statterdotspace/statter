@@ -1,12 +1,5 @@
-import {
-  Controller,
-  ForbiddenException,
-  Get,
-  NotFoundException,
-  Post,
-  UseGuards,
-} from '@nestjs/common';
-import { SubscriptionStatus, WorkspaceOrm } from '@statter/database';
+import { Controller, Get, NotFoundException, Post, UseGuards } from '@nestjs/common';
+import { SubscriptionOrm, SubscriptionStatus, WorkspaceOrm } from '@statter/database';
 import { toDto } from '@statter/utils';
 import { PaddleService } from '../core/modules/paddle/paddle.service';
 import { Auth } from '../auth/decorators/auth.decorator';
@@ -16,6 +9,9 @@ import { WorkspaceHeaderGuard } from '../workspace/guards/workspace-header.guard
 import { WorkspaceMemberGuard } from '../workspace/guards/workspace-member.guard';
 import { WorkspaceWriteGuard } from '../workspace/guards/workspace-write.guard';
 import { BillingService } from './billing.service';
+import { CurrentSubscription } from './decorators/current-subscription.decorator';
+import { ActiveSubscriptionGuard } from './guards/active-subscription.guard';
+import { SubscriptionExistsGuard } from './guards/subscription-exists.guard';
 import { PlanResponseDto } from './dto/response/plan-response.dto';
 import { SubscriptionResponseDto } from './dto/response/subscription-response.dto';
 import { getBillingPlans } from '@/billing/helpers/get-billing-plans';
@@ -35,10 +31,16 @@ export class BillingController {
   }
 
   @Get('subscription')
-  @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
-  async getSubscription(@CurrentWorkspace() workspace: WorkspaceOrm) {
-    const subscription = await this.billingService.findByWorkspaceId(workspace.id);
-
+  @UseGuards(
+    WorkspaceHeaderGuard,
+    WorkspaceExistsGuard,
+    WorkspaceMemberGuard,
+    SubscriptionExistsGuard
+  )
+  getSubscription(
+    @CurrentWorkspace() workspace: WorkspaceOrm,
+    @CurrentSubscription() subscription: SubscriptionOrm | null
+  ) {
     return toDto(SubscriptionResponseDto, {
       plan: subscription?.plan ?? workspace.plan,
       status: subscription?.status ?? SubscriptionStatus.ACTIVE,
@@ -49,10 +51,14 @@ export class BillingController {
   }
 
   @Post('portal-session')
-  @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, WorkspaceWriteGuard)
-  async createPortalSession(@CurrentWorkspace() workspace: WorkspaceOrm) {
-    const subscription = await this.billingService.findByWorkspaceId(workspace.id);
-
+  @UseGuards(
+    WorkspaceHeaderGuard,
+    WorkspaceExistsGuard,
+    WorkspaceMemberGuard,
+    WorkspaceWriteGuard,
+    SubscriptionExistsGuard
+  )
+  async createPortalSession(@CurrentSubscription() subscription: SubscriptionOrm | null) {
     if (!subscription?.paddleCustomerId) {
       throw new NotFoundException('No billing account found for this workspace');
     }
@@ -70,15 +76,19 @@ export class BillingController {
   }
 
   @Post('cancel')
-  @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, WorkspaceWriteGuard)
-  async cancelSubscription(@CurrentWorkspace() workspace: WorkspaceOrm) {
-    const subscription = await this.billingService.findByWorkspaceId(workspace.id);
-
-    if (!subscription?.paddleSubscriptionId) {
-      throw new ForbiddenException('No active subscription to cancel');
-    }
-
-    await this.paddleService.cancelSubscriptionAtPeriodEnd(subscription.paddleSubscriptionId);
+  @UseGuards(
+    WorkspaceHeaderGuard,
+    WorkspaceExistsGuard,
+    WorkspaceMemberGuard,
+    WorkspaceWriteGuard,
+    SubscriptionExistsGuard,
+    ActiveSubscriptionGuard
+  )
+  async cancelSubscription(
+    @CurrentWorkspace() workspace: WorkspaceOrm,
+    @CurrentSubscription() subscription: SubscriptionOrm
+  ) {
+    await this.paddleService.cancelSubscriptionAtPeriodEnd(subscription.paddleSubscriptionId!);
 
     const updated = await this.billingService.upsertByWorkspaceId(workspace.id, {
       cancelAtPeriodEnd: true,

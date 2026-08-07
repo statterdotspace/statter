@@ -3,18 +3,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMonitorDetailsInsights } from '@/features/monitor';
-import { checkApi, monitorApi } from '@/shared/api';
+import { monitorApi } from '@/shared/api';
 import { WORKSPACE_COOKIE_NAME } from '@/shared/config';
 import { getCookieValue } from '@/shared/lib/utils';
-import { useChecksRealtime, type Check, type ChecksRealtimeEvent, type Monitor } from '@/entities';
+import { useChecksRealtime, type ChecksRealtimeEvent, type Monitor } from '@/entities';
 import {
   MonitorDetailsLoadingState,
   MonitorDetailsNotFoundState,
   MonitorDetailsPageHeader,
-  MonitorDetailsStatsGrid,
   MonitorDetailsSummaryCard,
   MonitorIncidentsCard,
+  MonitorKpiGrid,
   MonitorLatencyChartCard,
+  MonitorUptimeReportCard,
 } from '@/widgets/monitors';
 import { UptimeBar } from '@/widgets/monitors/ui/uptime-bar';
 import { PageContainer, PageContent, PageHeader } from '@/shared/ui/page-wrapper';
@@ -24,9 +25,6 @@ interface MonitorDetailsPageClientProps {
   monitorId: string;
 }
 
-const historyQueryDays = 30;
-const historyQueryLimit = 2000;
-
 const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPageClientProps) => {
   const queryClient = useQueryClient();
   const [workspaceId, setWorkspaceId] = useState<string | undefined>();
@@ -34,12 +32,6 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
   const monitorQuery = useQuery({
     queryKey: ['monitor', monitorId],
     queryFn: () => monitorApi.getById(monitorId),
-    enabled: Boolean(workspaceId),
-  });
-
-  const historyQuery = useQuery({
-    queryKey: ['monitor-check-history', monitorId, historyQueryDays, historyQueryLimit],
-    queryFn: () => checkApi.history(monitorId, { days: historyQueryDays, limit: historyQueryLimit }),
     enabled: Boolean(workspaceId),
   });
 
@@ -63,28 +55,20 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
         };
       });
 
-      queryClient.setQueriesData<Check[]>(
-        { queryKey: ['monitor-check-history', monitorId] },
-        (checks) => {
-          if (!checks) return checks;
-          const without = checks.filter((c) => c.id !== event.check.id);
-          return [event.check, ...without].slice(0, historyQueryLimit);
-        }
-      );
-
-      // Invalidate stats so metrics refresh after new check arrives
+      // Refresh derived metrics after a new check arrives.
       void queryClient.invalidateQueries({ queryKey: ['monitor-stats', monitorId] });
+      void queryClient.invalidateQueries({ queryKey: ['monitor-uptime-summary', monitorId] });
+      void queryClient.invalidateQueries({ queryKey: ['monitor-incidents', monitorId] });
     },
     [monitorId, queryClient]
   );
 
   useChecksRealtime({ workspaceId, onEvent: handleCheckEvent });
 
-  const isLoading = !workspaceId || monitorQuery.isLoading || historyQuery.isLoading;
+  const isLoading = !workspaceId || monitorQuery.isLoading;
   const monitor = monitorQuery.data ?? null;
-  const checks = historyQuery.data ?? [];
 
-  const insights = useMonitorDetailsInsights({ monitorId, checks });
+  const insights = useMonitorDetailsInsights({ monitorId });
 
   if (isLoading) return <MonitorDetailsLoadingState />;
   if (!monitor) return <MonitorDetailsNotFoundState />;
@@ -98,16 +82,16 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
       <PageContent className="space-y-4">
         <MonitorDetailsSummaryCard monitor={monitor} />
 
-        <MonitorDetailsStatsGrid
+        <MonitorKpiGrid
           isLoading={insights.isLoading}
-          uptimePct={insights.uptimePct}
-          p50Ms={insights.p50Ms}
+          hasData={insights.hasUptimeData}
+          current={insights.current}
+          uptime30dPct={insights.uptime30dPct}
+          downtime30dSeconds={insights.downtime30dSeconds}
+          avgMs={insights.avgMs}
           p95Ms={insights.p95Ms}
-          p99Ms={insights.p99Ms}
-          totalChecks={insights.totalChecks}
-          downChecks={insights.downChecks}
-          timeoutChecks={insights.timeoutChecks}
-          degradedChecks={insights.degradedChecks}
+          sslExpiresAt={monitor.sslExpiresAt ?? null}
+          sloTargetPct={monitor.sloTargetPct}
         />
 
         <div>
@@ -119,15 +103,21 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
 
         <MonitorLatencyChartCard
           chartData={insights.chartData}
-          timeRange={insights.timeRange}
+          chartRegions={insights.chartRegions}
+          range={insights.range}
           timeRangeLabel={insights.timeRangeLabel}
           isHourlyRange={insights.isHourlyRange}
-          onTimeRangeChange={insights.setTimeRange}
+          onRangeChange={insights.setRange}
+        />
+
+        <MonitorUptimeReportCard
+          rows={insights.periodStats}
+          isLoading={insights.isSummaryLoading}
         />
 
         <MonitorIncidentsCard
           incidents={insights.incidents}
-          timeRangeLabel={insights.timeRangeLabel}
+          isLoading={insights.isIncidentsLoading}
         />
       </PageContent>
     </PageContainer>

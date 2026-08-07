@@ -16,7 +16,14 @@ import {
 } from '@/shared/ui/dialog';
 import { Input } from '@/shared/ui/input';
 import { Label } from '@/shared/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select';
 import type { WorkspaceInvitableRole } from '@/entities';
 import { toast } from 'sonner';
 
@@ -165,6 +172,7 @@ const InviteMembersDialog = ({ onInvited }: InviteMembersDialogProps) => {
                 />
 
                 <Select
+                  items={{ member: 'Member', admin: 'Admin' }}
                   value={row.role}
                   onValueChange={(nextRole) =>
                     updateRow(row.id, { role: nextRole as WorkspaceInvitableRole })
@@ -174,8 +182,10 @@ const InviteMembersDialog = ({ onInvited }: InviteMembersDialogProps) => {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="member">Member</SelectItem>
-                    <SelectItem value="admin">Admin</SelectItem>
+                    <SelectGroup>
+                      <SelectItem value="member">Member</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectGroup>
                   </SelectContent>
                 </Select>
 

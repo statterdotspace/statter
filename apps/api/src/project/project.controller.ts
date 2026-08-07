@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -37,14 +36,6 @@ import { ListProjectsQueryDto } from './dto/request/list-projects-query.dto';
 export class ProjectController {
   constructor(private readonly projectService: ProjectService) {}
 
-  private assertWorkspace(workspace: WorkspaceOrm | null): WorkspaceOrm {
-    if (!workspace) {
-      throw new BadRequestException('x-workspace-id header is required');
-    }
-
-    return workspace;
-  }
-
   @Post()
   @UseGuards(WorkspaceWriteGuard, ProjectLimitGuard)
   async create(
@@ -52,9 +43,8 @@ export class ProjectController {
     @CurrentUser('id') userId: string,
     @Body() dto: CreateProjectDto
   ) {
-    const currentWorkspace = this.assertWorkspace(workspace);
     const project = await this.projectService.create({
-      workspaceId: currentWorkspace.id,
+      workspaceId: workspace.id,
       createdById: userId,
       name: dto.name,
       slug: slugify(dto.name),
@@ -69,11 +59,10 @@ export class ProjectController {
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @Query() query: ListProjectsQueryDto
   ) {
-    const currentWorkspace = this.assertWorkspace(workspace);
     const page = query.page ?? 1;
     const perPage = query.perPage ?? 10;
 
-    const projects = await this.projectService.findManyByWorkspaceId(currentWorkspace.id, {
+    const projects = await this.projectService.findManyByWorkspaceId(workspace.id, {
       page,
       perPage,
       search: query.search,
@@ -98,8 +87,7 @@ export class ProjectController {
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @Param('projectSlug') projectSlug: string
   ) {
-    const currentWorkspace = this.assertWorkspace(workspace);
-    const project = await this.projectService.findBySlugInWorkspace(currentWorkspace.id, projectSlug);
+    const project = await this.projectService.findBySlugInWorkspace(workspace.id, projectSlug);
 
     if (!project) {
       throw new NotFoundException('Project not found in workspace');

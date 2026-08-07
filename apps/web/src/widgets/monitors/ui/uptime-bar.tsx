@@ -1,4 +1,4 @@
-import type { StatsDailyUptime } from '@/entities';
+import type { MonitorDailyUptime } from '@/entities';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
 
 type SegmentStatus = 'up' | 'degraded' | 'down' | 'nodata';
@@ -16,12 +16,21 @@ const segmentClass: Record<SegmentStatus, string> = {
   nodata: 'bg-neutral-200',
 };
 
+const formatDowntime = (seconds: number): string => {
+  if (seconds <= 0) return 'no downtime';
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m down`;
+  if (m > 0) return `${m}m down`;
+  return `${Math.floor(seconds)}s down`;
+};
+
 interface UptimeBarProps {
-  dailyUptime: StatsDailyUptime[];
+  dailyUptime: MonitorDailyUptime[];
 }
 
 const UptimeBar = ({ dailyUptime }: UptimeBarProps) => {
-  // Build a 30-slot array (oldest → newest), filling missing days with nodata
+  // Build a 30-slot array (oldest → newest), filling missing days with nodata.
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -43,11 +52,13 @@ const UptimeBar = ({ dailyUptime }: UptimeBarProps) => {
   return (
     <div className="flex h-6 items-end gap-[2px]">
       {segments.map(({ day, data }, i) => {
-        const status: SegmentStatus = data ? segmentStatus(data.uptimePct) : 'nodata';
+        const status: SegmentStatus =
+          data && data.hasData ? segmentStatus(data.uptimePct) : 'nodata';
         const label = day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-        const tooltip = data
-          ? `${label} — ${data.uptimePct}% uptime (${data.totalChecks} checks)`
-          : `${label} — no data`;
+        const tooltip =
+          data && data.hasData
+            ? `${label} — ${data.uptimePct}% uptime (${formatDowntime(data.downtimeSeconds)})`
+            : `${label} — no data`;
 
         return (
           <Tooltip key={i}>

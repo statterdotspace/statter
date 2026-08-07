@@ -1,45 +1,32 @@
-import { Controller, Headers, Logger, Post, Req, UnauthorizedException } from '@nestjs/common';
-import { RawBodyRequest } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import { Request } from 'express';
+import { Controller, Post, Req, UseGuards } from '@nestjs/common';
 import {
+  EventEntity,
   EventName,
   SubscriptionCreatedNotification,
   SubscriptionNotification,
 } from '@paddle/paddle-node-sdk';
 import { SubscriptionStatus, WorkspacePlan } from '@statter/database';
-import { PaddleService } from '@/core/modules/paddle/paddle.service';
 import { WorkspaceService } from '@/workspace/workspace.service';
 import { BillingService } from './billing.service';
+import { PaddleEvent } from './decorators/paddle-event.decorator';
+import { PaddleWebhookSignatureGuard } from './guards/paddle-webhook-signature.guard';
+import { PaddleWebhookWorkspaceGuard } from './guards/paddle-webhook-workspace.guard';
 import { getPlanByPriceId } from '@/billing/helpers/get-plan-by-price-id';
 import { PLAN_LIMITS } from '@/billing/constants/limits.constants';
+import { RequestContext } from '@/core/types/request-context.types';
 
 @Controller('billing/webhook')
+@UseGuards(PaddleWebhookSignatureGuard, PaddleWebhookWorkspaceGuard)
 export class BillingWebhookController {
-  private readonly logger = new Logger(BillingWebhookController.name);
-
   constructor(
-    private readonly paddleService: PaddleService,
     private readonly billingService: BillingService,
-    private readonly workspaceService: WorkspaceService,
-    private readonly configService: ConfigService
+    private readonly workspaceService: WorkspaceService
   ) {}
 
   @Post()
-  async handle(
-    @Req() req: RawBodyRequest<Request>,
-    @Headers('paddle-signature') signature: string
-  ) {
-    if (!req.rawBody || !signature) {
-      throw new UnauthorizedException('Missing webhook signature');
-    }
-
-    let event;
-    try {
-      event = await this.paddleService.unmarshalWebhook(req.rawBody.toString(), signature);
-    } catch {
-      throw new UnauthorizedException('Invalid webhook signature');
-    }
+  async handle(@PaddleEvent() event: EventEntity, @Req() request: RequestContext) {
+    const workspaceId = request.workspaceId;
+    if (!workspaceId) return { received: true };
 
     switch (event.eventType) {
       case EventName.SubscriptionCreated:
@@ -48,10 +35,10 @@ export class BillingWebhookController {
       case EventName.SubscriptionTrialing:
       case EventName.SubscriptionPastDue:
       case EventName.SubscriptionPaused:
-        await this.handleSubscriptionUpserted(event.data);
+        await this.handleSubscriptionUpserted(workspaceId, event.data);
         break;
       case EventName.SubscriptionCanceled:
-        await this.handleSubscriptionCanceled(event.data);
+        await this.handleSubscriptionCanceled(workspaceId);
         break;
       default:
         break;
@@ -61,14 +48,9 @@ export class BillingWebhookController {
   }
 
   private async handleSubscriptionUpserted(
+    workspaceId: string,
     data: SubscriptionNotification | SubscriptionCreatedNotification
   ) {
-    const workspaceId = data.customData?.['workspaceId'] as string | undefined;
-    if (!workspaceId) {
-      this.logger.warn(`Paddle subscription ${data.id} has no workspaceId in customData`);
-      return;
-    }
-
     const priceId = data.items[0]?.price?.id ?? null;
     const plan = priceId ? getPlanByPriceId(priceId) : null;
 
@@ -95,13 +77,7 @@ export class BillingWebhookController {
     }
   }
 
-  private async handleSubscriptionCanceled(data: SubscriptionNotification) {
-    const workspaceId = data.customData?.['workspaceId'] as string | undefined;
-    if (!workspaceId) {
-      this.logger.warn(`Paddle subscription ${data.id} has no workspaceId in customData`);
-      return;
-    }
-
+  private async handleSubscriptionCanceled(workspaceId: string) {
     await this.billingService.upsertByWorkspaceId(workspaceId, {
       status: SubscriptionStatus.CANCELED,
       cancelAtPeriodEnd: false,

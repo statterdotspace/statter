@@ -50,6 +50,7 @@ const ProjectFilters = ({
 
       <div className="ml-auto flex items-center gap-1.5">
         <Select
+          items={Object.fromEntries(sortByOptions.map((option) => [option.value, option.label]))}
           value={sortBy}
           onValueChange={(value) =>
             value && onSortByChange(value as NonNullable<ProjectListQuery['sortBy']>)

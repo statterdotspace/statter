@@ -5,12 +5,13 @@ export interface CheckJobPayload {
   monitorId: string;
   workspaceId: string;
   projectId: string;
-  url: string;
+  url?: string | null;
   type: string;
   region: string;
   timeoutMs: number;
-  expectedStatus: number;
+  expectedStatus?: number | null;
   degradedThresholdMs: number | null;
+  config?: Record<string, unknown> | null;
   queuedAt: string;
 }
 
@@ -23,6 +24,8 @@ export interface CheckResultPayload {
   latencyMs: number | null;
   responseSizeBytes: number | null;
   errorMessage: string | null;
+  /** SSL/TLS certificate expiry (ISO string), reported by the ssl checker. */
+  sslExpiresAt?: string | null;
 }
 
 export const getChecksQueueName = (region: string): string => `checks_${region}`;

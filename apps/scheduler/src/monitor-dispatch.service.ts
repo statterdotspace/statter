@@ -59,12 +59,13 @@ export class MonitorDispatchService implements OnModuleInit {
               monitorId: monitor.id,
               workspaceId: monitor.workspaceId,
               projectId: monitor.projectId,
-              url: monitor.url,
+              url: monitor.url ?? null,
               type: monitor.type,
               region: monitor.region,
               timeoutMs: monitor.timeoutMs,
-              expectedStatus: monitor.expectedStatus,
+              expectedStatus: monitor.expectedStatus ?? null,
               degradedThresholdMs: monitor.degradedThresholdMs ?? null,
+              config: monitor.config ?? null,
               queuedAt: now.toISOString(),
             };
 

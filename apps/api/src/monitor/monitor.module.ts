@@ -5,6 +5,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CheckOrm, MonitorOrm } from '@statter/database';
 import { WorkspaceModule } from '../workspace/workspace.module';
 import { ProjectModule } from '../project/project.module';
+import { MonitorConfigGuard } from './guards/monitor-config.guard';
 import { MonitorExistsGuard } from './guards/monitor-exists.guard';
 import { MonitorIntervalGuard } from './guards/monitor-interval.guard';
 import { MonitorLimitGuard } from './guards/monitor-limit.guard';
@@ -19,6 +20,7 @@ import { MonitorWriteGuard } from './guards/monitor-write.guard';
     MonitorWriteGuard,
     MonitorLimitGuard,
     MonitorIntervalGuard,
+    MonitorConfigGuard,
   ],
   exports: [
     MonitorService,
@@ -26,6 +28,7 @@ import { MonitorWriteGuard } from './guards/monitor-write.guard';
     MonitorWriteGuard,
     MonitorLimitGuard,
     MonitorIntervalGuard,
+    MonitorConfigGuard,
   ],
 })
 export class MonitorModule {}

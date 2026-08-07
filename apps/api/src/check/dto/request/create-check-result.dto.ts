@@ -44,4 +44,8 @@ export class CreateCheckResultDto {
   @IsString()
   @MaxLength(5000)
   errorMessage?: string | null;
+
+  @IsOptional()
+  @IsDateString()
+  sslExpiresAt?: string | null;
 }

@@ -45,6 +45,10 @@ const IncidentFilters = ({
       </div>
 
       <Select
+        items={{
+          [ALL_VALUE]: 'All statuses',
+          ...Object.fromEntries(incidentStatusOptions.map((option) => [option, option])),
+        }}
         value={status ?? ALL_VALUE}
         onValueChange={(value) =>
           onStatusChange(value === ALL_VALUE ? undefined : (value as IncidentStatus))

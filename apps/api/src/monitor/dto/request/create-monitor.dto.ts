@@ -2,6 +2,7 @@ import { MonitorRegion, MonitorStatus, MonitorType } from '@statter/database';
 import {
   IsEnum,
   IsInt,
+  IsObject,
   IsOptional,
   IsString,
   IsUrl,
@@ -10,7 +11,10 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from 'class-validator';
+
+const HTTP_TYPES: MonitorType[] = [MonitorType.HTTP, MonitorType.HTTPS];
 
 export class CreateMonitorDto {
   @IsUUID('4')
@@ -26,9 +30,10 @@ export class CreateMonitorDto {
   @MaxLength(5000)
   description?: string;
 
+  @ValidateIf((o: CreateMonitorDto) => HTTP_TYPES.includes(o.type))
   @IsUrl({ require_tld: false })
   @MaxLength(2048)
-  url!: string;
+  url?: string;
 
   @IsEnum(MonitorType)
   type!: MonitorType;
@@ -48,7 +53,7 @@ export class CreateMonitorDto {
   @Max(120000)
   timeoutMs?: number;
 
-  @IsOptional()
+  @ValidateIf((o: CreateMonitorDto) => HTTP_TYPES.includes(o.type) && o.expectedStatus !== undefined)
   @IsInt()
   @Min(100)
   @Max(599)
@@ -57,4 +62,13 @@ export class CreateMonitorDto {
   @IsOptional()
   @IsEnum(MonitorStatus)
   status?: MonitorStatus;
+
+  @IsOptional()
+  @Min(0)
+  @Max(100)
+  sloTargetPct?: number;
+
+  @IsOptional()
+  @IsObject()
+  config?: Record<string, unknown>;
 }

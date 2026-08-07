@@ -57,11 +57,20 @@ export class MonitorOrm {
   @Column({ type: 'text', nullable: true })
   description?: string;
 
-  @Column({ type: 'varchar' })
-  url!: string;
+  @Column({ type: 'varchar', nullable: true })
+  url?: string | null;
+
+  // Registrable domain derived from `url` (e.g. api.example.com → example.com),
+  // used to group/filter monitors that share a domain across subdomains.
+  @Index()
+  @Column({ type: 'varchar', nullable: true })
+  domain?: string | null;
 
   @Column({ type: 'enum', enum: MonitorType })
   type!: MonitorType;
+
+  @Column({ type: 'jsonb', nullable: true })
+  config?: Record<string, unknown> | null;
 
   @Index()
   @Column({ type: 'enum', enum: MonitorRegion })
@@ -73,8 +82,8 @@ export class MonitorOrm {
   @Column({ name: 'timeout_ms', type: 'int', default: 10000 })
   timeoutMs!: number;
 
-  @Column({ name: 'expected_status', type: 'int', default: 200 })
-  expectedStatus!: number;
+  @Column({ name: 'expected_status', type: 'int', nullable: true, default: 200 })
+  expectedStatus?: number | null;
 
   @Index()
   @Column({
@@ -93,6 +102,9 @@ export class MonitorOrm {
   @Column({ name: 'last_latency_ms', type: 'int', nullable: true })
   lastLatencyMs?: number | null;
 
+  @Column({ name: 'ssl_expires_at', type: 'timestamptz', nullable: true })
+  sslExpiresAt?: Date | null;
+
   @Column({ name: 'last_queued_at', type: 'timestamptz', nullable: true })
   lastQueuedAt?: Date | null;
 
@@ -107,6 +119,13 @@ export class MonitorOrm {
 
   @Column({ name: 'active_incident_id', type: 'uuid', nullable: true })
   activeIncidentId!: string | null;
+
+  @Column({
+    name: 'slo_target_pct',
+    type: 'float',
+    default: 99.9,
+  })
+  sloTargetPct!: number;
 
   @OneToMany(() => CheckOrm, (check) => check.monitor)
   checks!: CheckOrm[];

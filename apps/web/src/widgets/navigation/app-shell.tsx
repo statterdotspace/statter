@@ -14,7 +14,14 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@/shared/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select';
 import { authApi } from '@/shared/api';
 import { WORKSPACE_COOKIE_NAME } from '@/shared/config';
 import type { Workspace } from '@/entities';
@@ -77,6 +84,7 @@ const AppShell = ({ children, workspaces, initialWorkspaceId, workspaceSlug }: A
           <div>
             <p className="text-xs font-medium text-neutral-500">Workspace</p>
             <Select
+              items={Object.fromEntries(workspaces.map((workspace) => [workspace.id, workspace.name]))}
               value={workspaceId}
               onValueChange={(nextWorkspaceId) => {
                 if (!nextWorkspaceId) {
@@ -89,11 +97,13 @@ const AppShell = ({ children, workspaces, initialWorkspaceId, workspaceSlug }: A
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {workspaces.map((workspace) => (
-                  <SelectItem key={workspace.id} value={workspace.id}>
-                    {workspace.name}
-                  </SelectItem>
-                ))}
+                <SelectGroup>
+                  {workspaces.map((workspace) => (
+                    <SelectItem key={workspace.id} value={workspace.id}>
+                      {workspace.name}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
               </SelectContent>
             </Select>
           </div>

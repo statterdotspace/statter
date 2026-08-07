@@ -11,7 +11,24 @@ import { CheckHistoryQueryDto } from './dto/request/check-history-query.dto';
 import { ListChecksQueryDto } from './dto/request/list-checks-query.dto';
 import { MonitorStatsQueryDto } from './dto/request/monitor-stats-query.dto';
 import { CheckResponseDto } from './dto/response/check-response.dto';
+import { StatsPeriod } from './dto/request/monitor-stats-query.dto';
 import { CheckService } from './check.service';
+
+const PERIOD_HOURS: Record<StatsPeriod, number> = { '24h': 24, '7d': 168, '30d': 720 };
+
+/** Resolve an explicit range, or fall back to the legacy fixed period. */
+const resolveStatsRange = (query: {
+  from?: string;
+  to?: string;
+  period?: StatsPeriod;
+}): { from: Date; to: Date } => {
+  if (query.from && query.to) {
+    return { from: new Date(query.from), to: new Date(query.to) };
+  }
+  const to = new Date();
+  const from = new Date(to.getTime() - PERIOD_HOURS[query.period ?? '24h'] * 60 * 60 * 1000);
+  return { from, to };
+};
 
 @Controller('monitors/:monitorId/checks')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, MonitorExistsGuard)
@@ -39,8 +56,7 @@ export class CheckController {
     @CurrentMonitor() monitor: MonitorOrm
   ) {
     const check = await this.checkService.findLatestByMonitorId(monitor.id);
-
-    return check ? toDto(CheckResponseDto, check) : null;
+    return toDto(CheckResponseDto, check);
   }
 
   @Get('history')
@@ -62,6 +78,7 @@ export class CheckController {
     @CurrentMonitor() monitor: MonitorOrm,
     @Query() query: MonitorStatsQueryDto
   ) {
-    return this.checkService.getStats(monitor.id, query.period ?? '24h');
+    const { from, to } = resolveStatsRange(query);
+    return this.checkService.getStats(monitor.id, from, to);
   }
 }

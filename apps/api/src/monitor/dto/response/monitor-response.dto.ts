@@ -23,10 +23,16 @@ export class MonitorResponseDto {
   description?: string;
 
   @Expose()
-  url!: string;
+  url?: string | null;
+
+  @Expose()
+  domain?: string | null;
 
   @Expose()
   type!: MonitorType;
+
+  @Expose()
+  config?: Record<string, unknown> | null;
 
   @Expose()
   region!: MonitorRegion;
@@ -38,10 +44,13 @@ export class MonitorResponseDto {
   timeoutMs!: number;
 
   @Expose()
-  expectedStatus!: number;
+  expectedStatus?: number | null;
 
   @Expose()
   status!: MonitorStatus;
+
+  @Expose()
+  sloTargetPct!: number;
 
   @Expose()
   lastCheckAt?: Date;
@@ -51,6 +60,9 @@ export class MonitorResponseDto {
 
   @Expose()
   lastLatencyMs?: number;
+
+  @Expose()
+  sslExpiresAt?: Date;
 
   @Expose()
   createdAt!: Date;

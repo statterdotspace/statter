@@ -14,8 +14,6 @@ export interface DailyUptimeBar {
 }
 
 export interface MonitorStatsResponse {
-  period: '24h' | '7d' | '30d';
-
   uptimePct: number;
   downtimeMinutes: number;
 

@@ -18,10 +18,7 @@ export default async function AppLayout({ children, params }: AppLayoutProps) {
   let currentUser: User | null = null;
 
   try {
-    [workspaces, currentUser] = await Promise.all([
-      workspaceApi.list(),
-      userApi.getMe(),
-    ]);
+    [workspaces, currentUser] = await Promise.all([workspaceApi.list(), userApi.getMe()]);
   } catch (err) {
     console.log(err);
     if (err instanceof AxiosError && err.response?.status === 401) {
@@ -46,7 +43,7 @@ export default async function AppLayout({ children, params }: AppLayoutProps) {
   const selectedWorkspaceSlug = selectedWorkspace.slug;
 
   return (
-    <div className="flex h-screen w-full overflow-hidden">
+    <div className="flex h-screen w-full gap-2 overflow-hidden shadow-sm bg-[#ededed] p-2">
       <WorkspaceContextInit workspaceId={selectedWorkspaceId} />
       <AppSidebar
         workspaces={workspaces}
@@ -54,9 +51,7 @@ export default async function AppLayout({ children, params }: AppLayoutProps) {
         selectedWorkspaceSlug={selectedWorkspaceSlug}
         currentUser={currentUser}
       />
-      <div className="flex flex-1 flex-col overflow-hidden">
-        {children}
-      </div>
+      <div className="flex flex-1 flex-col overflow-hidden rounded-xl bg-white">{children}</div>
     </div>
   );
 }

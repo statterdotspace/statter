@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { CheckStatus } from '@statter/database';
 import { IncidentService } from '../../incident/incident.service';
+import { MaintenanceWindowService } from '../../maintenance-window/maintenance-window.service';
 import { CheckGateway } from '../check.gateway';
 import {
   CHECK_RESULT_INGESTED_EVENT,
@@ -17,7 +18,8 @@ export class CheckResultListener {
 
   constructor(
     private readonly checkGateway: CheckGateway,
-    private readonly incidentService: IncidentService
+    private readonly incidentService: IncidentService,
+    private readonly maintenanceWindowService: MaintenanceWindowService
   ) {}
 
   @OnEvent(CHECK_RESULT_INGESTED_EVENT)
@@ -39,14 +41,33 @@ export class CheckResultListener {
     const counters = await this.incidentService.updateConsecutiveCounters(monitorEntity.id, isUp);
 
     if (!isUp && !monitorEntity.activeIncidentId && counters.consecutiveFailures >= FAILURE_THRESHOLD) {
-      const incident = await this.incidentService.openIncident(
-        monitorEntity,
-        check.status,
+      const activeWindow = await this.maintenanceWindowService.findActiveForMonitor(
+        event.workspaceId,
+        monitorEntity.id,
         check.checkedAt
       );
-      this.logger.log(
-        `Incident opened: ${incident.id} for monitor=${monitorEntity.id} cause=${check.status}`
-      );
+
+      if (activeWindow) {
+        this.logger.log(
+          `Incident suppressed for monitor=${monitorEntity.id} — maintenance window=${activeWindow.id} ("${activeWindow.name}")`
+        );
+      } else {
+        // The incident is only confirmed on the Nth failure, but downtime really
+        // began at the first failure — backdate the start by the threshold so the
+        // reported downtime isn't understated by ~(threshold-1) check intervals.
+        const backdatedStart = new Date(
+          check.checkedAt.getTime() -
+            (FAILURE_THRESHOLD - 1) * (monitorEntity.intervalSeconds ?? 60) * 1000
+        );
+        const incident = await this.incidentService.openIncident(
+          monitorEntity,
+          check.status,
+          backdatedStart
+        );
+        this.logger.log(
+          `Incident opened: ${incident.id} for monitor=${monitorEntity.id} cause=${check.status}`
+        );
+      }
     }
 
     if (isUp && monitorEntity.activeIncidentId && counters.consecutiveSuccesses >= RECOVERY_THRESHOLD) {

@@ -53,7 +53,7 @@ export class SlackOAuthService {
 
     if (!data.ok || !data.incoming_webhook?.url) {
       this.logger.error('Slack OAuth failed', data.error);
-      return `${this.frontendUrl}/settings/integrations?error=slack_oauth_failed`;
+      return `${this.frontendUrl}/settings/notifications?error=slack_oauth_failed`;
     }
 
     await firstValueFrom(
@@ -68,6 +68,6 @@ export class SlackOAuthService {
       )
     );
 
-    return `${this.frontendUrl}/settings/integrations?connected=slack`;
+    return `${this.frontendUrl}/settings/notifications?connected=slack`;
   }
 }

@@ -12,7 +12,14 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/shared/ui/chart';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/shared/ui/select';
 
 export const description = 'An interactive area chart';
 
@@ -149,6 +156,7 @@ export function ChartAreaInteractive() {
           <CardDescription>Showing total visitors for the last 3 months</CardDescription>
         </div>
         <Select
+          items={{ '90d': 'Last 3 months', '30d': 'Last 30 days', '7d': 'Last 7 days' }}
           value={timeRange}
           onValueChange={(value) => {
             if (value) {
@@ -163,15 +171,17 @@ export function ChartAreaInteractive() {
             <SelectValue placeholder="Last 3 months" />
           </SelectTrigger>
           <SelectContent className="rounded-xl">
-            <SelectItem value="90d" className="rounded-lg">
-              Last 3 months
-            </SelectItem>
-            <SelectItem value="30d" className="rounded-lg">
-              Last 30 days
-            </SelectItem>
-            <SelectItem value="7d" className="rounded-lg">
-              Last 7 days
-            </SelectItem>
+            <SelectGroup>
+              <SelectItem value="90d" className="rounded-lg">
+                Last 3 months
+              </SelectItem>
+              <SelectItem value="30d" className="rounded-lg">
+                Last 30 days
+              </SelectItem>
+              <SelectItem value="7d" className="rounded-lg">
+                Last 7 days
+              </SelectItem>
+            </SelectGroup>
           </SelectContent>
         </Select>
       </CardHeader>

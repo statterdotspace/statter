@@ -40,7 +40,6 @@ export interface StatsDailyUptime {
 }
 
 export interface MonitorStats {
-  period: StatsPeriod;
   uptimePct: number;
   downtimeMinutes: number;
   avgMs: number | null;

@@ -28,7 +28,6 @@ export class RolesGuard implements CanActivate {
     const user = request.user;
 
     if (!user) {
-      Logger.log(user, 'RolesGuard');
       throw new UnauthorizedException('Unauthorized');
     }
 

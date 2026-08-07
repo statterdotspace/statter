@@ -18,6 +18,7 @@ import { Label } from '@/shared/ui/label';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -68,6 +69,7 @@ const CreateMonitorDialog = ({ projectId, projectName }: CreateMonitorDialogProp
               />
             ) : (
               <Select
+                items={Object.fromEntries(projects.map((project) => [project.id, project.name]))}
                 value={createMonitor.form.watch('projectId') || undefined}
                 onValueChange={(value) => {
                   if (value) {
@@ -82,11 +84,13 @@ const CreateMonitorDialog = ({ projectId, projectName }: CreateMonitorDialogProp
                   <SelectValue placeholder="Select a project" />
                 </SelectTrigger>
                 <SelectContent>
-                  {projects.map((project) => (
-                    <SelectItem key={project.id} value={project.id}>
-                      {project.name}
-                    </SelectItem>
-                  ))}
+                  <SelectGroup>
+                    {projects.map((project) => (
+                      <SelectItem key={project.id} value={project.id}>
+                        {project.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
                 </SelectContent>
               </Select>
             )}

@@ -1,10 +1,11 @@
 import { Module } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { WorkspaceIntegrationOrm } from '@statter/database';
+import { NotificationOrm } from '@statter/database';
 import { MailerModule } from '../core/modules/mailer/mailer.module';
 import { RedisModule } from '../core/modules/redis/redis.module';
 import { WorkspaceModule } from '../workspace/workspace.module';
+import { MaintenanceWindowModule } from '../maintenance-window/maintenance-window.module';
 import { NotificationsService } from './notifications.service';
 import { NotificationsDispatcher } from './notifications.dispatcher';
 import { NotificationsController } from './notifications.controller';
@@ -14,11 +15,14 @@ import { EmailNotificationProvider } from './providers/email.notification-provid
 import { TelegramNotificationProvider } from './providers/telegram.notification-provider';
 import { SlackNotificationProvider } from './providers/slack.notification-provider';
 import { InternalApiKeyGuard } from './guards/internal-api-key.guard';
+import { NotificationExistsGuard } from './guards/notification-exists.guard';
+import { NotificationChannelUniqueGuard } from './guards/notification-channel-unique.guard';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([WorkspaceIntegrationOrm]),
+    TypeOrmModule.forFeature([NotificationOrm]),
     WorkspaceModule,
+    MaintenanceWindowModule,
     MailerModule,
     RedisModule,
     HttpModule,
@@ -32,6 +36,8 @@ import { InternalApiKeyGuard } from './guards/internal-api-key.guard';
     TelegramNotificationProvider,
     SlackNotificationProvider,
     InternalApiKeyGuard,
+    NotificationExistsGuard,
+    NotificationChannelUniqueGuard,
   ],
   exports: [NotificationsService, NotificationsDispatcher],
 })

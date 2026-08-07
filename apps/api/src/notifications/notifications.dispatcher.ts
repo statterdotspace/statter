@@ -26,19 +26,19 @@ export class NotificationsDispatcher {
   }
 
   async dispatch(workspaceId: string, payload: NotificationPayload): Promise<void> {
-    const integrations = await this.notificationsService.findEnabledByWorkspaceId(workspaceId);
+    const notifications = await this.notificationsService.findEnabledByWorkspaceId(workspaceId);
 
     await Promise.allSettled(
-      integrations.map(async (integration) => {
-        const provider = this.providers.get(integration.channel);
+      notifications.map(async (notification) => {
+        const provider = this.providers.get(notification.channel);
         if (!provider) {
-          this.logger.warn(`No provider for channel: ${integration.channel}`);
+          this.logger.warn(`No provider for channel: ${notification.channel}`);
           return;
         }
         try {
-          await provider.send(payload, integration.config);
+          await provider.send(payload, notification.config);
         } catch (error) {
-          this.logger.error(`Failed to dispatch via ${integration.channel}`, error);
+          this.logger.error(`Failed to dispatch via ${notification.channel}`, error);
         }
       })
     );
