@@ -9,6 +9,7 @@
     "start:scheduler": "nx serve scheduler",
     "docker:up": "docker compose -f ./infra/docker/docker-compose.yml up -w --build",
     "docker:down": "docker compose -f ./infra/docker/docker-compose.yml down -v",
+    "build:migrations": "tsc -p libs/database/tsconfig.migrations.json",
     "typeorm": "TS_NODE_PROJECT=libs/database/tsconfig.datasource.json typeorm-ts-node-commonjs -d libs/database/src/data-source.ts",
     "migration:run": "npm run typeorm -- migration:run",
     "migration:revert": "npm run typeorm -- migration:revert",

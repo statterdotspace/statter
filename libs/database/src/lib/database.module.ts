@@ -1,3 +1,4 @@
+import { join } from 'path';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule, type TypeOrmModuleAsyncOptions } from '@nestjs/typeorm';
 import { ConfigService } from '@nestjs/config';
@@ -39,9 +40,10 @@ import {
         ],
         autoLoadEntities: true,
         migrations: [
-          'dist/database/migrations/**/*.{js,ts}',
-          'src/database/migrations/**/*.{js,ts}',
+          join(process.cwd(), 'migrations', '*.js'),
+          join(__dirname, 'migrations', '*.js'),
         ],
+        migrationsRun: true,
         synchronize: false,
       }),
     } as TypeOrmModuleAsyncOptions),
