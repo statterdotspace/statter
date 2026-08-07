@@ -3,9 +3,7 @@
 # ── install deps ────────────────────────────────────
 FROM node:20-slim AS deps
 WORKDIR /app
-# Copy only package.json (no lockfile) so npm resolves platform-specific
-# optional deps freshly for this Linux image (npm optional-deps bug #4828).
-COPY package.json ./
+COPY package.json package-lock.json ./
 RUN npm install
 
 # ── build app ────────────────────────────────────────────────────────────
