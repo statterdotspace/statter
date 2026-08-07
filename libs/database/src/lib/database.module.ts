@@ -39,10 +39,7 @@ import {
           MaintenanceWindowOrm,
         ],
         autoLoadEntities: true,
-        migrations: [
-          join(process.cwd(), 'migrations', '*.js'),
-          join(__dirname, 'migrations', '*.js'),
-        ],
+        migrations: [join(process.cwd(), 'migrations', '*.js')],
         migrationsRun: true,
         synchronize: false,
       }),
