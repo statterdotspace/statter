@@ -6,14 +6,14 @@ import {
   SubscriptionNotification,
 } from '@paddle/paddle-node-sdk';
 import { SubscriptionStatus, WorkspacePlan } from '@statter/database';
-import { WorkspaceService } from '@/workspace/workspace.service';
+import { WorkspaceService } from '../workspace/workspace.service';
 import { BillingService } from './billing.service';
 import { PaddleEvent } from './decorators/paddle-event.decorator';
 import { PaddleWebhookSignatureGuard } from './guards/paddle-webhook-signature.guard';
 import { PaddleWebhookWorkspaceGuard } from './guards/paddle-webhook-workspace.guard';
-import { getPlanByPriceId } from '@/billing/helpers/get-plan-by-price-id';
-import { PLAN_LIMITS } from '@/billing/constants/limits.constants';
-import { RequestContext } from '@/core/types/request-context.types';
+import { getPlanByPriceId } from './helpers/get-plan-by-price-id';
+import { PLAN_LIMITS } from './constants/limits.constants';
+import { RequestContext } from '../core/types/request-context.types';
 
 @Controller('billing/webhook')
 @UseGuards(PaddleWebhookSignatureGuard, PaddleWebhookWorkspaceGuard)

@@ -1,6 +1,6 @@
 import { Exclude, Expose, Type } from 'class-transformer';
 import { WorkspacePlan } from '@statter/database';
-import { PlanLimits } from '@/billing/types';
+import { PlanLimits } from '../../types';
 
 @Exclude()
 class PlanLimitsDto implements PlanLimits {

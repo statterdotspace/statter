@@ -1,6 +1,6 @@
 import { WorkspacePlan } from '@statter/database';
-import { BillingPlan } from '@/billing/types';
-import { PLAN_LIMITS } from '@/billing/constants/limits.constants';
+import { BillingPlan } from '../types';
+import { PLAN_LIMITS } from '../constants/limits.constants';
 
 export const getBillingPlans = (): BillingPlan[] => [
   {

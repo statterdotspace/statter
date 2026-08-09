@@ -1,16 +1,12 @@
 {
-  "extends": "../../tsconfig.base.json",
-  "files": [],
-  "include": [],
-  "references": [
-    {
-      "path": "./tsconfig.app.json"
-    },
-    {
-      "path": "./tsconfig.spec.json"
-    }
-  ],
+  "extends": "@statter/core/typescript/nestjs.json",
   "compilerOptions": {
-    "esModuleInterop": true
-  }
+    "baseUrl": "./",
+    "outDir": "./dist",
+    "target": "es2021",
+    "declaration": false,
+    "declarationMap": false
+  },
+  "include": ["src/**/*.ts", "overrides.d.ts"],
+  "exclude": ["node_modules", "dist"]
 }

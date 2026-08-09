@@ -1,43 +1,43 @@
 # syntax=docker/dockerfile:1
 
-# ── install deps ────────────────────────────────────
-FROM node:20-slim AS deps
+# ── base ─────────────────────────────────────────────
+FROM node:20-slim AS base
+
+# ── prune the monorepo down to the web workspace ─────
+FROM base AS pruner
 WORKDIR /app
+RUN yarn global add turbo@^2
+COPY . .
+RUN turbo prune web --docker
 
-COPY package.json ./
-RUN npm install
-
-# ── build app ────────────────────────────────────────────────────────────
-FROM deps AS builder
+# ── install deps & build ─────────────────────────────
+FROM base AS installer
 WORKDIR /app
 
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
-
 ENV NEXT_TELEMETRY_DISABLED=1
 
-COPY . .
-RUN npx nx build web && npm install --omit=dev
+COPY --from=pruner /app/out/json/ .
+COPY --from=pruner /app/out/yarn.lock ./yarn.lock
+RUN yarn install --frozen-lockfile --network-timeout 1000000
+COPY --from=pruner /app/out/full/ .
+RUN yarn turbo run build --filter=web
 
-# ── run prod image ─────────────────────────────────────────────────
-FROM node:20-alpine AS runner
+# ── run prod image ───────────────────────────────────
+FROM base AS runner
 WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
 
-RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 nextjs
+RUN groupadd --system --gid 1001 nodejs && \
+    useradd --system --uid 1001 --gid nodejs nextjs
 
-# node_modules resolves to /app/node_modules
-COPY --from=builder --chown=nextjs:nodejs /app/node_modules ./node_modules
-
-# (npx nx build web → apps/web/dist/ because distDir: './dist')
-COPY --from=builder --chown=nextjs:nodejs /app/apps/web/next.config.js ./apps/web/next.config.js
-COPY --from=builder --chown=nextjs:nodejs /app/apps/web/public         ./apps/web/public
-COPY --from=builder --chown=nextjs:nodejs /app/apps/web/dist           ./apps/web/dist
+COPY --from=installer --chown=nextjs:nodejs /app ./
 
 USER nextjs
-
 EXPOSE 4001
 
-# next start w/ apps/web/ — because next.config.js with distDir: './dist'
+# next.config.js sets distDir: './dist'
 WORKDIR /app/apps/web
 CMD ["/app/node_modules/.bin/next", "start", "-p", "4001"]

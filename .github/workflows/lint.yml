@@ -16,28 +16,22 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Derive affected SHAs
-        uses: nrwl/nx-set-shas@v4
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+          cache: yarn
 
       - name: Install dependencies
-        run: |
-          rm -f package-lock.json
-          npm install
+        run: yarn install --frozen-lockfile
 
-      - name: Restore Nx cache
+      - name: Cache Turborepo
         uses: actions/cache@v4
         with:
-          path: .nx/cache
-          key: nx-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          path: .turbo
+          key: turbo-lint-${{ runner.os }}-${{ github.sha }}
           restore-keys: |
-            nx-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-            nx-${{ runner.os }}-
+            turbo-lint-${{ runner.os }}-
 
       - name: Lint affected projects
-        run: npm run affected:lint
+        run: yarn turbo run lint --affected --cache-dir=.turbo

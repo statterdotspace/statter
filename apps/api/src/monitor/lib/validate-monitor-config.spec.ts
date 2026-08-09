@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { MonitorType } from '@statter/database';
-import { validateMonitorConfig } from '@/monitor/lib/validate-monitor-config';
+import { validateMonitorConfig } from './validate-monitor-config';
 
 describe('validateMonitorConfig', () => {
   it('returns null for HTTPS without a config payload', () => {

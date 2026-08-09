@@ -1,3 +1,9 @@
-import baseConfig from '../../eslint.config.mjs';
+import { nestJsConfig } from '@statter/core/eslint/nest';
 
-export default [...baseConfig];
+/** @type {import("eslint").Linter.Config} */
+export default [
+  ...nestJsConfig,
+  {
+    ignores: ['dist/**', 'eslint.config.mjs'],
+  },
+];

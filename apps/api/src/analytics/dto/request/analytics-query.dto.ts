@@ -1,6 +1,6 @@
 import { IsDateString, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
-import { ANALYTICS_PERIOD, AnalyticsPeriod } from '@/analytics/constants/analytics-period.constant';
+import { ANALYTICS_PERIOD, AnalyticsPeriod } from '../../constants/analytics-period.constant';
 
 export class AnalyticsQueryDto {
   // Legacy fixed period — kept as a fallback when no explicit range is given.

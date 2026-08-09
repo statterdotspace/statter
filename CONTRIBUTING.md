@@ -34,7 +34,8 @@ existing one) so we can discuss the approach and avoid duplicated effort.
 
 ## Development setup
 
-Statter is an [Nx](https://nx.dev) monorepo. You'll need **Node.js 22+** and
+Statter is a [Turborepo](https://turborepo.dev) monorepo using **yarn (classic)
+workspaces**. You'll need **Node.js 20+** (CI runs 22), **yarn 1.x**, and
 **Docker**.
 
 ```bash
@@ -43,19 +44,19 @@ git clone https://github.com/statterdotspace/statter.git
 cd statter
 
 # 2. Install dependencies
-npm ci
+yarn install
 
 # 3. Copy env files (each app has its own .env.example)
 #    Fill in the values as needed.
 
 # 4. Start infrastructure (PostgreSQL, RabbitMQ, Redis)
-npm run docker:up
+yarn docker:up
 
 # 5. Run the apps you need
-npm run api          # NestJS API on :4000
-npm run web          # Next.js frontend on :3000
-npx nx serve scheduler
-npx nx serve worker
+yarn start:api          # NestJS API on :4000
+yarn start:web          # Next.js frontend on :3000
+yarn start:scheduler
+yarn start:worker
 ```
 
 ## Project structure
@@ -66,9 +67,13 @@ npx nx serve worker
 | `apps/web`       | Next.js frontend (Feature-Sliced Design)       |
 | `apps/scheduler` | Publishes check jobs to RabbitMQ on a cron     |
 | `apps/worker`    | Consumes check jobs, performs HTTP checks      |
-| `libs/database`  | TypeORM entities + `DatabaseModule`            |
-| `libs/config`    | NestJS config factories                        |
-| `libs/utils`     | Shared types & helpers                          |
+| `apps/slack-bot` | Slack OAuth / notification service             |
+| `apps/telegram-bot` | Telegram bot service                        |
+| `packages/database` | TypeORM entities + `DatabaseModule`         |
+| `packages/config`   | NestJS config factories                     |
+| `packages/utils`    | Shared types & helpers                       |
+| `packages/rabbitmq` | Shared RabbitMQ module & base classes        |
+| `packages/core`     | `@statter/core` — shared TS / ESLint / Jest presets |
 
 See [CLAUDE.md](../CLAUDE.md) for a detailed architecture overview.
 
@@ -85,8 +90,8 @@ project follows, including:
 Before opening a PR, make sure lint and build pass for affected projects:
 
 ```bash
-npx nx affected -t lint
-npx nx affected -t build
+yarn turbo run lint --affected
+yarn turbo run build --affected
 ```
 
 ## Commit messages

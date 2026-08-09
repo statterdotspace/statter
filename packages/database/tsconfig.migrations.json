@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "target": "es2021",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "sourceMap": false,
+    "declaration": false,
+    "outDir": "./dist/migrations",
+    "rootDir": "src/migrations",
+    "types": ["node"]
+  },
+  "include": ["src/migrations/**/*.ts"]
+}

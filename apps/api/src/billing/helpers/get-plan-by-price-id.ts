@@ -1,5 +1,5 @@
 import { WorkspacePlan } from '@statter/database';
-import { getBillingPlans } from '@/billing/helpers/get-billing-plans';
+import { getBillingPlans } from './get-billing-plans';
 
 export const getPlanByPriceId = (priceId: string): WorkspacePlan | null => {
   const plans = getBillingPlans();

@@ -22,34 +22,21 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Derive affected SHAs
-        uses: nrwl/nx-set-shas@v4
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+          cache: yarn
 
       - name: Install dependencies
-        run: |
-          rm -f package-lock.json
-          npm install
-
-      - name: Restore Nx cache
-        uses: actions/cache@v4
-        with:
-          path: .nx/cache
-          key: nx-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: |
-            nx-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-            nx-${{ runner.os }}-
+        run: yarn install --frozen-lockfile
 
       - name: Get affected apps
         id: affected
         run: |
-          APPS=$(npm run affected:apps --silent)
-          echo "apps=$APPS" >> $GITHUB_OUTPUT
+          APPS=$(./node_modules/.bin/turbo run build --affected --dry=json \
+            | jq -c '[.tasks[].package] | unique')
+          echo "apps=$APPS" >> "$GITHUB_OUTPUT"
           echo "Affected apps: $APPS"
 
       - name: Deploy api

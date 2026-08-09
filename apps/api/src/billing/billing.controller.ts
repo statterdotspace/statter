@@ -14,7 +14,7 @@ import { ActiveSubscriptionGuard } from './guards/active-subscription.guard';
 import { SubscriptionExistsGuard } from './guards/subscription-exists.guard';
 import { PlanResponseDto } from './dto/response/plan-response.dto';
 import { SubscriptionResponseDto } from './dto/response/subscription-response.dto';
-import { getBillingPlans } from '@/billing/helpers/get-billing-plans';
+import { getBillingPlans } from './helpers/get-billing-plans';
 
 @Auth()
 @Controller('billing')

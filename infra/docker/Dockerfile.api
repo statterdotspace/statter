@@ -1,36 +1,33 @@
 # syntax=docker/dockerfile:1
 
-# ── install deps ────────────────────────────────────
-FROM node:20-slim AS deps
+# ── base ─────────────────────────────────────────────
+FROM node:20-slim AS base
+
+# ── prune the monorepo down to the api workspace ─────
+FROM base AS pruner
 WORKDIR /app
-
-# Copy only package.json (no lockfile) so npm resolves platform-specific
-# optional deps freshly for this Linux image (npm optional-deps bug #4828).
-COPY package.json ./
-RUN npm install
-
-# ── build app ───────────────────────────────────────
-FROM deps AS builder
-WORKDIR /app
-
-ENV NX_DAEMON=false
-
+RUN yarn global add turbo@^2
 COPY . .
+RUN turbo prune api --docker
 
-RUN npx nx build api
-
-RUN npm run build:migrations
-
-# ── run prod image ──────────────────────────────────
-FROM node:20-slim AS runner
+# ── install deps & build ─────────────────────────────
+FROM base AS installer
 WORKDIR /app
+# Install dependencies (leverages Docker layer caching)
+COPY --from=pruner /app/out/json/ .
+COPY --from=pruner /app/out/yarn.lock ./yarn.lock
+RUN yarn install --frozen-lockfile --network-timeout 1000000
+# Build the api and its workspace dependencies
+COPY --from=pruner /app/out/full/ .
+RUN yarn turbo run build --filter=api
+# Compile TypeORM migrations
+RUN yarn build:migrations
 
-COPY --from=builder --chown=node:node /app/dist/apps/api ./
-
-RUN npm install --omit=dev
-
+# ── run prod image ───────────────────────────────────
+FROM base AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=installer --chown=node:node /app ./
 USER node
-
 EXPOSE 4000
-
-CMD ["node", "main.js"]
+CMD ["node", "apps/api/dist/main.js"]

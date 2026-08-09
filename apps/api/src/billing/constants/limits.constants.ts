@@ -1,5 +1,5 @@
 import { WorkspacePlan } from '@statter/database';
-import { PlanLimits } from '@/billing/types';
+import { PlanLimits } from '../types';
 
 export const PLAN_LIMITS: Record<WorkspacePlan, PlanLimits> = {
   [WorkspacePlan.FREE]: {

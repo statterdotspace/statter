@@ -1,12 +1,18 @@
-node_modules/
+**/node_modules/
 
+# Lockfiles from other package managers
 package-lock.json
+pnpm-lock.yaml
 
+# Build outputs
 dist/
-apps/web/.next/
+**/dist/
+**/.next/
+out/
 
-# Nx
-.nx/
+# Turborepo
+.turbo/
+**/.turbo/
 
 # Git
 .git/
@@ -23,9 +29,10 @@ infra/docker/docker-compose.yml
 *.local
 .DS_Store
 
-# Логи
+# Logs
 *.log
 npm-debug.log*
 
 coverage/
 tests/
+test-statter/
