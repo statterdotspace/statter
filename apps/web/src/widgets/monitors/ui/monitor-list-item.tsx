@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { Globe, Link2 } from 'lucide-react';
+import { Activity, Globe, Link2 } from 'lucide-react';
 import type { Monitor } from '@/entities';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { monitorStatusClass } from '@/entities/monitor';
 import { MonitorActionsMenu } from './monitor-actions-menu';
+import { cn } from '@/shared/lib/utils';
 
 interface MonitorListItemProps {
   monitor: Monitor;
@@ -25,11 +26,24 @@ const MonitorListItem = ({
   return (
     <article className="group flex items-start gap-3 rounded-2xl border border-neutral-200 px-4 py-4 transition-colors hover:border-neutral-300 hover:bg-neutral-50/40">
       <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center">
+         <div
+          className={cn(
+            'pointer-events-none absolute flex size-11 items-center justify-center rounded-full border border-neutral-200 text-neutral-700 transition-opacity',
+            isSelected ? 'opacity-0' : 'opacity-100 group-hover:opacity-0'
+          )}
+        >
+          <Activity className="size-5" />
+        </div>
         <Checkbox
           aria-label={`Select ${monitor.name}`}
           checked={isSelected}
           onCheckedChange={(checked) => onToggleSelect(monitor.id, checked === true)}
-          className="size-11 rounded-full border-neutral-300 bg-transparent opacity-70 transition-opacity group-hover:opacity-100 data-checked:border-neutral-900 data-checked:bg-neutral-900 data-checked:text-white [&_[data-slot=checkbox-indicator]>svg]:size-5"
+          className={cn(
+            'size-11 rounded-full border-neutral-300 bg-transparent transition-opacity data-checked:border-neutral-900 data-checked:bg-neutral-900 data-checked:text-white [&_[data-slot=checkbox-indicator]>svg]:size-5',
+            isSelected
+              ? 'pointer-events-auto opacity-100'
+              : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100'
+          )}
         />
       </div>
 
