@@ -63,7 +63,7 @@ const UptimeBar = ({ dailyUptime }: UptimeBarProps) => {
         return (
           <Tooltip key={i}>
             <TooltipTrigger>
-              <div className={`h-5 w-2 rounded-sm cursor-default ${segmentClass[status]}`} />
+              <div className={`h-6 w-2 cursor-default ${segmentClass[status]}`} />
             </TooltipTrigger>
             <TooltipContent side="top">
               <p className="text-xs">{tooltip}</p>

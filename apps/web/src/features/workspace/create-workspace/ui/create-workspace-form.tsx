@@ -20,7 +20,7 @@ const CreateWorkspaceForm = ({ variant = 'page', onSuccess }: CreateWorkspaceFor
   const isModal = variant === 'modal';
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-5 px-6 py-5">
       <div className="border-b border-neutral-200 text-center px-6 py-8">
         <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-black text-white">
           <Building2 className="size-6" />

@@ -34,7 +34,7 @@ export const ConnectEmailDialog = ({
         <DialogHeader>
           <DialogTitle>Connect Email notifications</DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 pt-2">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4 pt-2 px-6 py-5">
           <Input
             type="email"
             placeholder="alerts@yourcompany.com"

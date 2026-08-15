@@ -27,12 +27,12 @@ const EditMonitorDialog = ({
 }: EditMonitorDialogProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Edit Monitor</DialogTitle>
         </DialogHeader>
 
-        <form id="edit-monitor-form" className="space-y-3 p-1" onSubmit={onSubmit}>
+        <form id="edit-monitor-form" className="px-6 py-5" onSubmit={onSubmit}>
           <MonitorFormFields form={form} idPrefix="edit-monitor" />
         </form>
 

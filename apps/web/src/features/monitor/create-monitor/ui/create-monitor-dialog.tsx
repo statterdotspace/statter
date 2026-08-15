@@ -14,7 +14,7 @@ import {
   DialogTrigger,
 } from '@/shared/ui/dialog';
 import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
+import { FieldLabel } from '@/shared/ui/field-label';
 import {
   Select,
   SelectContent,
@@ -42,6 +42,46 @@ const CreateMonitorDialog = ({ projectId, projectName }: CreateMonitorDialogProp
 
   const projects: Project[] = projectsQuery.data?.data ?? [];
 
+  const projectField = (
+    <div className="flex flex-col gap-1.5">
+      <FieldLabel
+        htmlFor="create-monitor-project"
+        hint="The project this monitor belongs to. Monitors are grouped by project across the app."
+      >
+        Project
+      </FieldLabel>
+      {projectId ? (
+        <Input id="create-monitor-project" value={projectName ?? 'Current project'} disabled />
+      ) : (
+        <Select
+          items={Object.fromEntries(projects.map((project) => [project.id, project.name]))}
+          value={createMonitor.form.watch('projectId') || undefined}
+          onValueChange={(value) => {
+            if (value) {
+              createMonitor.form.setValue('projectId', value, {
+                shouldDirty: true,
+                shouldValidate: true,
+              });
+            }
+          }}
+        >
+          <SelectTrigger id="create-monitor-project" className="w-full">
+            <SelectValue placeholder="Select a project" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectGroup>
+              {projects.map((project) => (
+                <SelectItem key={project.id} value={project.id}>
+                  {project.name}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      )}
+    </div>
+  );
+
   return (
     <Dialog open={createMonitor.isOpen} onOpenChange={createMonitor.handleOpenChange}>
       <DialogTrigger render={<Button size="lg" className="gap-2" />}>
@@ -49,54 +89,21 @@ const CreateMonitorDialog = ({ projectId, projectName }: CreateMonitorDialogProp
         Add monitor
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Create Monitor</DialogTitle>
         </DialogHeader>
 
         <form
           id="create-monitor-form"
-          className="space-y-3 p-1"
+          className="px-6 py-5"
           onSubmit={createMonitor.handleSubmit}
         >
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="create-monitor-project">Project</Label>
-            {projectId ? (
-              <Input
-                id="create-monitor-project"
-                value={projectName ?? 'Current project'}
-                disabled
-              />
-            ) : (
-              <Select
-                items={Object.fromEntries(projects.map((project) => [project.id, project.name]))}
-                value={createMonitor.form.watch('projectId') || undefined}
-                onValueChange={(value) => {
-                  if (value) {
-                    createMonitor.form.setValue('projectId', value, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-                  }
-                }}
-              >
-                <SelectTrigger id="create-monitor-project" className="w-full">
-                  <SelectValue placeholder="Select a project" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {projects.map((project) => (
-                      <SelectItem key={project.id} value={project.id}>
-                        {project.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            )}
-          </div>
-
-          <MonitorFormFields form={createMonitor.form} idPrefix="create-monitor" />
+          <MonitorFormFields
+            form={createMonitor.form}
+            idPrefix="create-monitor"
+            projectSlot={projectField}
+          />
         </form>
 
         <DialogFooter>

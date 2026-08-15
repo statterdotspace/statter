@@ -147,10 +147,10 @@ const InviteMembersDialog = ({ onInvited }: InviteMembersDialogProps) => {
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogTrigger render={<Button variant="outline" />}>Invite members</DialogTrigger>
 
-      <DialogContent className="max-w-2xl p-0 sm:max-w-2xl">
-        <DialogHeader className="border-b px-6 pt-6 pb-5">
-          <DialogTitle className="text-2xl">Invite Teammates</DialogTitle>
-          <DialogDescription className="text-base leading-relaxed">
+      <DialogContent className="max-w-2xl sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Invite Teammates</DialogTitle>
+          <DialogDescription>
             Invite teammates with{' '}
             <a href="#" onClick={(event: MouseEvent<HTMLAnchorElement>) => event.preventDefault()}>
               different roles and permissions
@@ -207,8 +207,7 @@ const InviteMembersDialog = ({ onInvited }: InviteMembersDialogProps) => {
             Add email
           </Button>
         </div>
-
-        <DialogFooter className="border-t bg-background px-6 py-5">
+         <DialogFooter>
           <Button type="button" className="w-full" onClick={handleSendInvites} disabled={isSending}>
             {isSending ? 'Sending invite...' : 'Send invite'}
           </Button>

@@ -31,7 +31,7 @@ const CreateProjectDialog = () => {
         <DialogHeader>
           <DialogTitle>Create Project</DialogTitle>
         </DialogHeader>
-        <form id="create-project-form" className="space-y-3 p-1" onSubmit={createProject.handleSubmit}>
+        <form id="create-project-form" className="space-y-3 px-6 py-5" onSubmit={createProject.handleSubmit}>
           <ProjectFormFields form={createProject.form} idPrefix="create-project" />
         </form>
         <DialogFooter>

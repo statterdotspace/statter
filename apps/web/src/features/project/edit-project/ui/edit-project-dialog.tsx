@@ -25,7 +25,7 @@ const EditProjectDialog = ({
         <DialogHeader>
           <DialogTitle>Edit Project</DialogTitle>
         </DialogHeader>
-        <form id="edit-project-form" className="space-y-3 p-1" onSubmit={onSubmit}>
+        <form id="edit-project-form" className="space-y-3 px-6 py-5" onSubmit={onSubmit}>
           <ProjectFormFields form={form} idPrefix="edit-project" />
         </form>
         <DialogFooter>
