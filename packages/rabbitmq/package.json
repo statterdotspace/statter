@@ -21,12 +21,16 @@
     "check-types": "tsc -p tsconfig.lib.json --noEmit"
   },
   "dependencies": {
-    "@nestjs/common": "^11.1.28",
-    "@nestjs/config": "^4.0.4",
     "amqplib": "^2.0.1",
     "tslib": "^2.3.0"
   },
+  "peerDependencies": {
+    "@nestjs/common": "^11.1.28",
+    "@nestjs/config": "^4.0.4"
+  },
   "devDependencies": {
+    "@nestjs/common": "^11.1.28",
+    "@nestjs/config": "^4.0.4",
     "@statter/core": "*",
     "@types/node": "20.19.9",
     "eslint": "^9.39.2",
