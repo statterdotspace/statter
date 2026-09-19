@@ -65,7 +65,7 @@ import {
           WorkspaceLimitOrm,
         ],
         autoLoadEntities: true,
-        migrations: [join(process.cwd(), 'migrations', '*.js')],
+        migrations: [join(__dirname, '..', 'migrations', '*.js')],
         migrationsRun: true,
         synchronize: false,
       }),
