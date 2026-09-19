@@ -21,24 +21,17 @@
     "check-types": "tsc -p tsconfig.lib.json --noEmit"
   },
   "dependencies": {
-    "tslib": "^2.3.0"
-  },
-  "peerDependencies": {
-    "@nestjs/common": "^11.1.28",
-    "@nestjs/config": "^4.0.4",
-    "@nestjs/typeorm": "^11.0.3",
+    "@nestjs/common": "11.1.28",
+    "@nestjs/config": "4.0.4",
+    "@nestjs/typeorm": "11.0.3",
     "pg": "^8.22.0",
+    "tslib": "^2.3.0",
     "typeorm": "0.3.30"
   },
   "devDependencies": {
-    "@nestjs/common": "^11.1.28",
-    "@nestjs/config": "^4.0.4",
-    "@nestjs/typeorm": "^11.0.3",
     "@statter/core": "*",
     "@types/node": "20.19.9",
     "eslint": "^9.39.2",
-    "pg": "^8.22.0",
-    "typeorm": "0.3.30",
     "typescript": "^5.9.2"
   }
 }

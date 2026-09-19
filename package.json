@@ -50,6 +50,10 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@nestjs/common": "11.1.28",
+    "@nestjs/config": "4.0.4",
+    "@nestjs/core": "11.1.28",
+    "@nestjs/typeorm": "11.0.3",
     "typeorm": "0.3.30"
   }
 }
