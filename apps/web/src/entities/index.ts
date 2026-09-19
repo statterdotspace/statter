@@ -9,3 +9,8 @@ export * from './user';
 export * from './workspace';
 export * from './analytics';
 export * from './maintenance-window';
+export * from './status-page';
+export * from './notification-rule';
+export * from './escalation-policy';
+export * from './on-call-schedule';
+export * from './ssl';

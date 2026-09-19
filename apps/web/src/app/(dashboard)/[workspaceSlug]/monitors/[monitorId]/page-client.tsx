@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMonitorDetailsInsights } from '@/features/monitor';
-import { monitorApi } from '@/shared/api';
+import { monitorApi, sslApi } from '@/shared/api';
 import { WORKSPACE_COOKIE_NAME } from '@/shared/config';
 import { getCookieValue } from '@/shared/lib/utils';
 import { useChecksRealtime, type ChecksRealtimeEvent, type Monitor } from '@/entities';
@@ -16,7 +16,9 @@ import {
   MonitorKpiGrid,
   MonitorLatencyChartCard,
   MonitorUptimeReportCard,
+  RequestWaterfallCard,
 } from '@/widgets/monitors';
+import { SslCertificateCard } from '@/widgets/ssl';
 import { UptimeBar } from '@/widgets/monitors/ui/uptime-bar';
 import { PageContainer, PageContent, PageHeader } from '@/shared/ui/page-wrapper';
 
@@ -70,6 +72,14 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
 
   const insights = useMonitorDetailsInsights({ monitorId });
 
+  // Only TLS-bearing monitors ever have a snapshot; the card hides itself
+  // when there is none, so a plain TCP check costs one cheap 404.
+  const sslQuery = useQuery({
+    queryKey: ['monitor-ssl', monitorId],
+    queryFn: () => sslApi.getByMonitor(monitorId),
+    enabled: Boolean(workspaceId),
+  });
+
   if (isLoading) return <MonitorDetailsLoadingState />;
   if (!monitor) return <MonitorDetailsNotFoundState />;
 
@@ -109,6 +119,15 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
           isHourlyRange={insights.isHourlyRange}
           onRangeChange={insights.setRange}
         />
+
+        <RequestWaterfallCard
+          monitorId={monitorId}
+          range={{ from: insights.range.from, to: insights.range.to }}
+        />
+
+        {!!sslQuery.data && (
+          <SslCertificateCard snapshot={sslQuery.data} isLoading={sslQuery.isLoading} />
+        )}
 
         <MonitorUptimeReportCard
           rows={insights.periodStats}

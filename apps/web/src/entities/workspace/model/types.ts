@@ -1,14 +1,15 @@
-export type WorkspacePlan = 'free' | 'pro' | 'enterprise';
+export type WorkspacePlan = 'free' | 'premium' | 'business' | 'enterprise';
+
+/** Ascending plan order — index into this to compare two plans. */
+export const WORKSPACE_PLAN_ORDER: WorkspacePlan[] = ['free', 'premium', 'business', 'enterprise'];
 
 export interface Workspace {
   id: string;
   name: string;
   slug: string;
   logoUrl: string | null;
+  // Effective plan, resolved server-side from the workspace's subscription.
   plan: WorkspacePlan;
-  maxMembers: number;
-  maxProjects: number;
-  maxMonitors: number;
   inviteCode: string;
   membersCount?: number;
   createdAt: string;
@@ -21,6 +22,8 @@ export type WorkspaceInvitableRole = 'admin' | 'member';
 
 export interface WorkspaceMemberRow {
   id: string;
+  /** The account behind the row. Null for pending invitations. */
+  userId: string | null;
   email: string;
   role: WorkspaceMembershipRole;
   status: WorkspaceMemberStatus;

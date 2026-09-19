@@ -7,4 +7,5 @@ export { MonitorKpiGrid } from './ui/monitor-kpi-grid';
 export { MonitorUptimeReportCard } from './ui/monitor-uptime-report-card';
 export { MonitorLatencyChartCard } from './ui/monitor-latency-chart-card';
 export { MonitorIncidentsCard } from './ui/monitor-incidents-card';
+export { RequestWaterfallCard } from './ui/request-waterfall-card';
 export { MonitorList } from './ui/monitor-list';

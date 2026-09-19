@@ -1,152 +1,244 @@
 'use client';
 
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from '@statter/ui/components/empty';
+
 import { useState } from 'react';
-import { Mail } from 'lucide-react';
-import { Button } from '@/shared/ui/button';
-import type { NotificationChannel, NotificationConfig } from '@/entities';
-import { ConnectEmailDialog } from './connect-email-dialog';
+import { BellOff, PlusIcon, SendHorizonal, Trash2, Bell } from 'lucide-react';
+import {
+  notificationChannelDefs,
+  notificationTargetSummary,
+  type CreateNotificationPayload,
+  type NotificationChannel,
+  type NotificationChannelDef,
+  type NotificationConfig,
+} from '@/entities';
+import { Badge } from '@statter/ui/components/badge';
+import { Button } from '@statter/ui/components/button';
+import {
+  DiscordIcon,
+  MailIcon,
+  MicrosoftTeamsIcon,
+  OpsGenieIcon,
+  PagerDutyIcon,
+  SlackIcon,
+  TelegramIcon,
+  WebhookIcon,
+} from '@/shared/ui/icons';
+import { ConnectChannelDialog } from './connect-channel-dialog';
 
-interface NotificationChannelDef {
-  channel: NotificationChannel;
-  label: string;
-  description: string;
-}
+type ChannelIcon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
 
-const NOTIFICATION_CHANNELS: NotificationChannelDef[] = [
-  {
-    channel: 'email',
-    label: 'Email',
-    description: 'Receive alert emails directly to your inbox',
-  },
-  {
-    channel: 'telegram',
-    label: 'Telegram',
-    description: 'Get instant alerts via Telegram bot',
-  },
-  {
-    channel: 'slack',
-    label: 'Slack',
-    description: 'Post alerts to a Slack channel via webhook',
-  },
-];
+const channelIcons: Partial<Record<NotificationChannel, ChannelIcon>> = {
+  email: MailIcon,
+  telegram: TelegramIcon,
+  slack: SlackIcon,
+  discord: DiscordIcon,
+  teams: MicrosoftTeamsIcon,
+  webhook: WebhookIcon,
+  pagerduty: PagerDutyIcon,
+  opsgenie: OpsGenieIcon,
+};
 
 interface NotificationsListProps {
   notifications: NotificationConfig[];
   isLoading: boolean;
-  onConnectEmail: (email: string) => Promise<void>;
+  onConnect: (payload: CreateNotificationPayload) => Promise<unknown>;
   onConnectTelegram: () => Promise<void>;
   onConnectSlack: () => Promise<void>;
   onDisconnect: (id: string) => void;
-  isConnectingEmail: boolean;
-  isConnectingTelegram: boolean;
-  isConnectingSlack: boolean;
+  onTest: (id: string) => void;
+  isConnecting: boolean;
   isDisconnecting: boolean;
+  testingId: string | null;
 }
 
+/**
+ * A workspace may hold several destinations per channel — the payments Slack
+ * channel and the marketing one are different places routing rules aim at.
+ */
 export const NotificationsList = ({
   notifications,
   isLoading,
-  onConnectEmail,
+  onConnect,
   onConnectTelegram,
   onConnectSlack,
   onDisconnect,
-  isConnectingEmail,
-  isConnectingTelegram,
-  isConnectingSlack,
+  onTest,
+  isConnecting,
   isDisconnecting,
+  testingId,
 }: NotificationsListProps) => {
-  const [emailDialogOpen, setEmailDialogOpen] = useState(false);
+  const [activeDef, setActiveDef] = useState<NotificationChannelDef | null>(null);
 
-  const connectedMap = new Map<NotificationChannel, NotificationConfig>(
-    notifications.map((i) => [i.channel, i])
-  );
-
-  const handleConnect = (channel: NotificationChannel) => {
-    if (channel === 'email') {
-      setEmailDialogOpen(true);
-    } else if (channel === 'telegram') {
+  const handleAdd = (def: NotificationChannelDef) => {
+    // Slack and Telegram hand off to their own connect flows.
+    if (def.channel === 'telegram') {
       void onConnectTelegram();
-    } else if (channel === 'slack') {
-      void onConnectSlack();
+      return;
     }
+    if (def.channel === 'slack') {
+      void onConnectSlack();
+      return;
+    }
+    setActiveDef(def);
   };
 
-  const isConnecting = (channel: NotificationChannel) => {
-    if (channel === 'email') return isConnectingEmail;
-    if (channel === 'telegram') return isConnectingTelegram;
-    if (channel === 'slack') return isConnectingSlack;
-    return false;
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex flex-col gap-2">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="h-16 animate-pulse rounded-lg border bg-white" />
-        ))}
-      </div>
-    );
-  }
+  const labelFor = (channel: NotificationChannel) =>
+    notificationChannelDefs.find((def) => def.channel === channel)?.label ?? channel;
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        {NOTIFICATION_CHANNELS.map((def) => {
-          const connected = connectedMap.get(def.channel);
-          return (
-            <div
-              key={def.channel}
-              className="flex items-center justify-between rounded-lg border bg-white px-4 py-3"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 items-center justify-center rounded-md border bg-neutral-50">
-                  <Mail className="h-4 w-4 text-neutral-500" />
-                </div>
-                <div>
-                  <p className="text-sm font-medium">{def.label}</p>
-                  <p className="text-xs text-neutral-500">{def.description}</p>
-                </div>
-              </div>
+      <div className="space-y-6">
+        <section className="space-y-3">
+          <h4 className="text-xs font-medium text-neutral-500 uppercase tracking-wide">
+            Connected destinations
+          </h4>
 
-              <div className="flex items-center gap-2">
-                {connected ? (
-                  <>
-                    <span className="flex items-center gap-1.5 text-xs text-emerald-600 font-medium">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      Connected
+          {isLoading &&
+            Array.from({ length: 3 }).map((_, index) => (
+              <div
+                key={index}
+                className="p-2 h-22 animate-pulse bg-zinc-50 border border-neutral-200 rounded-xl"
+              />
+            ))}
+
+          {!isLoading && notifications.length === 0 && (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Bell className="size-5" />
+                </EmptyMedia>
+                <EmptyTitle>No destinations yet</EmptyTitle>
+                <EmptyDescription>
+                  Connect a notification channel to receive incident alerts.
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
+
+          {!isLoading &&
+            !!notifications.length &&
+            notifications.map((notification) => {
+              const Icon = channelIcons[notification.channel];
+
+              return (
+                <div
+                  key={notification.id}
+                  className="p-2 bg-zinc-50 border border-neutral-200 rounded-xl"
+                >
+                  <div className="flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 transition-colors shadow-md bg-background shadow-foreground/7.5">
+                    {Icon ? (
+                      <span
+                        className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-neutral-200"
+                        aria-hidden="true"
+                      >
+                        <Icon className="size-5" />
+                      </span>
+                    ) : null}
+                    <div className="min-w-0 flex-1 space-y-1.5 py-0.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="wrap-break-word text-base leading-tight font-semibold text-neutral-900">
+                          {notification.name ?? labelFor(notification.channel)}
+                        </p>
+                        <Badge variant="outline" className="border-neutral-200 text-neutral-600">
+                          {labelFor(notification.channel)}
+                        </Badge>
+                        {notification.quietHours?.enabled ? (
+                          <Badge
+                            variant="outline"
+                            className="border-indigo-200 bg-indigo-50 text-indigo-700"
+                            title={`Quiet ${notification.quietHours.start}–${notification.quietHours.end} (${notification.quietHours.timezone})`}
+                          >
+                            <BellOff className="mr-1 size-3" />
+                            Quiet hours
+                          </Badge>
+                        ) : null}
+                        {!notification.enabled ? (
+                          <Badge variant="outline" className="border-neutral-200 text-neutral-500">
+                            Disabled
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <p className="truncate text-xs text-neutral-500">
+                        {notificationTargetSummary(notification.channel, notification.config)}
+                      </p>
+                    </div>
+
+                    <div className="flex w-full flex-wrap items-center justify-end gap-1 sm:w-auto">
+                      <Button
+                        variant="secondary"
+                        size="icon-lg"
+                        onClick={() => onTest(notification.id)}
+                        disabled={testingId === notification.id}
+                        title="Send a test notification"
+                      >
+                        <SendHorizonal className="size-4" />
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="icon-lg"
+                        onClick={() => onDisconnect(notification.id)}
+                        disabled={isDisconnecting}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+        </section>
+
+        <section className="space-y-3">
+          <h4 className="text-xs font-medium text-neutral-500 uppercase tracking-wide">
+            Add a destination
+          </h4>
+          <div className="grid grid-cols-3 gap-3">
+            {notificationChannelDefs.map((def) => {
+              const Icon = channelIcons[def.channel];
+
+              return (
+                <button
+                  key={def.channel}
+                  type="button"
+                  onClick={() => handleAdd(def)}
+                  className="p-2 bg-zinc-50 border border-neutral-200 rounded-xl"
+                >
+                  <span className="flex items-start gap-3 rounded-2xl px-4 py-3 text-left transition-all bg-background hover:bg-background/0 hover:shadow-none shadow-md shadow-foreground/7.5">
+                    {Icon ? (
+                      <span
+                        className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-neutral-200"
+                        aria-hidden="true"
+                      >
+                        <Icon className="size-5" />
+                      </span>
+                    ) : null}
+                    <span className="min-w-0 flex-1 space-y-1.5 py-0.5">
+                      <span className="block text-base leading-tight font-semibold text-neutral-900">
+                        {def.label}
+                      </span>
+                      <span className="block text-xs text-neutral-500">{def.description}</span>
                     </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => onDisconnect(connected.id)}
-                      disabled={isDisconnecting}
-                      className="text-xs"
-                    >
-                      Disconnect
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleConnect(def.channel)}
-                    disabled={isConnecting(def.channel)}
-                  >
-                    <Mail className="mr-1.5 h-3.5 w-3.5" />
-                    {isConnecting(def.channel) ? 'Connecting…' : 'Connect'}
-                  </Button>
-                )}
-              </div>
-            </div>
-          );
-        })}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
       </div>
 
-      <ConnectEmailDialog
-        open={emailDialogOpen}
-        onOpenChange={setEmailDialogOpen}
-        onConnect={onConnectEmail}
-        isLoading={isConnectingEmail}
+      <ConnectChannelDialog
+        open={Boolean(activeDef)}
+        onOpenChange={(open) => !open && setActiveDef(null)}
+        channelDef={activeDef}
+        onConnect={onConnect}
+        isLoading={isConnecting}
       />
     </>
   );

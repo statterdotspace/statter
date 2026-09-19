@@ -1,5 +1,5 @@
 import type { ChangeEvent, RefObject } from 'react';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 
 interface WorkspaceLogoActionsProps {
   inputRef: RefObject<HTMLInputElement | null>;

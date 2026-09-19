@@ -7,8 +7,9 @@ import {
   formatDuration,
   formatRegionLabel,
   type AnalyticsChartMetric,
+  type LatencyPercentile,
 } from '@/entities/analytics';
-import { DateRangePicker } from '@/shared/ui/date-range-picker';
+import { DateRangePicker } from '@statter/ui/components/date-range-picker';
 import { useAnalytics } from '../model/use-analytics';
 import { AnalyticsChartCard } from './analytics-chart-card';
 import { AnalyticsFiltersBar } from './analytics-filters';
@@ -36,6 +37,8 @@ export const AnalyticsView = () => {
     breakdownLoading,
   } = useAnalytics();
   const [metric, setMetric] = useState<AnalyticsChartMetric>('latency');
+  // p95 is the usual budget target, so it is the sensible default line.
+  const [percentile, setPercentile] = useState<LatencyPercentile>('p95');
 
   const reliabilityTabs: BreakdownTab[] = [
     {
@@ -107,6 +110,8 @@ export const AnalyticsView = () => {
         isLoading={timeseriesLoading}
         isHourly={isHourly}
         metric={metric}
+        percentile={percentile}
+        onPercentileChange={setPercentile}
         onMetricChange={setMetric}
       />
 

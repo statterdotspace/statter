@@ -1,0 +1,111 @@
+import { WorkspacePlan } from '@statter/database';
+import { StatusPageCapabilities } from '../types';
+
+/**
+ * What each plan may do with status pages. This is the single source of truth
+ * for gating: guards read it to reject requests, and the API echoes it back so
+ * the dashboard can disable the same controls instead of guessing.
+ *
+ * Free has no status pages at all; Premium unlocks the feature; Business adds
+ * the operational controls teams buy it for (custom domain, access control,
+ * embeds, extra channels); Enterprise adds white-label branding.
+ */
+export const STATUS_PAGE_CAPABILITIES: Record<WorkspacePlan, StatusPageCapabilities> = {
+  [WorkspacePlan.FREE]: {
+    maxPages: 0,
+    maxHistoryDays: 0,
+    customDomain: false,
+    passwordProtection: false,
+    ipRestriction: false,
+    customLogo: false,
+    customColors: false,
+    customCss: false,
+    hideBranding: false,
+    layoutPresets: false,
+    themeToggle: false,
+    componentGroups: false,
+    embeds: false,
+    emailSubscribers: false,
+    slackSubscribers: false,
+    telegramSubscribers: false,
+    rssFeed: false,
+  },
+  [WorkspacePlan.PREMIUM]: {
+    maxPages: 1,
+    maxHistoryDays: 90,
+    customDomain: false,
+    passwordProtection: false,
+    ipRestriction: false,
+    customLogo: false,
+    customColors: false,
+    customCss: false,
+    hideBranding: false,
+    layoutPresets: true,
+    themeToggle: true,
+    componentGroups: true,
+    embeds: false,
+    emailSubscribers: true,
+    slackSubscribers: false,
+    telegramSubscribers: false,
+    rssFeed: true,
+  },
+  [WorkspacePlan.BUSINESS]: {
+    maxPages: 5,
+    maxHistoryDays: 365,
+    customDomain: true,
+    passwordProtection: true,
+    ipRestriction: true,
+    customLogo: false,
+    customColors: false,
+    customCss: false,
+    hideBranding: false,
+    layoutPresets: true,
+    themeToggle: true,
+    componentGroups: true,
+    embeds: true,
+    emailSubscribers: true,
+    slackSubscribers: true,
+    telegramSubscribers: true,
+    rssFeed: true,
+  },
+  [WorkspacePlan.ENTERPRISE]: {
+    maxPages: Number.MAX_SAFE_INTEGER,
+    maxHistoryDays: 3650,
+    customDomain: true,
+    passwordProtection: true,
+    ipRestriction: true,
+    customLogo: true,
+    customColors: true,
+    customCss: true,
+    hideBranding: true,
+    layoutPresets: true,
+    themeToggle: true,
+    componentGroups: true,
+    embeds: true,
+    emailSubscribers: true,
+    slackSubscribers: true,
+    telegramSubscribers: true,
+    rssFeed: true,
+  },
+};
+
+/** Human-readable labels used in "upgrade to unlock" errors. */
+export const STATUS_PAGE_CAPABILITY_LABELS: Record<keyof StatusPageCapabilities, string> = {
+  maxPages: 'additional status pages',
+  maxHistoryDays: 'a longer public history window',
+  customDomain: 'a custom domain',
+  passwordProtection: 'password protection',
+  ipRestriction: 'IP restrictions',
+  customLogo: 'a custom logo and favicon',
+  customColors: 'custom colours',
+  customCss: 'custom CSS',
+  hideBranding: 'removing Statter branding',
+  layoutPresets: 'page style presets',
+  themeToggle: 'the visitor theme toggle',
+  componentGroups: 'component groups',
+  embeds: 'status badges and embeds',
+  emailSubscribers: 'email subscribers',
+  slackSubscribers: 'Slack subscribers',
+  telegramSubscribers: 'Telegram subscribers',
+  rssFeed: 'the RSS feed',
+};

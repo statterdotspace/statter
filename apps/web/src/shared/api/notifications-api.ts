@@ -3,6 +3,7 @@ import type {
   CreateNotificationPayload,
   UpdateNotificationPayload,
   NotificationConfig,
+  NotificationDeliveryResult,
 } from '@/entities';
 
 export const notificationsApi = {
@@ -20,6 +21,11 @@ export const notificationsApi = {
 
   delete(id: string): Promise<{ success: boolean }> {
     return axiosWithToken.delete(`/notifications/${id}`).then((r) => r.data);
+  },
+
+  /** Sends a clearly-labelled sample through this one destination. */
+  test(id: string): Promise<NotificationDeliveryResult> {
+    return axiosWithToken.post(`/notifications/${id}/test`).then((r) => r.data);
   },
 
   getTelegramConnectLink(): Promise<{ url: string }> {

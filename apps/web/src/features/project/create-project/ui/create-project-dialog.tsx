@@ -1,7 +1,7 @@
 'use client';
 
 import { Plus } from 'lucide-react';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/shared/ui/dialog';
+} from '@statter/ui/components/dialog';
 import { ProjectFormFields } from '../../shared/ui/project-form-fields';
 import { useCreateProject } from '../model/use-create-project';
 

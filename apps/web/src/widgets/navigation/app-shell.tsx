@@ -13,7 +13,7 @@ import {
   FolderKanban,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 import {
   Select,
   SelectContent,
@@ -21,7 +21,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/shared/ui/select';
+} from '@statter/ui/components/select';
 import { authApi } from '@/shared/api';
 import { WORKSPACE_COOKIE_NAME } from '@/shared/config';
 import type { Workspace } from '@/entities';

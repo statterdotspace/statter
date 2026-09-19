@@ -5,6 +5,31 @@ export interface PlanLimits {
   maxProjects: number;
   maxMonitors: number;
   minIntervalSeconds: number;
+  /** Days of check/incident history the plan retains and may display. */
+  historyDays: number;
+}
+
+/** Per-plan status page entitlements. See STATUS_PAGE_CAPABILITIES. */
+export interface StatusPageCapabilities {
+  /** 0 means the plan cannot create status pages at all. */
+  maxPages: number;
+  /** Upper bound for a page's `historyDays` setting. */
+  maxHistoryDays: number;
+  customDomain: boolean;
+  passwordProtection: boolean;
+  ipRestriction: boolean;
+  customLogo: boolean;
+  customColors: boolean;
+  customCss: boolean;
+  hideBranding: boolean;
+  layoutPresets: boolean;
+  themeToggle: boolean;
+  componentGroups: boolean;
+  embeds: boolean;
+  emailSubscribers: boolean;
+  slackSubscribers: boolean;
+  telegramSubscribers: boolean;
+  rssFeed: boolean;
 }
 
 export interface BillingPlan {
@@ -15,4 +40,5 @@ export interface BillingPlan {
   paddlePriceId: string | null;
   features: string[];
   limits: PlanLimits;
+  statusPage: StatusPageCapabilities;
 }

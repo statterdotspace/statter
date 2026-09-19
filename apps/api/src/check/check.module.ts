@@ -16,6 +16,7 @@ import { CheckResultListener } from './listeners/check-result.listener';
 import { CheckResultConsumerService } from './check-result-consumer.service';
 import { IncidentModule } from '../incident/incident.module';
 import { MaintenanceWindowModule } from '../maintenance-window/maintenance-window.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { MaintenanceWindowModule } from '../maintenance-window/maintenance-windo
     RabbitMqModule,
     IncidentModule,
     MaintenanceWindowModule,
+    NotificationsModule,
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({

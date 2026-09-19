@@ -1,5 +1,13 @@
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from '@statter/ui/components/empty';
+import { FolderOpen } from 'lucide-react';
 import type { Project } from '@/entities';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { Skeleton } from '@statter/ui/components/skeleton';
 import { ProjectListItem } from './project-list-item';
 
 interface ProjectListMeta {
@@ -10,6 +18,7 @@ interface ProjectListMeta {
 
 interface ProjectListProps {
   isLoading: boolean;
+  hasFilters?: boolean;
   projects: Project[];
   meta?: ProjectListMeta;
   selectedProjectIds: ReadonlySet<string>;
@@ -21,6 +30,7 @@ interface ProjectListProps {
 
 const ProjectList = ({
   isLoading,
+  hasFilters = false,
   projects,
   meta,
   selectedProjectIds,
@@ -40,9 +50,19 @@ const ProjectList = ({
       ) : (
         <>
           {projects.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-neutral-300 px-4 py-10 text-center text-sm text-neutral-500">
-              No projects yet.
-            </div>
+            <Empty className="md:mt-20">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <FolderOpen className="size-5" />
+                </EmptyMedia>
+                <EmptyTitle>{hasFilters ? 'No matching projects' : 'No projects yet'}</EmptyTitle>
+                <EmptyDescription>
+                  {hasFilters
+                    ? 'Try another search or change your filters.'
+                    : 'Create a project to organize your monitors.'}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <div className="space-y-3">
               {projects.map((project) => (

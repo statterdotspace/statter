@@ -1,9 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { CheckStatus, IncidentOrm, IncidentStatus, MonitorOrm } from '@statter/database';
+import {
+  CheckStatus,
+  IncidentOrm,
+  IncidentSeverity,
+  IncidentStatus,
+  IncidentTrigger,
+  MonitorOrm,
+} from '@statter/database';
 import { Repository } from 'typeorm';
-import { ListIncidentsParams, MonitorDailyUptimeRaw, MonitorPeriodStatRaw } from './types';
-
+import {
+  ListIncidentsParams,
+  MonitorDailyUptimeRaw,
+  MonitorPeriodStatRaw,
+  MonitorsDailyUptimeRaw,
+  OpenIncidentDetails,
+} from './types';
 
 @Injectable()
 export class IncidentService {
@@ -14,13 +26,24 @@ export class IncidentService {
     private readonly monitorRepo: Repository<MonitorOrm>
   ) {}
 
-  async openIncident(monitor: MonitorOrm, cause: CheckStatus, startedAt: Date): Promise<IncidentOrm> {
+  async openIncident(
+    monitor: MonitorOrm,
+    cause: CheckStatus,
+    startedAt: Date,
+    details: OpenIncidentDetails = {}
+  ): Promise<IncidentOrm> {
     const incident = await this.incidentRepo.save({
       monitorId: monitor.id,
       workspaceId: monitor.workspaceId,
       status: IncidentStatus.OPEN,
       cause: cause as CheckStatus,
       startedAt,
+      trigger: details.trigger ?? IncidentTrigger.AVAILABILITY,
+      severity: details.severity ?? IncidentSeverity.SEV2,
+      summary: details.summary ?? null,
+      escalationPolicyId: details.escalationPolicyId ?? null,
+      escalationTier: 0,
+      escalationNextAt: details.escalationNextAt ?? null,
     });
 
     await this.monitorRepo.update(monitor.id, {
@@ -34,10 +57,68 @@ export class IncidentService {
     await this.incidentRepo.update(incidentId, {
       status: IncidentStatus.RESOLVED,
       resolvedAt: new Date(),
+      // Nothing left to page about — take it out of the escalation chain.
+      escalationNextAt: null,
     });
 
     await this.monitorRepo.update(monitorId, {
       activeIncidentId: null,
+    });
+  }
+
+  /**
+   * An acknowledgement is what stops the ladder: `escalationNextAt` is cleared
+   * in the same write, so no later tier can fire.
+   */
+  async acknowledge(incidentId: string, userId: string): Promise<void> {
+    await this.incidentRepo.update(incidentId, {
+      acknowledgedAt: new Date(),
+      acknowledgedById: userId,
+      escalationNextAt: null,
+    });
+  }
+
+  async assign(incidentId: string, assigneeId: string | null): Promise<void> {
+    await this.incidentRepo.update(incidentId, { assigneeId });
+  }
+
+  async updateSeverity(incidentId: string, severity: IncidentSeverity): Promise<void> {
+    await this.incidentRepo.update(incidentId, { severity });
+  }
+
+  async updateEscalationState(
+    incidentId: string,
+    tier: number,
+    nextAt: Date | null
+  ): Promise<void> {
+    await this.incidentRepo.update(incidentId, {
+      escalationTier: tier,
+      escalationNextAt: nextAt,
+    });
+  }
+
+  /**
+   * Open, unacknowledged incidents whose next escalation tier is due. The
+   * runner polls this once a minute — an acknowledgement or a resolution has
+   * already nulled `escalationNextAt`, so neither can be picked up here.
+   */
+  async findDueForEscalation(now: Date, limit: number): Promise<IncidentOrm[]> {
+    return this.incidentRepo
+      .createQueryBuilder('incident')
+      .innerJoinAndSelect('incident.monitor', 'monitor')
+      .where('incident.status = :status', { status: IncidentStatus.OPEN })
+      .andWhere('incident.acknowledgedAt IS NULL')
+      .andWhere('incident.escalationNextAt IS NOT NULL')
+      .andWhere('incident.escalationNextAt <= :now', { now })
+      .orderBy('incident.escalationNextAt', 'ASC')
+      .limit(limit)
+      .getMany();
+  }
+
+  findByIdAndWorkspaceId(id: string, workspaceId: string) {
+    return this.incidentRepo.findOne({
+      where: { id, workspaceId },
+      relations: ['monitor'],
     });
   }
 
@@ -74,6 +155,22 @@ export class IncidentService {
 
     if (params.status) {
       query.andWhere('incident.status = :status', { status: params.status });
+    }
+
+    if (params.severity) {
+      query.andWhere('incident.severity = :severity', { severity: params.severity });
+    }
+
+    if (params.acknowledged !== undefined) {
+      query.andWhere(
+        params.acknowledged
+          ? 'incident.acknowledgedAt IS NOT NULL'
+          : 'incident.acknowledgedAt IS NULL'
+      );
+    }
+
+    if (params.assigneeId) {
+      query.andWhere('incident.assigneeId = :assigneeId', { assigneeId: params.assigneeId });
     }
 
     if (params.search) {
@@ -128,6 +225,25 @@ export class IncidentService {
       consecutiveFailures: monitor.consecutiveFailures,
       consecutiveSuccesses: monitor.consecutiveSuccesses,
     };
+  }
+
+  /**
+   * Counts consecutive checks that broke the latency budget. Reset on the
+   * first check that comes back inside it, so a single slow response never
+   * accumulates into an incident.
+   */
+  async updateLatencyBreachCounter(monitorId: string, isBreaching: boolean): Promise<number> {
+    await this.monitorRepo
+      .createQueryBuilder()
+      .update()
+      .set({
+        consecutiveLatencyBreaches: isBreaching ? () => 'consecutive_latency_breaches + 1' : 0,
+      })
+      .where('id = :id', { id: monitorId })
+      .execute();
+
+    const monitor = await this.monitorRepo.findOneOrFail({ where: { id: monitorId } });
+    return monitor.consecutiveLatencyBreaches;
   }
 
   /**
@@ -214,18 +330,72 @@ export class IncidentService {
   }
 
   /**
+   * Daily incident-derived downtime for several monitors at once, over an
+   * arbitrary window. Status pages render a bar per component, so asking per
+   * monitor would mean one query per row; this keeps it to a single round trip
+   * while using the same incident source of truth as the rest of the app.
+   */
+  async getDailyUptimeForMonitors(
+    monitorIds: string[],
+    days: number
+  ): Promise<MonitorsDailyUptimeRaw[]> {
+    if (!monitorIds.length) return [];
+
+    return this.incidentRepo.query<MonitorsDailyUptimeRaw[]>(
+      `
+      WITH monitors AS (
+        SELECT unnest($1::uuid[]) AS monitor_id
+      ),
+      days AS (
+        SELECT generate_series(
+          date_trunc('day', now()) - make_interval(days => $2::int - 1),
+          date_trunc('day', now()),
+          interval '1 day'
+        ) AS day
+      ),
+      grid AS (
+        SELECT m.monitor_id, d.day FROM monitors m CROSS JOIN days d
+      ),
+      inc AS (
+        SELECT monitor_id, started_at, COALESCE(resolved_at, now()) AS ended_at
+        FROM incidents
+        WHERE monitor_id = ANY($1::uuid[])
+      )
+      SELECT
+        g.monitor_id,
+        g.day,
+        EXTRACT(EPOCH FROM (LEAST(g.day + interval '1 day', now()) - g.day))::bigint AS day_seconds,
+        COALESCE(SUM(
+          GREATEST(0, EXTRACT(EPOCH FROM (
+            LEAST(i.ended_at, g.day + interval '1 day', now()) - GREATEST(i.started_at, g.day)
+          )))
+        ) FILTER (WHERE i.started_at IS NOT NULL), 0)::bigint AS downtime_seconds
+      FROM grid g
+      LEFT JOIN inc i
+        ON i.monitor_id = g.monitor_id
+       AND i.ended_at > g.day
+       AND i.started_at < LEAST(g.day + interval '1 day', now())
+      GROUP BY g.monitor_id, g.day
+      ORDER BY g.monitor_id, g.day ASC
+      `,
+      [monitorIds, days]
+    );
+  }
+
+  /**
    * Current state of the monitor and when it started, so the page can show
    * "Up for 4d 3h" / "Down for 12m". Down since = the active incident's start;
    * Up since = the last resolved incident's resolution (or monitor creation).
    */
-  async getCurrentStatus(
-    monitor: MonitorOrm
-  ): Promise<{ status: 'up' | 'down'; since: Date }> {
+  async getCurrentStatus(monitor: MonitorOrm): Promise<{ status: 'up' | 'down'; since: Date }> {
     if (monitor.activeIncidentId) {
       const active = await this.incidentRepo.findOne({
         where: { id: monitor.activeIncidentId },
       });
-      return { status: 'down', since: active?.startedAt ?? monitor.lastCheckAt ?? monitor.createdAt };
+      return {
+        status: 'down',
+        since: active?.startedAt ?? monitor.lastCheckAt ?? monitor.createdAt,
+      };
     }
 
     const lastResolved = await this.incidentRepo.findOne({

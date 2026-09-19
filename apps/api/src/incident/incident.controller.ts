@@ -30,6 +30,9 @@ export class IncidentController {
       monitorId: query.monitorId,
       projectId: query.projectId,
       status: query.status,
+      severity: query.severity,
+      acknowledged: query.acknowledged,
+      assigneeId: query.assigneeId,
       search: query.search,
       sortOrder: query.sortOrder,
     });

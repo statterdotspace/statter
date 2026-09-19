@@ -1,7 +1,7 @@
 'use client';
 
 import { IncidentIcon, ServerIcon } from '@/shared/ui/icons';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 import {
   AppWindowMac,
   ChevronLeft,
@@ -9,6 +9,7 @@ import {
   FolderKanban,
   MessageCircleWarning,
   Settings,
+  ShieldCheck,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { usePathname, useRouter } from 'next/navigation';
@@ -40,6 +41,7 @@ const buildMainMenu = (workspaceSlug: string): ISection[] => [
     title: 'Insights',
     links: [
       { name: 'Reports', path: `/${workspaceSlug}/reports`, icon: MessageCircleWarning },
+      { name: 'Certificates', path: `/${workspaceSlug}/ssl`, icon: ShieldCheck },
       { name: 'Status', path: `/${workspaceSlug}/status`, icon: CircleCheckBig },
     ],
   },

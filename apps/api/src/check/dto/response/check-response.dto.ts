@@ -29,4 +29,21 @@ export class CheckResponseDto {
 
   @Expose()
   errorMessage!: string | null;
+
+  // Where the time actually went. Null on check types that cannot measure it.
+
+  @Expose()
+  dnsMs!: number | null;
+
+  @Expose()
+  tcpMs!: number | null;
+
+  @Expose()
+  tlsMs!: number | null;
+
+  @Expose()
+  ttfbMs!: number | null;
+
+  @Expose()
+  transferMs!: number | null;
 }

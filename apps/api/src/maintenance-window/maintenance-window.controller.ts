@@ -11,8 +11,13 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MaintenanceWindowOrm, UserOrm, WorkspaceOrm } from '@statter/database';
 import { toDto, toPaginatedDto } from '@statter/utils';
+import {
+  MAINTENANCE_WINDOW_SCHEDULED_EVENT,
+  MaintenanceWindowScheduledEvent,
+} from './events/maintenance-window-scheduled.event';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { CurrentWorkspace } from '../workspace/decorators/current-workspace.decorator';
@@ -44,7 +49,10 @@ interface RecurrenceInput {
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
 export class MaintenanceWindowController {
-  constructor(private readonly service: MaintenanceWindowService) {}
+  constructor(
+    private readonly service: MaintenanceWindowService,
+    private readonly eventEmitter: EventEmitter2
+  ) {}
 
   @Post()
   @UseGuards(WorkspaceWriteGuard, BodyMonitorExistsGuard)
@@ -65,8 +73,14 @@ export class MaintenanceWindowController {
       startsAt: dto.startsAt,
       endsAt: dto.endsAt ?? null,
       recurrence,
+      publishToStatusPages: dto.publishToStatusPages ?? true,
       ...recurrenceFields,
     });
+
+    this.eventEmitter.emit(MAINTENANCE_WINDOW_SCHEDULED_EVENT, {
+      workspaceId: workspace.id,
+      window: created,
+    } satisfies MaintenanceWindowScheduledEvent);
 
     return toDto(MaintenanceWindowResponseDto, created);
   }
@@ -159,6 +173,9 @@ export class MaintenanceWindowController {
     if (dto.name !== undefined) patch.name = dto.name;
     if (dto.description !== undefined) patch.description = dto.description ?? null;
     if (dto.monitorId !== undefined) patch.monitorId = dto.monitorId ?? null;
+    if (dto.publishToStatusPages !== undefined) {
+      patch.publishToStatusPages = dto.publishToStatusPages;
+    }
 
     // Editing the schedule replaces the whole recurrence rule, so we re-normalise
     // (and clear the fields that don't apply to the new rule) exactly like create.

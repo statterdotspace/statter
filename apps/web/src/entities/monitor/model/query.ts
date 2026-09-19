@@ -10,9 +10,7 @@ interface UseMonitorsOptions {
   projectId?: string;
 }
 
-const useMonitors = ({
-  projectId: lockedProjectId,
-}: UseMonitorsOptions = {}) => {
+const useMonitors = ({ projectId: lockedProjectId }: UseMonitorsOptions = {}) => {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [search, setSearch] = useState('');
@@ -77,9 +75,15 @@ const useMonitors = ({
       setSortBy,
       sortOrder,
       setSortOrder,
+      hasFilters: Boolean(
+        debouncedSearch || (!lockedProjectId && projectId) || status || type || region
+      ),
       listQuery,
     }),
     [
+      debouncedSearch,
+      lockedProjectId,
+      projectId,
       page,
       perPage,
       search,

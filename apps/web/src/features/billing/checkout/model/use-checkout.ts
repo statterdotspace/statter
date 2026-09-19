@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import { userApi, workspaceApi, getErrorMessage } from '@/shared/api';
 import { getPaddleClient } from '@/shared/lib/paddle';
 import { BILLING_SUBSCRIPTION_QUERY_KEY } from '@/entities/billing';
-import type { BillingPlan } from '@/entities/billing';
+import type { PlanTier } from '@/entities/billing';
 
 const useCheckout = () => {
   const queryClient = useQueryClient();
@@ -22,7 +22,7 @@ const useCheckout = () => {
     queryFn: () => userApi.getMe(),
   });
 
-  const openCheckout = async (plan: BillingPlan) => {
+  const openCheckout = async (plan: PlanTier) => {
     if (!plan.paddlePriceId) return;
 
     const workspace = workspaceQuery.data;

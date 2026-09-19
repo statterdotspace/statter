@@ -1,8 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
   CreateMonitorDialog,
   DeleteMonitorDialog,
@@ -11,26 +10,22 @@ import {
   useEditMonitor,
   useMonitorSelection,
 } from '@/features/monitor';
-import type { Monitor, Project } from '@/entities';
-import { useChecksRealtime, type ChecksRealtimeEvent } from '@/entities';
+import type { Project } from '@/entities';
 import { useMonitors } from '@/entities/monitor';
-import type { PaginatedResponse } from '@/shared/api';
 import { projectApi } from '@/shared/api';
-import { WORKSPACE_COOKIE_NAME } from '@/shared/config';
-import { getCookieValue } from '@/shared/lib/utils';
 import { ListFooterBar } from '@/shared/ui/list-footer-bar';
 import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
 import { MonitorFilters, MonitorList } from '@/widgets/monitors';
 
 const MonitorsPageClient = () => {
   const params = useParams<{ workspaceSlug: string }>();
-  const queryClient = useQueryClient();
   const workspaceSlug = params.workspaceSlug;
   const {
     page,
     perPage,
     setPage,
     listQuery,
+    hasFilters,
     search,
     setSearch,
     projectId,
@@ -57,63 +52,6 @@ const MonitorsPageClient = () => {
   const editMonitor = useEditMonitor();
   const deleteMonitor = useDeleteMonitor();
   const monitorSelection = useMonitorSelection({ monitors });
-  const [workspaceId, setWorkspaceId] = useState<string | undefined>();
-
-  useEffect(() => {
-    if (typeof document === 'undefined') {
-      return;
-    }
-
-    setWorkspaceId(getCookieValue(document.cookie, WORKSPACE_COOKIE_NAME));
-  }, []);
-
-  const handleCheckEvent = useCallback(
-    (event: ChecksRealtimeEvent) => {
-      if (!workspaceId || event.workspaceId !== workspaceId) {
-        return;
-      }
-
-      queryClient.setQueriesData<PaginatedResponse<Monitor>>(
-        { queryKey: ['monitors'] },
-        (cached) => {
-          if (!cached?.data?.length) {
-            return cached;
-          }
-
-          let changed = false;
-          const updatedData = cached.data.map((monitor) => {
-            if (monitor.id !== event.monitorId) {
-              return monitor;
-            }
-
-            changed = true;
-            return {
-              ...monitor,
-              lastCheckAt: event.monitor.lastCheckAt,
-              lastStatus: event.monitor.lastStatus ?? undefined,
-              lastLatencyMs: event.monitor.lastLatencyMs ?? undefined,
-              lastCheck: event.check,
-            };
-          });
-
-          if (!changed) {
-            return cached;
-          }
-
-          return {
-            ...cached,
-            data: updatedData,
-          };
-        }
-      );
-    },
-    [queryClient, workspaceId]
-  );
-
-  useChecksRealtime({
-    workspaceId,
-    onEvent: handleCheckEvent,
-  });
 
   return (
     <PageContainer>
@@ -121,7 +59,7 @@ const MonitorsPageClient = () => {
         <PageTitle>Monitors</PageTitle>
         <CreateMonitorDialog />
       </PageHeader>
-      <PageContent className="space-y-4">
+      <PageContent className="flex flex-col gap-4">
         <EditMonitorDialog
           isOpen={editMonitor.isOpen}
           onOpenChange={editMonitor.handleOpenChange}
@@ -166,6 +104,7 @@ const MonitorsPageClient = () => {
         />
 
         <MonitorList
+          hasFilters={hasFilters}
           isLoading={listQuery.isLoading}
           monitors={monitors}
           workspaceSlug={workspaceSlug}

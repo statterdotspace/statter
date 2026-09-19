@@ -41,7 +41,6 @@ export class UsersController {
 
   @Get('me')
   async getMe(@CurrentUser() user: UserOrm) {
-    console.log(user);
     return toDto(UserResponseDto, user);
   }
 
@@ -65,10 +64,7 @@ export class UsersController {
   }
 
   @Patch('me/password')
-  async confirmPasswordChange(
-    @CurrentUser() user: UserOrm,
-    @Body() dto: ConfirmPasswordChangeDto
-  ) {
+  async confirmPasswordChange(@CurrentUser() user: UserOrm, @Body() dto: ConfirmPasswordChangeDto) {
     const verification = await this.verificationCodeService.verify(
       user.email,
       dto.code,

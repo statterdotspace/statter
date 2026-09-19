@@ -82,6 +82,29 @@ export const monitorListSchema = z.object({
   region: z.enum(['eu', 'ua', 'us', 'asia']).optional(),
 });
 
+
+/**
+ * A latency budget is only meaningful when it is armed, so the whole object is
+ * nullable rather than each field being optional.
+ */
+export const latencyBudgetSchema = z
+  .object({
+    enabled: z.boolean(),
+    percentile: z.union([
+      z.literal(50),
+      z.literal(75),
+      z.literal(90),
+      z.literal(95),
+      z.literal(99),
+    ]),
+    thresholdMs: z.number().int().min(1).max(120000),
+    forConsecutiveChecks: z.number().int().min(1).max(20),
+  })
+  .nullable();
+
+const environmentSchema = z.enum(['production', 'staging', 'development']);
+const tagsSchema = z.array(z.string().max(64));
+
 export const createMonitorSchema = z
   .object({
     projectId: z.string().uuid('Select a project'),
@@ -95,6 +118,9 @@ export const createMonitorSchema = z
     expectedStatus: z.number().int().min(100).max(599).optional(),
     status: z.enum(['active', 'paused', 'disabled']).default('active'),
     sloTargetPct: z.number().min(0).max(100).default(99.9),
+    environment: environmentSchema.default('production'),
+    tags: tagsSchema.default([]),
+    latencyBudget: latencyBudgetSchema.default(null),
     config: configSchema,
   })
   .superRefine(validatePerTypeFields);
@@ -111,6 +137,9 @@ export const updateMonitorSchema = z
     expectedStatus: z.number().int().min(100).max(599).optional(),
     status: z.enum(['active', 'paused', 'disabled']).optional(),
     sloTargetPct: z.number().min(0).max(100).optional(),
+    environment: environmentSchema.optional(),
+    tags: tagsSchema.optional(),
+    latencyBudget: latencyBudgetSchema.optional(),
     config: configSchema,
   })
   .superRefine((data, ctx) => {

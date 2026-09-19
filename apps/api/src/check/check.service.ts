@@ -14,6 +14,17 @@ import type {
   MonitorStatsResponse,
 } from './dto/response/monitor-stats-response.dto';
 
+/** Raw phase aggregation row, straight out of Postgres. */
+export interface PhaseStatsRaw {
+  phase: string;
+  avg_ms: string | null;
+  p50_ms: string | null;
+  p95_ms: string | null;
+  p99_ms: string | null;
+  samples: string;
+  avg_total_ms: string | null;
+}
+
 @Injectable()
 export class CheckService {
   constructor(
@@ -76,6 +87,8 @@ export class CheckService {
       Array<{
         avg_ms: string | null;
         p50_ms: string | null;
+        p75_ms: string | null;
+        p90_ms: string | null;
         p95_ms: string | null;
         p99_ms: string | null;
         total_checks: string;
@@ -106,6 +119,10 @@ export class CheckService {
           ROUND(AVG(latency_ms) FILTER (WHERE status IN ('up', 'degraded')))::bigint                  AS avg_ms,
           ROUND(percentile_cont(0.50) WITHIN GROUP (ORDER BY latency_ms)
             FILTER (WHERE status IN ('up', 'degraded')))::bigint                                       AS p50_ms,
+          ROUND(percentile_cont(0.75) WITHIN GROUP (ORDER BY latency_ms)
+            FILTER (WHERE status IN ('up', 'degraded')))::bigint                                       AS p75_ms,
+          ROUND(percentile_cont(0.90) WITHIN GROUP (ORDER BY latency_ms)
+            FILTER (WHERE status IN ('up', 'degraded')))::bigint                                       AS p90_ms,
           ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms)
             FILTER (WHERE status IN ('up', 'degraded')))::bigint                                       AS p95_ms,
           ROUND(percentile_cont(0.99) WITHIN GROUP (ORDER BY latency_ms)
@@ -213,6 +230,8 @@ export class CheckService {
         aggregateRow.downtime_minutes !== null ? Number(aggregateRow.downtime_minutes) : 0,
       avgMs: aggregateRow.avg_ms !== null ? Number(aggregateRow.avg_ms) : null,
       p50Ms: aggregateRow.p50_ms !== null ? Number(aggregateRow.p50_ms) : null,
+      p75Ms: aggregateRow.p75_ms !== null ? Number(aggregateRow.p75_ms) : null,
+      p90Ms: aggregateRow.p90_ms !== null ? Number(aggregateRow.p90_ms) : null,
       p95Ms: aggregateRow.p95_ms !== null ? Number(aggregateRow.p95_ms) : null,
       p99Ms: aggregateRow.p99_ms !== null ? Number(aggregateRow.p99_ms) : null,
       totalChecks: Number(aggregateRow.total_checks),
@@ -223,6 +242,44 @@ export class CheckService {
       chart,
       dailyUptime,
     };
+  }
+
+  /**
+   * Per-phase latency for one monitor. Every phase gets its own percentiles,
+   * so a slow TLS handshake is distinguishable from a slow application.
+   */
+  async getPhaseStats(
+    monitorId: string,
+    from: Date,
+    to: Date
+  ): Promise<PhaseStatsRaw[]> {
+    return this.checkRepo.query<PhaseStatsRaw[]>(
+      `
+      WITH phase_samples AS (
+        SELECT unnest(ARRAY['dns', 'tcp', 'tls', 'ttfb', 'transfer'])            AS phase,
+               unnest(ARRAY[dns_ms, tcp_ms, tls_ms, ttfb_ms, transfer_ms])       AS value_ms,
+               latency_ms
+        FROM checks
+        WHERE monitor_id = $1
+          AND checked_at BETWEEN $2::timestamptz AND $3::timestamptz
+          AND status IN ('up', 'degraded')
+          -- Only checks that actually measured phases; TCP/PING/DNS leave them null.
+          AND (dns_ms IS NOT NULL OR tcp_ms IS NOT NULL OR ttfb_ms IS NOT NULL)
+      )
+      SELECT
+        phase,
+        ROUND(AVG(value_ms))::bigint                                              AS avg_ms,
+        ROUND(percentile_cont(0.50) WITHIN GROUP (ORDER BY value_ms))::bigint      AS p50_ms,
+        ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY value_ms))::bigint      AS p95_ms,
+        ROUND(percentile_cont(0.99) WITHIN GROUP (ORDER BY value_ms))::bigint      AS p99_ms,
+        COUNT(value_ms)                                                            AS samples,
+        ROUND(AVG(latency_ms))::bigint                                             AS avg_total_ms
+      FROM phase_samples
+      WHERE value_ms IS NOT NULL
+      GROUP BY phase
+      `,
+      [monitorId, from.toISOString(), to.toISOString()]
+    );
   }
 
   async getUptime30dBatch(monitorIds: string[]): Promise<Map<string, number>> {
@@ -271,6 +328,11 @@ export class CheckService {
       region: payload.region,
       responseSizeBytes: payload.responseSizeBytes,
       errorMessage: payload.errorMessage,
+      dnsMs: payload.dnsMs ?? null,
+      tcpMs: payload.tcpMs ?? null,
+      tlsMs: payload.tlsMs ?? null,
+      ttfbMs: payload.ttfbMs ?? null,
+      transferMs: payload.transferMs ?? null,
     });
 
     await this.monitorRepo.update(monitor.id, {
@@ -297,6 +359,7 @@ export class CheckService {
         ...monitor,
         ...monitorSnapshot,
       },
+      sslSnapshot: payload.sslSnapshot ?? null,
     });
 
     return {

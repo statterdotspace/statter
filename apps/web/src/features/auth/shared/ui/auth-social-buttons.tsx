@@ -1,7 +1,7 @@
 import { Globe } from 'lucide-react';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 import { GoogleIcon } from '@/shared/ui/icons';
-import { Separator } from '@/shared/ui/separator';
+import { Separator } from '@statter/ui/components/separator';
 
 interface AuthSocialButtonsProps {
   googleAuthUrl: string | null;

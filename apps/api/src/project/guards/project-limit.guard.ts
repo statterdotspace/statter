@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { RequestContext } from '../../core/types/request-context.types';
+import { getWorkspaceLimits } from '../../workspace/helpers/workspace-entitlement';
 import { ProjectService } from '../project.service';
 
 @Injectable()
@@ -14,7 +15,7 @@ export class ProjectLimitGuard implements CanActivate {
 
     const projectCount = await this.projectService.countByWorkspaceId(request.workspace.id);
 
-    if (projectCount >= request.workspace.maxProjects) {
+    if (projectCount >= getWorkspaceLimits(request.workspace).maxProjects) {
       throw new ForbiddenException('Project limit reached for your current plan');
     }
 

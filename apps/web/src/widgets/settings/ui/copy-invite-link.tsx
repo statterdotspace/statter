@@ -3,7 +3,7 @@
 import { Copy, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { getErrorMessage, workspaceApi } from '@/shared/api';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -11,8 +11,8 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/shared/ui/dialog';
-import { Input } from '@/shared/ui/input';
+} from '@statter/ui/components/dialog';
+import { Input } from '@statter/ui/components/input';
 import { toast } from 'sonner';
 
 const buildInviteUrl = (code: string) => {
@@ -98,12 +98,14 @@ const CopyInviteLink = () => {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={<Button variant="outline" />}>Copy invite link</DialogTrigger>
+      <DialogTrigger render={<Button variant="outline" size="lg" />}>
+        Copy invite link
+      </DialogTrigger>
 
-      <DialogContent className="max-w-xl p-0 sm:max-w-xl">
-        <DialogHeader className="border-b px-6 pt-6 pb-5">
-          <DialogTitle className="text-2xl">Invite Link</DialogTitle>
-          <DialogDescription className="text-base leading-relaxed">
+      <DialogContent className="max-w-xl p-0 sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Invite Link</DialogTitle>
+          <DialogDescription>
             Allow other people to join your workspace through the link below.
           </DialogDescription>
         </DialogHeader>
@@ -129,15 +131,28 @@ const CopyInviteLink = () => {
             </Button>
           </div>
 
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full"
-            onClick={handleResetInviteLink}
-            disabled={isResetting}
-          >
-            {isResetting ? 'Resetting...' : 'Reset invite link'}
-          </Button>
+          <div className="space-y-1.5">
+            <Button
+              type="button"
+              size="lg"
+              className="w-full"
+              onClick={handleCopyInviteLink}
+              disabled={isLoading || isCopying}
+            >
+              Copy invite link
+            </Button>
+
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              className="w-full"
+              onClick={handleResetInviteLink}
+              disabled={isResetting}
+            >
+              Reset invite link
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

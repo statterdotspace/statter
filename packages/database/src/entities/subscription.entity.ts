@@ -20,7 +20,7 @@ export class SubscriptionOrm {
   @Column({ name: 'workspace_id', type: 'uuid' })
   workspaceId!: string;
 
-  @OneToOne(() => WorkspaceOrm, {
+  @OneToOne(() => WorkspaceOrm, (workspace) => workspace.subscription, {
     onDelete: 'CASCADE',
   })
   @JoinColumn({ name: 'workspace_id' })
@@ -36,6 +36,12 @@ export class SubscriptionOrm {
   @Column({ name: 'paddle_price_id', type: 'varchar', nullable: true })
   paddlePriceId!: string | null;
 
+  /**
+   * The plan this subscription is for, resolved from `paddlePriceId` at write
+   * time. This is the source of truth for the workspace's entitlement, but read
+   * it through `getEffectivePlan` — a `past_due`/`canceled` subscription may
+   * report a plan while granting only Free access.
+   */
   @Column({ type: 'enum', enum: WorkspacePlan, default: WorkspacePlan.FREE })
   plan!: WorkspacePlan;
 

@@ -1,4 +1,10 @@
-import type { Check, CheckHistoryQuery, CheckListQuery, MonitorStats } from '@/entities';
+import type {
+  Check,
+  CheckHistoryQuery,
+  CheckListQuery,
+  MonitorStats,
+  RequestWaterfall,
+} from '@/entities';
 import type { PaginatedResponse } from './types';
 import { apiClient } from './api-client';
 
@@ -27,6 +33,15 @@ const checkApi = {
     const response = await apiClient.get<MonitorStats>(`/monitors/${monitorId}/checks/stats`, {
       params: { from: range.from.toISOString(), to: range.to.toISOString() },
     });
+    return response.data;
+  },
+
+  /** DNS, TCP, TLS, first byte and transfer, each with its own percentiles. */
+  async waterfall(monitorId: string, range: { from: Date; to: Date }): Promise<RequestWaterfall> {
+    const response = await apiClient.get<RequestWaterfall>(
+      `/monitors/${monitorId}/checks/waterfall`,
+      { params: { from: range.from.toISOString(), to: range.to.toISOString() } }
+    );
     return response.data;
   },
 };

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config/dist';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { ScheduleModule } from '@nestjs/schedule';
 import { serverConfig } from '@statter/config';
 import { AppController } from './app.controller';
 import { DatabaseModule } from '@statter/database';
@@ -20,11 +21,15 @@ import { PaddleModule } from './core/modules/paddle/paddle.module';
 import { BillingModule } from './billing/billing.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { MaintenanceWindowModule } from './maintenance-window/maintenance-window.module';
+import { IncidentModule } from './incident/incident.module';
+import { StatusPageModule } from './status-page/status-page.module';
+import { SslModule } from './ssl/ssl.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: serverConfig }),
     EventEmitterModule.forRoot(),
+    ScheduleModule.forRoot(),
     DatabaseModule,
     RedisModule,
     MailerModule,
@@ -38,10 +43,13 @@ import { MaintenanceWindowModule } from './maintenance-window/maintenance-window
     CheckModule,
     MembersModule,
     NotificationsModule,
-    // PaddleModule,
-    // BillingModule,
+    PaddleModule,
+    BillingModule,
     AnalyticsModule,
     MaintenanceWindowModule,
+    IncidentModule,
+    StatusPageModule,
+    SslModule,
   ],
   controllers: [AppController],
 })

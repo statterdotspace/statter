@@ -1,4 +1,4 @@
-import { NotificationChannel } from '@statter/database';
+import { NotificationChannel, QuietHours } from '@statter/database';
 import { Exclude, Expose } from 'class-transformer';
 
 @Exclude()
@@ -13,10 +13,16 @@ export class NotificationResponseDto {
   channel!: NotificationChannel;
 
   @Expose()
+  name!: string | null;
+
+  @Expose()
   config!: Record<string, unknown>;
 
   @Expose()
   enabled!: boolean;
+
+  @Expose()
+  quietHours!: QuietHours | null;
 
   @Expose()
   createdAt!: Date;

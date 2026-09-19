@@ -1,20 +1,27 @@
 import type { WorkspacePlan } from '@/entities/workspace';
 
-export interface PlanLimits {
-  maxMembers: number;
-  maxProjects: number;
-  maxMonitors: number;
-  minIntervalSeconds: number;
-}
-
-export interface BillingPlan {
-  plan: WorkspacePlan;
-  name: string;
-  priceMonthly: number;
-  currency: string;
-  paddlePriceId: string | null;
-  features: string[];
-  limits: PlanLimits;
+/**
+ * Status page entitlements for a plan. Mirrors the API's capability matrix —
+ * the dashboard reads it to disable controls the current plan cannot use.
+ */
+export interface StatusPageCapabilities {
+  maxPages: number;
+  maxHistoryDays: number;
+  customDomain: boolean;
+  passwordProtection: boolean;
+  ipRestriction: boolean;
+  customLogo: boolean;
+  customColors: boolean;
+  customCss: boolean;
+  hideBranding: boolean;
+  layoutPresets: boolean;
+  themeToggle: boolean;
+  componentGroups: boolean;
+  embeds: boolean;
+  emailSubscribers: boolean;
+  slackSubscribers: boolean;
+  telegramSubscribers: boolean;
+  rssFeed: boolean;
 }
 
 export type SubscriptionStatus = 'active' | 'trialing' | 'past_due' | 'paused' | 'canceled';

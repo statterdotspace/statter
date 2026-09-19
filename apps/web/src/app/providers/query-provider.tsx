@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
-import { Toaster } from '@/shared/ui/sonner';
+import { Toaster } from '@statter/ui/components/sonner';
 import { getErrorMessage } from '@/shared/api';
 import { toast } from 'sonner';
 

@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import type { Project } from '@/entities';
 import { projectApi } from '@/shared/api';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -12,9 +12,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/shared/ui/dialog';
-import { Input } from '@/shared/ui/input';
-import { FieldLabel } from '@/shared/ui/field-label';
+} from '@statter/ui/components/dialog';
+import { Input } from '@statter/ui/components/input';
+import { FieldLabel } from '@statter/ui/components/field-label';
 import {
   Select,
   SelectContent,
@@ -22,7 +22,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/shared/ui/select';
+} from '@statter/ui/components/select';
 import { MonitorFormFields } from '../../shared/ui/monitor-form-fields';
 import { useCreateMonitor } from '../model/use-create-monitor';
 
@@ -89,16 +89,12 @@ const CreateMonitorDialog = ({ projectId, projectName }: CreateMonitorDialogProp
         Add monitor
       </DialogTrigger>
 
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Create Monitor</DialogTitle>
         </DialogHeader>
 
-        <form
-          id="create-monitor-form"
-          className="px-6 py-5"
-          onSubmit={createMonitor.handleSubmit}
-        >
+        <form id="create-monitor-form" className="px-6 py-5" onSubmit={createMonitor.handleSubmit}>
           <MonitorFormFields
             form={createMonitor.form}
             idPrefix="create-monitor"

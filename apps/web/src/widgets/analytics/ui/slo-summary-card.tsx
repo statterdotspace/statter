@@ -1,8 +1,18 @@
 'use client';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Badge } from '@/shared/ui/badge';
-import { Skeleton } from '@/shared/ui/skeleton';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from '@statter/ui/components/empty';
+
+import { Activity } from 'lucide-react';
+
+import { Card, CardContent, CardHeader, CardTitle } from '@statter/ui/components/card';
+import { Badge } from '@statter/ui/components/badge';
+import { Skeleton } from '@statter/ui/components/skeleton';
 import { formatDuration, formatUptime } from '@/entities/analytics';
 import type { SloSummaryResponse } from '@/entities/analytics';
 
@@ -34,10 +44,15 @@ export const SloSummaryCard = ({ data, isLoading }: SloSummaryCardProps) => {
       <CardHeader className="flex flex-row items-center justify-between">
         <CardTitle>SLO / Error budget</CardTitle>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>Avg uptime: <b className="text-foreground">{formatUptime(data.averageUptimePct)}</b></span>
+          <span>
+            Avg uptime: <b className="text-foreground">{formatUptime(data.averageUptimePct)}</b>
+          </span>
           <span>·</span>
           <span>
-            Breaching: <b className={data.breachingCount > 0 ? 'text-red-600' : 'text-emerald-600'}>{data.breachingCount}</b>
+            Breaching:{' '}
+            <b className={data.breachingCount > 0 ? 'text-red-600' : 'text-emerald-600'}>
+              {data.breachingCount}
+            </b>
           </span>
         </div>
       </CardHeader>
@@ -58,7 +73,17 @@ export const SloSummaryCard = ({ data, isLoading }: SloSummaryCardProps) => {
               {sorted.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
-                    No monitors in this workspace.
+                    <Empty>
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <Activity className="size-5" />
+                        </EmptyMedia>
+                        <EmptyTitle>No monitors yet</EmptyTitle>
+                        <EmptyDescription>
+                          Add a monitor to track uptime and error budgets.
+                        </EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
                   </td>
                 </tr>
               )}

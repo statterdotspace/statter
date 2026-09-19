@@ -13,6 +13,7 @@ import { InvitationOrm } from './invitations.entity';
 import { ProjectOrm } from './project.entity';
 import { MonitorOrm } from './monitor.entity';
 import { EnumUserProvider, EnumUserRole } from './enums';
+import type { QuietHours } from './types';
 
 @Entity('users')
 export class UserOrm {
@@ -58,6 +59,13 @@ export class UserOrm {
 
   @Column({ type: 'enum', enum: EnumUserProvider, default: EnumUserProvider.EMAIL })
   provider!: EnumUserProvider;
+
+  /**
+   * Personal quiet hours, honoured when this user is paged through an on-call
+   * rotation. Null = always reachable.
+   */
+  @Column({ name: 'quiet_hours', type: 'jsonb', nullable: true })
+  quietHours!: QuietHours | null;
 
   @OneToMany(() => WorkspaceMemberOrm, (member) => member.user)
   workspaceMemberships!: WorkspaceMemberOrm[];

@@ -11,13 +11,20 @@ import { CheckHistoryQueryDto } from './dto/request/check-history-query.dto';
 import { ListChecksQueryDto } from './dto/request/list-checks-query.dto';
 import { MonitorStatsQueryDto } from './dto/request/monitor-stats-query.dto';
 import { CheckResponseDto } from './dto/response/check-response.dto';
+import type {
+  RequestWaterfallResponse,
+  WaterfallPhase,
+} from './dto/response/request-waterfall-response.dto';
 import { StatsPeriod } from './dto/request/monitor-stats-query.dto';
 import { CheckService } from './check.service';
 
 const PERIOD_HOURS: Record<StatsPeriod, number> = { '24h': 24, '7d': 168, '30d': 720 };
 
+/** Rendered left to right, in the order a request actually spends its time. */
+const PHASE_ORDER = ['dns', 'tcp', 'tls', 'ttfb', 'transfer'] as const;
+
 /** Resolve an explicit range, or fall back to the legacy fixed period. */
-const resolveStatsRange = (query: {
+const getStatsRange = (query: {
   from?: string;
   to?: string;
   period?: StatsPeriod;
@@ -78,7 +85,54 @@ export class CheckController {
     @CurrentMonitor() monitor: MonitorOrm,
     @Query() query: MonitorStatsQueryDto
   ) {
-    const { from, to } = resolveStatsRange(query);
+    const { from, to } = getStatsRange(query);
     return this.checkService.getStats(monitor.id, from, to);
+  }
+
+  /**
+   * Phase breakdown of the request — DNS, TCP, TLS, first byte and transfer,
+   * each with its own percentiles and its share of the total.
+   */
+  @Get('waterfall')
+  async waterfall(
+    @Param('monitorId', ParseUUIDPipe) _monitorId: string,
+    @CurrentMonitor() monitor: MonitorOrm,
+    @Query() query: MonitorStatsQueryDto
+  ): Promise<RequestWaterfallResponse> {
+    const { from, to } = getStatsRange(query);
+    const rows = await this.checkService.getPhaseStats(monitor.id, from, to);
+
+    const sampledChecks = rows.reduce((max, row) => Math.max(max, Number(row.samples)), 0);
+    const avgTotalMs = rows.length > 0 && rows[0].avg_total_ms !== null
+      ? Number(rows[0].avg_total_ms)
+      : null;
+
+    // Shares are computed against the summed phases rather than the recorded
+    // total: the two differ slightly (queueing, redirect hops), and a bar chart
+    // that adds up to 100% is the more useful answer.
+    const summedAvg = rows.reduce((total, row) => total + Number(row.avg_ms ?? 0), 0);
+
+    const phases: WaterfallPhase[] = PHASE_ORDER.map((phase) => {
+      const row = rows.find((candidate) => candidate.phase === phase);
+      const avgMs = row?.avg_ms != null ? Number(row.avg_ms) : null;
+
+      return {
+        phase,
+        avgMs,
+        p50Ms: row?.p50_ms != null ? Number(row.p50_ms) : null,
+        p95Ms: row?.p95_ms != null ? Number(row.p95_ms) : null,
+        p99Ms: row?.p99_ms != null ? Number(row.p99_ms) : null,
+        sharePct:
+          summedAvg > 0 && avgMs !== null ? Math.round((avgMs / summedAvg) * 1000) / 10 : 0,
+      };
+    });
+
+    return {
+      from: from.toISOString(),
+      to: to.toISOString(),
+      sampledChecks,
+      avgTotalMs,
+      phases,
+    };
   }
 }

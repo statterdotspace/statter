@@ -2,14 +2,8 @@
 
 import type { UseFormReturn } from 'react-hook-form';
 import type { CreateMaintenanceWindowForm } from '@/entities/maintenance-window';
-import { Button } from '@/shared/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/shared/ui/dialog';
+import { Button } from '@statter/ui/components/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@statter/ui/components/dialog';
 import { MaintenanceWindowFormFields } from '../../shared/ui/maintenance-window-form-fields';
 
 interface EditMaintenanceWindowDialogProps {
@@ -34,7 +28,7 @@ export const EditMaintenanceWindowDialog = ({
           <DialogTitle>Edit maintenance window</DialogTitle>
         </DialogHeader>
 
-        <form id="edit-mw-form" className="space-y-3 p-1" onSubmit={onSubmit}>
+        <form id="edit-mw-form" className="space-y-3 px-6 py-5" onSubmit={onSubmit}>
           <MaintenanceWindowFormFields form={form} idPrefix="edit-mw" />
         </form>
 

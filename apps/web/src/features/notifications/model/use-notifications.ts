@@ -18,10 +18,10 @@ export const useNotifications = () => {
   const invalidate = () =>
     queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
 
-  const connectEmailMutation = useMutation({
+  const connectMutation = useMutation({
     mutationFn: (payload: CreateNotificationPayload) => notificationsApi.create(payload),
     onSuccess: async () => {
-      toast.success('Email notifications connected');
+      toast.success('Destination connected');
       await invalidate();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -30,8 +30,27 @@ export const useNotifications = () => {
   const disconnectMutation = useMutation({
     mutationFn: (id: string) => notificationsApi.delete(id),
     onSuccess: async () => {
-      toast.success('Notification disconnected');
+      toast.success('Destination removed');
       await invalidate();
+      // Rules may now point at a channel that no longer exists.
+      await queryClient.invalidateQueries({ queryKey: ['notification-rules'] });
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+
+  const testMutation = useMutation({
+    mutationFn: (id: string) => notificationsApi.test(id),
+    onSuccess: (result) => {
+      if (result.ok) {
+        toast.success(`Test delivered via ${result.channel} in ${result.durationMs}ms`);
+        return;
+      }
+      if (result.suppressed) {
+        toast.warning('Held back by this destination\u2019s quiet hours');
+        return;
+      }
+      // Naming the reason is what makes a failed test actionable.
+      toast.error(`Test failed: ${result.error ?? 'unknown error'}`);
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -46,13 +65,6 @@ export const useNotifications = () => {
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 
-  const connectEmail = async (email: string) => {
-    await connectEmailMutation.mutateAsync({
-      channel: 'email',
-      config: { email },
-    });
-  };
-
   const openTelegramConnect = async () => {
     const { url } = await getTelegramLinkMutation.mutateAsync();
     window.open(url, '_blank');
@@ -63,18 +75,16 @@ export const useNotifications = () => {
     window.location.href = url;
   };
 
-  const disconnect = (id: string) => disconnectMutation.mutate(id);
-
   return {
     notifications: query.data ?? [],
     isLoading: query.isLoading,
-    connectEmail,
+    connect: connectMutation.mutateAsync,
     openTelegramConnect,
     openSlackConnect,
-    disconnect,
-    isConnectingEmail: connectEmailMutation.isPending,
-    isConnectingTelegram: getTelegramLinkMutation.isPending,
-    isConnectingSlack: getSlackUrlMutation.isPending,
+    disconnect: (id: string) => disconnectMutation.mutate(id),
+    test: (id: string) => testMutation.mutate(id),
+    isConnecting: connectMutation.isPending,
     isDisconnecting: disconnectMutation.isPending,
+    testingId: testMutation.isPending ? testMutation.variables : null,
   };
 };

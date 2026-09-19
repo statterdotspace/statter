@@ -17,8 +17,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/shared/ui/alert-dialog';
-import { Button } from '@/shared/ui/button';
+} from '@statter/ui/components/alert-dialog';
+import { Button } from '@statter/ui/components/button';
 import {
   Card,
   CardContent,
@@ -26,11 +26,11 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/shared/ui/card';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
-import { Skeleton } from '@/shared/ui/skeleton';
-import { Switch } from '@/shared/ui/switch';
+} from '@statter/ui/components/card';
+import { Input } from '@statter/ui/components/input';
+import { Label } from '@statter/ui/components/label';
+import { Skeleton } from '@statter/ui/components/skeleton';
+import { Switch } from '@statter/ui/components/switch';
 import { authApi, getErrorMessage } from '@/shared/api';
 import { ROUTES, WORKSPACE_COOKIE_NAME } from '@/shared/config';
 import { confirmPasswordChangeSchema, updateProfileSchema } from '@/entities';

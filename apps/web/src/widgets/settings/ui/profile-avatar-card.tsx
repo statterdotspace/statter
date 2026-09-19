@@ -1,6 +1,6 @@
 import type { ChangeEvent, RefObject } from 'react';
-import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader } from '@/shared/ui/card';
+import { Button } from '@statter/ui/components/button';
+import { Card, CardContent, CardHeader } from '@statter/ui/components/card';
 
 interface ProfileAvatarCardProps {
   inputRef: RefObject<HTMLInputElement | null>;

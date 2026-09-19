@@ -14,7 +14,8 @@ import { UserOrm } from './user.entity';
 import { ProjectOrm } from './project.entity';
 import { WorkspaceOrm } from './workspace.entity';
 import { CheckOrm } from './check.entity';
-import { MonitorRegion, MonitorStatus, MonitorType } from './enums';
+import { MonitorEnvironment, MonitorRegion, MonitorStatus, MonitorType } from './enums';
+import type { LatencyBudgetConfig } from './types';
 
 @Entity('monitors')
 export class MonitorOrm {
@@ -110,6 +111,34 @@ export class MonitorOrm {
 
   @Column({ name: 'degraded_threshold_ms', type: 'int', nullable: true, default: null })
   degradedThresholdMs!: number | null;
+
+  /**
+   * Deployment stage this monitor watches. One of the routing conditions —
+   * a production outage can page while staging posts to a channel.
+   */
+  @Index()
+  @Column({
+    type: 'enum',
+    enum: MonitorEnvironment,
+    default: MonitorEnvironment.PRODUCTION,
+  })
+  environment!: MonitorEnvironment;
+
+  /** Free-form labels used by notification routing rules. */
+  @Column({ type: 'text', array: true, default: () => `'{}'` })
+  tags!: string[];
+
+  /**
+   * Treat sustained slowness as the outage it usually becomes: when the
+   * budget is broken for `forConsecutiveChecks` in a row, an incident opens
+   * and notifies exactly as a hard failure would.
+   */
+  @Column({ name: 'latency_budget', type: 'jsonb', nullable: true })
+  latencyBudget!: LatencyBudgetConfig | null;
+
+  /** Consecutive checks that breached the latency budget. */
+  @Column({ name: 'consecutive_latency_breaches', type: 'int', default: 0 })
+  consecutiveLatencyBreaches!: number;
 
   @Column({ name: 'consecutive_failures', type: 'int', default: 0 })
   consecutiveFailures!: number;

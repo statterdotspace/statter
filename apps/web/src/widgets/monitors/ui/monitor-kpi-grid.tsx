@@ -1,6 +1,6 @@
 import type { MonitorCurrentStatus } from '@/entities';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { Card, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
+import { Skeleton } from '@statter/ui/components/skeleton';
 
 interface MonitorKpiGridProps {
   isLoading: boolean;
@@ -62,7 +62,7 @@ const accentText: Record<NonNullable<StatCardProps['accent']>, string> = {
 };
 
 const StatCard = ({ label, isLoading, value, unit, sub, accent = 'default' }: StatCardProps) => (
-  <Card className="border border-neutral-200 ring-0">
+  <Card>
     <CardHeader className="gap-2">
       <CardDescription className="uppercase tracking-wide text-xs">{label}</CardDescription>
       {isLoading ? (
@@ -135,7 +135,15 @@ const MonitorKpiGrid = ({
         label="SLO · 30 days"
         isLoading={isLoading}
         value={!hasData ? '—' : `${budgetLeftPct}%`}
-        accent={hasData ? (budgetLeftPct <= 0 ? 'rose' : budgetLeftPct < 25 ? 'amber' : 'emerald') : 'default'}
+        accent={
+          hasData
+            ? budgetLeftPct <= 0
+              ? 'rose'
+              : budgetLeftPct < 25
+                ? 'amber'
+                : 'emerald'
+            : 'default'
+        }
         sub={`Target ${sloTargetPct}% · budget left`}
       />
 

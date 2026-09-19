@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { RequestContext } from '../../core/types/request-context.types';
-import { PLAN_LIMITS } from '../../billing/constants/limits.constants';
+import { getWorkspaceLimits } from '../../workspace/helpers/workspace-entitlement';
 
 @Injectable()
 export class MonitorIntervalGuard implements CanActivate {
@@ -14,7 +14,7 @@ export class MonitorIntervalGuard implements CanActivate {
 
     if (intervalSeconds === undefined || intervalSeconds === null) return true;
 
-    const minIntervalSeconds = PLAN_LIMITS[request.workspace.plan].minIntervalSeconds;
+    const minIntervalSeconds = getWorkspaceLimits(request.workspace).minIntervalSeconds;
 
     if (intervalSeconds < minIntervalSeconds) {
       throw new ForbiddenException(

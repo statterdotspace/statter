@@ -6,8 +6,13 @@ import {
   SubscriptionNotification,
 } from '@paddle/paddle-node-sdk';
 import { SubscriptionStatus, WorkspacePlan } from '@statter/database';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { WorkspaceService } from '../workspace/workspace.service';
 import { BillingService } from './billing.service';
+import {
+  WORKSPACE_PLAN_CHANGED_EVENT,
+  WorkspacePlanChangedEvent,
+} from './events/workspace-plan-changed.event';
 import { PaddleEvent } from './decorators/paddle-event.decorator';
 import { PaddleWebhookSignatureGuard } from './guards/paddle-webhook-signature.guard';
 import { PaddleWebhookWorkspaceGuard } from './guards/paddle-webhook-workspace.guard';
@@ -20,7 +25,8 @@ import { RequestContext } from '../core/types/request-context.types';
 export class BillingWebhookController {
   constructor(
     private readonly billingService: BillingService,
-    private readonly workspaceService: WorkspaceService
+    private readonly workspaceService: WorkspaceService,
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
   @Post()
@@ -66,14 +72,19 @@ export class BillingWebhookController {
       cancelAtPeriodEnd: data.scheduledChange?.action === 'cancel',
     });
 
+    // The subscription row (written above) is now the source of truth for the
+    // plan; only the numeric ceilings are mirrored, into workspace_limits.
     if (plan) {
       const { maxMembers, maxProjects, maxMonitors } = PLAN_LIMITS[plan];
-      await this.workspaceService.update(workspaceId, {
-        plan,
+      await this.workspaceService.upsertLimits(workspaceId, {
         maxMembers,
         maxProjects,
         maxMonitors,
       });
+      this.eventEmitter.emit(WORKSPACE_PLAN_CHANGED_EVENT, {
+        workspaceId,
+        plan,
+      } satisfies WorkspacePlanChangedEvent);
     }
   }
 
@@ -85,11 +96,14 @@ export class BillingWebhookController {
     });
 
     const { maxMembers, maxProjects, maxMonitors } = PLAN_LIMITS[WorkspacePlan.FREE];
-    await this.workspaceService.update(workspaceId, {
-      plan: WorkspacePlan.FREE,
+    await this.workspaceService.upsertLimits(workspaceId, {
       maxMembers,
       maxProjects,
       maxMonitors,
     });
+    this.eventEmitter.emit(WORKSPACE_PLAN_CHANGED_EVENT, {
+      workspaceId,
+      plan: WorkspacePlan.FREE,
+    } satisfies WorkspacePlanChangedEvent);
   }
 }

@@ -1,5 +1,6 @@
 import type {
   CreateMonitorPayload,
+  MonitorEnvironment,
   MonitorRegion,
   MonitorStatus,
   MonitorType,
@@ -13,6 +14,27 @@ export const keywordModeOptions = [
 ] as const;
 export const monitorRegionOptions: MonitorRegion[] = ['eu', 'ua', 'us', 'asia'];
 export const monitorStatusOptions: MonitorStatus[] = ['active', 'paused', 'disabled'];
+
+export const monitorEnvironmentOptions: MonitorEnvironment[] = [
+  'production',
+  'staging',
+  'development',
+];
+
+export const monitorEnvironmentLabel: Record<MonitorEnvironment, string> = {
+  production: 'Production',
+  staging: 'Staging',
+  development: 'Development',
+};
+
+export const monitorEnvironmentClass: Record<MonitorEnvironment, string> = {
+  production: 'border-rose-200 bg-rose-50 text-rose-700',
+  staging: 'border-amber-200 bg-amber-50 text-amber-700',
+  development: 'border-sky-200 bg-sky-50 text-sky-700',
+};
+
+/** Percentiles a latency budget may be enforced on. */
+export const latencyBudgetPercentileOptions = [50, 75, 90, 95, 99] as const;
 
 export const monitorStatusClass: Record<MonitorStatus, string> = {
   active: 'border-emerald-200 bg-emerald-50 text-emerald-700',
@@ -32,5 +54,8 @@ export const createMonitorDefaults: CreateMonitorPayload = {
   expectedStatus: 200,
   status: 'active',
   sloTargetPct: 99.9,
+  environment: 'production',
+  tags: [],
+  latencyBudget: null,
   config: {},
 };

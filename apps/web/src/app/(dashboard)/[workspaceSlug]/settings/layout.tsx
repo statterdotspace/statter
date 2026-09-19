@@ -1,4 +1,5 @@
-import { SettingsSidebar } from '@/widgets/navigation';
+import { MemberSelectionProvider } from '@/features/workspace/member-selection/member-selection';
+import { SettingsNav } from '@/widgets/navigation';
 import { PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
 
 interface SettingsLayoutProps {
@@ -10,15 +11,16 @@ export default async function SettingsLayout({ children, params }: SettingsLayou
   const { workspaceSlug } = await params;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-neutral-50">
-      <PageHeader>
-        <PageTitle>Settings</PageTitle>
-      </PageHeader>
-      {/* Below the header: settings nav sidebar + page content side by side */}
-      <div className="flex flex-1 overflow-hidden">
-        <SettingsSidebar workspaceSlug={workspaceSlug} />
-        <div className="flex flex-1 flex-col overflow-hidden">{children}</div>
+    <MemberSelectionProvider>
+      <div className="relative flex h-full min-w-0 flex-col overflow-hidden">
+        <PageHeader>
+          <PageTitle>Settings</PageTitle>
+        </PageHeader>
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden [&>main]:pb-28">
+          {children}
+        </div>
+        <SettingsNav workspaceSlug={workspaceSlug} />
       </div>
-    </div>
+    </MemberSelectionProvider>
   );
 }

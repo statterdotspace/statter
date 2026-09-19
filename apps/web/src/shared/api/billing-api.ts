@@ -1,12 +1,7 @@
-import type { BillingPlan, Subscription } from '@/entities/billing';
+import type { Subscription } from '@/entities/billing';
 import { apiClient } from './api-client';
 
 const billingApi = {
-  async getPlans(): Promise<BillingPlan[]> {
-    const response = await apiClient.get<BillingPlan[]>('/billing/plans');
-    return response.data;
-  },
-
   async getSubscription(): Promise<Subscription> {
     const response = await apiClient.get<Subscription>('/billing/subscription');
     return response.data;

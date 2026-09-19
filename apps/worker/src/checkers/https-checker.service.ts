@@ -1,124 +1,153 @@
 import { Injectable } from '@nestjs/common';
-import axios, { AxiosError } from 'axios';
 import {
   CheckJobPayload,
   CheckResultPayload,
+  CheckTimingPhases,
   HttpConfig,
   KeywordMode,
   MAX_KEYWORD_SCAN_BYTES,
 } from '@statter/utils';
 import { Checker } from './checker.interface';
+import { addPhases, timedRequest, TimedRequestError, zeroPhases } from '../lib/timed-request';
+
+const DEFAULT_MAX_REDIRECTS = 10;
 
 @Injectable()
 export class HttpsCheckerService implements Checker {
   readonly type = 'https';
 
   async execute(job: CheckJobPayload): Promise<CheckResultPayload> {
-    const startedAt = Date.now();
     const config = (job.config ?? {}) as Partial<HttpConfig>;
 
     if (!job.url) {
-      return {
-        monitorId: job.monitorId,
-        checkedAt: new Date().toISOString(),
-        region: job.region,
+      return this.buildResult(job, {
         status: 'down',
         statusCode: null,
         latencyMs: 0,
         responseSizeBytes: null,
         errorMessage: 'HTTP monitor missing URL',
-      };
+        phases: zeroPhases(),
+      });
     }
 
+    const followRedirects = config['followRedirects'] !== false;
+    const maxRedirects = followRedirects
+      ? Number(config['maxRedirects'] ?? DEFAULT_MAX_REDIRECTS)
+      : 0;
+
     try {
-      const response = await axios.get<ArrayBuffer>(job.url, {
-        timeout: job.timeoutMs,
-        responseType: 'arraybuffer',
-        validateStatus: () => true,
-      });
-
-      const latencyMs = Date.now() - startedAt;
-      const statusCode = response.status;
-      const responseSizeBytes = this.detectResponseSize(response.data, response.headers);
+      const hop = await this.followChain(job.url, job.timeoutMs, maxRedirects);
       const expectedStatus = job.expectedStatus ?? 200;
-      const isExpectedStatus = statusCode === expectedStatus;
 
-      if (!isExpectedStatus) {
-        return {
-          monitorId: job.monitorId,
-          checkedAt: new Date().toISOString(),
-          region: job.region,
+      if (hop.statusCode !== expectedStatus) {
+        return this.buildResult(job, {
           status: 'down',
-          statusCode,
-          latencyMs,
-          responseSizeBytes,
-          errorMessage: `Unexpected HTTP status. Expected ${expectedStatus}, got ${statusCode}`,
-        };
+          statusCode: hop.statusCode,
+          latencyMs: hop.totalMs,
+          responseSizeBytes: hop.responseSizeBytes,
+          errorMessage: `Unexpected HTTP status. Expected ${expectedStatus}, got ${hop.statusCode}`,
+          phases: hop.phases,
+        });
       }
 
-      const keywordFailure = this.checkKeyword(response.data, config.keyword, config.keywordMode);
+      const keywordFailure = this.checkKeyword(hop.body, config.keyword, config.keywordMode);
       if (keywordFailure) {
-        return {
-          monitorId: job.monitorId,
-          checkedAt: new Date().toISOString(),
-          region: job.region,
+        return this.buildResult(job, {
           status: 'down',
-          statusCode,
-          latencyMs,
-          responseSizeBytes,
+          statusCode: hop.statusCode,
+          latencyMs: hop.totalMs,
+          responseSizeBytes: hop.responseSizeBytes,
           errorMessage: keywordFailure,
-        };
+          phases: hop.phases,
+        });
       }
 
+      // A latency budget is a stricter promise than the legacy degraded
+      // threshold, so it wins when both are configured.
+      const slowThresholdMs = job.latencyBudget?.thresholdMs ?? job.degradedThresholdMs;
       const isDegraded =
-        typeof job.degradedThresholdMs === 'number' && latencyMs > job.degradedThresholdMs;
+        typeof slowThresholdMs === 'number' && slowThresholdMs > 0 && hop.totalMs > slowThresholdMs;
 
-      return {
-        monitorId: job.monitorId,
-        checkedAt: new Date().toISOString(),
-        region: job.region,
+      return this.buildResult(job, {
         status: isDegraded ? 'degraded' : 'up',
-        statusCode,
-        latencyMs,
-        responseSizeBytes,
+        statusCode: hop.statusCode,
+        latencyMs: hop.totalMs,
+        responseSizeBytes: hop.responseSizeBytes,
         errorMessage: isDegraded
-          ? `Response too slow: ${latencyMs}ms (threshold: ${job.degradedThresholdMs}ms)`
+          ? `Response too slow: ${hop.totalMs}ms (threshold: ${slowThresholdMs}ms)`
           : null,
-      };
+        phases: hop.phases,
+      });
     } catch (error) {
-      const latencyMs = Date.now() - startedAt;
-      const axiosError = error as AxiosError;
-      const isTimeoutError = axiosError.code === 'ECONNABORTED';
+      const failure = error as TimedRequestError;
 
-      return {
-        monitorId: job.monitorId,
-        checkedAt: new Date().toISOString(),
-        region: job.region,
-        status: isTimeoutError ? 'timeout' : 'down',
-        statusCode: axiosError.response?.status ?? null,
-        latencyMs,
+      return this.buildResult(job, {
+        status: failure.isTimeout ? 'timeout' : 'down',
+        statusCode: null,
+        latencyMs: failure.elapsedMs ?? 0,
         responseSizeBytes: null,
-        errorMessage: axiosError.message,
-      };
+        errorMessage: failure.message,
+        phases: zeroPhases(),
+      });
     }
   }
 
-  private detectResponseSize(data: ArrayBuffer, headers: Record<string, unknown>): number | null {
-    const contentLength = headers['content-length'];
-    if (!contentLength || typeof contentLength !== 'string') {
-      return null;
-    }
-    const parsed = Number(contentLength);
+  /**
+   * Walks the redirect chain, timing every hop. Phases are summed across the
+   * chain so a slow redirect is attributed to the layer that spent the time
+   * rather than disappearing into the total.
+   */
+  private async followChain(startUrl: string, timeoutMs: number, maxRedirects: number) {
+    let url = startUrl;
+    let phases: CheckTimingPhases = zeroPhases();
+    let totalMs = 0;
 
-    if (Number.isFinite(parsed) && parsed >= 0) {
-      return parsed;
+    for (let hopIndex = 0; hopIndex <= maxRedirects; hopIndex += 1) {
+      const response = await timedRequest(url, {
+        timeoutMs,
+        maxBodyBytes: MAX_KEYWORD_SCAN_BYTES,
+      });
+
+      phases = addPhases(phases, response.phases);
+      totalMs += response.totalMs;
+
+      if (!response.redirectTo || hopIndex === maxRedirects) {
+        return { ...response, phases, totalMs };
+      }
+
+      url = response.redirectTo;
     }
 
-    return data.byteLength;
+    // Unreachable: the loop always returns on its last iteration.
+    throw new TimedRequestError('Redirect chain exhausted', false, totalMs);
+  }
+
+  private buildResult(
+    job: CheckJobPayload,
+    result: {
+      status: CheckResultPayload['status'];
+      statusCode: number | null;
+      latencyMs: number;
+      responseSizeBytes: number | null;
+      errorMessage: string | null;
+      phases: CheckTimingPhases;
+    }
+  ): CheckResultPayload {
+    return {
+      monitorId: job.monitorId,
+      checkedAt: new Date().toISOString(),
+      region: job.region,
+      status: result.status,
+      statusCode: result.statusCode,
+      latencyMs: result.latencyMs,
+      responseSizeBytes: result.responseSizeBytes,
+      errorMessage: result.errorMessage,
+      ...result.phases,
+    };
   }
 
   private checkKeyword(
-    data: ArrayBuffer | Buffer | Uint8Array,
+    body: Buffer,
     keyword: string | undefined,
     mode: KeywordMode | undefined
   ): string | null {
@@ -127,12 +156,9 @@ export class HttpsCheckerService implements Checker {
     }
 
     const effectiveMode: KeywordMode = mode ?? 'contains';
-    const source = Buffer.isBuffer(data)
-      ? data
-      : Buffer.from(data instanceof Uint8Array ? data : new Uint8Array(data));
-    const scanBytes = Math.min(source.byteLength, MAX_KEYWORD_SCAN_BYTES);
-    const body = source.subarray(0, scanBytes).toString('utf8');
-    const found = body.includes(keyword);
+    const scanBytes = Math.min(body.byteLength, MAX_KEYWORD_SCAN_BYTES);
+    const text = body.subarray(0, scanBytes).toString('utf8');
+    const found = text.includes(keyword);
 
     if (effectiveMode === 'contains' && !found) {
       return `Keyword "${keyword}" not found in response body`;

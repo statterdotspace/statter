@@ -43,6 +43,7 @@ export class WorkspaceMembersController {
     const rows: UnifiedMemberRow[] = [
       ...members.map((member) => ({
         id: member.id,
+        userId: member.userId,
         email: member.user.email,
         role: member.role,
         status: 'active' as const,
@@ -50,6 +51,7 @@ export class WorkspaceMembersController {
       })),
       ...pendingInvitations.map((invitation) => ({
         id: invitation.id,
+        userId: null,
         email: invitation.email,
         role: invitation.role,
         status: 'invited' as const,
@@ -66,7 +68,13 @@ export class WorkspaceMembersController {
     const start = (page - 1) * perPage;
     const data = rows
       .slice(start, start + perPage)
-      .map((row) => ({ id: row.id, email: row.email, role: row.role, status: row.status }));
+      .map((row) => ({
+        id: row.id,
+        userId: row.userId,
+        email: row.email,
+        role: row.role,
+        status: row.status,
+      }));
 
     return toPaginatedDto(WorkspaceMemberRowDto, {
       data,

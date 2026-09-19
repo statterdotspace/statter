@@ -57,7 +57,7 @@ export const dateRangePresetLabel = (key: DateRangePresetKey): string =>
  * preset — the caller supplies the range from the calendar — so it falls back to
  * the last 7 days here.
  */
-export const resolveDateRangePreset = (key: DateRangePresetKey): { from: Date; to: Date } => {
+export const getDateRangePreset = (key: DateRangePresetKey): { from: Date; to: Date } => {
   const to = new Date();
 
   switch (key) {
@@ -87,7 +87,7 @@ export const resolveDateRangePreset = (key: DateRangePresetKey): { from: Date; t
 
 export const makeDateRangeValue = (key: DateRangePresetKey): DateRangeValue => ({
   preset: key,
-  ...resolveDateRangePreset(key),
+  ...getDateRangePreset(key),
 });
 
 /** Bucket granularity for a span — hourly for short windows, daily otherwise. */

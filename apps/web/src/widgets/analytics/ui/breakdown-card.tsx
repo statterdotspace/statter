@@ -1,11 +1,21 @@
 'use client';
 
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from '@statter/ui/components/empty';
+
+import { ChartNoAxesCombined } from 'lucide-react';
+
 import { useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { formatCount, type BreakdownItem } from '@/entities/analytics';
-import { Card } from '@/shared/ui/card';
-import { Skeleton } from '@/shared/ui/skeleton';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs';
+import { Card } from '@statter/ui/components/card';
+import { Skeleton } from '@statter/ui/components/skeleton';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@statter/ui/components/tabs';
 
 export interface BreakdownTab {
   value: string;
@@ -53,9 +63,17 @@ const BreakdownRow = ({
 const BreakdownList = ({ tab }: { tab: BreakdownTab }) => {
   if (tab.items.length === 0) {
     return (
-      <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
-        No data available
-      </div>
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <ChartNoAxesCombined className="size-5" />
+          </EmptyMedia>
+          <EmptyTitle>No data for this period</EmptyTitle>
+          <EmptyDescription>
+            Data will appear here once monitor checks are recorded for this period.
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
   const max = Math.max(...tab.items.map((item) => item.count));
@@ -79,7 +97,7 @@ export const BreakdownCard = ({ tabs, icon: Icon, isLoading }: BreakdownCardProp
   const activeTab = tabs.find((tab) => tab.value === value) ?? tabs[0];
 
   return (
-    <Card className="gap-0 overflow-hidden border border-neutral-200 py-0 ring-0">
+    <Card>
       <Tabs value={value} onValueChange={setValue}>
         <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
           <TabsList variant="line">

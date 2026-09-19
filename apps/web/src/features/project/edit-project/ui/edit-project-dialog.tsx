@@ -1,6 +1,6 @@
 import type { UseFormReturn } from 'react-hook-form';
-import { Button } from '@/shared/ui/button';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog';
+import { Button } from '@statter/ui/components/button';
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@statter/ui/components/dialog';
 import { ProjectFormFields } from '../../shared/ui/project-form-fields';
 import type { ProjectFormValues } from '../../shared/model/types';
 

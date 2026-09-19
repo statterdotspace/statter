@@ -1,14 +1,18 @@
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, Clock, Link2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Link2 } from 'lucide-react';
 import {
   incidentCauseClass,
+  incidentSeverityClass,
+  incidentSeverityLabel,
   incidentStatusClass,
+  incidentTriggerClass,
+  incidentTriggerLabel,
   type Incident,
   type IncidentStatus,
 } from '@/entities/incident';
 import { cn } from '@/shared/lib/utils';
-import { Badge } from '@/shared/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Badge } from '@statter/ui/components/badge';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
 
 interface IncidentDetailsSummaryCardProps {
   incident: Incident;
@@ -17,20 +21,19 @@ interface IncidentDetailsSummaryCardProps {
 
 const formatDateTime = (value: string) =>
   new Date(value).toLocaleString('uk-UA', {
-    dateStyle: 'long',
+    dateStyle: 'medium',
     timeStyle: 'medium',
   });
 
 const formatDuration = (start: string, end: string | null) => {
   if (!end) return 'Ongoing';
-  const ms = new Date(end).getTime() - new Date(start).getTime();
-  const minutes = Math.floor(ms / 60000);
-  if (minutes < 60) return `${minutes} min`;
+  const seconds = Math.max(0, Math.floor((new Date(end).getTime() - new Date(start).getTime()) / 1000));
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ${seconds % 60}s`;
   const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  if (hours < 24) return `${hours}h ${remainingMinutes}m`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ${hours % 24}h`;
+  if (hours < 24) return `${hours}h ${minutes % 60}m`;
+  return `${Math.floor(hours / 24)}d ${hours % 24}h ${minutes % 60}m`;
 };
 
 const IncidentDetailsSummaryCard = ({ incident, workspaceSlug }: IncidentDetailsSummaryCardProps) => {
@@ -38,14 +41,14 @@ const IncidentDetailsSummaryCard = ({ incident, workspaceSlug }: IncidentDetails
 
   return (
     <Card className="rounded-2xl border border-neutral-200 bg-white ring-0">
-      <CardHeader className="gap-2">
+      <CardHeader className="gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {isOpen ? (
             <AlertCircle className="size-5 text-rose-500" />
           ) : (
             <CheckCircle2 className="size-5 text-emerald-500" />
           )}
-          <CardTitle className="truncate text-xl font-semibold text-neutral-900">
+          <CardTitle className="break-words text-base font-semibold text-neutral-900">
             <Link
               href={`/${workspaceSlug}/monitors/${incident.monitorId}`}
               className="transition-colors hover:text-primary"
@@ -61,38 +64,51 @@ const IncidentDetailsSummaryCard = ({ incident, workspaceSlug }: IncidentDetails
           </Badge>
           <Badge
             variant="outline"
+            className={cn('border', incidentSeverityClass[incident.severity])}
+          >
+            {incidentSeverityLabel[incident.severity]}
+          </Badge>
+          <Badge
+            variant="outline"
+            className={cn('border', incidentTriggerClass[incident.trigger])}
+          >
+            {incidentTriggerLabel[incident.trigger]}
+          </Badge>
+          <Badge
+            variant="outline"
             className={cn('capitalize border', incidentCauseClass[incident.cause])}
           >
             {incident.cause}
           </Badge>
         </div>
-        <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-neutral-500">
-          <span className="inline-flex items-center gap-1.5">
+        <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-neutral-500">
+          <span className="inline-flex min-w-0 items-center gap-1.5">
             <Link2 className="size-3.5" />
-            {incident.monitor.url}
+            <span className="break-all">{incident.monitor.url}</span>
           </span>
         </CardDescription>
+        {incident.summary ? (
+          <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3">
+            <p className="mb-1 text-xs font-medium text-neutral-500">Detected issue</p>
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-neutral-900">{incident.summary}</p>
+          </div>
+        ) : null}
       </CardHeader>
 
-      <CardContent className="grid grid-cols-2 gap-4 border-t border-neutral-100 pt-4 sm:grid-cols-3">
-        <div>
-          <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">Started at</p>
-          <p className="mt-1 text-sm font-semibold text-neutral-900">
-            {formatDateTime(incident.startedAt)}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">Resolved at</p>
-          <p className="mt-1 text-sm font-semibold text-neutral-900">
-            {incident.resolvedAt ? formatDateTime(incident.resolvedAt) : '—'}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">Duration</p>
-          <p className="mt-1 text-sm font-semibold text-neutral-900">
-            {formatDuration(incident.startedAt, incident.resolvedAt)}
-          </p>
-        </div>
+      <CardContent className="border-t border-neutral-100 pt-4">
+        <dl className="grid grid-cols-2 gap-5 lg:grid-cols-4">
+          {[
+            { label: 'Duration', value: formatDuration(incident.startedAt, incident.resolvedAt) },
+            { label: 'Started', value: formatDateTime(incident.startedAt) },
+            { label: 'Resolved', value: incident.resolvedAt ? formatDateTime(incident.resolvedAt) : 'Awaiting recovery' },
+            { label: 'Time to acknowledge', value: incident.acknowledgedAt ? formatDuration(incident.startedAt, incident.acknowledgedAt) : isOpen ? 'Not acknowledged yet' : 'Not acknowledged' },
+          ].map(({ label, value }) => (
+            <div key={label}>
+              <dt className="text-xs text-neutral-500">{label}</dt>
+              <dd className="mt-1 text-sm font-medium tabular-nums text-neutral-900">{value}</dd>
+            </div>
+          ))}
+        </dl>
       </CardContent>
     </Card>
   );

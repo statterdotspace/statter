@@ -1,9 +1,29 @@
-import { Activity } from 'lucide-react';
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from '@statter/ui/components/empty';
+import { Activity, TriangleAlert } from 'lucide-react';
 import type { Incident } from '@/entities';
-import { Badge } from '@/shared/ui/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
-import { Skeleton } from '@/shared/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+import { Badge } from '@statter/ui/components/badge';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@statter/ui/components/card';
+import { Skeleton } from '@statter/ui/components/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@statter/ui/components/table';
 
 interface MonitorIncidentsCardProps {
   incidents: Incident[];
@@ -33,7 +53,7 @@ const formatDuration = (startedAt: string, resolvedAt: string | null): string =>
 
 const MonitorIncidentsCard = ({ incidents, isLoading }: MonitorIncidentsCardProps) => {
   return (
-    <Card className="border border-neutral-200 ring-0">
+    <Card>
       <CardHeader>
         <CardTitle className="inline-flex items-center gap-2">
           <Activity className="size-4" />
@@ -92,7 +112,17 @@ const MonitorIncidentsCard = ({ incidents, isLoading }: MonitorIncidentsCardProp
               ) : (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center text-sm text-neutral-500">
-                    No incidents recorded.
+                    <Empty>
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <TriangleAlert className="size-5" />
+                        </EmptyMedia>
+                        <EmptyTitle>No incidents yet</EmptyTitle>
+                        <EmptyDescription>
+                          Incidents will appear here when this monitor detects an issue.
+                        </EmptyDescription>
+                      </EmptyHeader>
+                    </Empty>
                   </TableCell>
                 </TableRow>
               )}

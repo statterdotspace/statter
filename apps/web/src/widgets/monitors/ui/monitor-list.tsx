@@ -1,9 +1,18 @@
 import type { Monitor } from '@/entities';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { Skeleton } from '@statter/ui/components/skeleton';
 import { MonitorListItem } from './monitor-list-item';
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@statter/ui/components/empty';
+import { Activity } from 'lucide-react';
 
 interface MonitorListProps {
   isLoading: boolean;
+  hasFilters?: boolean;
   monitors: Monitor[];
   workspaceSlug: string;
   selectedMonitorIds: ReadonlySet<string>;
@@ -14,6 +23,7 @@ interface MonitorListProps {
 
 const MonitorList = ({
   isLoading,
+  hasFilters = false,
   monitors,
   workspaceSlug,
   selectedMonitorIds,
@@ -32,9 +42,19 @@ const MonitorList = ({
       ) : (
         <>
           {monitors.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-neutral-300 px-4 py-10 text-center text-sm text-neutral-500">
-              No monitors yet.
-            </div>
+            <Empty className="md:mt-20">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <Activity className="size-5" />
+                </EmptyMedia>
+                <EmptyTitle>{hasFilters ? 'No matching monitors' : 'No monitors yet'}</EmptyTitle>
+                <EmptyDescription>
+                  {hasFilters
+                    ? 'Try another search or change your filters.'
+                    : 'Create a monitor to start tracking the uptime and performance of your services.'}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
           ) : (
             <div className="space-y-3">
               {monitors.map((monitor) => (

@@ -5,13 +5,15 @@ import {
   Entity,
   Index,
   OneToMany,
+  OneToOne,
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
 import { WorkspaceMemberOrm } from './workspace-member.entity';
 import { InvitationOrm } from './invitations.entity';
 import { ProjectOrm } from './project.entity';
-import { WorkspacePlan } from './enums';
+import { SubscriptionOrm } from './subscription.entity';
+import { WorkspaceLimitOrm } from './workspace-limit.entity';
 
 @Entity('workspaces')
 export class WorkspaceOrm {
@@ -36,21 +38,21 @@ export class WorkspaceOrm {
   @Column({ type: 'varchar', length: 255, nullable: true })
   logoUrl!: string | null;
 
-  @Column({ type: 'enum', enum: WorkspacePlan, default: WorkspacePlan.FREE })
-  plan!: WorkspacePlan;
-
-  @Column({ name: 'max_members', type: 'int', default: 1 })
-  maxMembers!: number;
-
-  @Column({ name: 'max_projects', type: 'int', default: 3 })
-  maxProjects!: number;
-
-  @Column({ name: 'max_monitors', type: 'int', default: 10 })
-  maxMonitors!: number;
-
   @Index({ unique: true })
   @Column({ name: 'invite_code', type: 'varchar', length: 255 })
   inviteCode!: string;
+
+  /**
+   * Billing subscription — the source of truth for the workspace's plan. Absent
+   * for free workspaces. Resolve the effective plan with `getEffectivePlan`
+   * rather than reading `subscription.plan` directly (status matters).
+   */
+  @OneToOne(() => SubscriptionOrm, (subscription) => subscription.workspace)
+  subscription?: SubscriptionOrm | null;
+
+  /** Resource ceilings for this workspace. Seeded from the plan, overridable. */
+  @OneToOne(() => WorkspaceLimitOrm, (limits) => limits.workspace)
+  limits?: WorkspaceLimitOrm | null;
 
   @OneToMany(() => WorkspaceMemberOrm, (member) => member.workspace)
   members!: WorkspaceMemberOrm[];

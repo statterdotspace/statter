@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Trash2, X } from 'lucide-react';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 
 interface ListFooterBarProps {
   selectedCount: number;

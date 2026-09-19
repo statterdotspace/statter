@@ -2,14 +2,14 @@
 
 import { CartesianGrid, Line, LineChart, XAxis } from 'recharts';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@statter/ui/components/card';
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
-} from '@/shared/ui/chart';
-import { Skeleton } from '@/shared/ui/skeleton';
+} from '@statter/ui/components/chart';
+import { Skeleton } from '@statter/ui/components/skeleton';
 import { formatDuration, formatSignedChange } from '@/entities/analytics';
 import type { IncidentKpiResponse } from '@/entities/analytics';
 

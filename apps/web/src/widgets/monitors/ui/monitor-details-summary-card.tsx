@@ -1,9 +1,13 @@
 import { Globe, Link2, Timer } from 'lucide-react';
 import type { Monitor } from '@/entities';
-import { monitorStatusClass } from '@/entities/monitor';
+import {
+  monitorEnvironmentClass,
+  monitorEnvironmentLabel,
+  monitorStatusClass,
+} from '@/entities/monitor';
 import { cn } from '@/shared/lib/utils';
-import { Badge } from '@/shared/ui/badge';
-import { Card, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Badge } from '@statter/ui/components/badge';
+import { Card, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
 
 interface MonitorDetailsSummaryCardProps {
   monitor: Monitor;
@@ -11,7 +15,7 @@ interface MonitorDetailsSummaryCardProps {
 
 const MonitorDetailsSummaryCard = ({ monitor }: MonitorDetailsSummaryCardProps) => {
   return (
-    <Card className="rounded-2xl border border-neutral-200 bg-white ring-0">
+    <Card>
       <CardHeader className="gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <CardTitle className="truncate text-xl font-semibold text-neutral-900">
@@ -34,6 +38,27 @@ const MonitorDetailsSummaryCard = ({ monitor }: MonitorDetailsSummaryCardProps) 
           >
             last check: {monitor.lastCheck?.status ?? 'none'}
           </Badge>
+          <Badge
+            variant="outline"
+            className={cn('border', monitorEnvironmentClass[monitor.environment])}
+          >
+            {monitorEnvironmentLabel[monitor.environment]}
+          </Badge>
+          {/* Tags are what routing rules match on, so they belong up front. */}
+          {(monitor.tags ?? []).map((tag) => (
+            <Badge key={tag} variant="outline" className="border-neutral-200 text-neutral-600">
+              #{tag}
+            </Badge>
+          ))}
+          {monitor.latencyBudget?.enabled ? (
+            <Badge
+              variant="outline"
+              className="border-violet-200 bg-violet-50 text-violet-700"
+              title={`An incident opens after ${monitor.latencyBudget.forConsecutiveChecks} checks above the ceiling`}
+            >
+              p{monitor.latencyBudget.percentile} &lt; {monitor.latencyBudget.thresholdMs}ms
+            </Badge>
+          ) : null}
         </div>
         <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-neutral-500">
           <span className="inline-flex items-center gap-1.5">

@@ -3,20 +3,36 @@
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import {
   analyticsChartMetricOptions,
+  latencyPercentileOptions,
   type AnalyticsChartMetric,
   type AnalyticsTimeseriesResponse,
+  type LatencyPercentile,
 } from '@/entities/analytics';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@statter/ui/components/card';
 import {
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
-} from '@/shared/ui/chart';
-import { Skeleton } from '@/shared/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs';
+} from '@statter/ui/components/chart';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@statter/ui/components/select';
+import { Skeleton } from '@statter/ui/components/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@statter/ui/components/tabs';
 import { useAnalyticsChart } from '../model/use-analytics-chart';
+import { SelectGroup } from '@statter/ui/components';
 
 interface AnalyticsChartCardProps {
   timeseries?: AnalyticsTimeseriesResponse;
@@ -24,10 +40,12 @@ interface AnalyticsChartCardProps {
   isHourly: boolean;
   metric: AnalyticsChartMetric;
   onMetricChange: (metric: AnalyticsChartMetric) => void;
+  percentile: LatencyPercentile;
+  onPercentileChange: (percentile: LatencyPercentile) => void;
 }
 
 const metricMeta: Record<AnalyticsChartMetric, { title: string; description: string }> = {
-  latency: { title: 'Response time by region', description: 'p95 latency across your monitors' },
+  latency: { title: 'Response time by region', description: 'Latency across your monitors' },
   uptime: { title: 'Uptime over time', description: 'Share of successful checks per bucket' },
   volume: { title: 'Check volume', description: 'Successful vs failed checks per bucket' },
 };
@@ -44,22 +62,47 @@ export const AnalyticsChartCard = ({
   isHourly,
   metric,
   onMetricChange,
+  percentile,
+  onPercentileChange,
 }: AnalyticsChartCardProps) => {
-  const { data, series, config, unit } = useAnalyticsChart(timeseries, metric);
+  const { data, series, config, unit } = useAnalyticsChart(timeseries, metric, percentile);
   const meta = metricMeta[metric];
   const hasData = data.length > 0;
 
   return (
-    <Card className="border border-neutral-200 pt-0 ring-0">
+    <Card>
       <CardHeader className="flex items-center gap-2 space-y-0 border-b py-5 sm:flex-row">
         <div className="grid flex-1 gap-1">
           <CardTitle>{meta.title}</CardTitle>
           <CardDescription>{meta.description}</CardDescription>
         </div>
+        {/* Percentile only means something for the latency view. */}
+        {metric === 'latency' ? (
+          <Select
+            items={Object.fromEntries(
+              latencyPercentileOptions.map((option) => [option.value, option.label])
+            )}
+            value={percentile}
+            onValueChange={(value) => value && onPercentileChange(value as LatencyPercentile)}
+          >
+            <SelectTrigger size="sm" className="sm:ml-auto">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {latencyPercentileOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value} title={option.hint}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        ) : null}
         <Tabs
           value={metric}
           onValueChange={(value) => onMetricChange(value as AnalyticsChartMetric)}
-          className="sm:ml-auto"
+          className={metric === 'latency' ? undefined : 'sm:ml-auto'}
         >
           <TabsList>
             {analyticsChartMetricOptions.map((opt) => (

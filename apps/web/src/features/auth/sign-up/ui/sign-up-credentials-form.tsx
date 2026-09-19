@@ -1,7 +1,7 @@
 import type { UseFormReturn } from 'react-hook-form';
-import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
+import { Button } from '@statter/ui/components/button';
+import { Input } from '@statter/ui/components/input';
+import { Label } from '@statter/ui/components/label';
 import type { RegisterSchema } from '@/entities';
 
 interface SignUpCredentialsFormProps {

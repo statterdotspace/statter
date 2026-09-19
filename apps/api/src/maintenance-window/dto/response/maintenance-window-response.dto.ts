@@ -17,6 +17,7 @@ export class MaintenanceWindowResponseDto {
   @Expose() startTime!: string | null;
   @Expose() endTime!: string | null;
   @Expose() timezone!: string | null;
+  @Expose() publishToStatusPages!: boolean;
   @Expose() createdAt!: Date;
   @Expose() updatedAt!: Date;
 }

@@ -43,9 +43,10 @@ const useProjects = () => {
       setSortBy,
       sortOrder,
       setSortOrder,
+      hasFilters: Boolean(debouncedSearch),
       listQuery,
     }),
-    [page, perPage, search, sortBy, sortOrder, listQuery]
+    [debouncedSearch, page, perPage, search, sortBy, sortOrder, listQuery]
   );
 };
 

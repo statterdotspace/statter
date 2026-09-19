@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Path, PathValue, UseFormReturn } from 'react-hook-form';
-import { Input } from '@/shared/ui/input';
-import { FieldLabel } from '@/shared/ui/field-label';
+import { Input } from '@statter/ui/components/input';
+import { FieldLabel } from '@statter/ui/components/field-label';
 import {
   Select,
   SelectContent,
@@ -9,10 +9,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/shared/ui/select';
+} from '@statter/ui/components/select';
 import {
   dnsRecordTypeOptions,
   keywordModeOptions,
+  latencyBudgetPercentileOptions,
+  monitorEnvironmentLabel,
+  monitorEnvironmentOptions,
   monitorRegionOptions,
   monitorStatusOptions,
   monitorTypeOptions,
@@ -21,11 +24,14 @@ import type { MonitorFormValues } from '../model/types';
 import type {
   DnsRecordType,
   KeywordMode,
+  LatencyBudget,
+  MonitorEnvironment,
   MonitorRegion,
   MonitorStatus,
   MonitorType,
 } from '@/entities';
 import { SitePreview } from './site-preview';
+import { Checkbox, Label } from '@statter/ui/components';
 
 interface MonitorFormFieldsProps<TFormValues extends MonitorFormValues> {
   form: UseFormReturn<TFormValues>;
@@ -39,6 +45,17 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
   idPrefix,
   projectSlot,
 }: MonitorFormFieldsProps<TFormValues>) => {
+  // `form.watch` loses the concrete type through the generic, so these are read
+  // once here with an explicit cast rather than at every use site.
+  const latencyBudget = form.watch('latencyBudget' as Path<TFormValues>) as
+    | LatencyBudget
+    | null
+    | undefined;
+  const environment = form.watch('environment' as Path<TFormValues>) as
+    | MonitorEnvironment
+    | undefined;
+  const tags = (form.watch('tags' as Path<TFormValues>) as string[] | undefined) ?? [];
+
   const setFieldValue = <TField extends keyof MonitorFormValues>(
     field: TField,
     value: MonitorFormValues[TField]
@@ -81,11 +98,10 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
   const handleTypeChange = (nextType: MonitorType) => {
     setFieldValue('type', nextType);
     // reset per-type fields so зайві не летять на бек
-    form.setValue(
-      'config' as Path<TFormValues>,
-      {} as PathValue<TFormValues, Path<TFormValues>>,
-      { shouldDirty: true, shouldValidate: false }
-    );
+    form.setValue('config' as Path<TFormValues>, {} as PathValue<TFormValues, Path<TFormValues>>, {
+      shouldDirty: true,
+      shouldValidate: false,
+    });
     if (nextType !== 'http' && nextType !== 'https') {
       setFieldValue('url', '');
       setFieldValue('expectedStatus', undefined);
@@ -120,7 +136,12 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <FieldLabel htmlFor={`${idPrefix}-description`}>Description</FieldLabel>
+          <FieldLabel
+            htmlFor={`${idPrefix}-description`}
+            hint="Optional notes about this monitor. Only visible to your team."
+          >
+            Description
+          </FieldLabel>
           <Input
             id={`${idPrefix}-description`}
             placeholder="Optional notes about this monitor"
@@ -162,7 +183,12 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
         {isHttp && (
           <>
             <div className="flex flex-col gap-1.5">
-              <FieldLabel htmlFor={`${idPrefix}-url`}>URL</FieldLabel>
+              <FieldLabel
+                htmlFor={`${idPrefix}-url`}
+                hint="The full URL we request, including the scheme (https://)."
+              >
+                URL
+              </FieldLabel>
               <Input
                 id={`${idPrefix}-url`}
                 placeholder="https://example.com"
@@ -199,9 +225,16 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
             </div>
             {typeof configValue.keyword === 'string' && configValue.keyword.length > 0 && (
               <div className="flex flex-col gap-1.5">
-                <FieldLabel htmlFor={`${idPrefix}-config-keyword-mode`}>Keyword mode</FieldLabel>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-config-keyword-mode`}
+                  hint="Whether the keyword must be present (contains) or absent (not contains) in the response."
+                >
+                  Keyword mode
+                </FieldLabel>
                 <Select
-                  items={Object.fromEntries(keywordModeOptions.map((opt) => [opt.value, opt.label]))}
+                  items={Object.fromEntries(
+                    keywordModeOptions.map((opt) => [opt.value, opt.label])
+                  )}
                   value={(configValue.keywordMode as string) ?? 'contains'}
                   onValueChange={(value) =>
                     value && setConfigField('keywordMode', value as KeywordMode)
@@ -227,7 +260,12 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
 
         {(isTcp || isPing) && (
           <div className="flex flex-col gap-1.5">
-            <FieldLabel htmlFor={`${idPrefix}-config-host`}>Host</FieldLabel>
+            <FieldLabel
+              htmlFor={`${idPrefix}-config-host`}
+              hint="The hostname or IP address to reach, without a scheme (e.g. example.com)."
+            >
+              Host
+            </FieldLabel>
             <Input
               id={`${idPrefix}-config-host`}
               placeholder="example.com"
@@ -239,7 +277,12 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
 
         {isTcp && (
           <div className="flex flex-col gap-1.5">
-            <FieldLabel htmlFor={`${idPrefix}-config-port`}>Port</FieldLabel>
+            <FieldLabel
+              htmlFor={`${idPrefix}-config-port`}
+              hint="The TCP port to connect to (e.g. 443 for HTTPS, 5432 for Postgres)."
+            >
+              Port
+            </FieldLabel>
             <Input
               id={`${idPrefix}-config-port`}
               type="number"
@@ -255,7 +298,12 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
         {isDns && (
           <>
             <div className="flex flex-col gap-1.5">
-              <FieldLabel htmlFor={`${idPrefix}-config-hostname`}>Hostname</FieldLabel>
+              <FieldLabel
+              htmlFor={`${idPrefix}-config-hostname`}
+              hint="The domain name to resolve DNS records for (e.g. example.com)."
+            >
+              Hostname
+            </FieldLabel>
               <Input
                 id={`${idPrefix}-config-hostname`}
                 placeholder="example.com"
@@ -311,7 +359,12 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
         {isSsl && (
           <>
             <div className="flex flex-col gap-1.5">
-              <FieldLabel htmlFor={`${idPrefix}-config-host`}>Host</FieldLabel>
+              <FieldLabel
+                htmlFor={`${idPrefix}-config-host`}
+                hint="The hostname whose TLS certificate we inspect (e.g. example.com)."
+              >
+                Host
+              </FieldLabel>
               <Input
                 id={`${idPrefix}-config-host`}
                 placeholder="example.com"
@@ -320,7 +373,12 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <FieldLabel htmlFor={`${idPrefix}-config-port`}>Port</FieldLabel>
+              <FieldLabel
+                htmlFor={`${idPrefix}-config-port`}
+                hint="The TLS port to connect to. Usually 443 for HTTPS."
+              >
+                Port
+              </FieldLabel>
               <Input
                 id={`${idPrefix}-config-port`}
                 type="number"
@@ -474,6 +532,149 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
             placeholder="99.9"
             {...form.register('sloTargetPct' as Path<TFormValues>, { valueAsNumber: true })}
           />
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel
+            htmlFor={`${idPrefix}-environment`}
+            hint="Blast radius. Routing rules use this to decide how loudly an incident is allowed to be."
+          >
+            Environment
+          </FieldLabel>
+          <Select
+            items={monitorEnvironmentLabel}
+            value={environment ?? 'production'}
+            onValueChange={(value) =>
+              value && setFieldValue('environment', value as MonitorEnvironment)
+            }
+          >
+            <SelectTrigger id={`${idPrefix}-environment`} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {monitorEnvironmentOptions.map((option) => (
+                  <SelectItem key={option} value={option}>
+                    {monitorEnvironmentLabel[option]}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel
+            htmlFor={`${idPrefix}-tags`}
+            hint="Comma separated labels that routing rules can match on, e.g. billing, payments."
+          >
+            Tags
+          </FieldLabel>
+          <Input
+            id={`${idPrefix}-tags`}
+            placeholder="billing, payments"
+            value={tags.join(', ')}
+            onChange={(event) =>
+              setFieldValue(
+                'tags',
+                event.target.value
+                  .split(',')
+                  .map((tag) => tag.trim())
+                  .filter(Boolean)
+              )
+            }
+          />
+        </div>
+
+        {/* Slow is the new down: a broken budget opens an incident like an outage. */}
+        <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3">
+          <Label className="flex items-center justify-between gap-3 text-sm">
+            <FieldLabel hint="When the ceiling is broken this many checks in a row, an incident opens and notifies exactly as a hard failure would.">
+              Latency budget
+            </FieldLabel>
+            <Checkbox
+              checked={Boolean(latencyBudget?.enabled)}
+              onCheckedChange={(checked) =>
+                setFieldValue(
+                  'latencyBudget',
+                  checked
+                    ? {
+                        enabled: true,
+                        percentile: latencyBudget?.percentile ?? 95,
+                        thresholdMs: latencyBudget?.thresholdMs ?? 1000,
+                        forConsecutiveChecks: latencyBudget?.forConsecutiveChecks ?? 3,
+                      }
+                    : null
+                )
+              }
+            />
+          </Label>
+
+          {latencyBudget?.enabled ? (
+            <div className="grid grid-cols-3 gap-2">
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-neutral-500">Percentile</span>
+                <Select
+                  items={Object.fromEntries(
+                    latencyBudgetPercentileOptions.map((option) => [String(option), `p${option}`])
+                  )}
+                  value={String(latencyBudget.percentile)}
+                  onValueChange={(value) =>
+                    value &&
+                    setFieldValue('latencyBudget', {
+                      ...latencyBudget,
+                      percentile: Number(value) as LatencyBudget['percentile'],
+                    })
+                  }
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectGroup>
+                      {latencyBudgetPercentileOptions.map((option) => (
+                        <SelectItem key={option} value={String(option)}>
+                          p{option}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-neutral-500">Ceiling (ms)</span>
+                <Input
+                  type="number"
+                  min={1}
+                  max={120000}
+                  value={latencyBudget.thresholdMs}
+                  onChange={(event) =>
+                    setFieldValue('latencyBudget', {
+                      ...latencyBudget,
+                      thresholdMs: Number(event.target.value),
+                    })
+                  }
+                />
+              </div>
+
+              <div className="flex flex-col gap-1">
+                <span className="text-xs text-neutral-500">Checks in a row</span>
+                <Input
+                  type="number"
+                  min={1}
+                  max={20}
+                  value={latencyBudget.forConsecutiveChecks}
+                  onChange={(event) =>
+                    setFieldValue('latencyBudget', {
+                      ...latencyBudget,
+                      forConsecutiveChecks: Number(event.target.value),
+                    })
+                  }
+                />
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

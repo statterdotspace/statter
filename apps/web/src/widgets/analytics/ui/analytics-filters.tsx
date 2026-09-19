@@ -9,7 +9,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/shared/ui/select';
+} from '@statter/ui/components/select';
 import type { AnalyticsFilters } from '../model/use-analytics';
 
 interface AnalyticsFiltersBarProps {
@@ -43,10 +43,10 @@ export const AnalyticsFiltersBar = ({ value, onChange }: AnalyticsFiltersBarProp
           onChange({ ...value, monitorId: v === ALL ? undefined : (v as string) })
         }
       >
-        <SelectTrigger className="w-[180px]">
+        <SelectTrigger>
           <SelectValue placeholder="All monitors" />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="w-full">
           <SelectGroup>
             <SelectItem value={ALL}>All monitors</SelectItem>
             {monitors.map((m) => (
@@ -64,14 +64,12 @@ export const AnalyticsFiltersBar = ({ value, onChange }: AnalyticsFiltersBarProp
           ...Object.fromEntries(domains.map((d) => [d, d])),
         }}
         value={value.domain ?? ALL}
-        onValueChange={(v) =>
-          onChange({ ...value, domain: v === ALL ? undefined : (v as string) })
-        }
+        onValueChange={(v) => onChange({ ...value, domain: v === ALL ? undefined : (v as string) })}
       >
-        <SelectTrigger className="w-[170px]">
+        <SelectTrigger>
           <SelectValue placeholder="All domains" />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="w-full">
           <SelectGroup>
             <SelectItem value={ALL}>All domains</SelectItem>
             {domains.map((d) => (

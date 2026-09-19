@@ -40,7 +40,7 @@ export class AnalyticsController {
   constructor(private readonly analyticsService: AnalyticsService) {}
 
 
-  private resolveRange(query: {
+  private getRange(query: {
     from?: string;
     to?: string;
     period?: AnalyticsPeriod;
@@ -64,7 +64,7 @@ export class AnalyticsController {
     @Query() query: SloQueryDto
   ): Promise<SloSummaryResponseDto> {
     const period = query.period ?? ANALYTICS_PERIOD.THIRTY_DAYS;
-    const { from, to } = this.resolveRange(query);
+    const { from, to } = this.getRange(query);
     const limit = query.limit ?? 50;
 
     const rawRows = await this.analyticsService.getSloRows(
@@ -134,7 +134,7 @@ export class AnalyticsController {
     @Query() query: AnalyticsQueryDto
   ): Promise<IncidentKpiResponseDto> {
     const period = query.period ?? ANALYTICS_PERIOD.THIRTY_DAYS;
-    const { from, to } = this.resolveRange(query);
+    const { from, to } = this.getRange(query);
     const spanMs = to.getTime() - from.getTime();
 
     const bucketInterval: '1 hour' | '1 day' = spanMs <= 2 * DAY_IN_MS ? '1 hour' : '1 day';
@@ -189,7 +189,7 @@ export class AnalyticsController {
     @Query() query: AnalyticsQueryDto
   ): Promise<AnalyticsTimeseriesResponseDto> {
     const period = query.period ?? ANALYTICS_PERIOD.THIRTY_DAYS;
-    const { from, to } = this.resolveRange(query);
+    const { from, to } = this.getRange(query);
     const spanMs = to.getTime() - from.getTime();
 
     const bucketTrunc: 'hour' | 'day' = spanMs <= 2 * DAY_IN_MS ? 'hour' : 'day';
@@ -206,7 +206,11 @@ export class AnalyticsController {
       bucket: new Date(r.bucket).toISOString(),
       region: r.region,
       avgMs: r.avg_ms != null ? Number(r.avg_ms) : null,
+      p50Ms: r.p50_ms != null ? Number(r.p50_ms) : null,
+      p75Ms: r.p75_ms != null ? Number(r.p75_ms) : null,
+      p90Ms: r.p90_ms != null ? Number(r.p90_ms) : null,
       p95Ms: r.p95_ms != null ? Number(r.p95_ms) : null,
+      p99Ms: r.p99_ms != null ? Number(r.p99_ms) : null,
       upChecks: Number(r.up_checks),
       downChecks: Number(r.down_checks),
       totalChecks: Number(r.total_checks),
@@ -221,7 +225,7 @@ export class AnalyticsController {
     @Query() query: AnalyticsQueryDto
   ): Promise<AnalyticsBreakdownResponseDto> {
     const period = query.period ?? ANALYTICS_PERIOD.THIRTY_DAYS;
-    const { from, to } = this.resolveRange(query);
+    const { from, to } = this.getRange(query);
 
     const groups = await this.analyticsService.getBreakdowns(
       workspace.id,

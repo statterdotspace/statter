@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Patch, Post, UseGuards } from '@nestjs/common';
-import { WorkspaceMemberRole, UserOrm, WorkspaceOrm } from '@statter/database';
+import { WorkspaceMemberRole, UserOrm, WorkspaceOrm, WorkspacePlan } from '@statter/database';
 import { slugify, toDto } from '@statter/utils';
+import { PLAN_LIMITS } from '../billing/constants/limits.constants';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { StorageService } from '../core/modules/storage/storage.service';
@@ -39,6 +40,15 @@ export class WorkspaceController {
       workspaceId: workspace.id,
       userId: user.id,
       role: WorkspaceMemberRole.OWNER,
+    });
+
+    // New workspaces are Free until a subscription says otherwise; seed the
+    // ceilings row so limit checks always find one.
+    const freeLimits = PLAN_LIMITS[WorkspacePlan.FREE];
+    await this.workspaceService.upsertLimits(workspace.id, {
+      maxMembers: freeLimits.maxMembers,
+      maxProjects: freeLimits.maxProjects,
+      maxMonitors: freeLimits.maxMonitors,
     });
 
     return toDto(WorkspaceResponseDto, workspace);

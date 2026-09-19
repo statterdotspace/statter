@@ -1,4 +1,10 @@
-import { MonitorRegion, MonitorStatus, MonitorType } from '@statter/database';
+import {
+  LatencyBudgetConfig,
+  MonitorEnvironment,
+  MonitorRegion,
+  MonitorStatus,
+  MonitorType,
+} from '@statter/database';
 import { Exclude, Expose, Type } from 'class-transformer';
 import { CheckResponseDto } from '../../../check/dto/response/check-response.dto';
 
@@ -51,6 +57,15 @@ export class MonitorResponseDto {
 
   @Expose()
   sloTargetPct!: number;
+
+  @Expose()
+  environment!: MonitorEnvironment;
+
+  @Expose()
+  tags!: string[];
+
+  @Expose()
+  latencyBudget!: LatencyBudgetConfig | null;
 
   @Expose()
   lastCheckAt?: Date;

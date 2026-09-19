@@ -4,7 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { useState } from 'react';
 import { workspaceApi, getErrorMessage } from '@/shared/api';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -13,9 +13,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/shared/ui/dialog';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
+} from '@statter/ui/components/dialog';
+import { Input } from '@statter/ui/components/input';
+import { FieldLabel } from '@statter/ui/components/field-label';
 import {
   Select,
   SelectContent,
@@ -23,7 +23,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/shared/ui/select';
+} from '@statter/ui/components/select';
 import type { WorkspaceInvitableRole } from '@/entities';
 import { toast } from 'sonner';
 
@@ -145,9 +145,9 @@ const InviteMembersDialog = ({ onInvited }: InviteMembersDialogProps) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogTrigger render={<Button variant="outline" />}>Invite members</DialogTrigger>
+      <DialogTrigger render={<Button variant="outline" size="lg" />}>Invite members</DialogTrigger>
 
-      <DialogContent className="max-w-2xl sm:max-w-2xl">
+      <DialogContent className="max-w-2xl sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Invite Teammates</DialogTitle>
           <DialogDescription>
@@ -160,7 +160,9 @@ const InviteMembersDialog = ({ onInvited }: InviteMembersDialogProps) => {
         </DialogHeader>
 
         <div className="space-y-4 px-6 py-5">
-          <Label>Email</Label>
+          <FieldLabel hint="The email address to send each invitation to, and the role the teammate joins with.">
+            Email
+          </FieldLabel>
 
           <div className="space-y-2">
             {rows.map((row) => (
@@ -207,7 +209,7 @@ const InviteMembersDialog = ({ onInvited }: InviteMembersDialogProps) => {
             Add email
           </Button>
         </div>
-         <DialogFooter>
+        <DialogFooter>
           <Button type="button" className="w-full" onClick={handleSendInvites} disabled={isSending}>
             {isSending ? 'Sending invite...' : 'Send invite'}
           </Button>

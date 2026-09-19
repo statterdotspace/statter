@@ -1,5 +1,8 @@
-import { MonitorRegion, MonitorStatus, MonitorType } from '@statter/database';
+import { MonitorEnvironment, MonitorRegion, MonitorStatus, MonitorType } from '@statter/database';
+import { Type } from 'class-transformer';
+import { LatencyBudgetDto } from './latency-budget.dto';
 import {
+  IsArray,
   IsEnum,
   IsInt,
   IsObject,
@@ -11,6 +14,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateNested,
   ValidateIf,
 } from 'class-validator';
 
@@ -67,6 +71,23 @@ export class CreateMonitorDto {
   @Min(0)
   @Max(100)
   sloTargetPct?: number;
+
+
+  @IsOptional()
+  @IsEnum(MonitorEnvironment)
+  environment?: MonitorEnvironment;
+
+  /** Free-form labels used by notification routing rules. */
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
+  tags?: string[];
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LatencyBudgetDto)
+  latencyBudget?: LatencyBudgetDto | null;
 
   @IsOptional()
   @IsObject()

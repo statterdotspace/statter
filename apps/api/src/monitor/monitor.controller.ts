@@ -69,6 +69,9 @@ export class MonitorController {
       expectedStatus: dto.expectedStatus ?? null,
       status: dto.status,
       sloTargetPct: dto.sloTargetPct,
+      environment: dto.environment,
+      tags: dto.tags ?? [],
+      latencyBudget: dto.latencyBudget ?? null,
       config: dto.config ?? null,
     });
 
@@ -139,6 +142,8 @@ export class MonitorController {
     const patch: Partial<MonitorOrm> = { ...dto };
     // Keep the derived domain in sync whenever the URL changes.
     if (dto.url !== undefined) patch.domain = extractDomain(dto.url ?? null);
+    // A new ceiling invalidates the streak counted against the old one.
+    if (dto.latencyBudget !== undefined) patch.consecutiveLatencyBreaches = 0;
     const updated = await this.monitorService.updateMonitorById(monitor.id, patch);
 
     if (!updated) {

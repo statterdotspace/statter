@@ -1,7 +1,7 @@
 'use client';
 
 import { Plus } from 'lucide-react';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
   DialogContent,
@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from '@/shared/ui/dialog';
+} from '@statter/ui/components/dialog';
 import { useCreateMaintenanceWindow } from '../model/use-create-maintenance-window';
 import { MaintenanceWindowFormFields } from '../../shared/ui/maintenance-window-form-fields';
 
@@ -27,7 +27,7 @@ export const CreateMaintenanceWindowDialog = () => {
           <DialogTitle>Schedule maintenance window</DialogTitle>
         </DialogHeader>
 
-        <form id="create-mw-form" className="space-y-3 p-1" onSubmit={create.handleSubmit}>
+        <form id="create-mw-form" className="space-y-3 px-6 py-5" onSubmit={create.handleSubmit}>
           <MaintenanceWindowFormFields form={create.form} idPrefix="create-mw" />
         </form>
 

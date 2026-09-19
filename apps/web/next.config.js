@@ -1,6 +1,7 @@
 //@ts-check
 
 const path = require('path');
+const nextBundleAnalyzer = require('@next/bundle-analyzer');
 
 /**
  * @type {import('next').NextConfig}
@@ -15,4 +16,4 @@ const nextConfig = {
   },
 };
 
-module.exports = nextConfig;
+module.exports = nextBundleAnalyzer({ enabled: process.env.ANALYZE === 'true' })(nextConfig);

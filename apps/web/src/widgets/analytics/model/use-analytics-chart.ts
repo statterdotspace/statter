@@ -1,11 +1,13 @@
 'use client';
 
 import { useMemo } from 'react';
-import type { ChartConfig } from '@/shared/ui/chart';
+import type { ChartConfig } from '@statter/ui/components/chart';
 import {
   formatRegionLabel,
+  readLatencyPercentile,
   type AnalyticsChartMetric,
   type AnalyticsTimeseriesResponse,
+  type LatencyPercentile,
 } from '@/entities/analytics';
 
 export interface ChartSeries {
@@ -32,7 +34,8 @@ const REGION_COLORS: Record<string, string> = {
 
 export const useAnalyticsChart = (
   timeseries: AnalyticsTimeseriesResponse | undefined,
-  metric: AnalyticsChartMetric
+  metric: AnalyticsChartMetric,
+  percentile: LatencyPercentile = 'p95'
 ): AnalyticsChartModel => {
   return useMemo(() => {
     const buckets = timeseries?.chart ?? [];
@@ -64,7 +67,9 @@ export const useAnalyticsChart = (
         const point: Record<string, string | number | null> = { date: bucket };
         for (const region of presentRegions) {
           const row = rows.find((r) => r.region === region);
-          point[region] = row ? (row.p95Ms ?? row.avgMs) : null;
+          // Fall back to the average when a bucket has no value at that
+          // percentile — a thin bucket should not punch a hole in the line.
+          point[region] = row ? (readLatencyPercentile(row, percentile) ?? row.avgMs) : null;
         }
         return point;
       });
@@ -98,5 +103,5 @@ export const useAnalyticsChart = (
       down: rows.reduce((acc, r) => acc + r.downChecks, 0),
     }));
     return { data, series, config, unit: '' };
-  }, [timeseries, metric]);
+  }, [timeseries, metric, percentile]);
 };

@@ -1,10 +1,11 @@
+import { WorkspaceSlugInput } from '@/entities/workspace';
 import type { UseFormReturn } from 'react-hook-form';
 import type { UpdateWorkspacePayload } from '@/entities';
-import { Button } from '@/shared/ui/button';
-import { Card, CardContent, CardHeader } from '@/shared/ui/card';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { Button } from '@statter/ui/components/button';
+import { Card, CardContent, CardHeader } from '@statter/ui/components/card';
+import { Input } from '@statter/ui/components/input';
+import { Label } from '@statter/ui/components/label';
+import { Skeleton } from '@statter/ui/components/skeleton';
 
 interface WorkspaceSettingsCardProps {
   isLoading: boolean;
@@ -38,7 +39,11 @@ const WorkspaceSettingsCard = ({
             </div>
             <div className="flex flex-col gap-1">
               <Label htmlFor="workspace-slug">Workspace slug</Label>
-              <Input id="workspace-slug" placeholder="Workspace slug" {...form.register('slug')} />
+              <WorkspaceSlugInput
+                id="workspace-slug"
+                placeholder="Workspace slug"
+                {...form.register('slug')}
+              />
             </div>
 
             <div className="flex flex-wrap gap-3">

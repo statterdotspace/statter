@@ -10,11 +10,11 @@ import {
   type MaintenanceRecurrence,
 } from '@/entities/maintenance-window';
 import { cn } from '@/shared/lib/utils';
-import { Button } from '@/shared/ui/button';
-import { Calendar } from '@/shared/ui/calendar';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover';
+import { Button } from '@statter/ui/components/button';
+import { Calendar } from '@statter/ui/components/calendar';
+import { Input } from '@statter/ui/components/input';
+import { Label } from '@statter/ui/components/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@statter/ui/components/popover';
 
 export interface ScheduleValue {
   recurrence: MaintenanceRecurrence;

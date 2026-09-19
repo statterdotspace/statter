@@ -1,5 +1,11 @@
 import { StatusPageClient } from './page-client';
 
-export default function StatusPage() {
-  return <StatusPageClient />;
+interface StatusPageProps {
+  params: Promise<{ workspaceSlug: string }>;
+}
+
+export default async function StatusPage({ params }: StatusPageProps) {
+  const { workspaceSlug } = await params;
+
+  return <StatusPageClient workspaceSlug={workspaceSlug} />;
 }

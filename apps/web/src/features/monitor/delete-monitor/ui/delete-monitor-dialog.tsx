@@ -8,7 +8,7 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from '@/shared/ui/alert-dialog';
+} from '@statter/ui/components/alert-dialog';
 
 interface DeleteMonitorDialogProps {
   isOpen: boolean;

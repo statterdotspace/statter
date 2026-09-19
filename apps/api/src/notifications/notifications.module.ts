@@ -1,44 +1,110 @@
 import { Module } from '@nestjs/common';
 import { HttpModule } from '@nestjs/axios';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { NotificationOrm } from '@statter/database';
+import {
+  EscalationPolicyOrm,
+  NotificationOrm,
+  NotificationRuleOrm,
+  OnCallScheduleOrm,
+} from '@statter/database';
 import { MailerModule } from '../core/modules/mailer/mailer.module';
 import { RedisModule } from '../core/modules/redis/redis.module';
 import { WorkspaceModule } from '../workspace/workspace.module';
+import { MembersModule } from '../members/members.module';
+import { UsersModule } from '../users/users.module';
+import { IncidentModule } from '../incident/incident.module';
 import { MaintenanceWindowModule } from '../maintenance-window/maintenance-window.module';
-import { NotificationsService } from './notifications.service';
+import { NotificationsService } from './services/notifications.service';
+import { NotificationRuleService } from './services/notification-rule.service';
+import { EscalationPolicyService } from './services/escalation-policy.service';
+import { EscalationPlannerService } from './services/escalation-planner.service';
+import { OnCallScheduleService } from './services/on-call-schedule.service';
 import { NotificationsDispatcher } from './notifications.dispatcher';
-import { NotificationsController } from './notifications.controller';
-import { NotificationsInternalController } from './notifications-internal.controller';
-import { MonitorDownListener } from './listeners/monitor-down.listener';
+import { EscalationRunner } from './escalation.runner';
+import { NotificationsController } from './controllers/notifications.controller';
+import { NotificationsInternalController } from './controllers/notifications-internal.controller';
+import { NotificationRuleController } from './controllers/notification-rule.controller';
+import { EscalationPolicyController } from './controllers/escalation-policy.controller';
+import { OnCallScheduleController } from './controllers/on-call-schedule.controller';
+import { IncidentNotificationListener } from './listeners/incident-notification.listener';
 import { EmailNotificationProvider } from './providers/email.notification-provider';
 import { TelegramNotificationProvider } from './providers/telegram.notification-provider';
 import { SlackNotificationProvider } from './providers/slack.notification-provider';
+import { DiscordNotificationProvider } from './providers/discord.notification-provider';
+import { TeamsNotificationProvider } from './providers/teams.notification-provider';
+import { WebhookNotificationProvider } from './providers/webhook.notification-provider';
+import { SmsNotificationProvider } from './providers/sms.notification-provider';
+import { PagerDutyNotificationProvider } from './providers/pagerduty.notification-provider';
+import { OpsgenieNotificationProvider } from './providers/opsgenie.notification-provider';
 import { InternalApiKeyGuard } from './guards/internal-api-key.guard';
 import { NotificationExistsGuard } from './guards/notification-exists.guard';
-import { NotificationChannelUniqueGuard } from './guards/notification-channel-unique.guard';
+import { NotificationTargetUniqueGuard } from './guards/notification-target-unique.guard';
+import { NotificationRuleExistsGuard } from './guards/notification-rule-exists.guard';
+import { RuleTargetsExistGuard } from './guards/rule-targets-exist.guard';
+import { EscalationPolicyExistsGuard } from './guards/escalation-policy-exists.guard';
+import { BodyEscalationPolicyExistsGuard } from './guards/body-escalation-policy-exists.guard';
+import { EscalationTiersValidGuard } from './guards/escalation-tiers-valid.guard';
+import { OnCallScheduleExistsGuard } from './guards/on-call-schedule-exists.guard';
+import { ParticipantsAreMembersGuard } from './guards/participants-are-members.guard';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([NotificationOrm]),
+    TypeOrmModule.forFeature([
+      NotificationOrm,
+      NotificationRuleOrm,
+      EscalationPolicyOrm,
+      OnCallScheduleOrm,
+    ]),
     WorkspaceModule,
+    MembersModule,
+    UsersModule,
+    IncidentModule,
     MaintenanceWindowModule,
     MailerModule,
     RedisModule,
     HttpModule,
   ],
-  controllers: [NotificationsController, NotificationsInternalController],
+  controllers: [
+    NotificationsController,
+    NotificationsInternalController,
+    NotificationRuleController,
+    EscalationPolicyController,
+    OnCallScheduleController,
+  ],
   providers: [
     NotificationsService,
+    NotificationRuleService,
+    EscalationPolicyService,
+    EscalationPlannerService,
+    OnCallScheduleService,
     NotificationsDispatcher,
-    MonitorDownListener,
+    EscalationRunner,
+    IncidentNotificationListener,
     EmailNotificationProvider,
     TelegramNotificationProvider,
     SlackNotificationProvider,
+    DiscordNotificationProvider,
+    TeamsNotificationProvider,
+    WebhookNotificationProvider,
+    SmsNotificationProvider,
+    PagerDutyNotificationProvider,
+    OpsgenieNotificationProvider,
     InternalApiKeyGuard,
     NotificationExistsGuard,
-    NotificationChannelUniqueGuard,
+    NotificationTargetUniqueGuard,
+    NotificationRuleExistsGuard,
+    RuleTargetsExistGuard,
+    EscalationPolicyExistsGuard,
+    BodyEscalationPolicyExistsGuard,
+    EscalationTiersValidGuard,
+    OnCallScheduleExistsGuard,
+    ParticipantsAreMembersGuard,
   ],
-  exports: [NotificationsService, NotificationsDispatcher],
+  exports: [
+    NotificationsService,
+    NotificationRuleService,
+    NotificationsDispatcher,
+    EscalationPlannerService,
+  ],
 })
 export class NotificationsModule {}

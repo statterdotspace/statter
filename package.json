@@ -1,6 +1,6 @@
 {
   "name": "@statter/source",
-  "version": "0.0.0",
+  "version": "0.0.1",
   "license": "MIT",
   "private": true,
   "packageManager": "yarn@1.22.22",
@@ -17,6 +17,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "start:api": "turbo run dev --filter=api",
     "start:web": "turbo run dev --filter=web",
+    "start:status": "turbo run dev --filter=status",
     "start:worker": "turbo run dev --filter=worker",
     "start:scheduler": "turbo run dev --filter=scheduler",
     "start:slack-bot": "turbo run dev --filter=slack-bot",
@@ -43,10 +44,12 @@
     "reflect-metadata": "^0.2.2",
     "ts-node": "^10.9.2",
     "turbo": "^2.5.6",
-    "typeorm": "^0.3.30",
     "typescript": "^5.9.2"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "typeorm": "0.3.30"
   }
 }

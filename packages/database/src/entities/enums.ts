@@ -13,9 +13,18 @@ export enum InvitationStatus {
 
 export enum WorkspacePlan {
   FREE = 'free',
-  PRO = 'pro',
+  PREMIUM = 'premium',
+  BUSINESS = 'business',
   ENTERPRISE = 'enterprise',
 }
+
+/** Ascending plan order — used to answer "is this plan at least X?". */
+export const WORKSPACE_PLAN_ORDER: WorkspacePlan[] = [
+  WorkspacePlan.FREE,
+  WorkspacePlan.PREMIUM,
+  WorkspacePlan.BUSINESS,
+  WorkspacePlan.ENTERPRISE,
+];
 
 export enum EnumUserRole {
   ADMIN = 'ADMIN',
@@ -63,10 +72,89 @@ export enum IncidentStatus {
   RESOLVED = 'resolved',
 }
 
+/**
+ * How badly an incident hurts, and therefore how loudly it is allowed to be.
+ * Severity drives routing, escalation and whether quiet hours are respected.
+ */
+export enum IncidentSeverity {
+  SEV1 = 'sev1',
+  SEV2 = 'sev2',
+  SEV3 = 'sev3',
+}
+
+/** Ascending noisiness — used to answer "is this at least as severe as X?". */
+export const INCIDENT_SEVERITY_ORDER: IncidentSeverity[] = [
+  IncidentSeverity.SEV3,
+  IncidentSeverity.SEV2,
+  IncidentSeverity.SEV1,
+];
+
+/** What variant of failure opened the incident — availability is the classic one. */
+export enum IncidentTrigger {
+  AVAILABILITY = 'availability',
+  LATENCY = 'latency',
+  SSL = 'ssl',
+}
+
+/**
+ * Entries on an incident's timeline. Detection, every notification, each
+ * acknowledgement and the resolution — the post-mortem, written as it happens.
+ */
+export enum IncidentEventType {
+  DETECTED = 'detected',
+  NOTIFIED = 'notified',
+  ESCALATED = 'escalated',
+  ACKNOWLEDGED = 'acknowledged',
+  ASSIGNED = 'assigned',
+  COMMENTED = 'commented',
+  SEVERITY_CHANGED = 'severity_changed',
+  RESOLVED = 'resolved',
+}
+
 export enum NotificationChannel {
   EMAIL = 'email',
   TELEGRAM = 'telegram',
   SLACK = 'slack',
+  DISCORD = 'discord',
+  TEAMS = 'teams',
+  WEBHOOK = 'webhook',
+  SMS = 'sms',
+  PAGERDUTY = 'pagerduty',
+  OPSGENIE = 'opsgenie',
+}
+
+/** Who an escalation tier reaches out to. */
+export enum EscalationTargetVariant {
+  /** A configured workspace notification channel. */
+  NOTIFICATION = 'notification',
+  /** Whoever the named rotation says is on call right now. */
+  ON_CALL = 'on_call',
+  /** Everyone in the workspace — the "wake the whole rotation" tier. */
+  ALL_MEMBERS = 'all_members',
+}
+
+/** Shape of an on-call rotation. */
+export enum OnCallRotationVariant {
+  DAILY = 'daily',
+  WEEKLY = 'weekly',
+  FOLLOW_THE_SUN = 'follow_the_sun',
+}
+
+/** TLS configuration score, same shape as the well-known public SSL tools. */
+export enum SslGrade {
+  A_PLUS = 'A+',
+  A = 'A',
+  B = 'B',
+  C = 'C',
+  D = 'D',
+  F = 'F',
+}
+
+/** Deployment stage a monitor watches — one of the routing conditions. */
+export enum MonitorEnvironment {
+  PRODUCTION = 'production',
+  STAGING = 'staging',
+  DEVELOPMENT = 'development',
 }
 
 export enum SubscriptionStatus {
@@ -75,4 +163,83 @@ export enum SubscriptionStatus {
   PAST_DUE = 'past_due',
   PAUSED = 'paused',
   CANCELED = 'canceled',
+}
+
+/** Who is allowed to load a published status page. */
+export enum StatusPageVisibility {
+  PUBLIC = 'public',
+  PASSWORD = 'password',
+  IP_RESTRICTED = 'ip_restricted',
+}
+
+/** Lifecycle of a customer-owned domain pointed at a status page. */
+export enum StatusPageDomainStatus {
+  /** No custom domain configured. */
+  NONE = 'none',
+  /** Domain saved, DNS records handed to the customer, not yet seen. */
+  PENDING = 'pending',
+  /** A verification attempt found partial/incorrect records. */
+  VERIFYING = 'verifying',
+  /** DNS verified — the edge proxy may now issue a certificate. */
+  ACTIVE = 'active',
+  /** Repeated verification attempts failed. */
+  FAILED = 'failed',
+}
+
+/** Visual preset applied to the public page. */
+export enum StatusPageLayout {
+  SIMPLE = 'simple',
+  CARDS = 'cards',
+  COMPACT = 'compact',
+}
+
+/** Theme the public page boots with. */
+export enum StatusPageTheme {
+  LIGHT = 'light',
+  DARK = 'dark',
+  SYSTEM = 'system',
+}
+
+/**
+ * Aggregate state of a status page component, ordered from healthy to worst.
+ * `UNDER_MAINTENANCE` deliberately outranks the outage states so a planned
+ * window is never reported as an outage.
+ */
+export enum ComponentStatus {
+  OPERATIONAL = 'operational',
+  UNDER_MAINTENANCE = 'under_maintenance',
+  DEGRADED = 'degraded',
+  PARTIAL_OUTAGE = 'partial_outage',
+  MAJOR_OUTAGE = 'major_outage',
+  UNKNOWN = 'unknown',
+}
+
+/** Stage of a manually published (customer-facing) incident. */
+export enum StatusPageIncidentStatus {
+  INVESTIGATING = 'investigating',
+  IDENTIFIED = 'identified',
+  MONITORING = 'monitoring',
+  RESOLVED = 'resolved',
+}
+
+/** How badly an incident affects customers — drives the page banner. */
+export enum StatusPageIncidentImpact {
+  NONE = 'none',
+  MINOR = 'minor',
+  MAJOR = 'major',
+  CRITICAL = 'critical',
+}
+
+/** Delivery channels a visitor can subscribe through. */
+export enum StatusPageSubscriberChannel {
+  EMAIL = 'email',
+  SLACK = 'slack',
+  TELEGRAM = 'telegram',
+}
+
+/** Confirmation state of a subscriber — only CONFIRMED ones receive updates. */
+export enum StatusPageSubscriberStatus {
+  PENDING = 'pending',
+  CONFIRMED = 'confirmed',
+  UNSUBSCRIBED = 'unsubscribed',
 }

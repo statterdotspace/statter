@@ -12,14 +12,14 @@ const SettingsNotificationsPageClient = () => {
   const {
     notifications,
     isLoading,
-    connectEmail,
+    connect,
     openTelegramConnect,
     openSlackConnect,
     disconnect,
-    isConnectingEmail,
-    isConnectingTelegram,
-    isConnectingSlack,
+    test,
+    isConnecting,
     isDisconnecting,
+    testingId,
   } = useNotifications();
 
   useEffect(() => {
@@ -38,26 +38,25 @@ const SettingsNotificationsPageClient = () => {
     <PageContainer>
       <PageContent>
         <div className="mb-6">
-          <h3 className="font-semibold">Notifications</h3>
+          <h3 className="font-semibold">Notification channels</h3>
           <p className="mt-1 text-sm text-neutral-500">
-            Connect notification channels to receive alerts when your monitors go down.
+            Where alerts can be delivered. Which of them an incident actually reaches is decided by
+            the routing rules under Alerting.
           </p>
         </div>
 
-        <div className="max-w-xl">
-          <NotificationsList
-            notifications={notifications}
-            isLoading={isLoading}
-            onConnectEmail={connectEmail}
-            onConnectTelegram={openTelegramConnect}
-            onConnectSlack={openSlackConnect}
-            onDisconnect={disconnect}
-            isConnectingEmail={isConnectingEmail}
-            isConnectingTelegram={isConnectingTelegram}
-            isConnectingSlack={isConnectingSlack}
-            isDisconnecting={isDisconnecting}
-          />
-        </div>
+        <NotificationsList
+          notifications={notifications}
+          isLoading={isLoading}
+          onConnect={connect}
+          onConnectTelegram={openTelegramConnect}
+          onConnectSlack={openSlackConnect}
+          onDisconnect={disconnect}
+          onTest={test}
+          isConnecting={isConnecting}
+          isDisconnecting={isDisconnecting}
+          testingId={testingId}
+        />
       </PageContent>
     </PageContainer>
   );

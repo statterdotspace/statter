@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable, NotFoundException } from '@nestjs/common';
 import { RequestContext } from '../../core/types/request-context.types';
-import { NotificationsService } from '../notifications.service';
+import { NotificationsService } from '../services/notifications.service';
 
 /**
  * Resolves the notification identified by the `notificationId` route param

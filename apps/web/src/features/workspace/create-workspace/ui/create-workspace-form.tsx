@@ -1,10 +1,12 @@
 'use client';
 
+import { WorkspaceSlugInput } from '@/entities/workspace';
+
 import { Building2, Upload } from 'lucide-react';
 import { useCreateWorkspaceFlow } from '../model/use-create-workspace-flow';
-import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
+import { Button } from '@statter/ui/components/button';
+import { Input } from '@statter/ui/components/input';
+import { Label } from '@statter/ui/components/label';
 
 interface CreateWorkspaceFormProps {
   variant?: 'page' | 'modal';
@@ -47,15 +49,12 @@ const CreateWorkspaceForm = ({ variant = 'page', onSuccess }: CreateWorkspaceFor
           <Label htmlFor="create-workspace-slug" className="font-semibold text-neutral-800">
             Workspace slug
           </Label>
-          <Input
+          <WorkspaceSlugInput
             id="create-workspace-slug"
             value={workspaceSlug}
             placeholder="acme"
             onChange={(event) => onSlugChange(event.target.value)}
           />
-          <p className="text-xs text-neutral-500">
-            app.statter.space/{workspaceSlug || 'your-slug'}
-          </p>
         </div>
 
         <div className="flex flex-col space-y-2">

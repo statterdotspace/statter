@@ -70,6 +70,13 @@ const SettingsPageClient = () => {
   return (
     <PageContainer>
       <PageContent>
+        <div className="mb-6">
+          <h3 className="font-semibold">General</h3>
+          <p className="mt-1 text-sm text-neutral-500">
+            Your workspace&apos;s name, URL slug and logo, plus the controls to delete it.
+          </p>
+        </div>
+
         <WorkspaceGeneralSettings
           workspaceName={workspaceSettings.workspaceName}
           workspaceSlug={workspaceSettings.workspaceSlug}

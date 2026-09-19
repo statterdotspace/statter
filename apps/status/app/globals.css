@@ -1,0 +1,9 @@
+/*
+ * The public status page borrows the shared design system from @statter/ui.
+ * That stylesheet pulls in Tailwind, the theme tokens and the `@source` globs
+ * that let Tailwind see the component classes shipped by the package.
+ */
+@import "@statter/ui/globals.css";
+
+/* Make sure Tailwind scans this app's own templates too. */
+@source "./";

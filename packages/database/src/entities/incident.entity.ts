@@ -8,7 +8,8 @@ import {
   Index,
 } from 'typeorm';
 import { MonitorOrm } from './monitor.entity';
-import { CheckStatus, IncidentStatus } from './enums';
+import { UserOrm } from './user.entity';
+import { CheckStatus, IncidentSeverity, IncidentStatus, IncidentTrigger } from './enums';
 
 @Entity('incidents')
 @Index(['monitorId', 'status'])
@@ -35,11 +36,65 @@ export class IncidentOrm {
   @Column({ type: 'enum', enum: CheckStatus })
   cause!: CheckStatus;
 
+  /** Which variant of failure opened this — availability, latency budget or TLS. */
+  @Column({
+    type: 'enum',
+    enum: IncidentTrigger,
+    default: IncidentTrigger.AVAILABILITY,
+  })
+  trigger!: IncidentTrigger;
+
+  /** Drives routing, escalation and whether quiet hours apply. */
+  @Index()
+  @Column({ type: 'enum', enum: IncidentSeverity, default: IncidentSeverity.SEV2 })
+  severity!: IncidentSeverity;
+
+  /** Human-readable one-liner, e.g. "Certificate expires in 7 day(s)". */
+  @Column({ type: 'text', nullable: true })
+  summary!: string | null;
+
   @Column({ name: 'started_at', type: 'timestamptz' })
   startedAt!: Date;
 
   @Column({ name: 'resolved_at', type: 'timestamptz', nullable: true })
   resolvedAt!: Date | null;
+
+  // ─── Ownership ─────────────────────────────────────────────────────────────
+  // An acknowledgement is what stops the escalation chain: once a human says
+  // "I have this", nobody else's phone needs to ring.
+
+  @Column({ name: 'acknowledged_at', type: 'timestamptz', nullable: true })
+  acknowledgedAt!: Date | null;
+
+  @Column({ name: 'acknowledged_by_id', type: 'uuid', nullable: true })
+  acknowledgedById!: string | null;
+
+  @ManyToOne(() => UserOrm, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'acknowledged_by_id' })
+  acknowledgedBy?: UserOrm | null;
+
+  @Column({ name: 'assignee_id', type: 'uuid', nullable: true })
+  assigneeId!: string | null;
+
+  @ManyToOne(() => UserOrm, { onDelete: 'SET NULL', nullable: true })
+  @JoinColumn({ name: 'assignee_id' })
+  assignee?: UserOrm | null;
+
+  // ─── Escalation state ──────────────────────────────────────────────────────
+  // The runner walks these forward once a minute; nulling `escalationNextAt`
+  // is what takes an incident out of the chain.
+
+  @Column({ name: 'escalation_policy_id', type: 'uuid', nullable: true })
+  escalationPolicyId!: string | null;
+
+  /** Highest tier fired so far. 0 = only the initial notification went out. */
+  @Column({ name: 'escalation_tier', type: 'int', default: 0 })
+  escalationTier!: number;
+
+  /** When the next tier is due. Null = nothing left to escalate to. */
+  @Index()
+  @Column({ name: 'escalation_next_at', type: 'timestamptz', nullable: true })
+  escalationNextAt!: Date | null;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;

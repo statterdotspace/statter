@@ -8,6 +8,10 @@ export class WorkspaceMemberRowDto {
   @Expose()
   id!: string;
 
+  /** Null for pending invitations — they cannot own an incident yet. */
+  @Expose()
+  userId!: string | null;
+
   @Expose()
   email!: string;
 

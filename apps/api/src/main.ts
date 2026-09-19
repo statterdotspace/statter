@@ -15,10 +15,7 @@ async function bootstrap() {
   const port = Number(process.env['API_PORT'] ?? 4000);
 
   app.use(cookieParser());
-  app.enableCors({
-    origin: frontendUrl,
-    credentials: true,
-  });
+  app.enableCors({ origin: frontendUrl, credentials: true });
 
   app.setGlobalPrefix('api');
 

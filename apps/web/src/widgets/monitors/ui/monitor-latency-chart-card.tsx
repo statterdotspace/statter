@@ -1,6 +1,6 @@
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import type { ChartPoint, ChartRegion } from '@/features/monitor';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/shared/ui/card';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
 import {
   ChartContainer,
   ChartLegend,
@@ -8,8 +8,8 @@ import {
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
-} from '@/shared/ui/chart';
-import { DateRangePicker } from '@/shared/ui/date-range-picker';
+} from '@statter/ui/components/chart';
+import { DateRangePicker } from '@statter/ui/components/date-range-picker';
 import type { DateRangeValue } from '@/shared/lib/date-range';
 
 interface MonitorLatencyChartCardProps {
@@ -39,7 +39,7 @@ const MonitorLatencyChartCard = ({
   const regions = chartRegions.length > 0 ? chartRegions : (['eu'] as ChartRegion[]);
 
   return (
-    <Card className="border border-neutral-200 pt-0 ring-0">
+    <Card>
       <CardHeader className="flex items-center gap-2 space-y-0 border-b py-5 sm:flex-row">
         <div className="grid flex-1 gap-1">
           <CardTitle>Latency by region</CardTitle>

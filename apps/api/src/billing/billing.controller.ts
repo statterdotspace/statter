@@ -1,5 +1,5 @@
 import { Controller, Get, NotFoundException, Post, UseGuards } from '@nestjs/common';
-import { SubscriptionOrm, SubscriptionStatus, WorkspaceOrm } from '@statter/database';
+import { SubscriptionOrm, SubscriptionStatus, WorkspaceOrm, WorkspacePlan } from '@statter/database';
 import { toDto } from '@statter/utils';
 import { PaddleService } from '../core/modules/paddle/paddle.service';
 import { Auth } from '../auth/decorators/auth.decorator';
@@ -12,9 +12,7 @@ import { BillingService } from './billing.service';
 import { CurrentSubscription } from './decorators/current-subscription.decorator';
 import { ActiveSubscriptionGuard } from './guards/active-subscription.guard';
 import { SubscriptionExistsGuard } from './guards/subscription-exists.guard';
-import { PlanResponseDto } from './dto/response/plan-response.dto';
 import { SubscriptionResponseDto } from './dto/response/subscription-response.dto';
-import { getBillingPlans } from './helpers/get-billing-plans';
 
 @Auth()
 @Controller('billing')
@@ -24,12 +22,6 @@ export class BillingController {
     private readonly paddleService: PaddleService
   ) {}
 
-  // TODO: delete this. move to web
-  @Get('plans')
-  getPlans() {
-    return getBillingPlans().map((plan) => toDto(PlanResponseDto, plan));
-  }
-
   @Get('subscription')
   @UseGuards(
     WorkspaceHeaderGuard,
@@ -37,12 +29,12 @@ export class BillingController {
     WorkspaceMemberGuard,
     SubscriptionExistsGuard
   )
-  getSubscription(
-    @CurrentWorkspace() workspace: WorkspaceOrm,
-    @CurrentSubscription() subscription: SubscriptionOrm | null
-  ) {
+  getSubscription(@CurrentSubscription() subscription: SubscriptionOrm | null) {
+    // The billing page shows the plan the workspace is subscribed to plus its
+    // status (e.g. "Business · past due"), so this returns the subscription's
+    // own plan rather than the entitlement-resolved one.
     return toDto(SubscriptionResponseDto, {
-      plan: subscription?.plan ?? workspace.plan,
+      plan: subscription?.plan ?? WorkspacePlan.FREE,
       status: subscription?.status ?? SubscriptionStatus.ACTIVE,
       currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
       cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
@@ -95,7 +87,7 @@ export class BillingController {
     });
 
     return toDto(SubscriptionResponseDto, {
-      plan: updated?.plan ?? workspace.plan,
+      plan: updated?.plan ?? WorkspacePlan.FREE,
       status: updated?.status ?? SubscriptionStatus.ACTIVE,
       currentPeriodEnd: updated?.currentPeriodEnd ?? null,
       cancelAtPeriodEnd: updated?.cancelAtPeriodEnd ?? true,

@@ -1,12 +1,21 @@
-import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
+'use client';
 
-const StatusPageClient = () => {
+import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
+import { StatusPagesList } from '@/widgets/status-pages';
+
+interface StatusPageClientProps {
+  workspaceSlug: string;
+}
+
+const StatusPageClient = ({ workspaceSlug }: StatusPageClientProps) => {
   return (
     <PageContainer>
       <PageHeader>
-        <PageTitle>Status</PageTitle>
+        <PageTitle>Status pages</PageTitle>
       </PageHeader>
-      <PageContent />
+      <PageContent>
+        <StatusPagesList workspaceSlug={workspaceSlug} />
+      </PageContent>
     </PageContainer>
   );
 };

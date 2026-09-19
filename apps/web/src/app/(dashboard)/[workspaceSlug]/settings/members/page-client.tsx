@@ -1,16 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage, workspaceApi } from '@/shared/api';
 import { PageContainer, PageContent } from '@/shared/ui/page-wrapper';
 import { CopyInviteLink, InviteMembersDialog, WorkspaceMembersSettings } from '@/widgets/settings';
 import { toast } from 'sonner';
+import type { WorkspaceMemberRow } from '@/entities';
+import { useMemberSelection } from '@/features/workspace/member-selection/member-selection';
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@statter/ui/components/alert-dialog';
 
 const MEMBERS_PAGE_SIZE = 10;
 
 const SettingsMembersPageClient = () => {
   const queryClient = useQueryClient();
+  const selection = useMemberSelection();
+  const [deleteTarget, setDeleteTarget] = useState<WorkspaceMemberRow | null>(null);
+  const deleting = useRef(false);
   const [page, setPage] = useState(1);
   const [processingRowId, setProcessingRowId] = useState<string | null>(null);
 
@@ -35,30 +44,30 @@ const SettingsMembersPageClient = () => {
     await queryClient.invalidateQueries({ queryKey: ['workspace-members'] });
   };
 
-  const handleRevokeInvitation = async (invitationId: string) => {
-    setProcessingRowId(invitationId);
-
-    try {
-      await revokeInvitationMutation.mutateAsync(invitationId);
-      toast.success('Invitation revoked.');
-      await refreshMembers();
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      setProcessingRowId(null);
-    }
+  const openDeleteDialog = (id: string) => {
+    const row = membersQuery.data?.data.find((member) => member.id === id);
+    if (row && !deleting.current) setDeleteTarget(row);
   };
 
-  const handleRemoveMember = async (memberId: string) => {
-    setProcessingRowId(memberId);
-
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || deleting.current) return;
+    deleting.current = true;
+    setProcessingRowId(deleteTarget.id);
     try {
-      await removeMemberMutation.mutateAsync(memberId);
-      toast.success('Member removed.');
+      if (deleteTarget.status === 'invited') {
+        await revokeInvitationMutation.mutateAsync(deleteTarget.id);
+        toast.success('Invitation revoked.');
+      } else {
+        await removeMemberMutation.mutateAsync(deleteTarget.id);
+        toast.success('Member removed.');
+      }
+      selection.toggle(deleteTarget, false);
+      setDeleteTarget(null);
       await refreshMembers();
     } catch (error) {
       toast.error(getErrorMessage(error));
     } finally {
+      deleting.current = false;
       setProcessingRowId(null);
     }
   };
@@ -73,9 +82,15 @@ const SettingsMembersPageClient = () => {
   return (
     <PageContainer>
       <PageContent>
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="font-semibold">Members</h3>
-          <div className="flex items-center gap-2">
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h3 className="font-semibold">Members</h3>
+            <p className="mt-1 text-sm text-neutral-500">
+              People with access to this workspace, plus invitations still waiting to be
+              accepted.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
             <InviteMembersDialog onInvited={refreshMembers} />
             <CopyInviteLink />
           </div>
@@ -85,10 +100,38 @@ const SettingsMembersPageClient = () => {
           meta={membersQuery.data?.meta}
           isLoading={membersQuery.isLoading}
           processingRowId={processingRowId}
-          onRevoke={handleRevokeInvitation}
-          onRemove={handleRemoveMember}
+          onRevoke={openDeleteDialog}
+          onRemove={openDeleteDialog}
           onPageChange={setPage}
         />
+        <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => {
+          if (!open && !deleting.current) setDeleteTarget(null);
+        }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {deleteTarget?.status === 'invited' ? 'Revoke invitation?' : 'Delete member?'}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {deleteTarget?.status === 'invited'
+                  ? `This will revoke the invitation for “${deleteTarget.email}”. This action cannot be undone.`
+                  : `This will remove “${deleteTarget?.email ?? ''}” from this workspace. This action cannot be undone.`}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={processingRowId !== null}>Cancel</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" disabled={processingRowId !== null}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void handleConfirmDelete();
+                }}>
+                {processingRowId !== null
+                  ? (deleteTarget?.status === 'invited' ? 'Revoking...' : 'Deleting...')
+                  : (deleteTarget?.status === 'invited' ? 'Revoke invitation' : 'Delete member')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </PageContent>
     </PageContainer>
   );

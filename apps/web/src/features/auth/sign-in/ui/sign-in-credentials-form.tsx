@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import type { UseFormReturn } from 'react-hook-form';
-import { Button } from '@/shared/ui/button';
-import { Checkbox } from '@/shared/ui/checkbox';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
+import { Button } from '@statter/ui/components/button';
+import { Checkbox } from '@statter/ui/components/checkbox';
+import { Input } from '@statter/ui/components/input';
+import { Label } from '@statter/ui/components/label';
 import type { LoginSchema } from '@/entities';
 
 interface SignInCredentialsFormProps {

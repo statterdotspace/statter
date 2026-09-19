@@ -1,12 +1,12 @@
 import type { UseFormReturn } from 'react-hook-form';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
   DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from '@/shared/ui/dialog';
+} from '@statter/ui/components/dialog';
 import { MonitorFormFields } from '../../shared/ui/monitor-form-fields';
 import type { EditMonitorPayload } from '../../shared/model/types';
 

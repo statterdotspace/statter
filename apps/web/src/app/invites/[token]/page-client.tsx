@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { getErrorMessage, workspaceApi } from '@/shared/api';
 import { ROUTES, WORKSPACE_COOKIE_NAME } from '@/shared/config';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 import { toast } from 'sonner';
 
 interface InviteTokenPageClientProps {

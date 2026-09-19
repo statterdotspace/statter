@@ -9,8 +9,23 @@ import { IncidentFilters, IncidentList } from '@/widgets/incidents';
 const IncidentsPageClient = () => {
   const params = useParams<{ workspaceSlug: string }>();
   const workspaceSlug = params.workspaceSlug;
-  const { page, perPage, setPage, search, setSearch, status, setStatus, sortOrder, setSortOrder, listQuery } =
-    useIncidents();
+  const {
+    page,
+    perPage,
+    setPage,
+    hasFilters,
+    search,
+    setSearch,
+    status,
+    setStatus,
+    severity,
+    setSeverity,
+    acknowledged,
+    setAcknowledged,
+    sortOrder,
+    setSortOrder,
+    listQuery,
+  } = useIncidents();
   const incidents = listQuery.data?.data ?? [];
 
   return (
@@ -24,11 +39,16 @@ const IncidentsPageClient = () => {
           onSearchChange={setSearch}
           status={status}
           onStatusChange={setStatus}
+          severity={severity}
+          onSeverityChange={setSeverity}
+          acknowledged={acknowledged}
+          onAcknowledgedChange={setAcknowledged}
           sortOrder={sortOrder}
           onSortOrderChange={setSortOrder}
         />
 
         <IncidentList
+          hasFilters={hasFilters}
           isLoading={listQuery.isLoading}
           incidents={incidents}
           workspaceSlug={workspaceSlug}

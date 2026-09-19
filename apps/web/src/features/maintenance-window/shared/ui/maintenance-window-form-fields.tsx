@@ -5,8 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import type { CreateMaintenanceWindowForm } from '@/entities/maintenance-window';
 import type { Monitor } from '@/entities';
 import { monitorApi } from '@/shared/api';
-import { Input } from '@/shared/ui/input';
-import { Label } from '@/shared/ui/label';
+import { Input } from '@statter/ui/components/input';
+import { FieldLabel } from '@statter/ui/components/field-label';
 import {
   Select,
   SelectContent,
@@ -14,7 +14,7 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/shared/ui/select';
+} from '@statter/ui/components/select';
 import {
   MaintenanceSchedulePicker,
   type ScheduleValue,
@@ -68,7 +68,12 @@ export const MaintenanceWindowFormFields = ({
   return (
     <>
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${idPrefix}-name`}>Name</Label>
+        <FieldLabel
+          htmlFor={`${idPrefix}-name`}
+          hint="A human-friendly name for this maintenance window, shown in the schedule and on status pages."
+        >
+          Name
+        </FieldLabel>
         <Input
           id={`${idPrefix}-name`}
           placeholder="Weekly DB migration"
@@ -77,7 +82,12 @@ export const MaintenanceWindowFormFields = ({
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${idPrefix}-description`}>Description</Label>
+        <FieldLabel
+          htmlFor={`${idPrefix}-description`}
+          hint="Optional notes about what happens during the window. May be shown to status page visitors."
+        >
+          Description
+        </FieldLabel>
         <Input
           id={`${idPrefix}-description`}
           placeholder="Optional notes"
@@ -86,7 +96,12 @@ export const MaintenanceWindowFormFields = ({
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${idPrefix}-monitor`}>Scope</Label>
+        <FieldLabel
+          htmlFor={`${idPrefix}-monitor`}
+          hint="Which monitors this window applies to. Checks still run, but alerts are suppressed for the scope."
+        >
+          Scope
+        </FieldLabel>
         <Select
           items={{
             [ALL_MONITORS_VALUE]: 'All monitors in workspace',
@@ -116,7 +131,12 @@ export const MaintenanceWindowFormFields = ({
       </div>
 
       <div className="flex flex-col gap-1">
-        <Label htmlFor={`${idPrefix}-schedule`}>Schedule</Label>
+        <FieldLabel
+          htmlFor={`${idPrefix}-schedule`}
+          hint="When the window is active — a one-off period or a recurring schedule. Alerts are muted only during it."
+        >
+          Schedule
+        </FieldLabel>
         <MaintenanceSchedulePicker
           id={`${idPrefix}-schedule`}
           value={schedule}

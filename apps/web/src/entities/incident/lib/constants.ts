@@ -1,5 +1,9 @@
-import type { CheckStatus } from '@/entities/check';
-import type { IncidentStatus } from '../model/types';
+import type {
+  IncidentEventType,
+  IncidentSeverity,
+  IncidentStatus,
+  IncidentTrigger,
+} from '../model/types';
 
 export const incidentStatusOptions: IncidentStatus[] = ['open', 'resolved'];
 
@@ -12,4 +16,56 @@ export const incidentCauseClass: Record<string, string> = {
   down: 'border-rose-200 bg-rose-50 text-rose-700',
   degraded: 'border-amber-200 bg-amber-50 text-amber-700',
   timeout: 'border-orange-200 bg-orange-50 text-orange-700',
+};
+
+export const incidentSeverityOptions: IncidentSeverity[] = ['sev1', 'sev2', 'sev3'];
+
+/** Rendered as SEV-1 rather than the wire value. */
+export const incidentSeverityLabel: Record<IncidentSeverity, string> = {
+  sev1: 'SEV-1',
+  sev2: 'SEV-2',
+  sev3: 'SEV-3',
+};
+
+export const incidentSeverityClass: Record<IncidentSeverity, string> = {
+  sev1: 'border-rose-200 bg-rose-50 text-rose-700',
+  sev2: 'border-amber-200 bg-amber-50 text-amber-700',
+  sev3: 'border-sky-200 bg-sky-50 text-sky-700',
+};
+
+export const incidentTriggerOptions: IncidentTrigger[] = ['availability', 'latency', 'ssl'];
+
+export const incidentTriggerLabel: Record<IncidentTrigger, string> = {
+  availability: 'Availability',
+  latency: 'Latency budget',
+  ssl: 'Certificate',
+};
+
+export const incidentTriggerClass: Record<IncidentTrigger, string> = {
+  availability: 'border-rose-200 bg-rose-50 text-rose-700',
+  latency: 'border-violet-200 bg-violet-50 text-violet-700',
+  ssl: 'border-teal-200 bg-teal-50 text-teal-700',
+};
+
+export const incidentEventLabel: Record<IncidentEventType, string> = {
+  detected: 'Detected',
+  notified: 'Notified',
+  escalated: 'Escalated',
+  acknowledged: 'Acknowledged',
+  assigned: 'Assigned',
+  commented: 'Comment',
+  severity_changed: 'Severity changed',
+  resolved: 'Resolved',
+};
+
+/** Dot colour on the timeline rail, keyed by what happened. */
+export const incidentEventDotClass: Record<IncidentEventType, string> = {
+  detected: 'bg-rose-500',
+  notified: 'bg-sky-500',
+  escalated: 'bg-orange-500',
+  acknowledged: 'bg-amber-500',
+  assigned: 'bg-violet-500',
+  commented: 'bg-neutral-400',
+  severity_changed: 'bg-fuchsia-500',
+  resolved: 'bg-emerald-500',
 };

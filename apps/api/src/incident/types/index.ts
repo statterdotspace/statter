@@ -1,3 +1,5 @@
+import { IncidentSeverity, IncidentTrigger } from '@statter/database';
+
 export interface MonitorPeriodStatRaw {
   label: string;
   ord: string | number;
@@ -14,12 +16,30 @@ export interface MonitorDailyUptimeRaw {
   downtime_seconds: string | number;
 }
 
+export interface MonitorsDailyUptimeRaw extends MonitorDailyUptimeRaw {
+  monitor_id: string;
+}
+
 export type ListIncidentsParams = {
   page: number;
   perPage: number;
   monitorId?: string;
   projectId?: string;
   status?: 'open' | 'resolved';
+  severity?: IncidentSeverity;
+  /** `true` = only unacknowledged, `false` = only acknowledged. */
+  acknowledged?: boolean;
+  assigneeId?: string;
   search?: string;
   sortOrder?: 'ASC' | 'DESC';
+};
+
+/** Everything the caller decided about an incident before it was written. */
+export type OpenIncidentDetails = {
+  trigger?: IncidentTrigger;
+  severity?: IncidentSeverity;
+  summary?: string | null;
+  escalationPolicyId?: string | null;
+  /** When the first escalation tier is due. Null = nothing armed. */
+  escalationNextAt?: Date | null;
 };

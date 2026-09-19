@@ -17,8 +17,11 @@ export interface MonitorStatsResponse {
   uptimePct: number;
   downtimeMinutes: number;
 
+  // Averages hide outages — the whole ladder is tracked, not just one number.
   avgMs: number | null;
   p50Ms: number | null;
+  p75Ms: number | null;
+  p90Ms: number | null;
   p95Ms: number | null;
   p99Ms: number | null;
 

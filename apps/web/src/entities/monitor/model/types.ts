@@ -4,6 +4,20 @@ export type MonitorType = 'http' | 'https' | 'tcp' | 'ping' | 'dns' | 'ssl';
 export type MonitorRegion = 'eu' | 'ua' | 'us' | 'asia';
 export type MonitorStatus = 'active' | 'paused' | 'disabled';
 
+/** Deployment stage a monitor watches — one of the routing conditions. */
+export type MonitorEnvironment = 'production' | 'staging' | 'development';
+
+/**
+ * A ceiling on a response-time percentile, enforced like an outage: broken for
+ * `forConsecutiveChecks` in a row and an incident opens.
+ */
+export interface LatencyBudget {
+  enabled: boolean;
+  percentile: 50 | 75 | 90 | 95 | 99;
+  thresholdMs: number;
+  forConsecutiveChecks: number;
+}
+
 export type DnsRecordType = 'A' | 'AAAA' | 'CNAME' | 'MX' | 'TXT' | 'NS';
 
 export type KeywordMode = 'contains' | 'not_contains';
@@ -30,7 +44,12 @@ export interface DnsMonitorConfig {
 export interface SslMonitorConfig {
   host: string;
   port: number;
-  warnDays: number;
+  /** Legacy single threshold; `warnThresholds` supersedes it. */
+  warnDays?: number;
+  /** Escalating expiry warnings, in days remaining. */
+  warnThresholds?: number[];
+  /** Expected SHA-256 for self-signed or internal certificates. */
+  pinnedFingerprint?: string;
   [key: string]: unknown;
 }
 
@@ -56,6 +75,10 @@ export interface Monitor {
   expectedStatus?: number | null;
   status: MonitorStatus;
   sloTargetPct: number;
+  environment: MonitorEnvironment;
+  /** Free-form labels used by notification routing rules. */
+  tags: string[];
+  latencyBudget: LatencyBudget | null;
   config?: MonitorConfig | null;
   lastCheckAt?: string;
   lastStatus?: string;
@@ -119,6 +142,9 @@ export interface CreateMonitorPayload {
   expectedStatus?: number;
   status?: MonitorStatus;
   sloTargetPct?: number;
+  environment?: MonitorEnvironment;
+  tags?: string[];
+  latencyBudget?: LatencyBudget | null;
   config?: MonitorConfig;
 }
 
@@ -133,5 +159,8 @@ export interface UpdateMonitorPayload {
   expectedStatus?: number;
   status?: MonitorStatus;
   sloTargetPct?: number;
+  environment?: MonitorEnvironment;
+  tags?: string[];
+  latencyBudget?: LatencyBudget | null;
   config?: MonitorConfig;
 }

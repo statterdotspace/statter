@@ -1,10 +1,9 @@
 import { notFound, redirect } from 'next/navigation';
-import { AxiosError } from 'axios';
 import { WorkspaceContextInit } from '@/features/workspace';
 import { AppSidebar } from '@/widgets/navigation';
 import { userApi, workspaceApi } from '@/shared/api';
 import { ROUTES } from '@/shared/config';
-import type { User, Workspace } from '@/entities';
+import { OnboardingGuide } from '@/widgets/onboarding/ui/onboarding-guide';
 
 interface AppLayoutProps {
   children: React.ReactNode;
@@ -14,17 +13,7 @@ interface AppLayoutProps {
 export default async function AppLayout({ children, params }: AppLayoutProps) {
   const { workspaceSlug } = await params;
 
-  let workspaces: Workspace[] = [];
-  let currentUser: User | null = null;
-
-  try {
-    [workspaces, currentUser] = await Promise.all([workspaceApi.list(), userApi.getMe()]);
-  } catch (err) {
-    console.log(err);
-    if (err instanceof AxiosError && err.response?.status === 401) {
-      redirect(ROUTES.SIGN_IN);
-    }
-  }
+  const [workspaces, currentUser] = await Promise.all([workspaceApi.list(), userApi.getMe()]);
 
   if (!workspaces.length) {
     redirect(ROUTES.CREATE_WORKSPACE);
@@ -52,6 +41,11 @@ export default async function AppLayout({ children, params }: AppLayoutProps) {
         currentUser={currentUser}
       />
       <div className="flex flex-1 flex-col overflow-hidden rounded-xl bg-white">{children}</div>
+      <OnboardingGuide
+        workspaceId={selectedWorkspaceId}
+        workspaceSlug={selectedWorkspaceSlug}
+        userId={currentUser.id}
+      />
     </div>
   );
 }

@@ -1,0 +1,219 @@
+'use client';
+
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from '@statter/ui/components/empty';
+
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { CalendarClock, EllipsisVertical, Pencil, Plus, Trash, UserRound } from 'lucide-react';
+import { onCallRotationVariantLabel, type OnCallSchedule } from '@/entities/on-call-schedule';
+import { onCallScheduleApi, workspaceApi } from '@/shared/api';
+import { Badge } from '@statter/ui/components/badge';
+import { Button } from '@statter/ui/components/button';
+import {
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@statter/ui/components/card';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@statter/ui/components/dropdown-menu';
+import { useOnCallSchedules } from '../model/use-on-call-schedules';
+import { OnCallScheduleDialog } from './on-call-schedule-dialog';
+
+/**
+ * Shows who is carrying the pager right now — the same answer the escalation
+ * runner resolves when a tier points at this rotation.
+ */
+const CurrentOnCallBadge = ({
+  scheduleId,
+  emailFor,
+}: {
+  scheduleId: string;
+  emailFor: (userId: string) => string;
+}) => {
+  const currentQuery = useQuery({
+    queryKey: ['on-call-current', scheduleId],
+    queryFn: () => onCallScheduleApi.current(scheduleId),
+    staleTime: 60_000,
+  });
+
+  const participant = currentQuery.data?.participant;
+  if (!participant) return null;
+
+  return (
+    <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
+      <UserRound className="mr-1 size-3" />
+      {emailFor(participant.userId)}
+    </Badge>
+  );
+};
+
+interface OnCallSchedulesCardProps {
+  /** Hide the section title when the surrounding tab already names it. */
+  hideTitle?: boolean;
+}
+
+const OnCallSchedulesCard = ({ hideTitle = false }: OnCallSchedulesCardProps = {}) => {
+  const { schedules, isLoading, create, update, remove, isSaving } = useOnCallSchedules();
+
+  const membersQuery = useQuery({
+    queryKey: ['workspace-members', 'assignable'],
+    queryFn: () => workspaceApi.listMembers({ perPage: 100 }),
+  });
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editing, setEditing] = useState<OnCallSchedule | null>(null);
+
+  const emailFor = (userId: string) =>
+    membersQuery.data?.data.find((member) => member.userId === userId)?.email ?? userId;
+
+  const openCreate = () => {
+    setEditing(null);
+    setDialogOpen(true);
+  };
+
+  const openEdit = (schedule: OnCallSchedule) => {
+    setEditing(schedule);
+    setDialogOpen(true);
+  };
+
+  return (
+    <section className="space-y-4">
+      <CardHeader className="px-0">
+        <div className="space-y-1">
+          {!hideTitle ? (
+            <CardTitle className="text-base font-semibold text-neutral-900">
+              On-call rotations
+            </CardTitle>
+          ) : null}
+          <CardDescription>
+            Who carries the pager, and when it changes hands. Personal quiet hours are respected
+            unless the incident is a SEV-1.
+          </CardDescription>
+        </div>
+        <CardAction>
+          <Button onClick={openCreate}>
+            <Plus className="mr-1.5 size-4" />
+            New rotation
+          </Button>
+        </CardAction>
+      </CardHeader>
+
+      <CardContent className="space-y-3 px-0">
+        {isLoading ? (
+          <div className="space-y-2">
+            {[0, 1].map((index) => (
+              <div key={index} className="h-20 animate-pulse rounded-2xl bg-neutral-100" />
+            ))}
+          </div>
+        ) : schedules.length === 0 ? (
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <CalendarClock className="size-5" />
+              </EmptyMedia>
+              <EmptyTitle>No rotations yet</EmptyTitle>
+              <EmptyDescription>
+                Add a rotation to put a person on call. Until then, escalation tiers can only reach
+                fixed channels.
+              </EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          schedules.map((schedule) => (
+            <article
+              key={schedule.id}
+              className="group flex items-start gap-3 rounded-2xl border border-neutral-200 px-4 py-3 transition-colors hover:border-neutral-300 hover:bg-neutral-50/40"
+            >
+              <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-neutral-200 text-neutral-700">
+                <CalendarClock className="size-5" />
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="break-words text-base leading-tight font-semibold text-neutral-900">
+                    {schedule.name}
+                  </span>
+                  <Badge variant="outline" className="border-neutral-200 text-neutral-600">
+                    {onCallRotationVariantLabel[schedule.variant]}
+                  </Badge>
+                  {schedule.enabled ? (
+                    <CurrentOnCallBadge scheduleId={schedule.id} emailFor={emailFor} />
+                  ) : (
+                    <Badge variant="outline" className="border-neutral-200 text-neutral-500">
+                      Disabled
+                    </Badge>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-500">
+                  <span>
+                    {schedule.participants.length}{' '}
+                    {schedule.participants.length === 1 ? 'person' : 'people'} ·{' '}
+                    {schedule.variant === 'follow_the_sun'
+                      ? 'shifts split across the day'
+                      : `handover at ${schedule.handoffTime}`}{' '}
+                    · {schedule.timezone}
+                  </span>
+                </div>
+
+                {schedule.participants.length > 0 ? (
+                  <p className="truncate text-xs text-neutral-500">
+                    {schedule.participants
+                      .map((participant) => emailFor(participant.userId))
+                      .join(' → ')}
+                  </p>
+                ) : null}
+              </div>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={
+                    <Button
+                      size="icon-sm"
+                      variant="ghost"
+                      className="rounded-xl border border-transparent text-neutral-600 hover:border-neutral-200"
+                    />
+                  }
+                >
+                  <EllipsisVertical className="size-4" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44">
+                  <DropdownMenuItem onClick={() => openEdit(schedule)}>
+                    <Pencil className="size-3.5" />
+                    Edit rotation
+                  </DropdownMenuItem>
+                  <DropdownMenuItem variant="destructive" onClick={() => remove(schedule.id)}>
+                    <Trash className="size-3.5" />
+                    Delete rotation
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </article>
+          ))
+        )}
+      </CardContent>
+
+      <OnCallScheduleDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        schedule={editing}
+        isSaving={isSaving}
+        onSubmit={(payload) => (editing ? update(editing.id, payload) : create(payload))}
+      />
+    </section>
+  );
+};
+
+export { OnCallSchedulesCard };

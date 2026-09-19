@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsDate,
   IsIn,
   IsInt,
@@ -37,6 +38,11 @@ export class CreateMaintenanceWindowDto {
   @IsOptional()
   @IsUUID('4')
   monitorId?: string;
+
+  /** Announce this window on the workspace's status pages. */
+  @IsOptional()
+  @IsBoolean()
+  publishToStatusPages?: boolean;
 
   @IsOptional()
   @IsIn(['once', 'weekly', 'monthly'])

@@ -1,11 +1,11 @@
 import { EllipsisVertical, Pencil, Trash } from 'lucide-react';
-import { Button } from '@/shared/ui/button';
+import { Button } from '@statter/ui/components/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/shared/ui/dropdown-menu';
+} from '@statter/ui/components/dropdown-menu';
 
 interface MonitorActionsMenuProps {
   onEdit: () => void;

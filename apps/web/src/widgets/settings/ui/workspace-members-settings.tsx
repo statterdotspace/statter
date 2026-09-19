@@ -1,9 +1,21 @@
 'use client';
 
+import {
+  Empty,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+  EmptyDescription,
+} from '@statter/ui/components/empty';
+
 import type { MouseEvent } from 'react';
+import { Mail, MailMinus, Shield, Trash2, UserRound, Users } from 'lucide-react';
 import type { WorkspaceMemberRow, WorkspaceMembersListMeta } from '@/entities';
-import { Badge } from '@/shared/ui/badge';
-import { Button } from '@/shared/ui/button';
+import { useMemberSelection } from '@/features/workspace/member-selection/member-selection';
+import { Checkbox } from '@statter/ui/components/checkbox';
+import { cn } from '@/shared/lib/utils';
+import { Badge } from '@statter/ui/components/badge';
+import { Button } from '@statter/ui/components/button';
 import {
   Pagination,
   PaginationContent,
@@ -11,9 +23,8 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
-} from '@/shared/ui/pagination';
-import { Skeleton } from '@/shared/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table';
+} from '@statter/ui/components/pagination';
+import { Skeleton } from '@statter/ui/components/skeleton';
 
 interface WorkspaceMembersSettingsProps {
   rows: WorkspaceMemberRow[];
@@ -41,6 +52,7 @@ const WorkspaceMembersSettings = ({
   onRemove,
   onPageChange,
 }: WorkspaceMembersSettingsProps) => {
+  const selection = useMemberSelection();
   const currentUserRole = meta?.currentUserRole;
   const canManageRow = (row: WorkspaceMemberRow) => {
     if (currentUserRole === 'owner') {
@@ -56,86 +68,99 @@ const WorkspaceMembersSettings = ({
 
   return (
     <section className="space-y-4">
-      <div className="rounded-xl border bg-background">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Email</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
-            </TableRow>
-          </TableHeader>
+      {isLoading ? (
+        <div className="space-y-3">
+          {Array.from({ length: 3 }, (_, index) => (
+            <Skeleton key={index} className="h-24 w-full rounded-2xl" />
+          ))}
+        </div>
+      ) : rows.length === 0 ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <Users className="size-5" />
+            </EmptyMedia>
+            <EmptyTitle>No members or invitations yet</EmptyTitle>
+            <EmptyDescription>Invite teammates to collaborate in this workspace.</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <div className="space-y-3">
+          {rows.map((row) => {
+            const isRowPending = processingRowId === row.id;
+            const isInvited = row.status === 'invited';
 
-          <TableBody>
-            {isLoading ? (
-              <>
-                <TableRow>
-                  <TableCell colSpan={4}>
-                    <Skeleton className="h-8 w-full" />
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell colSpan={4}>
-                    <Skeleton className="h-8 w-full" />
-                  </TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell colSpan={4}>
-                    <Skeleton className="h-8 w-full" />
-                  </TableCell>
-                </TableRow>
-              </>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4} className="py-10 text-center text-muted-foreground">
-                  No members or invitations yet.
-                </TableCell>
-              </TableRow>
-            ) : (
-              rows.map((row) => {
-                const isRowPending = processingRowId === row.id;
-                const canManage = canManageRow(row);
-
-                return (
-                  <TableRow key={`${row.status}-${row.id}`}>
-                    <TableCell>{row.email}</TableCell>
-                    <TableCell className="capitalize">{row.role}</TableCell>
-                    <TableCell>
-                      <Badge variant={row.status === 'active' ? 'outline' : 'secondary'}>
+            return (
+              <div
+                key={`${row.status}-${row.id}`}
+                className="p-2 bg-zinc-50 border border-neutral-200 rounded-xl"
+              >
+                <article className="flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 transition-colors shadow-md bg-background shadow-foreground/7.5">
+                  <div className="group/select relative mt-0.5 flex size-11 shrink-0 items-center justify-center">
+                    <div
+                      aria-hidden="true"
+                      className={cn(
+                        'pointer-events-none absolute flex size-11 items-center justify-center rounded-full border border-neutral-200 text-neutral-700 transition-opacity',
+                        selection.selected.has(row.id)
+                          ? 'opacity-0'
+                          : canManageRow(row)
+                            ? 'opacity-100 group-hover/select:opacity-0 group-has-[:focus-visible]/select:opacity-0'
+                            : 'opacity-100'
+                      )}
+                    >
+                      {isInvited ? <Mail className="size-5" /> : <UserRound className="size-5" />}
+                    </div>
+                    {canManageRow(row) ? (
+                      <Checkbox
+                        aria-label={`Select ${row.email}`}
+                        checked={selection.selected.has(row.id)}
+                        onCheckedChange={(checked) => selection.toggle(row, checked === true)}
+                        disabled={selection.isDeleting || isRowPending}
+                        className={cn(
+                          'size-11 rounded-full border-neutral-300 bg-transparent transition-opacity data-checked:border-neutral-900 data-checked:bg-neutral-900 data-checked:text-white [&_[data-slot=checkbox-indicator]>svg]:size-5',
+                          selection.selected.has(row.id)
+                            ? 'opacity-100'
+                            : 'opacity-0 group-hover/select:opacity-100 focus-visible:opacity-100'
+                        )}
+                      />
+                    ) : null}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1.5 py-0.5">
+                    <h4 className="break-all text-sm leading-tight font-semibold text-neutral-900">
+                      {row.email}
+                    </h4>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-500">
+                      <span className="inline-flex items-center gap-1.5 capitalize">
+                        <Shield className="size-3.5" />
+                        {row.role}
+                      </span>
+                      <Badge variant={isInvited ? 'secondary' : 'outline'} className="capitalize">
                         {row.status}
                       </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {row.status === 'invited' ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onRevoke(row.id)}
-                          disabled={!canManage || isRowPending}
-                        >
-                          {isRowPending ? 'Revoking...' : 'Revoke'}
-                        </Button>
+                    </div>
+                  </div>
+                  <div className="flex w-full justify-end sm:w-auto">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => (isInvited ? onRevoke(row.id) : onRemove(row.id))}
+                      disabled={!canManageRow(row) || isRowPending || selection.isDeleting}
+                      aria-label={`${isInvited ? 'Revoke invitation for' : 'Remove'} ${row.email}`}
+                    >
+                      {isInvited ? (
+                        <MailMinus className="mr-1 size-4" />
                       ) : (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => onRemove(row.id)}
-                          disabled={!canManage || isRowPending}
-                        >
-                          {isRowPending ? 'Removing...' : 'Remove'}
-                        </Button>
+                        <Trash2 className="mr-1 size-4" />
                       )}
-                    </TableCell>
-                  </TableRow>
-                );
-              })
-            )}
-          </TableBody>
-        </Table>
-      </div>
+                      {isInvited ? 'Revoke' : 'Remove'}
+                    </Button>
+                  </div>
+                </article>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {meta && meta.totalPages > 1 ? (
         <Pagination className="justify-end">

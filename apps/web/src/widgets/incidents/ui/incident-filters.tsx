@@ -1,25 +1,24 @@
 'use client';
 
-import { ArrowDownAZ, ArrowUpAZ, Search } from 'lucide-react';
-import { incidentStatusOptions, type IncidentStatus } from '@/entities/incident';
-import { Button } from '@/shared/ui/button';
-import { Input } from '@/shared/ui/input';
+import { SearchFilters } from '@/shared/ui/search-filters';
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/shared/ui/select';
-
-const ALL_VALUE = 'all';
+  incidentSeverityLabel,
+  incidentSeverityOptions,
+  incidentStatusOptions,
+  type IncidentSeverity,
+  type IncidentStatus,
+  type AcknowledgedFilter,
+} from '@/entities/incident';
 
 interface IncidentFiltersProps {
   search: string;
   onSearchChange: (value: string) => void;
   status?: IncidentStatus;
   onStatusChange: (value?: IncidentStatus) => void;
+  severity?: IncidentSeverity;
+  onSeverityChange: (value?: IncidentSeverity) => void;
+  acknowledged: AcknowledgedFilter;
+  onAcknowledgedChange: (value: AcknowledgedFilter) => void;
   sortOrder: 'ASC' | 'DESC';
   onSortOrderChange: (value: 'ASC' | 'DESC') => void;
 }
@@ -29,62 +28,71 @@ const IncidentFilters = ({
   onSearchChange,
   status,
   onStatusChange,
+  severity,
+  onSeverityChange,
+  acknowledged,
+  onAcknowledgedChange,
   sortOrder,
   onSortOrderChange,
 }: IncidentFiltersProps) => {
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="relative w-full sm:w-64">
-        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={search}
-          onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Search by monitor..."
-          className="pl-8"
-        />
-      </div>
-
-      <Select
-        items={{
-          [ALL_VALUE]: 'All statuses',
-          ...Object.fromEntries(incidentStatusOptions.map((option) => [option, option])),
-        }}
-        value={status ?? ALL_VALUE}
-        onValueChange={(value) =>
-          onStatusChange(value === ALL_VALUE ? undefined : (value as IncidentStatus))
-        }
-      >
-        <SelectTrigger size="sm">
-          <SelectValue placeholder="Status" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectItem value={ALL_VALUE}>All statuses</SelectItem>
-            {incidentStatusOptions.map((option) => (
-              <SelectItem key={option} value={option} className="capitalize">
-                {option}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-
-      <div className="ml-auto flex items-center gap-1.5">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-sm"
-          onClick={() => onSortOrderChange(sortOrder === 'ASC' ? 'DESC' : 'ASC')}
-          aria-label={sortOrder === 'ASC' ? 'Sort ascending' : 'Sort descending'}
-        >
-          {sortOrder === 'ASC' ? (
-            <ArrowUpAZ className="size-4" />
-          ) : (
-            <ArrowDownAZ className="size-4" />
-          )}
-        </Button>
-      </div>
-    </div>
+    <SearchFilters
+      search={{
+        value: search,
+        onChange: onSearchChange,
+        label: 'Search by monitor',
+        placeholder: 'Search by monitor...',
+      }}
+      fields={[
+        {
+          id: 'status',
+          label: 'Status',
+          value: status ?? 'all',
+          items: {
+            all: 'All statuses',
+            ...Object.fromEntries(
+              incidentStatusOptions.map((option) => [
+                option,
+                option.charAt(0).toUpperCase() + option.slice(1),
+              ])
+            ),
+          },
+          onChange: (value) =>
+            onStatusChange(value === 'all' ? undefined : (value as IncidentStatus)),
+        },
+        {
+          id: 'severity',
+          label: 'Severity',
+          value: severity ?? 'all',
+          items: {
+            all: 'All severities',
+            ...Object.fromEntries(
+              incidentSeverityOptions.map((option) => [option, incidentSeverityLabel[option]])
+            ),
+          },
+          onChange: (value) =>
+            onSeverityChange(value === 'all' ? undefined : (value as IncidentSeverity)),
+        },
+        {
+          id: 'ownership',
+          label: 'Ownership',
+          value: acknowledged,
+          items: {
+            all: 'Any ownership',
+            unacknowledged: 'Unacknowledged',
+            acknowledged: 'Acknowledged',
+          },
+          onChange: (value) => onAcknowledgedChange(value as AcknowledgedFilter),
+        },
+        {
+          id: 'sort',
+          label: 'Sort by',
+          value: sortOrder,
+          items: { DESC: 'Newest', ASC: 'Oldest' },
+          onChange: (value) => onSortOrderChange(value as 'ASC' | 'DESC'),
+        },
+      ]}
+    />
   );
 };
 

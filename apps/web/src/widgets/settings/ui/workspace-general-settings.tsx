@@ -1,3 +1,4 @@
+import { WorkspaceSlugInput } from '@/entities/workspace';
 import type { BaseSyntheticEvent, ChangeEvent, RefObject } from 'react';
 import { Building2, Trash2 } from 'lucide-react';
 import {
@@ -10,8 +11,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from '@/shared/ui/alert-dialog';
-import { Button } from '@/shared/ui/button';
+} from '@statter/ui/components/alert-dialog';
+import { Button } from '@statter/ui/components/button';
 import {
   Card,
   CardContent,
@@ -19,9 +20,9 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from '@/shared/ui/card';
-import { Input } from '@/shared/ui/input';
-import { Skeleton } from '@/shared/ui/skeleton';
+} from '@statter/ui/components/card';
+import { Input } from '@statter/ui/components/input';
+import { Skeleton } from '@statter/ui/components/skeleton';
 
 interface WorkspaceGeneralSettingsProps {
   workspaceName: string;
@@ -108,7 +109,7 @@ const WorkspaceGeneralSettings = ({
             <Skeleton className="h-10 rounded-lg" />
           ) : (
             <form id="workspace-slug-form" onSubmit={onSaveWorkspaceSlug}>
-              <Input
+              <WorkspaceSlugInput
                 id="workspace-slug"
                 value={workspaceSlug}
                 maxLength={48}
@@ -196,7 +197,9 @@ const WorkspaceGeneralSettings = ({
         <CardFooter className="justify-end gap-3">
           <AlertDialog>
             <AlertDialogTrigger
-              render={<Button type="button" variant="destructive" disabled={isLoading || isDeleting} />}
+              render={
+                <Button type="button" variant="destructive" disabled={isLoading || isDeleting} />
+              }
             >
               <>
                 <Trash2 className="size-4" />

@@ -1,5 +1,5 @@
 import { PageContainer, PageContent, PageHeader } from '@/shared/ui/page-wrapper';
-import { Skeleton } from '@/shared/ui/skeleton';
+import { Skeleton } from '@statter/ui/components/skeleton';
 
 const MonitorDetailsLoadingState = () => {
   return (

@@ -62,7 +62,7 @@ export class MaintenanceWindowOrm {
   @Column({ name: 'ends_at', type: 'timestamptz', nullable: true })
   endsAt!: Date | null;
 
-  /** Recurrence rule kind. `once` keeps the classic absolute interval behaviour. */
+  /** Recurrence rule variant. `once` keeps the classic absolute interval behaviour. */
   @Column({ type: 'varchar', default: 'once' })
   recurrence!: 'once' | 'weekly' | 'monthly';
 
@@ -89,6 +89,14 @@ export class MaintenanceWindowOrm {
   /** IANA timezone the recurrence rule is evaluated in. Recurring only. */
   @Column({ type: 'varchar', nullable: true })
   timezone!: string | null;
+
+  /**
+   * Announce this window on the workspace's status pages: upcoming windows are
+   * listed in advance, and while one is active the affected components are
+   * reported as under maintenance instead of down.
+   */
+  @Column({ name: 'publish_to_status_pages', type: 'boolean', default: true })
+  publishToStatusPages!: boolean;
 
   @CreateDateColumn({ name: 'created_at' })
   createdAt!: Date;

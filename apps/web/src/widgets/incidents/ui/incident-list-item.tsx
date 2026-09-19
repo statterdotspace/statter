@@ -1,13 +1,17 @@
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, Clock, Globe, Link2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, Globe, Link2, ShieldCheck } from 'lucide-react';
 import {
   incidentCauseClass,
+  incidentSeverityClass,
+  incidentSeverityLabel,
   incidentStatusClass,
+  incidentTriggerClass,
+  incidentTriggerLabel,
   type Incident,
   type IncidentStatus,
 } from '@/entities/incident';
 import { cn } from '@/shared/lib/utils';
-import { Badge } from '@/shared/ui/badge';
+import { Badge } from '@statter/ui/components/badge';
 
 interface IncidentListItemProps {
   incident: Incident;
@@ -36,48 +40,72 @@ const IncidentListItem = ({ incident, workspaceSlug }: IncidentListItemProps) =>
   const isOpen = incident.status === 'open';
 
   return (
-    <Link
-      href={`/${workspaceSlug}/monitors/${incident.monitorId}/incidents/${incident.id}`}
-      className="group block rounded-2xl border border-neutral-200 px-4 py-4 transition-colors hover:border-neutral-300 hover:bg-neutral-50/40"
-    >
-      <div className="flex flex-wrap items-center gap-2">
-        {isOpen ? (
-          <AlertCircle className="size-4 text-rose-500" />
-        ) : (
-          <CheckCircle2 className="size-4 text-emerald-500" />
-        )}
-        <p className="truncate text-lg leading-none font-semibold text-neutral-900 transition-colors group-hover:text-primary">
-          {incident.monitor.name}
-        </p>
-        <Badge
-          variant="outline"
-          className={cn('capitalize border', incidentStatusClass[incident.status as IncidentStatus])}
-        >
-          {incident.status}
-        </Badge>
-        <Badge
-          variant="outline"
-          className={cn('capitalize border', incidentCauseClass[incident.cause])}
-        >
-          {incident.cause}
-        </Badge>
-      </div>
+    <div className="p-2 bg-zinc-50 border border-neutral-200 rounded-xl">
+      <Link
+        href={`/${workspaceSlug}/monitors/${incident.monitorId}/incidents/${incident.id}`}
+        className="group block rounded-xl px-4 py-3 transition-colors shadow-md shadow-foreground/7.5 bg-background"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          {isOpen ? (
+            <AlertCircle className="size-4 text-rose-500" />
+          ) : (
+            <CheckCircle2 className="size-4 text-emerald-500" />
+          )}
+          <p className="truncate text-base leading-tight font-semibold text-neutral-900 transition-colors group-hover:text-primary">
+            {incident.monitor.name}
+          </p>
+          <Badge
+            variant="outline"
+            className={cn(
+              'capitalize border',
+              incidentStatusClass[incident.status as IncidentStatus]
+            )}
+          >
+            {incident.status}
+          </Badge>
+          <Badge
+            variant="outline"
+            className={cn('border', incidentSeverityClass[incident.severity])}
+          >
+            {incidentSeverityLabel[incident.severity]}
+          </Badge>
+          <Badge variant="outline" className={cn('border', incidentTriggerClass[incident.trigger])}>
+            {incidentTriggerLabel[incident.trigger]}
+          </Badge>
+          <Badge
+            variant="outline"
+            className={cn('capitalize border', incidentCauseClass[incident.cause])}
+          >
+            {incident.cause}
+          </Badge>
+          {incident.acknowledgedAt ? (
+            <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700">
+              <ShieldCheck className="mr-1 size-3" />
+              Acknowledged
+            </Badge>
+          ) : null}
+        </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-neutral-500">
-        <span className="inline-flex items-center gap-1.5">
-          <Link2 className="size-3.5" />
-          <span className="max-w-[420px] truncate">{incident.monitor.url}</span>
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Clock className="size-3.5" />
-          {formatDateTime(incident.startedAt)}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <Globe className="size-3.5" />
-          {formatDuration(incident.startedAt, incident.resolvedAt)}
-        </span>
-      </div>
-    </Link>
+        {incident.summary ? (
+          <p className="mt-1.5 line-clamp-1 text-xs text-neutral-600">{incident.summary}</p>
+        ) : null}
+
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-500">
+          <span className="inline-flex items-center gap-1.5">
+            <Link2 className="size-3.5" />
+            <span className="max-w-[420px] truncate">{incident.monitor.url}</span>
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Clock className="size-3.5" />
+            {formatDateTime(incident.startedAt)}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <Globe className="size-3.5" />
+            {formatDuration(incident.startedAt, incident.resolvedAt)}
+          </span>
+        </div>
+      </Link>
+    </div>
   );
 };
 

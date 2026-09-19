@@ -4,24 +4,45 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   BarChart3,
+  Bell,
   Building2,
-  ChevronDown,
+  Check,
   ChevronsUpDown,
   CircleCheckBig,
+  CreditCard,
   FolderKanban,
+  LogOut,
   MessageCircleWarning,
+  Monitor,
+  Moon,
+  Palette,
   Plus,
   Settings,
+  ShieldCheck,
+  Sun,
   UserPlus2,
+  UserRound,
+  Users,
   Wrench,
 } from 'lucide-react';
+import { useTheme } from 'next-themes';
 import { useEffect, useMemo, useState } from 'react';
 import { CreateWorkspaceForm } from '@/features/workspace';
-import { Button } from '@/shared/ui/button';
-import { Dialog, DialogContent } from '@/shared/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu';
-import { Label } from '@/shared/ui/label';
-import { Logotype } from '@/shared/ui/logotype';
+import { Button } from '@statter/ui/components';
+import { Dialog, DialogContent } from '@statter/ui/components/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from '@statter/ui/components/dropdown-menu';
+import { Label } from '@statter/ui/components/label';
 import {
   Select,
   SelectContent,
@@ -29,9 +50,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/shared/ui/select';
-import { Separator } from '@/shared/ui/separator';
-import { WORKSPACE_COOKIE_NAME } from '@/shared/config';
+} from '@statter/ui/components/select';
+import { Separator } from '@statter/ui/components/separator';
+import { authApi } from '@/shared/api';
+import { ROUTES, WORKSPACE_COOKIE_NAME } from '@/shared/config';
 import { IncidentIcon, ServerIcon } from '@/shared/ui/icons';
 import NavSection from '../main-navbar/nav-section';
 import type { User, Workspace } from '@/entities';
@@ -43,11 +65,14 @@ interface AppSidebarProps {
   currentUser: User | null;
 }
 
-const toPlanLabel = (plan: Workspace['plan']) => {
-  if (plan === 'pro') return 'Pro';
-  if (plan === 'enterprise') return 'Enterprise';
-  return 'Free';
+const PLAN_LABEL: Record<Workspace['plan'], string> = {
+  free: 'Free',
+  premium: 'Premium',
+  business: 'Business',
+  enterprise: 'Enterprise',
 };
+
+const toPlanLabel = (plan: Workspace['plan']) => PLAN_LABEL[plan] ?? 'Free';
 
 const buildMainMenu = (workspaceSlug: string) => [
   {
@@ -63,13 +88,35 @@ const buildMainMenu = (workspaceSlug: string) => [
     title: 'Insights',
     links: [
       { name: 'Analytics', path: `/${workspaceSlug}/analytics`, icon: BarChart3 },
-      { name: 'Reports', path: `/${workspaceSlug}/reports`, icon: MessageCircleWarning },
-      { name: 'Status', path: `/${workspaceSlug}/status`, icon: CircleCheckBig },
+      { name: 'Certificates', path: `/${workspaceSlug}/ssl`, icon: ShieldCheck },
+      { name: 'Status pages', path: `/${workspaceSlug}/status`, icon: CircleCheckBig },
     ],
   },
   {
     title: 'System',
     links: [{ name: 'Settings', path: `/${workspaceSlug}/settings`, icon: Settings }],
+  },
+];
+
+const THEME_OPTIONS = [
+  { value: 'light', label: 'Light', icon: Sun },
+  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: 'System', icon: Monitor },
+] as const;
+
+const buildAccountMenu = (workspaceSlug: string) => [
+  {
+    links: [
+      { name: 'Profile', path: `/${workspaceSlug}/settings/profile`, icon: UserRound },
+      { name: 'Notifications', path: `/${workspaceSlug}/settings/notifications`, icon: Bell },
+      { name: 'Billing', path: `/${workspaceSlug}/settings/billing`, icon: CreditCard },
+    ],
+  },
+  {
+    links: [
+      { name: 'Workspace settings', path: `/${workspaceSlug}/settings`, icon: Settings },
+      { name: 'Members', path: `/${workspaceSlug}/settings/members`, icon: Users },
+    ],
   },
 ];
 
@@ -81,9 +128,13 @@ const AppSidebar = ({
 }: AppSidebarProps) => {
   const pathname = usePathname();
   const router = useRouter();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const [currentWorkspaceId, setCurrentWorkspaceId] = useState(selectedWorkspaceId);
   const [isSwitching, setIsSwitching] = useState(false);
   const [isCreateWorkspaceModalOpen, setIsCreateWorkspaceModalOpen] = useState(false);
+
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     setCurrentWorkspaceId(selectedWorkspaceId);
@@ -113,6 +164,17 @@ const AppSidebar = ({
   };
 
   const mainMenu = buildMainMenu(selectedWorkspaceSlug);
+  const accountMenu = buildAccountMenu(selectedWorkspaceSlug);
+
+  const handleSignOut = async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // ignore — redirect to sign-in regardless
+    }
+    router.push(ROUTES.SIGN_IN);
+    router.refresh();
+  };
 
   const userDisplayName = currentUser
     ? [currentUser.firstName, currentUser.lastName].filter(Boolean).join(' ')
@@ -146,8 +208,8 @@ const AppSidebar = ({
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="start" sideOffset={8} className="z-40 w-80 p-0">
-            <div className="space-y-4 p-4">
-              <div className="flex items-center gap-3">
+            <div>
+              <div className="flex items-center gap-3 px-4 pt-4">
                 {currentWorkspace?.logoUrl ? (
                   <img
                     src={currentWorkspace.logoUrl}
@@ -169,7 +231,7 @@ const AppSidebar = ({
                 </div>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex gap-2 px-4 py-4">
                 <Link
                   href={`/${currentWorkspace?.slug ?? selectedWorkspaceSlug}/settings`}
                   className="flex-1"
@@ -192,7 +254,7 @@ const AppSidebar = ({
 
               <Separator />
 
-              <div className="space-y-3">
+              <div className="space-y-1.5 bg-muted/50 px-4 py-4">
                 <Label className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
                   Workspaces
                 </Label>
@@ -231,7 +293,6 @@ const AppSidebar = ({
                 </Select>
 
                 <Button
-                  size="sm"
                   variant="ghost"
                   className="w-full justify-start gap-2"
                   onClick={() => setIsCreateWorkspaceModalOpen(true)}
@@ -262,28 +323,94 @@ const AppSidebar = ({
       {/* User block */}
       {currentUser && (
         <div className="border-t px-2 py-2">
-          <Link
-            href={`/${selectedWorkspaceSlug}/settings/profile`}
-            className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 transition-colors hover:bg-neutral-100"
-          >
-            {currentUser.avatarUrl ? (
-              <img
-                src={currentUser.avatarUrl}
-                alt={userDisplayName ?? 'Avatar'}
-                className="size-7 shrink-0 rounded-full object-cover"
-              />
-            ) : (
-              <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-[11px] font-semibold text-neutral-600 uppercase">
-                {userInitials}
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-neutral-100">
+              {currentUser.avatarUrl ? (
+                <img
+                  src={currentUser.avatarUrl}
+                  alt={userDisplayName ?? 'Avatar'}
+                  className="size-7 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-[11px] font-semibold text-neutral-600 uppercase">
+                  {userInitials}
+                </div>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-neutral-800 leading-tight">
+                  {userDisplayName}
+                </p>
+                <p className="truncate text-xs text-neutral-500 leading-tight">
+                  {currentUser.email}
+                </p>
               </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-neutral-800 leading-tight">
-                {userDisplayName}
-              </p>
-              <p className="truncate text-xs text-neutral-500 leading-tight">{currentUser.email}</p>
-            </div>
-          </Link>
+              <ChevronsUpDown className="size-3.5 shrink-0 text-neutral-500" />
+            </DropdownMenuTrigger>
+
+            <DropdownMenuContent align="end" side="top" sideOffset={8} className="z-40 w-56">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="flex flex-col gap-0.5">
+                  <span className="truncate text-sm font-medium text-neutral-800">
+                    {userDisplayName}
+                  </span>
+                  <span className="truncate text-xs font-normal text-neutral-500">
+                    {currentUser.email}
+                  </span>
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
+
+              {accountMenu.map((section, index) => (
+                <div key={index}>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    {section.links.map((link) => {
+                      const Icon = link.icon;
+                      return (
+                        <DropdownMenuItem
+                          key={link.path}
+                          render={<Link href={link.path} />}
+                        >
+                          <Icon className="size-4 text-neutral-500" />
+                          {link.name}
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </DropdownMenuGroup>
+                </div>
+              ))}
+
+              <DropdownMenuSeparator />
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger>
+                  <Palette className="size-4 text-neutral-500" />
+                  Theme
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="min-w-36">
+                  {THEME_OPTIONS.map((option) => {
+                    const Icon = option.icon;
+                    return (
+                      <DropdownMenuItem
+                        key={option.value}
+                        onClick={() => setTheme(option.value)}
+                      >
+                        <Icon className="size-4 text-neutral-500" />
+                        {option.label}
+                        {mounted && theme === option.value && (
+                          <Check className="ml-auto size-4 text-neutral-500" />
+                        )}
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" onClick={handleSignOut}>
+                <LogOut className="size-4" />
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       )}
 

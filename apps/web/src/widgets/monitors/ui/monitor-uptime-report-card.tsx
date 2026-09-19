@@ -1,14 +1,7 @@
 import type { MonitorPeriodStat } from '@/entities';
-import { Card } from '@/shared/ui/card';
-import { Skeleton } from '@/shared/ui/skeleton';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/shared/ui/table';
+import { Card } from '@statter/ui/components/card';
+import { Skeleton } from '@statter/ui/components/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@statter/ui/components/table';
 
 interface MonitorUptimeReportCardProps {
   rows: MonitorPeriodStat[];
@@ -34,7 +27,7 @@ const formatUptime = (pct: number): string => {
 
 const MonitorUptimeReportCard = ({ rows, isLoading }: MonitorUptimeReportCardProps) => {
   return (
-    <Card className="overflow-hidden border border-neutral-200 bg-white ring-0">
+    <Card>
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
@@ -79,9 +72,7 @@ const MonitorUptimeReportCard = ({ rows, isLoading }: MonitorUptimeReportCardPro
                     <TableCell className="tabular-nums">
                       {formatDuration(row.longestSeconds)}
                     </TableCell>
-                    <TableCell className="tabular-nums">
-                      {formatDuration(row.avgSeconds)}
-                    </TableCell>
+                    <TableCell className="tabular-nums">{formatDuration(row.avgSeconds)}</TableCell>
                   </TableRow>
                 ))}
           </TableBody>

@@ -14,7 +14,8 @@
       "@/entities": ["./src/entities/index.ts"],
       "@/entities/*": ["./src/entities/*"],
       "@/features/*": ["./src/features/*"],
-      "@/widgets/*": ["./src/widgets/*"]
+      "@/widgets/*": ["./src/widgets/*"],
+      "@statter/ui/*": ["../../packages/ui/src/*"]
     }
   },
   "include": [

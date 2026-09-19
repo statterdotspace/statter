@@ -6,7 +6,7 @@ export class WsExceptionFilter extends BaseWsExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     if (exception instanceof HttpException) {
       const response = exception.getResponse();
-      const message = this.resolveHttpExceptionMessage(response, exception.message);
+      const message = this.getHttpExceptionMessage(response, exception.message);
       super.catch(new WsException(message), host);
       return;
     }
@@ -14,7 +14,7 @@ export class WsExceptionFilter extends BaseWsExceptionFilter {
     super.catch(exception, host);
   }
 
-  private resolveHttpExceptionMessage(response: unknown, fallback: string): string {
+  private getHttpExceptionMessage(response: unknown, fallback: string): string {
     if (typeof response === 'string') {
       return response;
     }

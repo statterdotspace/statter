@@ -1,5 +1,5 @@
 import type { MonitorDailyUptime } from '@/entities';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@statter/ui/components/tooltip';
 
 type SegmentStatus = 'up' | 'degraded' | 'down' | 'nodata';
 

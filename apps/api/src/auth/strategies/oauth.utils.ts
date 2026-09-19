@@ -40,7 +40,7 @@ export const strategyConfig = (
  * @param provider
  * @param accessToken
  */
-export const resolveOAuthProfile = async (
+export const getOAuthProfile = async (
   provider: OAuthProvider,
   accessToken: string
 ): Promise<OAuthProfile> => {

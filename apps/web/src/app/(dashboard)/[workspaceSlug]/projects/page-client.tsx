@@ -22,6 +22,7 @@ const ProjectsPageClient = () => {
     perPage,
     setPage,
     listQuery,
+    hasFilters,
     search,
     setSearch,
     sortBy,
@@ -41,7 +42,7 @@ const ProjectsPageClient = () => {
         <PageTitle>Projects</PageTitle>
         <CreateProjectDialog />
       </PageHeader>
-      <PageContent className="space-y-4">
+      <PageContent className="flex flex-col gap-4">
         <EditProjectDialog
           isOpen={editProject.isOpen}
           onOpenChange={editProject.handleOpenChange}
@@ -77,6 +78,7 @@ const ProjectsPageClient = () => {
         />
 
         <ProjectList
+          hasFilters={hasFilters}
           isLoading={listQuery.isLoading}
           projects={projects}
           meta={listQuery?.data?.meta}

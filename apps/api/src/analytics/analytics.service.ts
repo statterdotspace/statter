@@ -35,7 +35,11 @@ export interface TimeseriesRaw {
   bucket: string;
   region: string;
   avg_ms: string | number | null;
+  p50_ms: string | number | null;
+  p75_ms: string | number | null;
+  p90_ms: string | number | null;
   p95_ms: string | number | null;
+  p99_ms: string | number | null;
   up_checks: string | number;
   down_checks: string | number;
   total_checks: string | number;
@@ -297,7 +301,11 @@ export class AnalyticsService {
         DATE_TRUNC($4, c.checked_at)                                            AS bucket,
         c.region                                                                AS region,
         ROUND(AVG(c.latency_ms))::bigint                                        AS avg_ms,
+        ROUND(percentile_cont(0.50) WITHIN GROUP (ORDER BY c.latency_ms))::bigint AS p50_ms,
+        ROUND(percentile_cont(0.75) WITHIN GROUP (ORDER BY c.latency_ms))::bigint AS p75_ms,
+        ROUND(percentile_cont(0.90) WITHIN GROUP (ORDER BY c.latency_ms))::bigint AS p90_ms,
         ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY c.latency_ms))::bigint AS p95_ms,
+        ROUND(percentile_cont(0.99) WITHIN GROUP (ORDER BY c.latency_ms))::bigint AS p99_ms,
         COUNT(*) FILTER (WHERE c.status = 'up')                                 AS up_checks,
         COUNT(*) FILTER (WHERE c.status IN ('down', 'timeout'))                 AS down_checks,
         COUNT(*)                                                                 AS total_checks

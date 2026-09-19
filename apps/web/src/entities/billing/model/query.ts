@@ -3,12 +3,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { billingApi } from '@/shared/api';
 
-const usePlans = () =>
-  useQuery({
-    queryKey: ['billing-plans'],
-    queryFn: () => billingApi.getPlans(),
-  });
-
 const BILLING_SUBSCRIPTION_QUERY_KEY = ['billing-subscription'];
 
 const useSubscription = () =>
@@ -17,4 +11,4 @@ const useSubscription = () =>
     queryFn: () => billingApi.getSubscription(),
   });
 
-export { usePlans, useSubscription, BILLING_SUBSCRIPTION_QUERY_KEY };
+export { useSubscription, BILLING_SUBSCRIPTION_QUERY_KEY };

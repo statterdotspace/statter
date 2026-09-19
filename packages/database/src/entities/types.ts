@@ -1,0 +1,43 @@
+import { IncidentSeverity } from './enums';
+
+/**
+ * One link of a certificate chain, leaf first. Mirrors the payload the worker
+ * reports; kept here so the database package stays dependency-free.
+ */
+export interface SslChainLink {
+  subject: string | null;
+  issuer: string | null;
+  validFrom: string | null;
+  validTo: string | null;
+  signatureAlgorithm: string | null;
+  keyBits: number | null;
+  fingerprint256: string | null;
+  /** True for the self-issued link that terminates the chain. */
+  isRoot: boolean;
+}
+
+/**
+ * A window during which only sufficiently severe incidents may make noise.
+ * A SEV-3 can respect someone's night while a SEV-1 always rings through,
+ * which is the arrangement teams actually want.
+ */
+export interface QuietHours {
+  enabled: boolean;
+  /** Local time-of-day the quiet window opens, `HH:mm`. */
+  start: string;
+  /** Local time-of-day it closes, `HH:mm`. May wrap past midnight. */
+  end: string;
+  /** IANA timezone the window is evaluated in. */
+  timezone: string;
+  /** Severities at or above this still ring through. */
+  minSeverity: IncidentSeverity;
+}
+
+/** A ceiling on a response-time percentile, enforced like an outage. */
+export interface LatencyBudgetConfig {
+  enabled: boolean;
+  percentile: 50 | 75 | 90 | 95 | 99;
+  thresholdMs: number;
+  /** Consecutive breaching checks before an incident opens. */
+  forConsecutiveChecks: number;
+}

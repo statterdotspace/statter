@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsDate,
   IsIn,
   IsInt,
@@ -81,4 +82,9 @@ export class UpdateMaintenanceWindowDto {
   @IsString()
   @MaxLength(64)
   timezone?: string | null;
+
+  /** Announce this window on the workspace's status pages. */
+  @IsOptional()
+  @IsBoolean()
+  publishToStatusPages?: boolean;
 }

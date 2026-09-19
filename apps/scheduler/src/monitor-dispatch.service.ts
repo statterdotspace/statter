@@ -65,6 +65,16 @@ export class MonitorDispatchService implements OnModuleInit {
               timeoutMs: monitor.timeoutMs,
               expectedStatus: monitor.expectedStatus ?? null,
               degradedThresholdMs: monitor.degradedThresholdMs ?? null,
+              // Only an armed budget travels with the job — the worker uses it
+              // to mark checks degraded against the same ceiling the API pages on.
+              latencyBudget:
+                monitor.latencyBudget?.enabled === true
+                  ? {
+                      percentile: monitor.latencyBudget.percentile,
+                      thresholdMs: monitor.latencyBudget.thresholdMs,
+                      forConsecutiveChecks: monitor.latencyBudget.forConsecutiveChecks,
+                    }
+                  : null,
               config: monitor.config ?? null,
               queuedAt: now.toISOString(),
             };

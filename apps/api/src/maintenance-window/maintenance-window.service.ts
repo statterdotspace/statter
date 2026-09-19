@@ -66,6 +66,37 @@ export class MaintenanceWindowService {
     return candidates.find((window) => isMaintenanceWindowActiveAt(window, at)) ?? null;
   }
 
+  /**
+   * Windows a status page should announce: workspace-wide ones, plus any scoped
+   * to a monitor the page lists. Only windows the operator marked as public are
+   * returned, and past one-off windows are dropped — a status page shows what
+   * is happening now and what is coming.
+   */
+  findPublishedForStatusPage(
+    workspaceId: string,
+    monitorIds: string[],
+    since: Date
+  ): Promise<MaintenanceWindowOrm[]> {
+    const query = this.repo
+      .createQueryBuilder('mw')
+      .where('mw.workspaceId = :workspaceId', { workspaceId })
+      .andWhere('mw.publishToStatusPages = true')
+      // Recurring windows have no fixed end, so they always stay relevant.
+      .andWhere("(mw.endsAt IS NULL OR mw.endsAt >= :since OR mw.recurrence <> 'once')", {
+        since,
+      });
+
+    if (monitorIds.length) {
+      query.andWhere('(mw.monitorId IS NULL OR mw.monitorId IN (:...monitorIds))', {
+        monitorIds,
+      });
+    } else {
+      query.andWhere('mw.monitorId IS NULL');
+    }
+
+    return query.orderBy('mw.startsAt', 'ASC').take(50).getMany();
+  }
+
   async findManyByWorkspaceId(workspaceId: string, params: ListParams) {
     const now = new Date();
     const query = this.repo

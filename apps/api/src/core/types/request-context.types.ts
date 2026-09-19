@@ -11,6 +11,14 @@ import {
   NotificationOrm,
   WorkspaceMemberOrm,
   WorkspaceOrm,
+  StatusPageOrm,
+  StatusPageGroupOrm,
+  StatusPageComponentOrm,
+  StatusPageIncidentOrm,
+  SslSnapshotOrm,
+  NotificationRuleOrm,
+  EscalationPolicyOrm,
+  OnCallScheduleOrm,
 } from '@statter/database';
 
 export interface RequestContext extends Request {
@@ -26,5 +34,14 @@ export interface RequestContext extends Request {
   subscription?: SubscriptionOrm;
   incident?: IncidentOrm;
   notification?: NotificationOrm;
+  statusPage?: StatusPageOrm;
+  statusPageGroup?: StatusPageGroupOrm;
+  statusPageComponent?: StatusPageComponentOrm;
+  statusPageComponents?: StatusPageComponentOrm[];
+  statusPageIncident?: StatusPageIncidentOrm;
+  sslSnapshot?: SslSnapshotOrm;
+  notificationRule?: NotificationRuleOrm;
+  escalationPolicy?: EscalationPolicyOrm;
+  onCallSchedule?: OnCallScheduleOrm;
   paddleEvent?: PaddleEventEntity;
 }

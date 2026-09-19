@@ -1,0 +1,43 @@
+# syntax=docker/dockerfile:1
+
+# ── base ─────────────────────────────────────────────
+FROM node:20-slim AS base
+
+# ── prune the monorepo down to the status workspace ──
+FROM base AS pruner
+WORKDIR /app
+RUN yarn global add turbo@^2
+COPY . .
+RUN turbo prune status --docker
+
+# ── install deps & build ─────────────────────────────
+FROM base AS installer
+WORKDIR /app
+
+ARG NEXT_PUBLIC_API_URL
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ENV NEXT_TELEMETRY_DISABLED=1
+
+COPY --from=pruner /app/out/json/ .
+COPY --from=pruner /app/out/yarn.lock ./yarn.lock
+RUN yarn install --frozen-lockfile --network-timeout 1000000
+COPY --from=pruner /app/out/full/ .
+RUN yarn turbo run build --filter=status
+
+# ── run prod image ───────────────────────────────────
+FROM base AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+
+RUN groupadd --system --gid 1001 nodejs && \
+    useradd --system --uid 1001 --gid nodejs nextjs
+
+COPY --from=installer --chown=nextjs:nodejs /app ./
+
+USER nextjs
+EXPOSE 4002
+
+# next.config.ts sets distDir: './dist'
+WORKDIR /app/apps/status
+CMD ["/app/node_modules/.bin/next", "start", "-p", "4002"]
