@@ -9,6 +9,7 @@ import { MonitorConfigGuard } from './guards/monitor-config.guard';
 import { MonitorExistsGuard } from './guards/monitor-exists.guard';
 import { MonitorIntervalGuard } from './guards/monitor-interval.guard';
 import { MonitorLimitGuard } from './guards/monitor-limit.guard';
+import { MonitorScopeGuard } from './guards/monitor-scope.guard';
 import { MonitorWriteGuard } from './guards/monitor-write.guard';
 
 @Module({
@@ -21,6 +22,7 @@ import { MonitorWriteGuard } from './guards/monitor-write.guard';
     MonitorLimitGuard,
     MonitorIntervalGuard,
     MonitorConfigGuard,
+    MonitorScopeGuard,
   ],
   exports: [
     MonitorService,
@@ -29,6 +31,7 @@ import { MonitorWriteGuard } from './guards/monitor-write.guard';
     MonitorLimitGuard,
     MonitorIntervalGuard,
     MonitorConfigGuard,
+    MonitorScopeGuard,
   ],
 })
 export class MonitorModule {}

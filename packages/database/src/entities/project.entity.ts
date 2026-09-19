@@ -14,6 +14,7 @@ import {
 import { WorkspaceOrm } from './workspace.entity';
 import { UserOrm } from './user.entity';
 import { MonitorOrm } from './monitor.entity';
+import { ProjectMemberOrm } from './project-member.entity';
 
 @Entity('projects')
 @Unique(['workspaceId', 'slug'])
@@ -58,4 +59,7 @@ export class ProjectOrm {
 
   @OneToMany(() => MonitorOrm, (monitor) => monitor.project)
   monitors!: MonitorOrm[];
+
+  @OneToMany(() => ProjectMemberOrm, (member) => member.project)
+  members!: ProjectMemberOrm[];
 }

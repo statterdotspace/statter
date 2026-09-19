@@ -15,7 +15,9 @@ import { MonitorOrm, UserOrm, WorkspaceOrm } from '@statter/database';
 import { toDto, toPaginatedDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { BodyProjectExistsGuard } from '../project/guards/body-project-exists.guard';
+import { AccessibleMonitorIds } from '../project/decorators/accessible-monitor-ids.decorator';
+import { OptionalBodyProjectExistsGuard } from '../project/guards/optional-body-project-exists.guard';
+import { ProjectScopeGuard } from '../project/guards/project-scope.guard';
 import { QueryProjectExistsGuard } from '../project/guards/query-project-exists.guard';
 import { CurrentWorkspace } from '../workspace/decorators/current-workspace.decorator';
 import { WorkspaceExistsGuard } from '../workspace/guards/workspace-exists.guard';
@@ -32,11 +34,12 @@ import { MonitorConfigGuard } from './guards/monitor-config.guard';
 import { MonitorExistsGuard } from './guards/monitor-exists.guard';
 import { MonitorIntervalGuard } from './guards/monitor-interval.guard';
 import { MonitorLimitGuard } from './guards/monitor-limit.guard';
+import { MonitorScopeGuard } from './guards/monitor-scope.guard';
 import { MonitorWriteGuard } from './guards/monitor-write.guard';
 import { MonitorService } from './monitor.service';
 
 @Controller('monitors')
-@UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
+@UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, ProjectScopeGuard)
 @Auth()
 export class MonitorController {
   constructor(private readonly monitorService: MonitorService) {}
@@ -46,7 +49,7 @@ export class MonitorController {
     WorkspaceWriteGuard,
     MonitorLimitGuard,
     MonitorIntervalGuard,
-    BodyProjectExistsGuard,
+    OptionalBodyProjectExistsGuard,
     MonitorConfigGuard
   )
   async create(
@@ -56,7 +59,7 @@ export class MonitorController {
   ) {
     const monitor = await this.monitorService.createMonitor({
       workspaceId: workspace.id,
-      projectId: dto.projectId,
+      projectId: dto.projectId ?? null,
       createdById: user.id,
       name: dto.name,
       description: dto.description,
@@ -83,7 +86,11 @@ export class MonitorController {
 
   @Get()
   @UseGuards(QueryProjectExistsGuard)
-  async list(@CurrentWorkspace() workspace: WorkspaceOrm, @Query() query: ListMonitorsQueryDto) {
+  async list(
+    @CurrentWorkspace() workspace: WorkspaceOrm,
+    @Query() query: ListMonitorsQueryDto,
+    @AccessibleMonitorIds() accessibleMonitorIds: string[] | null
+  ) {
     const page = query.page ?? 1;
     const perPage = query.perPage ?? 10;
 
@@ -97,6 +104,7 @@ export class MonitorController {
       status: query.status,
       type: query.type,
       region: query.region,
+      accessibleMonitorIds,
     });
 
     const monitorIds = monitors.data.map((monitor) => monitor.id);
@@ -119,7 +127,7 @@ export class MonitorController {
   }
 
   @Get(':monitorId')
-  @UseGuards(MonitorExistsGuard)
+  @UseGuards(MonitorExistsGuard, MonitorScopeGuard)
   async getById(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm
@@ -133,7 +141,13 @@ export class MonitorController {
   }
 
   @Patch(':monitorId')
-  @UseGuards(MonitorExistsGuard, MonitorWriteGuard, MonitorIntervalGuard, MonitorConfigGuard)
+  @UseGuards(
+    MonitorExistsGuard,
+    MonitorScopeGuard,
+    MonitorWriteGuard,
+    MonitorIntervalGuard,
+    MonitorConfigGuard
+  )
   async update(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm,
@@ -159,7 +173,7 @@ export class MonitorController {
   }
 
   @Delete(':monitorId')
-  @UseGuards(MonitorExistsGuard, MonitorWriteGuard)
+  @UseGuards(MonitorExistsGuard, MonitorScopeGuard, MonitorWriteGuard)
   async remove(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm

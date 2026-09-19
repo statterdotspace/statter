@@ -107,7 +107,8 @@ const tagsSchema = z.array(z.string().max(64));
 
 export const createMonitorSchema = z
   .object({
-    projectId: z.string().uuid('Select a project'),
+    // Optional grouping — a monitor may be created without a project.
+    projectId: z.string().uuid().optional().or(z.literal('')),
     name: z.string().min(1).max(255),
     description: z.string().max(5000).optional(),
     url: z.string().max(2048).optional(),
