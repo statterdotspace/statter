@@ -3,17 +3,19 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
-  BarChart3,
   Bell,
   Building2,
+  ChartNoAxesColumn,
+  ChartNoAxesCombined,
   Check,
   ChevronsUpDown,
-  CircleCheckBig,
+  CircleAlert,
   CreditCard,
-  FolderKanban,
+  Folder,
+  GlobeCheck,
   LogOut,
-  MessageCircleWarning,
   Monitor,
+  MonitorDot,
   Moon,
   Palette,
   Plus,
@@ -78,18 +80,18 @@ const buildMainMenu = (workspaceSlug: string) => [
   {
     title: '',
     links: [
-      { name: 'Monitors', path: `/${workspaceSlug}/monitors`, icon: ServerIcon },
-      { name: 'Projects', path: `/${workspaceSlug}/projects`, icon: FolderKanban },
-      { name: 'Incidents', path: `/${workspaceSlug}/incidents`, icon: IncidentIcon },
+      { name: 'Monitors', path: `/${workspaceSlug}/monitors`, icon: MonitorDot },
+      { name: 'Projects', path: `/${workspaceSlug}/projects`, icon: Folder },
+      { name: 'Incidents', path: `/${workspaceSlug}/incidents`, icon: CircleAlert },
       { name: 'Maintenance', path: `/${workspaceSlug}/maintenance`, icon: Wrench },
     ],
   },
   {
     title: 'Insights',
     links: [
-      { name: 'Analytics', path: `/${workspaceSlug}/analytics`, icon: BarChart3 },
+      { name: 'Analytics', path: `/${workspaceSlug}/analytics`, icon: ChartNoAxesColumn },
       { name: 'Certificates', path: `/${workspaceSlug}/ssl`, icon: ShieldCheck },
-      { name: 'Status pages', path: `/${workspaceSlug}/status`, icon: CircleCheckBig },
+      { name: 'Status pages', path: `/${workspaceSlug}/status`, icon: GlobeCheck },
     ],
   },
   {
@@ -366,10 +368,7 @@ const AppSidebar = ({
                     {section.links.map((link) => {
                       const Icon = link.icon;
                       return (
-                        <DropdownMenuItem
-                          key={link.path}
-                          render={<Link href={link.path} />}
-                        >
+                        <DropdownMenuItem key={link.path} render={<Link href={link.path} />}>
                           <Icon className="size-4 text-neutral-500" />
                           {link.name}
                         </DropdownMenuItem>
@@ -389,10 +388,7 @@ const AppSidebar = ({
                   {THEME_OPTIONS.map((option) => {
                     const Icon = option.icon;
                     return (
-                      <DropdownMenuItem
-                        key={option.value}
-                        onClick={() => setTheme(option.value)}
-                      >
+                      <DropdownMenuItem key={option.value} onClick={() => setTheme(option.value)}>
                         <Icon className="size-4 text-neutral-500" />
                         {option.label}
                         {mounted && theme === option.value && (
