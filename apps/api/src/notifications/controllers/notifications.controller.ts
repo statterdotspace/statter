@@ -9,6 +9,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { NotificationOrm, WorkspaceOrm } from '@statter/database';
 import { toDto } from '@statter/utils';
@@ -29,9 +30,14 @@ import { NotificationExistsGuard } from '../guards/notification-exists.guard';
 import { NotificationsService } from '../services/notifications.service';
 import { NotificationsDispatcher } from '../notifications.dispatcher';
 import { buildSampleNotificationPayload } from '../helpers/build-sample-payload';
+import { SWAGGER_TAGS } from '../../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../../core/swagger/success-response.dto';
+import { ApiWorkspaceScoped } from '../../core/swagger/swagger.decorators';
 
 const TELEGRAM_CONNECT_TOKEN_TTL_MS = 10 * 60 * 1000; // 10 minutes
 
+@ApiTags(SWAGGER_TAGS.NOTIFICATIONS)
+@ApiWorkspaceScoped()
 @Controller('notifications')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
@@ -47,6 +53,8 @@ export class NotificationsController {
 
   @Post()
   @UseGuards(WorkspaceWriteGuard, NotificationTargetUniqueGuard)
+  @ApiOperation({ summary: 'Create a notification channel', description: 'Adds a notification destination (email, Slack, Telegram, …). Requires write access.' })
+  @ApiOkResponse({ type: NotificationResponseDto })
   async create(@CurrentWorkspace() workspace: WorkspaceOrm, @Body() dto: CreateNotificationDto) {
     const notification = await this.notificationsService.create({
       workspaceId: workspace.id,
@@ -61,6 +69,8 @@ export class NotificationsController {
   }
 
   @Get()
+  @ApiOperation({ summary: 'List notification channels', description: 'All notification destinations for the workspace.' })
+  @ApiOkResponse({ type: NotificationResponseDto, isArray: true })
   async list(@CurrentWorkspace() workspace: WorkspaceOrm) {
     const notifications = await this.notificationsService.findAllByWorkspaceId(workspace.id);
     return notifications.map((i) => toDto(NotificationResponseDto, i));
@@ -68,6 +78,9 @@ export class NotificationsController {
 
   @Get(':notificationId')
   @UseGuards(NotificationExistsGuard)
+  @ApiParam({ name: 'notificationId', format: 'uuid', description: 'Notification channel id.' })
+  @ApiOperation({ summary: 'Get a notification channel by id' })
+  @ApiOkResponse({ type: NotificationResponseDto })
   getById(
     @Param('notificationId', ParseUUIDPipe) _notificationId: string,
     @CurrentNotification() notification: NotificationOrm
@@ -77,6 +90,9 @@ export class NotificationsController {
 
   @Patch(':notificationId')
   @UseGuards(WorkspaceWriteGuard, NotificationExistsGuard)
+  @ApiParam({ name: 'notificationId', format: 'uuid', description: 'Notification channel id.' })
+  @ApiOperation({ summary: 'Update a notification channel', description: 'Updates channel config, name, enabled state or quiet hours. Requires write access.' })
+  @ApiOkResponse({ type: NotificationResponseDto })
   async update(
     @Param('notificationId', ParseUUIDPipe) _notificationId: string,
     @CurrentNotification() notification: NotificationOrm,
@@ -91,6 +107,9 @@ export class NotificationsController {
 
   @Delete(':notificationId')
   @UseGuards(WorkspaceWriteGuard, NotificationExistsGuard)
+  @ApiParam({ name: 'notificationId', format: 'uuid', description: 'Notification channel id.' })
+  @ApiOperation({ summary: 'Delete a notification channel', description: 'Removes the notification destination. Requires write access.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('notificationId', ParseUUIDPipe) _notificationId: string,
     @CurrentNotification() notification: NotificationOrm
@@ -105,6 +124,12 @@ export class NotificationsController {
    */
   @Post(':notificationId/test')
   @UseGuards(WorkspaceWriteGuard, NotificationExistsGuard)
+  @ApiParam({ name: 'notificationId', format: 'uuid', description: 'Notification channel id.' })
+  @ApiOperation({
+    summary: 'Send a test notification',
+    description: 'Sends a clearly-labelled sample through this destination so it is proven to work. Requires write access.',
+  })
+  @ApiOkResponse({ description: 'Delivery result for the test notification.' })
   async test(
     @Param('notificationId', ParseUUIDPipe) _notificationId: string,
     @CurrentWorkspace() workspace: WorkspaceOrm,
@@ -116,6 +141,8 @@ export class NotificationsController {
   // ─── Connection links ─────────────────────────────────────────────────────
 
   @Get('telegram/connect-link')
+  @ApiOperation({ summary: 'Telegram connect link', description: 'Returns a one-time deep link to connect a Telegram chat to the workspace.' })
+  @ApiOkResponse({ schema: { type: 'object', properties: { url: { type: 'string', format: 'uri' } } } })
   async getTelegramConnectLink(@CurrentWorkspace() workspace: WorkspaceOrm) {
     const token = crypto.randomBytes(16).toString('hex');
     await this.redisService.set(`tg:connect:${token}`, workspace.id, TELEGRAM_CONNECT_TOKEN_TTL_MS);
@@ -124,6 +151,8 @@ export class NotificationsController {
   }
 
   @Get('slack/oauth-url')
+  @ApiOperation({ summary: 'Slack OAuth URL', description: 'Returns the Slack OAuth authorize URL for connecting an incoming webhook.' })
+  @ApiOkResponse({ schema: { type: 'object', properties: { url: { type: 'string', format: 'uri' } } } })
   async getSlackOAuthUrl(@CurrentWorkspace() workspace: WorkspaceOrm) {
     const clientId = this.configService.getOrThrow<string>('slack.clientId');
     const redirectUri = this.configService.getOrThrow<string>('slack.redirectUri');

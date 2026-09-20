@@ -1,4 +1,5 @@
 import { Controller, Get, NotFoundException, Post, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SubscriptionOrm, SubscriptionStatus, WorkspaceOrm, WorkspacePlan } from '@statter/database';
 import { toDto } from '@statter/utils';
 import { PaddleService } from '../core/modules/paddle/paddle.service';
@@ -13,7 +14,11 @@ import { CurrentSubscription } from './decorators/current-subscription.decorator
 import { ActiveSubscriptionGuard } from './guards/active-subscription.guard';
 import { SubscriptionExistsGuard } from './guards/subscription-exists.guard';
 import { SubscriptionResponseDto } from './dto/response/subscription-response.dto';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { ApiAuth, ApiWorkspaceHeader } from '../core/swagger/swagger.decorators';
 
+@ApiTags(SWAGGER_TAGS.BILLING)
+@ApiAuth()
 @Auth()
 @Controller('billing')
 export class BillingController {
@@ -29,6 +34,9 @@ export class BillingController {
     WorkspaceMemberGuard,
     SubscriptionExistsGuard
   )
+  @ApiWorkspaceHeader()
+  @ApiOperation({ summary: 'Get subscription', description: 'Returns the workspace subscription plan, status and payment state.' })
+  @ApiOkResponse({ type: SubscriptionResponseDto })
   getSubscription(@CurrentSubscription() subscription: SubscriptionOrm | null) {
     // The billing page shows the plan the workspace is subscribed to plus its
     // status (e.g. "Business · past due"), so this returns the subscription's
@@ -50,6 +58,12 @@ export class BillingController {
     WorkspaceWriteGuard,
     SubscriptionExistsGuard
   )
+  @ApiWorkspaceHeader()
+  @ApiOperation({ summary: 'Create a billing portal session', description: 'Returns a Paddle customer-portal URL. Requires write access.' })
+  @ApiOkResponse({
+    description: 'Paddle customer-portal overview URL.',
+    schema: { type: 'object', properties: { url: { type: 'string', format: 'uri' } } },
+  })
   async createPortalSession(@CurrentSubscription() subscription: SubscriptionOrm | null) {
     if (!subscription?.paddleCustomerId) {
       throw new NotFoundException('No billing account found for this workspace');
@@ -76,6 +90,9 @@ export class BillingController {
     SubscriptionExistsGuard,
     ActiveSubscriptionGuard
   )
+  @ApiWorkspaceHeader()
+  @ApiOperation({ summary: 'Cancel subscription', description: 'Schedules cancellation at the end of the current billing period. Requires write access.' })
+  @ApiOkResponse({ type: SubscriptionResponseDto })
   async cancelSubscription(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentSubscription() subscription: SubscriptionOrm

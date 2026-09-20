@@ -11,6 +11,13 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
 import { MonitorOrm, UserOrm, WorkspaceOrm } from '@statter/database';
 import { toDto, toPaginatedDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
@@ -34,7 +41,13 @@ import { MonitorIntervalGuard } from './guards/monitor-interval.guard';
 import { MonitorLimitGuard } from './guards/monitor-limit.guard';
 import { MonitorWriteGuard } from './guards/monitor-write.guard';
 import { MonitorService } from './monitor.service';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../core/swagger/success-response.dto';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
+import { ApiPaginatedResponse } from '../core/swagger/api-paginated-response.decorator';
 
+@ApiTags(SWAGGER_TAGS.MONITORS)
+@ApiWorkspaceScoped()
 @Controller('monitors')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
@@ -49,6 +62,8 @@ export class MonitorController {
     BodyProjectExistsGuard,
     MonitorConfigGuard
   )
+  @ApiOperation({ summary: 'Create a monitor', description: 'Creates a monitor in the given project. Requires write access and available plan quota.' })
+  @ApiCreatedResponse({ type: MonitorResponseDto })
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentUser() user: UserOrm,
@@ -83,6 +98,8 @@ export class MonitorController {
 
   @Get()
   @UseGuards(QueryProjectExistsGuard)
+  @ApiOperation({ summary: 'List monitors', description: 'Returns monitors in the current workspace with their latest check and 30-day uptime, paginated.' })
+  @ApiPaginatedResponse(MonitorResponseDto)
   async list(@CurrentWorkspace() workspace: WorkspaceOrm, @Query() query: ListMonitorsQueryDto) {
     const page = query.page ?? 1;
     const perPage = query.perPage ?? 10;
@@ -120,6 +137,9 @@ export class MonitorController {
 
   @Get(':monitorId')
   @UseGuards(MonitorExistsGuard)
+  @ApiParam({ name: 'monitorId', format: 'uuid', description: 'Monitor id.' })
+  @ApiOperation({ summary: 'Get a monitor by id', description: 'Returns the monitor together with its latest check.' })
+  @ApiOkResponse({ type: MonitorResponseDto })
   async getById(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm
@@ -134,6 +154,9 @@ export class MonitorController {
 
   @Patch(':monitorId')
   @UseGuards(MonitorExistsGuard, MonitorWriteGuard, MonitorIntervalGuard, MonitorConfigGuard)
+  @ApiParam({ name: 'monitorId', format: 'uuid', description: 'Monitor id.' })
+  @ApiOperation({ summary: 'Update a monitor', description: 'Updates monitor configuration. Requires write access.' })
+  @ApiOkResponse({ type: MonitorResponseDto })
   async update(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm,
@@ -160,6 +183,9 @@ export class MonitorController {
 
   @Delete(':monitorId')
   @UseGuards(MonitorExistsGuard, MonitorWriteGuard)
+  @ApiParam({ name: 'monitorId', format: 'uuid', description: 'Monitor id.' })
+  @ApiOperation({ summary: 'Delete a monitor', description: 'Deletes the monitor. Requires write access.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm

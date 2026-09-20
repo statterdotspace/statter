@@ -13,6 +13,15 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import {
+  ApiCreatedResponse,
+  ApiExtraModels,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  getSchemaPath,
+} from '@nestjs/swagger';
+import {
   StatusPageDomainStatus,
   StatusPageOrm,
   StatusPageVisibility,
@@ -52,7 +61,14 @@ import { StatusPageSlugAvailableGuard } from './guards/status-page-slug-availabl
 import { formatDomain } from './helpers/normalize-domain';
 import { StatusPageDomainService } from './services/status-page-domain.service';
 import { StatusPageService } from './services/status-page.service';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../core/swagger/success-response.dto';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
+import { ApiPaginatedResponse } from '../core/swagger/api-paginated-response.decorator';
 
+@ApiTags(SWAGGER_TAGS.STATUS_PAGES)
+@ApiWorkspaceScoped()
+@ApiExtraModels(StatusPageResponseDto)
 @Controller('status-pages')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
@@ -68,11 +84,15 @@ export class StatusPageController {
    * from this rather than duplicating the matrix.
    */
   @Get('capabilities')
+  @ApiOperation({ summary: 'Status page capabilities', description: 'What the workspace plan allows for status pages (history, branding, embeds, …).' })
+  @ApiOkResponse({ description: 'Capability matrix for the current plan.' })
   getCapabilities(@CurrentWorkspace() workspace: WorkspaceOrm) {
     return getStatusPageCapabilities(getWorkspacePlan(workspace));
   }
 
   @Get()
+  @ApiOperation({ summary: 'List status pages', description: 'Paginated status pages for the workspace.' })
+  @ApiPaginatedResponse(StatusPageResponseDto)
   async list(@CurrentWorkspace() workspace: WorkspaceOrm, @Query() query: ListStatusPagesQueryDto) {
     const result = await this.statusPageService.findManyByWorkspaceId(workspace.id, {
       page: query.page,
@@ -85,6 +105,8 @@ export class StatusPageController {
 
   @Post()
   @UseGuards(WorkspaceWriteGuard, StatusPageLimitGuard, StatusPageSlugAvailableGuard)
+  @ApiOperation({ summary: 'Create a status page', description: 'Creates a status page. Requires write access and available plan quota.' })
+  @ApiCreatedResponse({ type: StatusPageResponseDto })
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentUser() user: UserOrm,
@@ -129,6 +151,9 @@ export class StatusPageController {
 
   @Get(':statusPageId')
   @UseGuards(StatusPageExistsGuard)
+  @ApiParam({ name: 'statusPageId', format: 'uuid', description: 'Status page id.' })
+  @ApiOperation({ summary: 'Get a status page by id' })
+  @ApiOkResponse({ type: StatusPageResponseDto })
   getById(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm
@@ -144,6 +169,9 @@ export class StatusPageController {
     StatusPageAccessSettingsGuard,
     StatusPageSlugAvailableGuard
   )
+  @ApiParam({ name: 'statusPageId', format: 'uuid', description: 'Status page id.' })
+  @ApiOperation({ summary: 'Update a status page', description: 'Updates branding, visibility, features and access settings. Requires write access.' })
+  @ApiOkResponse({ type: StatusPageResponseDto })
   async update(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm,
@@ -194,6 +222,9 @@ export class StatusPageController {
 
   @Delete(':statusPageId')
   @UseGuards(WorkspaceWriteGuard, StatusPageExistsGuard)
+  @ApiParam({ name: 'statusPageId', format: 'uuid', description: 'Status page id.' })
+  @ApiOperation({ summary: 'Delete a status page', description: 'Deletes the status page. Requires write access.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm
@@ -205,6 +236,9 @@ export class StatusPageController {
   @Post(':statusPageId/assets/upload-url')
   @UseGuards(WorkspaceWriteGuard, StatusPageExistsGuard, StatusPageCapabilityGuard)
   @RequiresStatusPageCapability('customLogo')
+  @ApiParam({ name: 'statusPageId', format: 'uuid', description: 'Status page id.' })
+  @ApiOperation({ summary: 'Get a status page asset upload URL', description: 'Returns a presigned S3 URL for a logo/favicon upload. Requires the customLogo capability.' })
+  @ApiOkResponse({ type: UploadUrlResponseDto })
   async generateAssetUploadUrl(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentWorkspace() workspace: WorkspaceOrm,
@@ -227,6 +261,18 @@ export class StatusPageController {
     StatusPageFeaturesGuard,
     StatusPageDomainAvailableGuard
   )
+  @ApiParam({ name: 'statusPageId', format: 'uuid', description: 'Status page id.' })
+  @ApiOperation({ summary: 'Set a custom domain', description: 'Assigns a custom domain and restarts DNS verification. Requires write access.' })
+  @ApiOkResponse({
+    description: 'The updated status page and the DNS records to configure.',
+    schema: {
+      type: 'object',
+      properties: {
+        statusPage: { $ref: getSchemaPath(StatusPageResponseDto) },
+        instructions: { type: 'object' },
+      },
+    },
+  })
   async setDomain(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm,
@@ -253,6 +299,17 @@ export class StatusPageController {
 
   @Get(':statusPageId/domain')
   @UseGuards(StatusPageExistsGuard)
+  @ApiParam({ name: 'statusPageId', format: 'uuid', description: 'Status page id.' })
+  @ApiOperation({ summary: 'Get custom domain status', description: 'Returns the status page and, when a custom domain is set, its DNS instructions.' })
+  @ApiOkResponse({
+    schema: {
+      type: 'object',
+      properties: {
+        statusPage: { $ref: getSchemaPath(StatusPageResponseDto) },
+        instructions: { type: 'object', nullable: true },
+      },
+    },
+  })
   getDomain(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm
@@ -267,6 +324,17 @@ export class StatusPageController {
 
   @Post(':statusPageId/domain/verify')
   @UseGuards(WorkspaceWriteGuard, StatusPageExistsGuard, StatusPageHasCustomDomainGuard)
+  @ApiParam({ name: 'statusPageId', format: 'uuid', description: 'Status page id.' })
+  @ApiOperation({ summary: 'Verify a custom domain', description: 'Re-checks DNS for the configured custom domain. Requires write access.' })
+  @ApiOkResponse({
+    schema: {
+      type: 'object',
+      properties: {
+        statusPage: { $ref: getSchemaPath(StatusPageResponseDto) },
+        instructions: { type: 'object' },
+      },
+    },
+  })
   async verifyDomain(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm
@@ -280,6 +348,9 @@ export class StatusPageController {
 
   @Delete(':statusPageId/domain')
   @UseGuards(WorkspaceWriteGuard, StatusPageExistsGuard)
+  @ApiParam({ name: 'statusPageId', format: 'uuid', description: 'Status page id.' })
+  @ApiOperation({ summary: 'Remove a custom domain', description: 'Detaches the custom domain from the status page. Requires write access.' })
+  @ApiOkResponse({ type: StatusPageResponseDto })
   async removeDomain(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm

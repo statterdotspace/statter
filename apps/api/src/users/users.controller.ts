@@ -8,6 +8,7 @@ import {
   Res,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Response } from 'express';
 import { toDto } from '@statter/utils';
@@ -28,7 +29,12 @@ import { ToggleTwoFactorDto } from './dto/request/toggle-two-factor.dto';
 import { UserResponseDto } from './dto/response/user-response.dto';
 import { UsersService } from './users.service';
 import { PASSWORD_CHANGE_REQUEST_EVENT } from './events/password-change-request.event';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../core/swagger/success-response.dto';
+import { ApiAuth } from '../core/swagger/swagger.decorators';
 
+@ApiTags(SWAGGER_TAGS.USERS)
+@ApiAuth()
 @Auth()
 @Controller('users')
 export class UsersController {
@@ -40,11 +46,15 @@ export class UsersController {
   ) {}
 
   @Get('me')
+  @ApiOperation({ summary: 'Get the current user', description: 'Returns the authenticated user profile.' })
+  @ApiOkResponse({ type: UserResponseDto })
   async getMe(@CurrentUser() user: UserOrm) {
     return toDto(UserResponseDto, user);
   }
 
   @Patch('me/profile')
+  @ApiOperation({ summary: 'Update profile', description: 'Updates the current user first/last name.' })
+  @ApiOkResponse({ type: UserResponseDto })
   async updateProfile(@CurrentUser('id') userId: string, @Body() dto: UpdateProfileDto) {
     const user = await this.usersService.update(userId, {
       firstName: dto.firstName,
@@ -54,6 +64,11 @@ export class UsersController {
   }
 
   @Post('me/password/request')
+  @ApiOperation({
+    summary: 'Request a password change',
+    description: 'Sends an OTP code to the user email to authorize a password change.',
+  })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async requestPasswordChange(@CurrentUser() user: UserOrm) {
     await this.eventEmitter.emitAsync(PASSWORD_CHANGE_REQUEST_EVENT, {
       identifier: user.email,
@@ -64,6 +79,11 @@ export class UsersController {
   }
 
   @Patch('me/password')
+  @ApiOperation({
+    summary: 'Confirm a password change',
+    description: 'Verifies the OTP code and updates the password.',
+  })
+  @ApiOkResponse({ type: UserResponseDto })
   async confirmPasswordChange(@CurrentUser() user: UserOrm, @Body() dto: ConfirmPasswordChangeDto) {
     const verification = await this.verificationCodeService.verify(
       user.email,
@@ -83,12 +103,16 @@ export class UsersController {
   }
 
   @Patch('me/two-factor')
+  @ApiOperation({ summary: 'Toggle two-factor', description: 'Enables or disables two-factor authentication.' })
+  @ApiOkResponse({ type: UserResponseDto })
   async toggleTwoFactor(@CurrentUser('id') userId: string, @Body() dto: ToggleTwoFactorDto) {
     const user = await this.usersService.update(userId, { isTwoFactorEnabled: dto.enabled });
     return toDto(UserResponseDto, user);
   }
 
   @Delete('me')
+  @ApiOperation({ summary: 'Delete account', description: 'Soft-deletes the current user and clears auth cookies.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async deleteAccount(
     @CurrentUser('id') userId: string,
     @Res({ passthrough: true }) response: Response
@@ -99,6 +123,11 @@ export class UsersController {
   }
 
   @Post('me/avatar/upload-url')
+  @ApiOperation({
+    summary: 'Get an avatar upload URL',
+    description: 'Returns a presigned S3 URL for uploading a new avatar image.',
+  })
+  @ApiOkResponse({ type: UploadUrlResponseDto })
   async generateAvatarUploadUrl(
     @CurrentUser('id') userId: string,
     @Body() dto: GenerateAvatarUploadUrlDto
@@ -113,6 +142,8 @@ export class UsersController {
   }
 
   @Patch('me/avatar')
+  @ApiOperation({ summary: 'Update avatar', description: 'Sets the current user avatar URL.' })
+  @ApiOkResponse({ type: UserResponseDto })
   async updateAvatar(@CurrentUser('id') userId: string, @Body() dto: UpdateAvatarDto) {
     const user = await this.usersService.update(userId, { avatarUrl: dto.avatarUrl });
     return toDto(UserResponseDto, user);

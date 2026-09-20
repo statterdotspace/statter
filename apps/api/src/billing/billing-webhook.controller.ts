@@ -1,4 +1,5 @@
 import { Controller, Post, Req, UseGuards } from '@nestjs/common';
+import { ApiExcludeController } from '@nestjs/swagger';
 import {
   EventEntity,
   EventName,
@@ -20,6 +21,9 @@ import { getPlanByPriceId } from './helpers/get-plan-by-price-id';
 import { PLAN_LIMITS } from './constants/limits.constants';
 import { RequestContext } from '../core/types/request-context.types';
 
+// Inbound Paddle webhook (signature-verified). Not part of the consumer-facing
+// API surface, so it is excluded from the OpenAPI document.
+@ApiExcludeController()
 @Controller('billing/webhook')
 @UseGuards(PaddleWebhookSignatureGuard, PaddleWebhookWorkspaceGuard)
 export class BillingWebhookController {

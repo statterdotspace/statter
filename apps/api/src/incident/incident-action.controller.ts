@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { IncidentEventType, IncidentOrm, UserOrm, WorkspaceOrm } from '@statter/database';
 import { toDto } from '@statter/utils';
@@ -27,12 +28,17 @@ import { IncidentOpenGuard } from './guards/incident-open.guard';
 import { WorkspaceIncidentExistsGuard } from './guards/workspace-incident-exists.guard';
 import { IncidentEventService } from './incident-event.service';
 import { IncidentService } from './incident.service';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
 
 /**
  * Acknowledge, assign, discuss and resolve an incident where it happened.
  * Every action appends to the timeline, which is what turns a post-mortem from
  * a writing task into a read.
  */
+@ApiTags(SWAGGER_TAGS.INCIDENTS)
+@ApiWorkspaceScoped()
+@ApiParam({ name: 'incidentId', format: 'uuid', description: 'Incident id.' })
 @Controller('incidents/:incidentId')
 @UseGuards(
   WorkspaceHeaderGuard,
@@ -49,6 +55,8 @@ export class IncidentActionController {
   ) {}
 
   @Get('timeline')
+  @ApiOperation({ summary: 'Incident timeline', description: 'Chronological list of events recorded against the incident.' })
+  @ApiOkResponse({ type: IncidentEventResponseDto, isArray: true })
   async timeline(
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
     @CurrentIncident() incident: IncidentOrm
@@ -59,6 +67,8 @@ export class IncidentActionController {
 
   @Post('acknowledge')
   @UseGuards(WorkspaceWriteGuard, IncidentOpenGuard, IncidentNotAcknowledgedGuard)
+  @ApiOperation({ summary: 'Acknowledge incident', description: 'Acknowledges the incident, stopping escalation. Requires write access.' })
+  @ApiOkResponse({ type: IncidentResponseDto })
   async acknowledge(
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
     @CurrentIncident() incident: IncidentOrm,
@@ -87,6 +97,8 @@ export class IncidentActionController {
 
   @Post('assign')
   @UseGuards(WorkspaceWriteGuard, IncidentOpenGuard, AssigneeIsMemberGuard)
+  @ApiOperation({ summary: 'Assign incident', description: 'Assigns or unassigns the incident to a workspace member. Requires write access.' })
+  @ApiOkResponse({ type: IncidentResponseDto })
   async assign(
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
     @CurrentIncident() incident: IncidentOrm,
@@ -109,6 +121,8 @@ export class IncidentActionController {
 
   @Post('comment')
   @UseGuards(WorkspaceWriteGuard)
+  @ApiOperation({ summary: 'Comment on incident', description: 'Appends a comment event to the incident timeline. Requires write access.' })
+  @ApiOkResponse({ type: IncidentEventResponseDto })
   async comment(
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
     @CurrentIncident() incident: IncidentOrm,
@@ -127,6 +141,8 @@ export class IncidentActionController {
 
   @Post('severity')
   @UseGuards(WorkspaceWriteGuard, IncidentOpenGuard)
+  @ApiOperation({ summary: 'Change incident severity', description: 'Updates the incident severity and records the change. Requires write access.' })
+  @ApiOkResponse({ type: IncidentResponseDto })
   async changeSeverity(
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
     @CurrentIncident() incident: IncidentOrm,
@@ -149,6 +165,8 @@ export class IncidentActionController {
 
   @Post('resolve')
   @UseGuards(WorkspaceWriteGuard, IncidentOpenGuard)
+  @ApiOperation({ summary: 'Resolve incident', description: 'Manually resolves the incident and records duration. Requires write access.' })
+  @ApiOkResponse({ type: IncidentResponseDto })
   async resolve(
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
     @CurrentIncident() incident: IncidentOrm,

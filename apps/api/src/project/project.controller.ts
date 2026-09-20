@@ -11,6 +11,14 @@ import {
   NotFoundException,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiCreatedResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ProjectOrm, WorkspaceOrm } from '@statter/database';
 import { slugify, toDto, toPaginatedDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
@@ -29,7 +37,13 @@ import { ProjectLimitGuard } from './guards/project-limit.guard';
 import { ProjectWriteGuard } from './guards/project-write.guard';
 import { ProjectService } from './project.service';
 import { ListProjectsQueryDto } from './dto/request/list-projects-query.dto';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../core/swagger/success-response.dto';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
+import { ApiPaginatedResponse } from '../core/swagger/api-paginated-response.decorator';
 
+@ApiTags(SWAGGER_TAGS.PROJECTS)
+@ApiWorkspaceScoped()
 @Controller('projects')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
@@ -38,6 +52,8 @@ export class ProjectController {
 
   @Post()
   @UseGuards(WorkspaceWriteGuard, ProjectLimitGuard)
+  @ApiOperation({ summary: 'Create a project', description: 'Creates a project in the current workspace. Requires write access and available plan quota.' })
+  @ApiCreatedResponse({ type: ProjectResponseDto })
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentUser('id') userId: string,
@@ -55,6 +71,8 @@ export class ProjectController {
   }
 
   @Get()
+  @ApiOperation({ summary: 'List projects', description: 'Returns projects in the current workspace, paginated and filterable.' })
+  @ApiPaginatedResponse(ProjectResponseDto)
   async list(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @Query() query: ListProjectsQueryDto
@@ -75,6 +93,10 @@ export class ProjectController {
 
   @Get(':projectId')
   @UseGuards(ProjectExistsGuard)
+  @ApiParam({ name: 'projectId', format: 'uuid', description: 'Project id.' })
+  @ApiOperation({ summary: 'Get a project by id' })
+  @ApiOkResponse({ type: ProjectResponseDto })
+  @ApiNotFoundResponse({ description: 'Project not found in workspace.' })
   getById(
     @Param('projectId', ParseUUIDPipe) _projectId: string,
     @CurrentProject() project: ProjectOrm
@@ -83,6 +105,10 @@ export class ProjectController {
   }
 
   @Get('slug/:projectSlug')
+  @ApiParam({ name: 'projectSlug', description: 'Project slug, unique within the workspace.' })
+  @ApiOperation({ summary: 'Get a project by slug' })
+  @ApiOkResponse({ type: ProjectResponseDto })
+  @ApiNotFoundResponse({ description: 'Project not found in workspace.' })
   async getBySlug(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @Param('projectSlug') projectSlug: string
@@ -98,6 +124,9 @@ export class ProjectController {
 
   @Patch(':projectId')
   @UseGuards(ProjectExistsGuard, ProjectWriteGuard)
+  @ApiParam({ name: 'projectId', format: 'uuid', description: 'Project id.' })
+  @ApiOperation({ summary: 'Update a project', description: 'Updates name, description and/or slug. Requires write access.' })
+  @ApiOkResponse({ type: ProjectResponseDto })
   async update(
     @Param('projectId', ParseUUIDPipe) _projectId: string,
     @CurrentProject() project: ProjectOrm,
@@ -114,6 +143,9 @@ export class ProjectController {
 
   @Delete(':projectId')
   @UseGuards(ProjectExistsGuard, ProjectWriteGuard)
+  @ApiParam({ name: 'projectId', format: 'uuid', description: 'Project id.' })
+  @ApiOperation({ summary: 'Delete a project', description: 'Deletes the project and its monitors. Requires write access.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('projectId', ParseUUIDPipe) _projectId: string,
     @CurrentProject() project: ProjectOrm

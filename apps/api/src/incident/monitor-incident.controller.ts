@@ -1,4 +1,5 @@
 import { Controller, Get, Param, ParseUUIDPipe, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { IncidentOrm, MonitorOrm } from '@statter/database';
 import { toDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
@@ -16,7 +17,12 @@ import {
   MonitorUptimeSummaryDto,
 } from './dto/response/monitor-uptime-summary.dto';
 import { IncidentService } from './incident.service';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
 
+@ApiTags(SWAGGER_TAGS.INCIDENTS)
+@ApiWorkspaceScoped()
+@ApiParam({ name: 'monitorId', format: 'uuid', description: 'Monitor id.' })
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, MonitorExistsGuard)
 @Auth()
 @Controller('monitors/:monitorId/incidents')
@@ -25,6 +31,8 @@ export class MonitorIncidentController {
 
   // NOTE: declared before ':incidentId' so "report" isn't parsed as a UUID param.
   @Get('report')
+  @ApiOperation({ summary: 'Monitor uptime report', description: 'Current status plus per-period and daily uptime summaries for the monitor.' })
+  @ApiOkResponse({ type: MonitorUptimeSummaryDto })
   async report(@CurrentMonitor() monitor: MonitorOrm): Promise<MonitorUptimeSummaryDto> {
     const [periodRows, dailyRows, current] = await Promise.all([
       this.incidentService.getMonitorPeriodStats(monitor.id),
@@ -76,6 +84,9 @@ export class MonitorIncidentController {
 
   @Get(':incidentId')
   @UseGuards(IncidentExistsGuard)
+  @ApiParam({ name: 'incidentId', format: 'uuid', description: 'Incident id.' })
+  @ApiOperation({ summary: 'Get a monitor incident by id' })
+  @ApiOkResponse({ type: IncidentResponseDto })
   getById(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,

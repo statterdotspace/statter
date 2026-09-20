@@ -1,4 +1,5 @@
 import {  Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { WorkspaceOrm } from '@statter/database';
 import { toPaginatedDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
@@ -9,7 +10,12 @@ import { WorkspaceMemberGuard } from '../workspace/guards/workspace-member.guard
 import { IncidentService } from './incident.service';
 import { ListIncidentsQueryDto } from './dto/request/list-incidents-query.dto';
 import { IncidentResponseDto } from './dto/response/incident-response.dto';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
+import { ApiPaginatedResponse } from '../core/swagger/api-paginated-response.decorator';
 
+@ApiTags(SWAGGER_TAGS.INCIDENTS)
+@ApiWorkspaceScoped()
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
 @Controller('incidents')
@@ -17,6 +23,8 @@ export class IncidentController {
   constructor(private readonly incidentService: IncidentService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List incidents', description: 'Paginated incidents for the workspace, filterable by monitor, project, status, severity and assignee.' })
+  @ApiPaginatedResponse(IncidentResponseDto)
   async list(
     @CurrentWorkspace() workspace: WorkspaceOrm ,
     @Query() query: ListIncidentsQueryDto
