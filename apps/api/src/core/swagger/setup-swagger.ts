@@ -7,12 +7,12 @@ import { SWAGGER_TAGS } from './swagger.tags';
 export const SWAGGER_PATH = 'docs';
 
 /**
- * Builds the OpenAPI document and mounts the Swagger UI at `/docs`
- * (JSON at `/docs-json`, YAML at `/docs-yaml`). Returns the document so it can
- * also be written to a file for downstream tooling (e.g. Mintlify).
+ * The OpenAPI document metadata (title, version, security schemes, tags).
+ * Shared by the runtime Swagger UI and the offline spec generator so both
+ * produce an identical document.
  */
-export function setupSwagger(app: INestApplication): OpenAPIObject {
-  const config = new DocumentBuilder()
+export function buildOpenApiConfig() {
+  return new DocumentBuilder()
     .setTitle('Statter API')
     .setDescription('REST API for the Statter uptime monitoring platform.')
     .setVersion('0.0.1')
@@ -44,8 +44,15 @@ export function setupSwagger(app: INestApplication): OpenAPIObject {
     .addTag(SWAGGER_TAGS.BILLING, 'Subscriptions and billing')
     .addTag(SWAGGER_TAGS.INTERNAL, 'Service-to-service endpoints (internal API key)')
     .build();
+}
 
-  const document = SwaggerModule.createDocument(app, config);
+/**
+ * Builds the OpenAPI document and mounts the Swagger UI at `/docs`
+ * (JSON at `/docs-json`, YAML at `/docs-yaml`). Returns the document so it can
+ * also be written to a file for downstream tooling (e.g. the docs site).
+ */
+export function setupSwagger(app: INestApplication): OpenAPIObject {
+  const document = SwaggerModule.createDocument(app, buildOpenApiConfig());
 
   SwaggerModule.setup(SWAGGER_PATH, app, document, {
     swaggerOptions: { persistAuthorization: true },

@@ -1,0 +1,34 @@
+# deps
+/node_modules
+
+# generated content
+.source
+# OpenAPI spec copied from apps/api and the API reference pages generated from it.
+# Only the hand-written landing page and root-toggle config are version-controlled.
+/openapi.json
+/content/docs/api/*
+!/content/docs/api/index.mdx
+!/content/docs/api/meta.json
+# Raw MDX mirrored to each page's path by scripts/generate-static-docs.mts
+/public/docs/
+
+# test & build
+/coverage
+/.next/
+/out/
+/build
+*.tsbuildinfo
+
+# misc
+.DS_Store
+*.pem
+/.pnp
+.pnp.js
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# others
+.env*.local
+.vercel
+next-env.d.ts
