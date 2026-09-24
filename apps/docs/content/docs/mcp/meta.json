@@ -1,0 +1,15 @@
+{
+  "title": "Statter MCP",
+  "description": "Model Context Protocol server",
+  "icon": "Plug",
+  "root": true,
+  "pages": [
+    "index",
+    "---Setup---",
+    "installation",
+    "configuration",
+    "---Reference---",
+    "tools",
+    "resources"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "title": "Statter SDK",
+  "description": "Official client libraries",
+  "icon": "Package",
+  "root": true,
+  "pages": [
+    "index",
+    "---Getting Started---",
+    "installation",
+    "quickstart",
+    "---Guides---",
+    "authentication",
+    "monitors"
+  ]
+}

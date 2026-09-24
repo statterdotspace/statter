@@ -4,7 +4,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "out/**"]
     },
     "dev": {
       "dependsOn": ["^build"],
@@ -28,6 +28,24 @@
     },
     "test:e2e": {
       "dependsOn": ["^build"]
+    },
+    "generate:openapi": {
+      "dependsOn": ["build"],
+      "outputs": ["openapi.json"]
+    },
+    "openapi:mdx": {
+      "dependsOn": ["api#generate:openapi"],
+      "inputs": ["scripts/**", "lib/openapi.ts"],
+      "outputs": ["openapi.json", "content/docs/api/**"]
+    },
+    "docs#build": {
+      "dependsOn": ["openapi:mdx"],
+      "outputs": [".next/**", "!.next/cache/**", "out/**", "public/docs/**"]
+    },
+    "docs#dev": {
+      "dependsOn": ["openapi:mdx"],
+      "cache": false,
+      "persistent": true
     }
   }
 }

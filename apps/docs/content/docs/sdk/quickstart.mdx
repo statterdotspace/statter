@@ -1,0 +1,22 @@
+---
+title: Quickstart
+description: Create your first monitor with the SDK in under a minute.
+---
+
+```ts
+import { Statter } from '@statter/sdk';
+
+const statter = new Statter({ apiKey: process.env.STATTER_API_KEY });
+
+const monitor = await statter.monitors.create({
+  projectId: 'prj_123',
+  name: 'Marketing site',
+  url: 'https://example.com',
+  type: 'https',
+  region: 'eu',
+});
+
+console.log(monitor.id);
+```
+
+> Placeholder page for testing the sidebar.

@@ -9,6 +9,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { StatusPageComponentOrm, StatusPageGroupOrm, StatusPageOrm } from '@statter/database';
 import { toDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
@@ -40,7 +41,13 @@ import { StatusPageComponentExistsGuard } from './guards/status-page-component-e
 import { StatusPageExistsGuard } from './guards/status-page-exists.guard';
 import { StatusPageGroupExistsGuard } from './guards/status-page-group-exists.guard';
 import { StatusPageComponentService } from './services/status-page-component.service';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../core/swagger/success-response.dto';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
 
+@ApiTags(SWAGGER_TAGS.STATUS_PAGES)
+@ApiWorkspaceScoped()
+@ApiParam({ name: 'statusPageId', format: 'uuid', description: 'Status page id.' })
 @Controller('status-pages/:statusPageId')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, StatusPageExistsGuard)
 @Auth()
@@ -49,6 +56,8 @@ export class StatusPageComponentController {
 
   /** Groups and components in one call — the editor renders the whole tree. */
   @Get('layout')
+  @ApiOperation({ summary: 'Get status page layout', description: 'Groups and components in one call — the full editor tree.' })
+  @ApiOkResponse({ type: StatusPageLayoutResponseDto })
   async getLayout(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm
@@ -69,6 +78,8 @@ export class StatusPageComponentController {
     BodyMonitorBelongsToWorkspaceGuard,
     BodyStatusPageGroupBelongsToPageGuard
   )
+  @ApiOperation({ summary: 'Create a component', description: 'Adds a component to the status page. Requires write access.' })
+  @ApiOkResponse({ type: StatusPageComponentResponseDto })
   async createComponent(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm,
@@ -100,6 +111,9 @@ export class StatusPageComponentController {
     BodyMonitorBelongsToWorkspaceGuard,
     BodyStatusPageGroupBelongsToPageGuard
   )
+  @ApiParam({ name: 'componentId', format: 'uuid', description: 'Component id.' })
+  @ApiOperation({ summary: 'Update a component', description: 'Updates a component and, when its group changes, repositions it. Requires write access.' })
+  @ApiOkResponse({ type: StatusPageComponentResponseDto })
   async updateComponent(
     @Param('statusPageId', ParseUUIDPipe) _pageId: string,
     @Param('componentId', ParseUUIDPipe) _componentId: string,
@@ -129,6 +143,9 @@ export class StatusPageComponentController {
 
   @Delete('components/:componentId')
   @UseGuards(WorkspaceWriteGuard, StatusPageComponentExistsGuard)
+  @ApiParam({ name: 'componentId', format: 'uuid', description: 'Component id.' })
+  @ApiOperation({ summary: 'Delete a component', description: 'Removes a component from the status page. Requires write access.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async removeComponent(
     @Param('statusPageId', ParseUUIDPipe) _pageId: string,
     @Param('componentId', ParseUUIDPipe) _componentId: string,
@@ -143,6 +160,8 @@ export class StatusPageComponentController {
   @Post('groups')
   @UseGuards(WorkspaceWriteGuard, StatusPageCapabilityGuard)
   @RequiresStatusPageCapability('componentGroups')
+  @ApiOperation({ summary: 'Create a component group', description: 'Adds a group to organise components. Requires write access and the componentGroups capability.' })
+  @ApiOkResponse({ type: StatusPageGroupResponseDto })
   async createGroup(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm,
@@ -163,6 +182,9 @@ export class StatusPageComponentController {
 
   @Patch('groups/:groupId')
   @UseGuards(WorkspaceWriteGuard, StatusPageGroupExistsGuard)
+  @ApiParam({ name: 'groupId', format: 'uuid', description: 'Group id.' })
+  @ApiOperation({ summary: 'Update a component group', description: 'Updates a component group. Requires write access.' })
+  @ApiOkResponse({ type: StatusPageGroupResponseDto })
   async updateGroup(
     @Param('statusPageId', ParseUUIDPipe) _pageId: string,
     @Param('groupId', ParseUUIDPipe) _groupId: string,
@@ -180,6 +202,9 @@ export class StatusPageComponentController {
   /** Deleting a group keeps its components — they move to the page's top level. */
   @Delete('groups/:groupId')
   @UseGuards(WorkspaceWriteGuard, StatusPageGroupExistsGuard)
+  @ApiParam({ name: 'groupId', format: 'uuid', description: 'Group id.' })
+  @ApiOperation({ summary: 'Delete a component group', description: 'Deletes a group; its components move to the page top level. Requires write access.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async removeGroup(
     @Param('statusPageId', ParseUUIDPipe) _pageId: string,
     @Param('groupId', ParseUUIDPipe) _groupId: string,
@@ -198,6 +223,8 @@ export class StatusPageComponentController {
    */
   @Post('layout/reorder')
   @UseGuards(WorkspaceWriteGuard, ReorderGroupsBelongToPageGuard)
+  @ApiOperation({ summary: 'Reorder layout', description: 'Persists a drag-and-drop arrangement and returns the freshly-read layout. Requires write access.' })
+  @ApiOkResponse({ type: StatusPageLayoutResponseDto })
   async reorderLayout(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm,

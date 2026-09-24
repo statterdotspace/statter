@@ -1,0 +1,26 @@
+---
+title: Introduction
+description: REST API reference for the Statter uptime monitoring platform.
+---
+
+The **Statter API** powers the uptime monitoring platform — monitors, checks,
+incidents, status pages, notifications and billing.
+
+This reference is generated automatically from the API's OpenAPI specification,
+so it always matches the deployed contract.
+
+## Authentication
+
+Most endpoints require a signed-in session. The API issues a JWT in an
+HTTP-only `accessToken` cookie (see the **Auth** endpoints). Workspace-scoped
+endpoints additionally require an `x-workspace-id` header identifying the active
+workspace. Service-to-service endpoints under **Internal** are protected by the
+`x-internal-api-key` header instead.
+
+## Base URL
+
+All routes are served under the `/api` prefix, e.g. `POST /api/monitors`.
+
+<Cards>
+  <Card title="API Reference" href="/docs/api" description="Browse every endpoint, grouped by feature." />
+</Cards>

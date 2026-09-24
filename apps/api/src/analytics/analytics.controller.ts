@@ -1,4 +1,5 @@
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { WorkspaceOrm } from '@statter/database';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentWorkspace } from '../workspace/decorators/current-workspace.decorator';
@@ -6,23 +7,25 @@ import { WorkspaceExistsGuard } from '../workspace/guards/workspace-exists.guard
 import { WorkspaceHeaderGuard } from '../workspace/guards/workspace-header.guard';
 import { WorkspaceMemberGuard } from '../workspace/guards/workspace-member.guard';
 import { AnalyticsQueryDto, SloQueryDto } from './dto/request/analytics-query.dto';
-import type {
+import {
   IncidentKpiResponseDto,
   IncidentKpiTrendPoint,
   SloMonitorRow,
   SloSummaryResponseDto,
 } from './dto/response/slo-summary-response.dto';
-import type {
+import {
   AnalyticsTimeseriesResponseDto,
   TimeseriesBucket,
 } from './dto/response/analytics-timeseries-response.dto';
-import type {
+import {
   AnalyticsBreakdownResponseDto,
   BreakdownItem,
 } from './dto/response/analytics-breakdown-response.dto';
 import type { AnalyticsFilters, BreakdownRaw } from './analytics.service';
 import { AnalyticsService } from './analytics.service';
 import { ANALYTICS_PERIOD, AnalyticsPeriod } from './constants/analytics-period.constant';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
 
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
@@ -33,6 +36,8 @@ const PERIOD_MS: Record<AnalyticsPeriod, number> = {
   [ANALYTICS_PERIOD.NINETY_DAYS]: DAY_IN_MS * 90,
 };
 
+@ApiTags(SWAGGER_TAGS.ANALYTICS)
+@ApiWorkspaceScoped()
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
 @Controller('analytics')
@@ -59,6 +64,11 @@ export class AnalyticsController {
   }
 
   @Get('slo')
+  @ApiOperation({
+    summary: 'SLO summary',
+    description: 'Per-monitor uptime against SLO targets with error-budget burn for the selected period.',
+  })
+  @ApiOkResponse({ type: SloSummaryResponseDto })
   async slo(
     @CurrentWorkspace() workspace: WorkspaceOrm ,
     @Query() query: SloQueryDto
@@ -128,6 +138,11 @@ export class AnalyticsController {
   }
 
   @Get('incidents')
+  @ApiOperation({
+    summary: 'Incident KPIs',
+    description: 'Incident counts, MTTR/MTBF, trend buckets and period-over-period change.',
+  })
+  @ApiOkResponse({ type: IncidentKpiResponseDto })
   async incidents(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @Query() query: AnalyticsQueryDto
@@ -183,6 +198,11 @@ export class AnalyticsController {
   }
 
   @Get('timeseries')
+  @ApiOperation({
+    summary: 'Latency & availability timeseries',
+    description: 'Bucketed latency percentiles and up/down check counts over the period.',
+  })
+  @ApiOkResponse({ type: AnalyticsTimeseriesResponseDto })
   async timeseries(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @Query() query: AnalyticsQueryDto
@@ -215,6 +235,11 @@ export class AnalyticsController {
   }
 
   @Get('breakdown')
+  @ApiOperation({
+    summary: 'Analytics breakdowns',
+    description: 'Grouped counts by region, status, status code, least reliable, slowest, failure reasons and latency distribution.',
+  })
+  @ApiOkResponse({ type: AnalyticsBreakdownResponseDto })
   async breakdown(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @Query() query: AnalyticsQueryDto

@@ -10,6 +10,7 @@ import {
   UnauthorizedException,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiProduces, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { Response } from 'express';
 import { randomBytes } from 'crypto';
 import {
@@ -39,12 +40,14 @@ import { StatusPageNotifierService } from './services/status-page-notifier.servi
 import { StatusPageSnapshotService } from './services/status-page-snapshot.service';
 import { StatusPageSubscriberService } from './services/status-page-subscriber.service';
 import { StatusPageValidDomainGuard } from './guards/status-page-valid-domain';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
 
 /**
  * Unauthenticated endpoints backing the public page. Everything here is
  * resolved by slug or by verified custom domain, and gated by the page's own
  * visibility settings rather than by workspace membership.
  */
+@ApiTags(SWAGGER_TAGS.STATUS_PAGES)
 @Controller('public/status-pages')
 export class PublicStatusPageController {
   constructor(
@@ -64,6 +67,9 @@ export class PublicStatusPageController {
    */
   @UseGuards(StatusPageValidDomainGuard)
   @Get('resolve')
+  @ApiOperation({ summary: 'Resolve a custom domain', description: 'Maps a verified custom domain to its status page slug. Only published pages with an active domain resolve.' })
+  @ApiQuery({ name: 'domain', description: 'The custom domain (host) to resolve.' })
+  @ApiOkResponse({ schema: { type: 'object', properties: { slug: { type: 'string' } } } })
   async resolveDomain(@Query('domain') domain: string) {
     const page = await this.statusPageService.findByCustomDomain(formatDomain(domain));
 
@@ -80,6 +86,9 @@ export class PublicStatusPageController {
    */
   @Get(':slug/access')
   @UseGuards(PublicStatusPageExistsGuard)
+  @ApiParam({ name: 'slug', description: 'Status page slug.' })
+  @ApiOperation({ summary: 'Get page access gate', description: 'Returns what kind of gate (public/password) the page shell should render before loading content.' })
+  @ApiOkResponse({ description: 'Minimal page metadata and its visibility.' })
   getAccess(@CurrentStatusPage() statusPage: StatusPageOrm) {
     return {
       name: statusPage.name,
@@ -93,6 +102,9 @@ export class PublicStatusPageController {
   /** Exchanges a password for a cookie that unlocks subsequent requests. */
   @Post(':slug/unlock')
   @UseGuards(PublicStatusPageExistsGuard)
+  @ApiParam({ name: 'slug', description: 'Status page slug.' })
+  @ApiOperation({ summary: 'Unlock a password-protected page', description: 'Exchanges the page password for a cookie that unlocks subsequent requests.' })
+  @ApiOkResponse({ schema: { type: 'object', properties: { unlocked: { type: 'boolean' } } } })
   async unlock(
     @CurrentStatusPage() statusPage: StatusPageOrm,
     @Body('password') password: string,
@@ -120,6 +132,9 @@ export class PublicStatusPageController {
 
   @Get(':slug')
   @UseGuards(PublicStatusPageExistsGuard, StatusPageAccessGuard)
+  @ApiParam({ name: 'slug', description: 'Status page slug.' })
+  @ApiOperation({ summary: 'Get public status snapshot', description: 'The full public snapshot: components, current statuses, uptime and recent incidents.' })
+  @ApiOkResponse({ description: 'Public status page snapshot.' })
   getSnapshot(@CurrentStatusPage() statusPage: StatusPageOrm) {
     return this.snapshotService.build(statusPage);
   }
@@ -128,6 +143,10 @@ export class PublicStatusPageController {
   @UseGuards(PublicStatusPageExistsGuard, StatusPageAccessGuard, PublicStatusPageCapabilityGuard)
   @RequiresStatusPageCapability('rssFeed')
   @Header('Content-Type', 'application/rss+xml; charset=utf-8')
+  @ApiParam({ name: 'slug', description: 'Status page slug.' })
+  @ApiOperation({ summary: 'Incident RSS feed', description: 'RSS feed of incidents for the status page. Requires the rssFeed capability.' })
+  @ApiProduces('application/rss+xml')
+  @ApiOkResponse({ description: 'RSS 2.0 XML document.', schema: { type: 'string' } })
   async getFeed(@CurrentStatusPage() statusPage: StatusPageOrm) {
     const snapshot = await this.snapshotService.build(statusPage);
     return buildRssFeed(snapshot);
@@ -141,6 +160,11 @@ export class PublicStatusPageController {
   @RequiresStatusPageCapability('embeds')
   @Header('Content-Type', 'image/svg+xml; charset=utf-8')
   @Header('Cache-Control', 'max-age=60, s-maxage=60')
+  @ApiParam({ name: 'slug', description: 'Status page slug.' })
+  @ApiQuery({ name: 'label', required: false, description: 'Override the badge label (defaults to the page name).' })
+  @ApiOperation({ summary: 'Status badge (SVG)', description: 'An embeddable SVG status badge. Requires the embeds capability.' })
+  @ApiProduces('image/svg+xml')
+  @ApiOkResponse({ description: 'SVG badge document.', schema: { type: 'string' } })
   async getBadge(@CurrentStatusPage() statusPage: StatusPageOrm, @Query('label') label?: string) {
     const snapshot = await this.snapshotService.build(statusPage);
     return buildStatusBadge((label || statusPage.name).slice(0, 40), snapshot.overallStatus);
@@ -155,6 +179,9 @@ export class PublicStatusPageController {
     StatusPageSubscriptionsEnabledGuard,
     StatusPageSubscriberChannelAllowedGuard
   )
+  @ApiParam({ name: 'slug', description: 'Status page slug.' })
+  @ApiOperation({ summary: 'Subscribe to a status page', description: 'Subscribes an email or webhook target to status updates. Email subscribers must confirm.' })
+  @ApiOkResponse({ schema: { type: 'object', properties: { status: { type: 'string', enum: ['pending_confirmation', 'confirmed'] } } } })
   async subscribe(
     @CurrentStatusPage() statusPage: StatusPageOrm,
     @Body() dto: SubscribeToStatusPageDto
@@ -210,6 +237,8 @@ export class PublicStatusPageController {
   }
 
   @Post('subscriptions/confirm')
+  @ApiOperation({ summary: 'Confirm a subscription', description: 'Confirms a pending email subscription using its token.' })
+  @ApiOkResponse({ schema: { type: 'object', properties: { status: { type: 'string', example: 'confirmed' } } } })
   async confirm(@Body() dto: StatusPageSubscriptionTokenDto) {
     const subscriber = await this.subscriberService.findByConfirmationToken(dto.token);
 
@@ -226,6 +255,8 @@ export class PublicStatusPageController {
   }
 
   @Post('subscriptions/unsubscribe')
+  @ApiOperation({ summary: 'Unsubscribe', description: 'Unsubscribes a target using its unsubscribe token. Idempotent.' })
+  @ApiOkResponse({ schema: { type: 'object', properties: { status: { type: 'string', example: 'unsubscribed' } } } })
   async unsubscribe(@Body() dto: StatusPageSubscriptionTokenDto) {
     const subscriber = await this.subscriberService.findByUnsubscribeToken(dto.token);
 

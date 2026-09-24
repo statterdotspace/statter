@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Patch, Post, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { WorkspaceMemberRole, UserOrm, WorkspaceOrm, WorkspacePlan } from '@statter/database';
 import { slugify, toDto } from '@statter/utils';
 import { PLAN_LIMITS } from '../billing/constants/limits.constants';
@@ -18,7 +19,12 @@ import { WorkspaceLastRemainingGuard } from './guards/workspace-last-remaining.g
 import { WorkspaceMemberGuard } from './guards/workspace-member.guard';
 import { WorkspaceWriteGuard } from './guards/workspace-write.guard';
 import { WorkspaceService } from './workspace.service';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../core/swagger/success-response.dto';
+import { ApiAuth, ApiWorkspaceHeader } from '../core/swagger/swagger.decorators';
 
+@ApiTags(SWAGGER_TAGS.WORKSPACES)
+@ApiAuth()
 @Auth()
 @Controller('workspaces')
 export class WorkspaceController {
@@ -28,6 +34,11 @@ export class WorkspaceController {
   ) {}
 
   @Post()
+  @ApiOperation({
+    summary: 'Create a workspace',
+    description: 'Creates a workspace, makes the caller its owner and seeds Free-plan limits.',
+  })
+  @ApiOkResponse({ type: WorkspaceResponseDto })
   async create(@CurrentUser() user: UserOrm, @Body() dto: CreateWorkspaceDto) {
     const workspace = await this.workspaceService.create({
       name: dto.name,
@@ -54,6 +65,8 @@ export class WorkspaceController {
   }
 
   @Get()
+  @ApiOperation({ summary: 'List my workspaces', description: 'Returns every workspace the caller belongs to.' })
+  @ApiOkResponse({ type: WorkspaceResponseDto, isArray: true })
   async list(@CurrentUser() user: UserOrm) {
     const workspaces = await this.workspaceService.findByUserId(user.id);
     return workspaces.map((workspace) => toDto(WorkspaceResponseDto, workspace));
@@ -61,12 +74,18 @@ export class WorkspaceController {
 
   @Get('current')
   @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
+  @ApiWorkspaceHeader()
+  @ApiOperation({ summary: 'Get the current workspace', description: 'Returns the workspace named by the `x-workspace-id` header.' })
+  @ApiOkResponse({ type: WorkspaceResponseDto })
   getCurrent(@CurrentWorkspace() workspace: WorkspaceOrm) {
     return toDto(WorkspaceResponseDto, workspace);
   }
 
   @Patch('current')
   @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, WorkspaceWriteGuard)
+  @ApiWorkspaceHeader()
+  @ApiOperation({ summary: 'Update the current workspace', description: 'Updates name, slug and/or logo. Requires write access.' })
+  @ApiOkResponse({ type: WorkspaceResponseDto })
   async update(@CurrentWorkspace() workspace: WorkspaceOrm, @Body() dto: UpdateWorkspaceDto) {
     const updated = await this.workspaceService.update(workspace.id, {
       name: dto.name,
@@ -85,6 +104,9 @@ export class WorkspaceController {
     WorkspaceWriteGuard,
     WorkspaceLastRemainingGuard
   )
+  @ApiWorkspaceHeader()
+  @ApiOperation({ summary: 'Delete the current workspace', description: 'Deletes the workspace. Blocked when it is the user last remaining workspace.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async remove(@CurrentWorkspace() workspace: WorkspaceOrm) {
     await this.workspaceService.delete(workspace.id);
     return { success: true };
@@ -92,6 +114,9 @@ export class WorkspaceController {
 
   @Post('current/logo/upload-url')
   @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, WorkspaceWriteGuard)
+  @ApiWorkspaceHeader()
+  @ApiOperation({ summary: 'Get a workspace logo upload URL', description: 'Returns a presigned S3 URL for uploading the workspace logo.' })
+  @ApiOkResponse({ type: UploadUrlResponseDto })
   async generateWorkspaceLogoUploadUrl(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @Body() dto: GenerateWorkspaceLogoUploadUrlDto
@@ -107,6 +132,9 @@ export class WorkspaceController {
 
   @Post('current/invite-code/reset')
   @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, WorkspaceWriteGuard)
+  @ApiWorkspaceHeader()
+  @ApiOperation({ summary: 'Reset the invite code', description: 'Regenerates the workspace shared invite code.' })
+  @ApiOkResponse({ type: WorkspaceResponseDto })
   async resetInviteCode(@CurrentWorkspace() workspace: WorkspaceOrm) {
     const updated = await this.workspaceService.update(workspace.id, {
       inviteCode: createInvitationToken(),

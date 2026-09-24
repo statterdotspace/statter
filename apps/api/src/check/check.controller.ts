@@ -1,4 +1,5 @@
 import { Controller, Get, Param, ParseUUIDPipe, Query, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { MonitorOrm } from '@statter/database';
 import { toDto, toPaginatedDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
@@ -11,12 +12,16 @@ import { CheckHistoryQueryDto } from './dto/request/check-history-query.dto';
 import { ListChecksQueryDto } from './dto/request/list-checks-query.dto';
 import { MonitorStatsQueryDto } from './dto/request/monitor-stats-query.dto';
 import { CheckResponseDto } from './dto/response/check-response.dto';
-import type {
+import {
   RequestWaterfallResponse,
   WaterfallPhase,
 } from './dto/response/request-waterfall-response.dto';
+import { MonitorStatsResponse } from './dto/response/monitor-stats-response.dto';
 import { StatsPeriod } from './dto/request/monitor-stats-query.dto';
 import { CheckService } from './check.service';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
+import { ApiPaginatedResponse } from '../core/swagger/api-paginated-response.decorator';
 
 const PERIOD_HOURS: Record<StatsPeriod, number> = { '24h': 24, '7d': 168, '30d': 720 };
 
@@ -37,6 +42,9 @@ const getStatsRange = (query: {
   return { from, to };
 };
 
+@ApiTags(SWAGGER_TAGS.CHECKS)
+@ApiWorkspaceScoped()
+@ApiParam({ name: 'monitorId', format: 'uuid', description: 'Monitor id the checks belong to.' })
 @Controller('monitors/:monitorId/checks')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, MonitorExistsGuard)
 @Auth()
@@ -44,6 +52,8 @@ export class CheckController {
   constructor(private readonly checkService: CheckService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List checks', description: 'Paginated check results for the monitor, newest first.' })
+  @ApiPaginatedResponse(CheckResponseDto)
   async list(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm,
@@ -58,6 +68,8 @@ export class CheckController {
   }
 
   @Get('latest')
+  @ApiOperation({ summary: 'Latest check', description: 'The most recent check result for the monitor.' })
+  @ApiOkResponse({ type: CheckResponseDto })
   async latest(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm
@@ -67,6 +79,8 @@ export class CheckController {
   }
 
   @Get('history')
+  @ApiOperation({ summary: 'Check history', description: 'Recent checks over the last N days (default 30), capped by `limit`.' })
+  @ApiOkResponse({ type: CheckResponseDto, isArray: true })
   async history(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm,
@@ -80,6 +94,8 @@ export class CheckController {
   }
 
   @Get('stats')
+  @ApiOperation({ summary: 'Monitor stats', description: 'Uptime, latency percentiles and daily uptime bars over an explicit range or fixed period.' })
+  @ApiOkResponse({ type: MonitorStatsResponse })
   async stats(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm,
@@ -94,6 +110,11 @@ export class CheckController {
    * each with average and p95 latency plus its share of the total.
    */
   @Get('waterfall')
+  @ApiOperation({
+    summary: 'Request waterfall',
+    description: 'Phase breakdown of the request — DNS, TCP, TLS, first byte and transfer — each with percentiles and its share of the total.',
+  })
+  @ApiOkResponse({ type: RequestWaterfallResponse })
   async waterfall(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm,
