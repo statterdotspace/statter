@@ -10,6 +10,7 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { NotificationRuleOrm, WorkspaceOrm } from '@statter/database';
 import { Auth } from '../../auth/decorators/auth.decorator';
 import { CurrentWorkspace } from '../../workspace/decorators/current-workspace.decorator';
@@ -29,7 +30,12 @@ import { NotificationRuleService } from '../services/notification-rule.service';
 import { NotificationsService } from '../services/notifications.service';
 import { NotificationsDispatcher } from '../notifications.dispatcher';
 import { buildSampleNotificationPayload } from '../helpers/build-sample-payload';
+import { SWAGGER_TAGS } from '../../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../../core/swagger/success-response.dto';
+import { ApiWorkspaceScoped } from '../../core/swagger/swagger.decorators';
 
+@ApiTags(SWAGGER_TAGS.NOTIFICATIONS)
+@ApiWorkspaceScoped()
 @Controller('notification-rules')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
@@ -41,12 +47,16 @@ export class NotificationRuleController {
   ) {}
 
   @Get()
+  @ApiOperation({ summary: 'List notification rules', description: 'Routing rules that map incident conditions to notification channels.' })
+  @ApiOkResponse({ description: 'Array of notification rules.' })
   list(@CurrentWorkspace() workspace: WorkspaceOrm) {
     return this.notificationRuleService.findAllByWorkspaceId(workspace.id);
   }
 
   @Post()
   @UseGuards(WorkspaceWriteGuard, RuleTargetsExistGuard, BodyEscalationPolicyExistsGuard)
+  @ApiOperation({ summary: 'Create a notification rule', description: 'Creates a routing rule. Requires write access.' })
+  @ApiOkResponse({ description: 'The created notification rule.' })
   create(@CurrentWorkspace() workspace: WorkspaceOrm, @Body() dto: CreateNotificationRuleDto) {
     return this.notificationRuleService.create({
       workspaceId: workspace.id,
@@ -62,6 +72,9 @@ export class NotificationRuleController {
 
   @Get(':ruleId')
   @UseGuards(NotificationRuleExistsGuard)
+  @ApiParam({ name: 'ruleId', format: 'uuid', description: 'Notification rule id.' })
+  @ApiOperation({ summary: 'Get a notification rule by id' })
+  @ApiOkResponse({ description: 'The notification rule.' })
   getById(
     @Param('ruleId', ParseUUIDPipe) _ruleId: string,
     @CurrentNotificationRule() rule: NotificationRuleOrm
@@ -76,6 +89,9 @@ export class NotificationRuleController {
     RuleTargetsExistGuard,
     BodyEscalationPolicyExistsGuard
   )
+  @ApiParam({ name: 'ruleId', format: 'uuid', description: 'Notification rule id.' })
+  @ApiOperation({ summary: 'Update a notification rule', description: 'Updates a routing rule. Requires write access.' })
+  @ApiOkResponse({ description: 'The updated notification rule.' })
   update(
     @Param('ruleId', ParseUUIDPipe) _ruleId: string,
     @CurrentNotificationRule() rule: NotificationRuleOrm,
@@ -90,6 +106,9 @@ export class NotificationRuleController {
 
   @Delete(':ruleId')
   @UseGuards(WorkspaceWriteGuard, NotificationRuleExistsGuard)
+  @ApiParam({ name: 'ruleId', format: 'uuid', description: 'Notification rule id.' })
+  @ApiOperation({ summary: 'Delete a notification rule', description: 'Deletes a routing rule. Requires write access.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('ruleId', ParseUUIDPipe) _ruleId: string,
     @CurrentNotificationRule() rule: NotificationRuleOrm
@@ -105,6 +124,18 @@ export class NotificationRuleController {
    */
   @Post(':ruleId/test')
   @UseGuards(WorkspaceWriteGuard, NotificationRuleExistsGuard)
+  @ApiParam({ name: 'ruleId', format: 'uuid', description: 'Notification rule id.' })
+  @ApiOperation({
+    summary: 'Test a notification rule',
+    description: 'Pushes a labelled sample incident through the rule real destinations. Requires write access.',
+  })
+  @ApiOkResponse({
+    description: 'Number of destinations tested and per-destination results.',
+    schema: {
+      type: 'object',
+      properties: { sent: { type: 'number', example: 2 }, results: { type: 'array', items: { type: 'object' } } },
+    },
+  })
   async test(
     @Param('ruleId', ParseUUIDPipe) _ruleId: string,
     @CurrentWorkspace() workspace: WorkspaceOrm,

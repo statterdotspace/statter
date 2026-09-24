@@ -1,4 +1,5 @@
 import { Controller, Delete, Get, Param, ParseUUIDPipe, Query, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { WorkspaceMemberRole, WorkspaceMemberOrm, WorkspaceOrm } from '@statter/database';
 import { toPaginatedDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
@@ -15,7 +16,13 @@ import { Member } from './decorators/member.decorator';
 import { UnifiedMemberRow } from './types';
 import { RemovableMemberGuard } from './guards/can-remove-member.guard';
 import { MembersService } from './members.service';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../core/swagger/success-response.dto';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
+import { ApiPaginatedResponse } from '../core/swagger/api-paginated-response.decorator';
 
+@ApiTags(SWAGGER_TAGS.MEMBERS)
+@ApiWorkspaceScoped()
 @Controller('workspaces/current')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
@@ -26,6 +33,11 @@ export class WorkspaceMembersController {
   ) {}
 
   @Get('members')
+  @ApiOperation({
+    summary: 'List workspace members',
+    description: 'Returns active members merged with pending invitations, paginated.',
+  })
+  @ApiPaginatedResponse(WorkspaceMemberRowDto)
   async listMembers(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @Member('role') memberRole: WorkspaceMemberRole,
@@ -84,6 +96,9 @@ export class WorkspaceMembersController {
 
   @Delete('members/:memberId')
   @UseGuards(WorkspaceWriteGuard, RemovableMemberGuard)
+  @ApiParam({ name: 'memberId', format: 'uuid', description: 'Workspace member id.' })
+  @ApiOperation({ summary: 'Remove a member', description: 'Removes a member from the workspace. Requires write access.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async removeMember(
     @Param('memberId', ParseUUIDPipe) _memberId: string,
     @CurrentMember() member: WorkspaceMemberOrm

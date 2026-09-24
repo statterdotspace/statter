@@ -1,0 +1,17 @@
+---
+title: Working with monitors
+description: List, create, update and delete monitors with the SDK.
+---
+
+```ts
+// List monitors
+const { data } = await statter.monitors.list({ perPage: 20 });
+
+// Update a monitor
+await statter.monitors.update('mon_123', { intervalSeconds: 60 });
+
+// Delete a monitor
+await statter.monitors.remove('mon_123');
+```
+
+> Placeholder page for testing the sidebar.

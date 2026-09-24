@@ -11,6 +11,13 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MaintenanceWindowOrm, UserOrm, WorkspaceOrm } from '@statter/database';
 import { toDto, toPaginatedDto } from '@statter/utils';
@@ -33,6 +40,10 @@ import { MaintenanceWindowResponseDto } from './dto/response/maintenance-window-
 import { BodyMonitorExistsGuard } from './guards/body-monitor-exists.guard';
 import { MaintenanceWindowExistsGuard } from './guards/maintenance-window-exists.guard';
 import { MaintenanceWindowService } from './maintenance-window.service';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../core/swagger/success-response.dto';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
+import { ApiPaginatedResponse } from '../core/swagger/api-paginated-response.decorator';
 
 /** Recurrence-related fields shared by the create and update DTOs. */
 interface RecurrenceInput {
@@ -45,6 +56,8 @@ interface RecurrenceInput {
   recurrenceMonthDay?: number | null;
 }
 
+@ApiTags(SWAGGER_TAGS.MAINTENANCE_WINDOWS)
+@ApiWorkspaceScoped()
 @Controller('maintenance-windows')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
@@ -56,6 +69,8 @@ export class MaintenanceWindowController {
 
   @Post()
   @UseGuards(WorkspaceWriteGuard, BodyMonitorExistsGuard)
+  @ApiOperation({ summary: 'Create a maintenance window', description: 'Schedules a one-off or recurring maintenance window. Requires write access.' })
+  @ApiCreatedResponse({ type: MaintenanceWindowResponseDto })
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentUser() user: UserOrm,
@@ -136,6 +151,8 @@ export class MaintenanceWindowController {
   }
 
   @Get()
+  @ApiOperation({ summary: 'List maintenance windows', description: 'Paginated maintenance windows for the workspace, filterable by monitor and status.' })
+  @ApiPaginatedResponse(MaintenanceWindowResponseDto)
   async list(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @Query() query: ListMaintenanceWindowsQueryDto
@@ -154,6 +171,9 @@ export class MaintenanceWindowController {
 
   @Get(':id')
   @UseGuards(MaintenanceWindowExistsGuard)
+  @ApiParam({ name: 'id', format: 'uuid', description: 'Maintenance window id.' })
+  @ApiOperation({ summary: 'Get a maintenance window by id' })
+  @ApiOkResponse({ type: MaintenanceWindowResponseDto })
   getById(
     @Param('id', ParseUUIDPipe) _id: string,
     @CurrentMaintenanceWindow() window: MaintenanceWindowOrm
@@ -163,6 +183,9 @@ export class MaintenanceWindowController {
 
   @Patch(':id')
   @UseGuards(WorkspaceWriteGuard, MaintenanceWindowExistsGuard, BodyMonitorExistsGuard)
+  @ApiParam({ name: 'id', format: 'uuid', description: 'Maintenance window id.' })
+  @ApiOperation({ summary: 'Update a maintenance window', description: 'Updates fields and, when the schedule changes, re-normalises the recurrence rule. Requires write access.' })
+  @ApiOkResponse({ type: MaintenanceWindowResponseDto })
   async update(
     @Param('id', ParseUUIDPipe) _id: string,
     @CurrentMaintenanceWindow() window: MaintenanceWindowOrm,
@@ -195,6 +218,9 @@ export class MaintenanceWindowController {
 
   @Delete(':id')
   @UseGuards(WorkspaceWriteGuard, MaintenanceWindowExistsGuard)
+  @ApiParam({ name: 'id', format: 'uuid', description: 'Maintenance window id.' })
+  @ApiOperation({ summary: 'Delete a maintenance window', description: 'Deletes the maintenance window. Requires write access.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('id', ParseUUIDPipe) _id: string,
     @CurrentMaintenanceWindow() window: MaintenanceWindowOrm

@@ -9,6 +9,14 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiExtraModels,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  getSchemaPath,
+} from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
@@ -45,7 +53,13 @@ import { UsersService } from '../users/users.service';
 import { InvitationManageGuard } from './guards/invitation-manage.guard';
 import { deduplicateInvitations } from './helpers/deduplicate-invitations.helper';
 import { InvitationAcceptGuard } from './guards/invitation-accept.guard';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../core/swagger/success-response.dto';
+import { ApiAuth, ApiWorkspaceHeader } from '../core/swagger/swagger.decorators';
 
+@ApiTags(SWAGGER_TAGS.INVITATIONS)
+@ApiAuth()
+@ApiExtraModels(WorkspaceMemberRowDto)
 @Auth()
 @Controller('invitations')
 export class InvitationsController {
@@ -63,6 +77,30 @@ export class InvitationsController {
 
   @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, WorkspaceWriteGuard)
   @Post()
+  @ApiWorkspaceHeader()
+  @ApiOperation({
+    summary: 'Invite members',
+    description:
+      'Creates or refreshes pending invitations for the given emails and sends invitation emails. Skips emails that already belong to a member.',
+  })
+  @ApiOkResponse({
+    description: 'Invited rows plus a summary of how many were requested, invited and skipped.',
+    schema: {
+      type: 'object',
+      required: ['data', 'meta'],
+      properties: {
+        data: { type: 'array', items: { $ref: getSchemaPath(WorkspaceMemberRowDto) } },
+        meta: {
+          type: 'object',
+          properties: {
+            requested: { type: 'number', example: 3 },
+            invited: { type: 'number', example: 2 },
+            skipped: { type: 'number', example: 1 },
+          },
+        },
+      },
+    },
+  })
   async createInvitations(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentUser() user: UserOrm,
@@ -236,6 +274,10 @@ export class InvitationsController {
     InvitationManageGuard
   )
   @Delete(':invitationId')
+  @ApiWorkspaceHeader()
+  @ApiParam({ name: 'invitationId', format: 'uuid', description: 'Invitation id.' })
+  @ApiOperation({ summary: 'Revoke an invitation', description: 'Declines a pending invitation. Returns 409 if it has already expired.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async revokeInvitation(
     @Param('invitationId', ParseUUIDPipe) _invitationId: string,
     @CurrentInvitation() invitation: InvitationOrm
@@ -259,6 +301,12 @@ export class InvitationsController {
 
   @UseGuards(InvitationNotExistsGuard, InvitationAcceptGuard)
   @Post('accept/:token')
+  @ApiParam({ name: 'token', description: 'Invitation token from the invite link.' })
+  @ApiOperation({
+    summary: 'Accept an invitation',
+    description: 'Joins the workspace referenced by the invitation token and returns its identifiers.',
+  })
+  @ApiOkResponse({ type: AcceptInvitationResponseDto })
   async acceptInvitation(
     @Param('token') _token: string,
     @CurrentUser() user: UserOrm,

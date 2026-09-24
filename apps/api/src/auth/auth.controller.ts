@@ -1,4 +1,12 @@
 import { Body, Controller, Get, Post, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
+import {
+  ApiExtraModels,
+  ApiOkResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+  getSchemaPath,
+} from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EnumUserProvider, UserOrm } from '@statter/database';
@@ -29,7 +37,11 @@ import { VerificationCodeService } from './services/verification-code.service';
 import { OAuthProfile } from './types/oauth.types';
 import { UserNotExistsGuard } from './guards/user-not-exist.guard';
 import { UserNotVerifiedGuard } from './guards/user-not-verified.guard';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../core/swagger/success-response.dto';
 
+@ApiTags(SWAGGER_TAGS.AUTH)
+@ApiExtraModels(AuthChallengeResponseDto, AuthenticatedResponseDto)
 @Controller('auth')
 export class AuthController {
   frontendUrl!: string;
@@ -47,6 +59,20 @@ export class AuthController {
 
   @UseGuards(LocalAuthGuard)
   @Post('login')
+  @ApiOperation({
+    summary: 'Log in with email and password',
+    description:
+      'Validates credentials. When two-factor is enabled, returns an OTP challenge; otherwise sets the auth cookies and returns the authenticated user.',
+  })
+  @ApiOkResponse({
+    description: 'Authenticated, or an OTP challenge when 2FA is enabled.',
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(AuthenticatedResponseDto) },
+        { $ref: getSchemaPath(AuthChallengeResponseDto) },
+      ],
+    },
+  })
   async login(
     @Res({ passthrough: true }) response: Response,
     @CurrentUser() user: UserOrm,
@@ -72,6 +98,11 @@ export class AuthController {
 
   @UseGuards(UserNotExistsGuard, UserNotVerifiedGuard)
   @Post('login/verify')
+  @ApiOperation({
+    summary: 'Verify a login OTP code',
+    description: 'Completes a two-factor login. On success, sets the auth cookies.',
+  })
+  @ApiOkResponse({ type: AuthenticatedResponseDto })
   async verifyLogin(
     @Res({ passthrough: true }) response: Response,
     @Body() dto: VerifyLoginDto,
@@ -94,6 +125,11 @@ export class AuthController {
 
   @UseGuards(UserExistsGuard)
   @Post('register')
+  @ApiOperation({
+    summary: 'Register a new account',
+    description: 'Creates an unverified user and sends an email verification OTP.',
+  })
+  @ApiOkResponse({ type: AuthChallengeResponseDto })
   async register(@Body() dto: RegisterDto) {
     await this.usersService.create({
       email: dto.email,
@@ -119,6 +155,11 @@ export class AuthController {
 
   @UseGuards(UserNotExistsGuard)
   @Post('register/verify')
+  @ApiOperation({
+    summary: 'Verify a registration OTP code',
+    description: 'Confirms the email, marks the user verified and sets the auth cookies.',
+  })
+  @ApiOkResponse({ type: AuthenticatedResponseDto })
   async verifyRegister(
     @Res({ passthrough: true }) response: Response,
     @Body() dto: VerifyRegistrationDto,
@@ -147,6 +188,8 @@ export class AuthController {
   }
 
   @Post('logout')
+  @ApiOperation({ summary: 'Log out', description: 'Clears the authentication cookies.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   logout(@Res({ passthrough: true }) response: Response) {
     clearTokensCookies(response);
     return { success: true };
@@ -154,24 +197,44 @@ export class AuthController {
 
   @Get('google')
   @UseGuards(GoogleAuthGuard)
+  @ApiOperation({
+    summary: 'Start Google OAuth',
+    description: 'Redirects the browser to Google for authentication.',
+  })
+  @ApiResponse({ status: 302, description: 'Redirect to the Google consent screen.' })
   googleLogin() {
     return { status: 'redirect' };
   }
 
   @Get('google/callback')
   @UseGuards(GoogleAuthGuard)
+  @ApiOperation({
+    summary: 'Google OAuth callback',
+    description: 'Upserts the user, sets auth cookies and redirects back to the frontend.',
+  })
+  @ApiResponse({ status: 302, description: 'Redirect back to the frontend.' })
   async googleCallback(@Res() response: Response, @CurrentUser() profile: OAuthProfile) {
     return this.completeOAuthCallback(response, profile);
   }
 
   @Get('github')
   @UseGuards(GithubAuthGuard)
+  @ApiOperation({
+    summary: 'Start GitHub OAuth',
+    description: 'Redirects the browser to GitHub for authentication.',
+  })
+  @ApiResponse({ status: 302, description: 'Redirect to the GitHub consent screen.' })
   githubLogin() {
     return { status: 'redirect' };
   }
 
   @Get('github/callback')
   @UseGuards(GithubAuthGuard)
+  @ApiOperation({
+    summary: 'GitHub OAuth callback',
+    description: 'Upserts the user, sets auth cookies and redirects back to the frontend.',
+  })
+  @ApiResponse({ status: 302, description: 'Redirect back to the frontend.' })
   async githubCallback(@Res() response: Response, @CurrentUser() profile: OAuthProfile) {
     return this.completeOAuthCallback(response, profile);
   }

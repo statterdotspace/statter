@@ -4,6 +4,7 @@ import * as dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
+import { setupSwagger } from './core/swagger/setup-swagger';
 
 dotenv.config();
 
@@ -30,8 +31,11 @@ async function bootstrap() {
     })
   );
 
+  setupSwagger(app);
+
   await app.listen(port);
   Logger.log(`API server is running on http://localhost:${port}`);
+  Logger.log(`Swagger UI available at http://localhost:${port}/docs`);
 }
 
 bootstrap();

@@ -1,7 +1,10 @@
 import { BadRequestException, Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiQuery, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { InternalApiKeyGuard } from '../notifications/guards/internal-api-key.guard';
 import { StatusPageDomainService } from './services/status-page-domain.service';
 import { StatusPageValidDomainGuard } from './guards/status-page-valid-domain';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SWAGGER_AUTH } from '../core/swagger/swagger.constants';
 
 /**
  * Endpoints for our own infrastructure, not for customers.
@@ -12,6 +15,8 @@ import { StatusPageValidDomainGuard } from './guards/status-page-valid-domain';
  * which is what stops the proxy being used to mint certificates for arbitrary
  * hostnames.
  */
+@ApiTags(SWAGGER_TAGS.INTERNAL)
+@ApiSecurity(SWAGGER_AUTH.INTERNAL_API_KEY)
 @Controller('internal/status-pages')
 @UseGuards(InternalApiKeyGuard)
 export class StatusPageInternalController {
@@ -19,6 +24,12 @@ export class StatusPageInternalController {
 
   @UseGuards(StatusPageValidDomainGuard)
   @Get('allowed-domain')
+  @ApiQuery({ name: 'domain', description: 'Hostname the edge proxy wants to issue a certificate for.' })
+  @ApiOperation({
+    summary: 'Check domain is allowed (internal)',
+    description: 'Caddy on-demand TLS hook: 2xx only for a domain a workspace has verified on a published page.',
+  })
+  @ApiOkResponse({ schema: { type: 'object', properties: { allowed: { type: 'boolean' } } } })
   async isAllowedDomain(@Query('domain') domain: string) {
     const allowed = await this.domainService.isDomainAllowed(domain);
 

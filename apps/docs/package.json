@@ -1,0 +1,42 @@
+{
+  "name": "docs",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "dev": "tsx scripts/generate-static-docs.mts && next dev --port 4001",
+    "build": "tsx scripts/generate-static-docs.mts && next build",
+    "start": "serve out --listen 4001",
+    "lint": "eslint",
+    "check-types": "next typegen && tsc --noEmit",
+    "openapi:mdx": "tsx scripts/generate-openapi-docs.mts",
+    "generate:static": "tsx scripts/generate-static-docs.mts"
+  },
+  "dependencies": {
+    "cn": "^0.3.0",
+    "fumadocs-core": "16.15.12",
+    "fumadocs-mdx": "15.4.2",
+    "fumadocs-openapi": "^12.0.0",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.15.12",
+    "lucide-react": "^1.47.0",
+    "next": "16.3.5",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "shiki": "^4.4.3"
+  },
+  "devDependencies": {
+    "@scalar/api-client-react": "^2.0.20",
+    "@statter/core": "*",
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "20.19.9",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.2",
+    "json-schema-typed": "^8.0.1",
+    "postcss": "^8.5.28",
+    "serve": "^14.2.6",
+    "tailwindcss": "^4.3.3",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.2"
+  }
+}

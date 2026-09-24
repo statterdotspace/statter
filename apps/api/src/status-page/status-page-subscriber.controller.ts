@@ -8,6 +8,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { StatusPageOrm } from '@statter/database';
 import { toPaginatedDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
@@ -20,12 +21,19 @@ import { ListStatusPageSubscribersQueryDto } from './dto/request/subscriber.dto'
 import { StatusPageSubscriberResponseDto } from './dto/response/status-page-subscriber-response.dto';
 import { StatusPageExistsGuard } from './guards/status-page-exists.guard';
 import { StatusPageSubscriberService } from './services/status-page-subscriber.service';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../core/swagger/success-response.dto';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
+import { ApiPaginatedResponse } from '../core/swagger/api-paginated-response.decorator';
 
 /**
  * Operator-facing view of the subscriber list. Subscribers add and remove
  * themselves through the public endpoints; this exists so a team can audit the
  * list and remove an abusive entry.
  */
+@ApiTags(SWAGGER_TAGS.STATUS_PAGES)
+@ApiWorkspaceScoped()
+@ApiParam({ name: 'statusPageId', format: 'uuid', description: 'Status page id.' })
 @Controller('status-pages/:statusPageId/subscribers')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, StatusPageExistsGuard)
 @Auth()
@@ -33,6 +41,8 @@ export class StatusPageSubscriberController {
   constructor(private readonly subscriberService: StatusPageSubscriberService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List subscribers', description: 'Paginated subscriber list for the status page, filterable by channel and status.' })
+  @ApiPaginatedResponse(StatusPageSubscriberResponseDto)
   async list(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm,
@@ -50,6 +60,9 @@ export class StatusPageSubscriberController {
 
   @Delete(':subscriberId')
   @UseGuards(WorkspaceWriteGuard)
+  @ApiParam({ name: 'subscriberId', format: 'uuid', description: 'Subscriber id.' })
+  @ApiOperation({ summary: 'Remove a subscriber', description: 'Removes a subscriber from the status page. Requires write access.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('statusPageId', ParseUUIDPipe) _pageId: string,
     @Param('subscriberId', ParseUUIDPipe) subscriberId: string,

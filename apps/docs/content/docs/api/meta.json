@@ -1,0 +1,7 @@
+{
+  "title": "Statter API",
+  "description": "REST API reference",
+  "icon": "Cloud",
+  "root": true,
+  "pages": ["index", "..."]
+}

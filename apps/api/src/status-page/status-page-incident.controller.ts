@@ -10,6 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import {
   StatusPageComponentOrm,
   StatusPageIncidentOrm,
@@ -39,7 +40,14 @@ import { StatusPageExistsGuard } from './guards/status-page-exists.guard';
 import { StatusPageIncidentExistsGuard } from './guards/status-page-incident-exists.guard';
 import { StatusPageIncidentService } from './services/status-page-incident.service';
 import { StatusPageNotifierService } from './services/status-page-notifier.service';
+import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
+import { SuccessResponseDto } from '../core/swagger/success-response.dto';
+import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
+import { ApiPaginatedResponse } from '../core/swagger/api-paginated-response.decorator';
 
+@ApiTags(SWAGGER_TAGS.STATUS_PAGES)
+@ApiWorkspaceScoped()
+@ApiParam({ name: 'statusPageId', format: 'uuid', description: 'Status page id.' })
 @Controller('status-pages/:statusPageId/incidents')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, StatusPageExistsGuard)
 @Auth()
@@ -50,6 +58,8 @@ export class StatusPageIncidentController {
   ) {}
 
   @Get()
+  @ApiOperation({ summary: 'List status page incidents', description: 'Paginated incidents published on the status page.' })
+  @ApiPaginatedResponse(StatusPageIncidentResponseDto)
   async list(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm,
@@ -62,6 +72,9 @@ export class StatusPageIncidentController {
 
   @Get(':incidentId')
   @UseGuards(StatusPageIncidentExistsGuard)
+  @ApiParam({ name: 'incidentId', format: 'uuid', description: 'Status page incident id.' })
+  @ApiOperation({ summary: 'Get a status page incident by id' })
+  @ApiOkResponse({ type: StatusPageIncidentResponseDto })
   getById(
     @Param('statusPageId', ParseUUIDPipe) _pageId: string,
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
@@ -76,6 +89,8 @@ export class StatusPageIncidentController {
    */
   @Post()
   @UseGuards(WorkspaceWriteGuard, BodyComponentsBelongToPageGuard)
+  @ApiOperation({ summary: 'Open a status page incident', description: 'Opens an incident together with its first update. Requires write access.' })
+  @ApiOkResponse({ type: StatusPageIncidentResponseDto })
   async create(
     @Param('statusPageId', ParseUUIDPipe) _id: string,
     @CurrentStatusPage() statusPage: StatusPageOrm,
@@ -117,6 +132,9 @@ export class StatusPageIncidentController {
 
   @Patch(':incidentId')
   @UseGuards(WorkspaceWriteGuard, StatusPageIncidentExistsGuard, BodyComponentsBelongToPageGuard)
+  @ApiParam({ name: 'incidentId', format: 'uuid', description: 'Status page incident id.' })
+  @ApiOperation({ summary: 'Update a status page incident', description: 'Edits incident details and affected components. Requires write access.' })
+  @ApiOkResponse({ type: StatusPageIncidentResponseDto })
   async update(
     @Param('statusPageId', ParseUUIDPipe) _pageId: string,
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
@@ -145,6 +163,9 @@ export class StatusPageIncidentController {
    */
   @Post(':incidentId/updates')
   @UseGuards(WorkspaceWriteGuard, StatusPageIncidentExistsGuard)
+  @ApiParam({ name: 'incidentId', format: 'uuid', description: 'Status page incident id.' })
+  @ApiOperation({ summary: 'Post an incident update', description: 'Publishes the next stage; resolving closes the incident. Requires write access.' })
+  @ApiOkResponse({ type: StatusPageIncidentResponseDto })
   async addUpdate(
     @Param('statusPageId', ParseUUIDPipe) _pageId: string,
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
@@ -179,6 +200,9 @@ export class StatusPageIncidentController {
 
   @Delete(':incidentId')
   @UseGuards(WorkspaceWriteGuard, StatusPageIncidentExistsGuard)
+  @ApiParam({ name: 'incidentId', format: 'uuid', description: 'Status page incident id.' })
+  @ApiOperation({ summary: 'Delete a status page incident', description: 'Deletes the incident. Requires write access.' })
+  @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('statusPageId', ParseUUIDPipe) _pageId: string,
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
