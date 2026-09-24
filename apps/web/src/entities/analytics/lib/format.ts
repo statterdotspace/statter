@@ -59,38 +59,26 @@ export const formatSignedChange = (pct: number | null): string => {
   return `${sign}${pct.toFixed(1)}%`;
 };
 
-/** Percentile options offered by the latency chart, widest first. */
+/** Latency options offered by the latency chart. */
 export const latencyPercentileOptions: {
   value: LatencyPercentile;
   label: string;
   hint: string;
 }[] = [
-  { value: 'avg', label: 'Average', hint: 'Smooth, and hides the worst requests.' },
-  { value: 'p50', label: 'p50', hint: 'The typical request.' },
-  { value: 'p75', label: 'p75', hint: 'Three requests in four are faster than this.' },
-  { value: 'p90', label: 'p90', hint: 'Where slowness starts being noticed.' },
-  { value: 'p95', label: 'p95', hint: 'The usual budget target.' },
-  { value: 'p99', label: 'p99', hint: 'The experience of your least lucky users.' },
+  { value: 'avg', label: 'Average', hint: 'Mean response time.' },
+  { value: 'p95', label: 'Maximum (p95)', hint: 'The slowest 5% boundary.' },
 ];
 
 /** Reads the selected percentile off a timeseries bucket. */
 export const readLatencyPercentile = (
-  bucket: Pick<TimeseriesBucket, 'avgMs' | 'p50Ms' | 'p75Ms' | 'p90Ms' | 'p95Ms' | 'p99Ms'>,
+  bucket: Pick<TimeseriesBucket, 'avgMs' | 'p95Ms'>,
   percentile: LatencyPercentile
 ): number | null => {
   switch (percentile) {
     case 'avg':
       return bucket.avgMs;
-    case 'p50':
-      return bucket.p50Ms;
-    case 'p75':
-      return bucket.p75Ms;
-    case 'p90':
-      return bucket.p90Ms;
     case 'p95':
       return bucket.p95Ms;
-    case 'p99':
-      return bucket.p99Ms;
     default:
       return bucket.p95Ms;
   }

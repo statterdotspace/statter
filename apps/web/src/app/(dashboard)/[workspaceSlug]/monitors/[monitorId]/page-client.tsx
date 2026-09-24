@@ -95,7 +95,6 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
         <MonitorKpiGrid
           isLoading={insights.isLoading}
           hasData={insights.hasUptimeData}
-          current={insights.current}
           uptime30dPct={insights.uptime30dPct}
           downtime30dSeconds={insights.downtime30dSeconds}
           avgMs={insights.avgMs}

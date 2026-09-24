@@ -47,22 +47,14 @@ export interface TimeseriesBucket {
   bucket: string;
   region: string;
   avgMs: number | null;
-  /**
-   * The full percentile ladder. An average of 120 ms hides the one request in
-   * a hundred that takes six seconds — and that is the one support hears about.
-   */
-  p50Ms: number | null;
-  p75Ms: number | null;
-  p90Ms: number | null;
   p95Ms: number | null;
-  p99Ms: number | null;
   upChecks: number;
   downChecks: number;
   totalChecks: number;
 }
 
 /** Which line the latency chart draws. */
-export type LatencyPercentile = 'avg' | 'p50' | 'p75' | 'p90' | 'p95' | 'p99';
+export type LatencyPercentile = 'avg' | 'p95';
 
 export interface AnalyticsTimeseriesResponse {
   period: AnalyticsPeriod;
