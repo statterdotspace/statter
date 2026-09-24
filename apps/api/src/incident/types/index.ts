@@ -24,7 +24,7 @@ export type ListIncidentsParams = {
   page: number;
   perPage: number;
   monitorId?: string;
-  projectId?: string;
+  tagId?: string;
   status?: 'open' | 'resolved';
   severity?: IncidentSeverity;
   /** `true` = only unacknowledged, `false` = only acknowledged. */

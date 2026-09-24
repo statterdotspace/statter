@@ -32,7 +32,7 @@ export class ListIncidentsQueryDto {
 
   @IsOptional()
   @IsUUID('4')
-  projectId?: string;
+  tagId?: string;
 
   @IsOptional()
   @IsIn(['open', 'resolved'])

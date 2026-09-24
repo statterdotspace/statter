@@ -8,7 +8,7 @@ import { DatabaseModule } from '@statter/database';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { WorkspaceModule } from './workspace/workspace.module';
-import { ProjectModule } from './project/project.module';
+import { TagModule } from './tag/tag.module';
 import { MonitorModule } from './monitor/monitor.module';
 import { CheckModule } from './check/check.module';
 import { StorageModule } from './core/modules/storage/storage.module';
@@ -38,7 +38,7 @@ import { SslModule } from './ssl/ssl.module';
     AuthModule,
     WorkspaceModule,
     InvitationsModule,
-    ProjectModule,
+    TagModule,
     MonitorModule,
     CheckModule,
     MembersModule,

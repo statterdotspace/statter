@@ -15,15 +15,12 @@ import { MonitorOrm, UserOrm, WorkspaceOrm } from '@statter/database';
 import { toDto, toPaginatedDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { AccessibleMonitorIds } from '../project/decorators/accessible-monitor-ids.decorator';
-import { OptionalBodyProjectExistsGuard } from '../project/guards/optional-body-project-exists.guard';
-import { ProjectScopeGuard } from '../project/guards/project-scope.guard';
-import { QueryProjectExistsGuard } from '../project/guards/query-project-exists.guard';
 import { CurrentWorkspace } from '../workspace/decorators/current-workspace.decorator';
 import { WorkspaceExistsGuard } from '../workspace/guards/workspace-exists.guard';
 import { WorkspaceHeaderGuard } from '../workspace/guards/workspace-header.guard';
 import { WorkspaceMemberGuard } from '../workspace/guards/workspace-member.guard';
 import { WorkspaceWriteGuard } from '../workspace/guards/workspace-write.guard';
+import { TagService } from '../tag/tag.service';
 import { CreateMonitorDto } from './dto/request/create-monitor.dto';
 import { ListMonitorsQueryDto } from './dto/request/list-monitors-query.dto';
 import { UpdateMonitorDto } from './dto/request/update-monitor.dto';
@@ -34,24 +31,20 @@ import { MonitorConfigGuard } from './guards/monitor-config.guard';
 import { MonitorExistsGuard } from './guards/monitor-exists.guard';
 import { MonitorIntervalGuard } from './guards/monitor-interval.guard';
 import { MonitorLimitGuard } from './guards/monitor-limit.guard';
-import { MonitorScopeGuard } from './guards/monitor-scope.guard';
 import { MonitorWriteGuard } from './guards/monitor-write.guard';
 import { MonitorService } from './monitor.service';
 
 @Controller('monitors')
-@UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, ProjectScopeGuard)
+@UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
 export class MonitorController {
-  constructor(private readonly monitorService: MonitorService) {}
+  constructor(
+    private readonly monitorService: MonitorService,
+    private readonly tagService: TagService
+  ) {}
 
   @Post()
-  @UseGuards(
-    WorkspaceWriteGuard,
-    MonitorLimitGuard,
-    MonitorIntervalGuard,
-    OptionalBodyProjectExistsGuard,
-    MonitorConfigGuard
-  )
+  @UseGuards(WorkspaceWriteGuard, MonitorLimitGuard, MonitorIntervalGuard, MonitorConfigGuard)
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentUser() user: UserOrm,
@@ -59,7 +52,6 @@ export class MonitorController {
   ) {
     const monitor = await this.monitorService.createMonitor({
       workspaceId: workspace.id,
-      projectId: dto.projectId ?? null,
       createdById: user.id,
       name: dto.name,
       description: dto.description,
@@ -73,49 +65,47 @@ export class MonitorController {
       status: dto.status,
       sloTargetPct: dto.sloTargetPct,
       environment: dto.environment,
-      tags: dto.tags ?? [],
       latencyBudget: dto.latencyBudget ?? null,
       config: dto.config ?? null,
     });
 
+    const tags = await this.syncTags(workspace.id, monitor.id, dto.tags);
+
     return toDto(MonitorResponseDto, {
       ...monitor,
+      tags,
       lastCheck: null,
     });
   }
 
   @Get()
-  @UseGuards(QueryProjectExistsGuard)
-  async list(
-    @CurrentWorkspace() workspace: WorkspaceOrm,
-    @Query() query: ListMonitorsQueryDto,
-    @AccessibleMonitorIds() accessibleMonitorIds: string[] | null
-  ) {
+  async list(@CurrentWorkspace() workspace: WorkspaceOrm, @Query() query: ListMonitorsQueryDto) {
     const page = query.page ?? 1;
     const perPage = query.perPage ?? 10;
 
     const monitors = await this.monitorService.findManyByWorkspaceId(workspace.id, {
       page,
       perPage,
-      projectId: query.projectId,
+      tagId: query.tagId,
       search: query.search,
       sortBy: query.sortBy,
       sortOrder: query.sortOrder,
       status: query.status,
       type: query.type,
       region: query.region,
-      accessibleMonitorIds,
     });
 
     const monitorIds = monitors.data.map((monitor) => monitor.id);
 
-    const [lastCheckByMonitorId, uptime30dByMonitorId] = await Promise.all([
+    const [lastCheckByMonitorId, uptime30dByMonitorId, tagsByMonitorId] = await Promise.all([
       this.monitorService.findLatestChecksByMonitorIds(monitorIds),
       this.monitorService.getUptime30dBatch(monitorIds),
+      this.tagService.findTagsByMonitorIds(monitorIds),
     ]);
 
     const data = monitors.data.map((monitor) => ({
       ...monitor,
+      tags: (tagsByMonitorId.get(monitor.id) ?? []).map((tag) => tag.name),
       lastCheck: lastCheckByMonitorId.get(monitor.id) ?? null,
       uptime30dPct: uptime30dByMonitorId.get(monitor.id) ?? null,
     }));
@@ -127,33 +117,33 @@ export class MonitorController {
   }
 
   @Get(':monitorId')
-  @UseGuards(MonitorExistsGuard, MonitorScopeGuard)
+  @UseGuards(MonitorExistsGuard)
   async getById(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm
   ) {
-    const latestCheck = await this.monitorService.findLatestCheckByMonitorId(monitor.id);
+    const [latestCheck, tags] = await Promise.all([
+      this.monitorService.findLatestCheckByMonitorId(monitor.id),
+      this.tagService.findNamesByMonitorId(monitor.id),
+    ]);
 
     return toDto(MonitorResponseDto, {
       ...monitor,
+      tags,
       lastCheck: latestCheck,
     });
   }
 
   @Patch(':monitorId')
-  @UseGuards(
-    MonitorExistsGuard,
-    MonitorScopeGuard,
-    MonitorWriteGuard,
-    MonitorIntervalGuard,
-    MonitorConfigGuard
-  )
+  @UseGuards(MonitorExistsGuard, MonitorWriteGuard, MonitorIntervalGuard, MonitorConfigGuard)
   async update(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
+    @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentMonitor() monitor: MonitorOrm,
     @Body() dto: UpdateMonitorDto
   ) {
-    const patch: Partial<MonitorOrm> = { ...dto };
+    const { tags: tagNames, ...rest } = dto;
+    const patch: Partial<MonitorOrm> = { ...rest };
     // Keep the derived domain in sync whenever the URL changes.
     if (dto.url !== undefined) patch.domain = extractDomain(dto.url ?? null);
     // A new ceiling invalidates the streak counted against the old one.
@@ -164,21 +154,44 @@ export class MonitorController {
       throw new NotFoundException('Monitor not found');
     }
 
+    const tags =
+      tagNames !== undefined
+        ? await this.syncTags(workspace.id, updated.id, tagNames)
+        : await this.tagService.findNamesByMonitorId(updated.id);
+
     const latestCheck = await this.monitorService.findLatestCheckByMonitorId(updated.id);
 
     return toDto(MonitorResponseDto, {
       ...updated,
+      tags,
       lastCheck: latestCheck,
     });
   }
 
   @Delete(':monitorId')
-  @UseGuards(MonitorExistsGuard, MonitorScopeGuard, MonitorWriteGuard)
+  @UseGuards(MonitorExistsGuard, MonitorWriteGuard)
   async remove(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentMonitor() monitor: MonitorOrm
   ) {
     await this.monitorService.deleteMonitorById(monitor.id);
     return { success: true };
+  }
+
+  /**
+   * Resolve tag names to workspace tags (creating any that are new) and set
+   * them as the monitor's exact tag set. Returns the resolved names.
+   */
+  private async syncTags(
+    workspaceId: string,
+    monitorId: string,
+    names: string[] | undefined
+  ): Promise<string[]> {
+    const tags = await this.tagService.upsertManyByName(workspaceId, names ?? []);
+    await this.tagService.setMonitorTags(
+      monitorId,
+      tags.map((tag) => tag.id)
+    );
+    return tags.map((tag) => tag.name);
   }
 }

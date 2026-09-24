@@ -58,7 +58,6 @@ export class MonitorDispatchService implements OnModuleInit {
               jobId: randomUUID(),
               monitorId: monitor.id,
               workspaceId: monitor.workspaceId,
-              projectId: monitor.projectId,
               url: monitor.url ?? null,
               type: monitor.type,
               region: monitor.region,

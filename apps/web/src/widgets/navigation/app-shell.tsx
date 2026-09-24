@@ -10,7 +10,7 @@ import {
   Siren,
   Activity,
   LogOut,
-  FolderKanban,
+  Tag as TagIcon,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Button } from '@statter/ui/components/button';
@@ -35,8 +35,8 @@ interface AppShellProps {
 
 const buildNavItems = (workspaceSlug: string) => [
   { href: `/${workspaceSlug}`, label: 'Dashboard', icon: LayoutDashboard },
-  { href: `/${workspaceSlug}/projects`, label: 'Projects', icon: FolderKanban },
   { href: `/${workspaceSlug}/monitors`, label: 'Monitors', icon: Monitor },
+  { href: `/${workspaceSlug}/tags`, label: 'Tags', icon: TagIcon },
   { href: `/${workspaceSlug}/settings`, label: 'Settings', icon: Settings },
   { href: `/${workspaceSlug}/reports`, label: 'Reports', icon: FileBarChart2 },
   { href: `/${workspaceSlug}/incidents`, label: 'Incidents', icon: Siren },

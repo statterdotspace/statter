@@ -4,7 +4,7 @@ import { CheckOrm, IncidentOrm, MonitorOrm } from '@statter/database';
 import { Repository } from 'typeorm';
 
 export interface AnalyticsFilters {
-  projectId?: string;
+  tagId?: string;
   monitorId?: string;
   domain?: string;
 }
@@ -12,7 +12,6 @@ export interface AnalyticsFilters {
 export interface SloRawRow {
   monitor_id: string;
   monitor_name: string;
-  project_id: string;
   slo_target_pct: string | number;
   total_seconds: string | number;
   down_seconds: string | number;
@@ -73,7 +72,7 @@ export class AnalyticsService {
   ) {}
 
   /**
-   * Append monitor-scope filters (project / monitor / domain) to a params array
+   * Append monitor-scope filters (tag / monitor / domain) to a params array
    * and return the matching SQL, using dynamic `$n` positions so callers don't
    * hardcode indices. `alias` is the monitors table alias in the query.
    */
@@ -83,9 +82,9 @@ export class AnalyticsService {
     alias = 'm'
   ): string {
     let sql = '';
-    if (filters.projectId) {
-      params.push(filters.projectId);
-      sql += ` AND ${alias}.project_id = $${params.length}`;
+    if (filters.tagId) {
+      params.push(filters.tagId);
+      sql += ` AND ${alias}.id IN (SELECT mt.monitor_id FROM monitor_tags mt WHERE mt.tag_id = $${params.length})`;
     }
     if (filters.monitorId) {
       params.push(filters.monitorId);
@@ -116,7 +115,7 @@ export class AnalyticsService {
     return this.checkRepo.query<SloRawRow[]>(
       `
       WITH monitor_scope AS (
-        SELECT m.id, m.name, m.project_id, m.slo_target_pct
+        SELECT m.id, m.name, m.slo_target_pct
         FROM monitors m
         WHERE m.workspace_id = $1
           ${projectFilter}
@@ -149,7 +148,6 @@ export class AnalyticsService {
       SELECT
         ms.id AS monitor_id,
         ms.name AS monitor_name,
-        ms.project_id AS project_id,
         ms.slo_target_pct AS slo_target_pct,
         COALESCE(a.total_seconds, 0) AS total_seconds,
         COALESCE(a.down_seconds, 0) AS down_seconds

@@ -19,6 +19,7 @@ import { NotificationsDispatcher } from './notifications.dispatcher';
 import { getOnCallParticipant } from './helpers/get-on-call';
 import { isSilencedByQuietHours } from './helpers/quiet-hours';
 import { NotificationPayload } from './types/notification.types';
+import { TagService } from '../tag/tag.service';
 
 /** Incidents examined per tick — a ceiling, not a target. */
 const ESCALATION_BATCH_SIZE = 100;
@@ -42,7 +43,8 @@ export class EscalationRunner {
     private readonly onCallScheduleService: OnCallScheduleService,
     private readonly notificationsService: NotificationsService,
     private readonly usersService: UsersService,
-    private readonly dispatcher: NotificationsDispatcher
+    private readonly dispatcher: NotificationsDispatcher,
+    private readonly tagService: TagService
   ) {}
 
   @Cron(CronExpression.EVERY_MINUTE, { name: 'incident-escalation' })
@@ -96,7 +98,7 @@ export class EscalationRunner {
     }
 
     const targets = await this.getTargets(incident, tier);
-    const payload = this.buildPayload(incident, nextTierNumber);
+    const payload = await this.buildPayload(incident, nextTierNumber);
 
     await this.incidentEventService.record({
       incidentId: incident.id,
@@ -219,8 +221,9 @@ export class EscalationRunner {
     return [fallback as NotificationOrm];
   }
 
-  private buildPayload(incident: IncidentOrm, tier: number): NotificationPayload {
+  private async buildPayload(incident: IncidentOrm, tier: number): Promise<NotificationPayload> {
     const monitor = incident.monitor;
+    const tags = await this.tagService.findNamesByMonitorId(incident.monitorId);
 
     return {
       variant: 'escalated',
@@ -232,9 +235,8 @@ export class EscalationRunner {
       monitorName: monitor?.name ?? 'Monitor',
       monitorUrl: monitor?.url ?? '',
       environment: monitor?.environment ?? 'production',
-      tags: monitor?.tags ?? [],
+      tags,
       workspaceId: incident.workspaceId,
-      projectId: monitor?.projectId ?? '',
       region: monitor?.region ?? '',
       status: incident.cause,
       statusCode: null,

@@ -17,9 +17,6 @@ export class MonitorResponseDto {
   workspaceId!: string;
 
   @Expose()
-  projectId!: string;
-
-  @Expose()
   createdById?: string;
 
   @Expose()

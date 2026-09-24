@@ -21,7 +21,6 @@ export interface NotificationRuleConditions {
   /** Monitor tags — matched as "monitor has at least one of these". */
   tags?: string[];
   monitorIds?: string[];
-  projectIds?: string[];
   triggers?: IncidentTrigger[];
 }
 

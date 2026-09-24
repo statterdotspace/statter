@@ -10,6 +10,7 @@ import {
 import { MailerModule } from '../core/modules/mailer/mailer.module';
 import { RedisModule } from '../core/modules/redis/redis.module';
 import { WorkspaceModule } from '../workspace/workspace.module';
+import { TagModule } from '../tag/tag.module';
 import { MembersModule } from '../members/members.module';
 import { UsersModule } from '../users/users.module';
 import { IncidentModule } from '../incident/incident.module';
@@ -56,6 +57,7 @@ import { ParticipantsAreMembersGuard } from './guards/participants-are-members.g
       OnCallScheduleOrm,
     ]),
     WorkspaceModule,
+    TagModule,
     MembersModule,
     UsersModule,
     IncidentModule,

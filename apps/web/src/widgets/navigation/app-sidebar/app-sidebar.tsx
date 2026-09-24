@@ -11,8 +11,8 @@ import {
   ChevronsUpDown,
   CircleAlert,
   CreditCard,
-  Folder,
   GlobeCheck,
+  Tag as TagIcon,
   LogOut,
   Monitor,
   MonitorDot,
@@ -81,7 +81,7 @@ const buildMainMenu = (workspaceSlug: string) => [
     title: '',
     links: [
       { name: 'Monitors', path: `/${workspaceSlug}/monitors`, icon: MonitorDot },
-      { name: 'Projects', path: `/${workspaceSlug}/projects`, icon: Folder },
+      { name: 'Tags', path: `/${workspaceSlug}/tags`, icon: TagIcon },
       { name: 'Incidents', path: `/${workspaceSlug}/incidents`, icon: CircleAlert },
       { name: 'Maintenance', path: `/${workspaceSlug}/maintenance`, icon: Wrench },
     ],

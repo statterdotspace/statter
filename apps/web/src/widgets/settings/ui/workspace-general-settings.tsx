@@ -191,7 +191,7 @@ const WorkspaceGeneralSettings = ({
         <CardHeader>
           <CardTitle>Delete Workspace</CardTitle>
           <CardDescription>
-            Permanently delete this workspace and all related projects, monitors, and incidents.
+            Permanently delete this workspace and all related monitors and incidents.
           </CardDescription>
         </CardHeader>
         <CardFooter className="justify-end gap-3">

@@ -17,7 +17,7 @@ import {
   type MonitorStatus,
   type MonitorType,
 } from '@/entities/monitor';
-import type { Project } from '@/entities/project';
+import type { Tag } from '@/entities/tag';
 
 const sortOptions = [
   ...createdAtSortOptions,
@@ -30,9 +30,9 @@ const sortOptions = [
 interface MonitorFiltersProps {
   search: string;
   onSearchChange: (value: string) => void;
-  projects: Project[];
-  projectId?: string;
-  onProjectChange: (value?: string) => void;
+  tags: Tag[];
+  tagId?: string;
+  onTagChange: (value?: string) => void;
   status?: MonitorStatus;
   onStatusChange: (value?: MonitorStatus) => void;
   type?: MonitorType;
@@ -48,9 +48,9 @@ interface MonitorFiltersProps {
 const MonitorFilters = ({
   search,
   onSearchChange,
-  projects,
-  projectId,
-  onProjectChange,
+  tags,
+  tagId,
+  onTagChange,
   status,
   onStatusChange,
   type,
@@ -72,14 +72,14 @@ const MonitorFilters = ({
       }}
       fields={[
         {
-          id: 'project',
-          label: 'Project',
-          value: projectId ?? 'all',
+          id: 'tag',
+          label: 'Tag',
+          value: tagId ?? 'all',
           items: {
-            all: 'All projects',
-            ...Object.fromEntries(projects.map((project) => [project.id, project.name])),
+            all: 'All tags',
+            ...Object.fromEntries(tags.map((tag) => [tag.id, tag.name])),
           },
-          onChange: (value) => onProjectChange(value === 'all' ? undefined : value),
+          onChange: (value) => onTagChange(value === 'all' ? undefined : value),
         },
         {
           id: 'status',

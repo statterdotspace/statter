@@ -42,7 +42,6 @@ export class PagerDutyNotificationProvider implements INotificationProvider {
           severity: SEVERITY_MAP[payload.severity],
           timestamp: payload.checkedAt.toISOString(),
           component: payload.environment,
-          group: payload.projectId,
           class: payload.trigger,
           custom_details: {
             region: payload.region,

@@ -1,4 +1,4 @@
 import type { CreateMonitorPayload } from '@/entities';
 
-export type MonitorFormValues = Omit<CreateMonitorPayload, 'projectId'>;
+export type MonitorFormValues = CreateMonitorPayload;
 export type EditMonitorPayload = MonitorFormValues;

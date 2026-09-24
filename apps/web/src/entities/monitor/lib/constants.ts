@@ -43,7 +43,6 @@ export const monitorStatusClass: Record<MonitorStatus, string> = {
 };
 
 export const createMonitorDefaults: CreateMonitorPayload = {
-  projectId: '',
   name: '',
   description: '',
   url: '',

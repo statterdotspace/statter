@@ -6,7 +6,6 @@ import { Repository } from 'typeorm';
 /** Numeric ceilings persisted on the workspace_limits row. */
 export interface WorkspaceCeilings {
   maxMembers: number;
-  maxProjects: number;
   maxMonitors: number;
 }
 
