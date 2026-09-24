@@ -107,6 +107,7 @@ const useMonitorDetailsInsights = ({ monitorId }: UseMonitorDetailsInsightsOptio
     isLoading: kpiStatsQuery.isLoading || summaryQuery.isLoading,
 
     // Headline latency (fixed 30d window, successful checks only)
+    minMs: kpiStats?.minMs ?? null,
     avgMs: kpiStats?.avgMs ?? null,
     p95Ms: kpiStats?.p95Ms ?? null,
     totalChecks: kpiStats?.totalChecks ?? 0,

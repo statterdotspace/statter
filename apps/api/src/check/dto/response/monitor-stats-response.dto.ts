@@ -1,6 +1,7 @@
 export class ChartBucket {
   bucket!: string;
   region!: string;
+  minMs!: number | null;
   avgMs!: number | null;
   p95Ms!: number | null;
   totalChecks!: number;
@@ -17,6 +18,7 @@ export class MonitorStatsResponse {
   uptimePct!: number;
   downtimeMinutes!: number;
 
+  minMs!: number | null;
   avgMs!: number | null;
   p95Ms!: number | null;
 

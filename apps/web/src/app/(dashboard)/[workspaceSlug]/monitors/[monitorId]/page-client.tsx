@@ -97,6 +97,7 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
           hasData={insights.hasUptimeData}
           uptime30dPct={insights.uptime30dPct}
           downtime30dSeconds={insights.downtime30dSeconds}
+          minMs={insights.minMs}
           avgMs={insights.avgMs}
           p95Ms={insights.p95Ms}
           sslExpiresAt={monitor.sslExpiresAt ?? null}

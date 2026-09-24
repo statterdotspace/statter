@@ -34,6 +34,7 @@ export type StatsPeriod = '24h' | '7d' | '30d';
 export interface StatsChartBucket {
   bucket: string;
   region: string;
+  minMs: number | null;
   avgMs: number | null;
   p95Ms: number | null;
   totalChecks: number;
@@ -49,6 +50,7 @@ export interface StatsDailyUptime {
 export interface MonitorStats {
   uptimePct: number;
   downtimeMinutes: number;
+  minMs: number | null;
   avgMs: number | null;
   p95Ms: number | null;
   totalChecks: number;
@@ -65,6 +67,7 @@ export type RequestPhase = 'dns' | 'tcp' | 'tls' | 'ttfb' | 'transfer';
 
 export interface WaterfallPhase {
   phase: RequestPhase | string;
+  minMs: number | null;
   avgMs: number | null;
   p95Ms: number | null;
   /** Share of the summed phase time, 0–100. */

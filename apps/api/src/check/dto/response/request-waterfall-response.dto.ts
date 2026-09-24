@@ -2,6 +2,7 @@
 export class WaterfallPhase {
   /** `dns` | `tcp` | `tls` | `ttfb` | `transfer` */
   phase!: string;
+  minMs!: number | null;
   avgMs!: number | null;
   p95Ms!: number | null;
   /** Share of the average total request time, 0–100. */

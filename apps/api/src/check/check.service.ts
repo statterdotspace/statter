@@ -18,6 +18,7 @@ import type {
 export interface PhaseStatsRaw {
   phase: string;
   avg_ms: string | null;
+  min_ms: string | null;
   p95_ms: string | null;
   samples: string;
   avg_total_ms: string | null;
@@ -83,6 +84,7 @@ export class CheckService {
 
     const [aggregateRow] = await this.checkRepo.query<
       Array<{
+        min_ms: string | null;
         avg_ms: string | null;
         p95_ms: string | null;
         total_checks: string;
@@ -110,6 +112,7 @@ export class CheckService {
         SELECT
           -- Response-time metrics only over successful responses; error/timeout
           -- latencies would otherwise skew (or, for null-latency timeouts, be dropped).
+          ROUND(MIN(latency_ms) FILTER (WHERE status IN ('up', 'degraded')))::bigint                AS min_ms,
           ROUND(AVG(latency_ms) FILTER (WHERE status IN ('up', 'degraded')))::bigint                  AS avg_ms,
           ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms)
             FILTER (WHERE status IN ('up', 'degraded')))::bigint                                       AS p95_ms,
@@ -148,6 +151,7 @@ export class CheckService {
       Array<{
         bucket: string;
         region: string;
+        min_ms: string | null;
         avg_ms: string | null;
         p95_ms: string | null;
         total_checks: string;
@@ -158,6 +162,7 @@ export class CheckService {
       SELECT
         DATE_TRUNC($4, checked_at)                                                      AS bucket,
         region,
+        ROUND(MIN(latency_ms))::bigint                                                  AS min_ms,
         ROUND(AVG(latency_ms))::bigint                                                  AS avg_ms,
         ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms))::bigint         AS p95_ms,
         COUNT(*)                                                                         AS total_checks,
@@ -198,6 +203,7 @@ export class CheckService {
     const chart: ChartBucket[] = chartRows.map((r) => ({
       bucket: new Date(r.bucket).toISOString(),
       region: r.region,
+      minMs: r.min_ms !== null ? Number(r.min_ms) : null,
       avgMs: r.avg_ms !== null ? Number(r.avg_ms) : null,
       p95Ms: r.p95_ms !== null ? Number(r.p95_ms) : null,
       totalChecks: Number(r.total_checks),
@@ -214,6 +220,7 @@ export class CheckService {
       uptimePct: aggregateRow.uptime_pct !== null ? Number(aggregateRow.uptime_pct) : 100,
       downtimeMinutes:
         aggregateRow.downtime_minutes !== null ? Number(aggregateRow.downtime_minutes) : 0,
+      minMs: aggregateRow.min_ms !== null ? Number(aggregateRow.min_ms) : null,
       avgMs: aggregateRow.avg_ms !== null ? Number(aggregateRow.avg_ms) : null,
       p95Ms: aggregateRow.p95_ms !== null ? Number(aggregateRow.p95_ms) : null,
       totalChecks: Number(aggregateRow.total_checks),
@@ -250,6 +257,7 @@ export class CheckService {
       )
       SELECT
         phase,
+        ROUND(MIN(value_ms))::bigint                                             AS min_ms,
         ROUND(AVG(value_ms))::bigint                                              AS avg_ms,
         ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY value_ms))::bigint      AS p95_ms,
         COUNT(value_ms)                                                            AS samples,
