@@ -4,7 +4,7 @@ export * from './check';
 export * from './incident';
 export * from './notification';
 export * from './monitor';
-export * from './project';
+export * from './tag';
 export * from './user';
 export * from './workspace';
 export * from './analytics';

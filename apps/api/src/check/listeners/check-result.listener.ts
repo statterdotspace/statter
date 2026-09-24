@@ -15,6 +15,7 @@ import {
 } from '../../notifications/services/escalation-planner.service';
 import { NotificationRuleService } from '../../notifications/services/notification-rule.service';
 import { getRoutedEscalationPolicyId } from '../../notifications/helpers/match-rule';
+import { TagService } from '../../tag/tag.service';
 import { IncidentEventService } from '../../incident/incident-event.service';
 import { IncidentService } from '../../incident/incident.service';
 import { classifyIncidentSeverity } from '../../incident/helpers/classify-severity';
@@ -45,7 +46,8 @@ export class CheckResultListener {
     private readonly escalationPlanner: EscalationPlannerService,
     private readonly notificationRuleService: NotificationRuleService,
     private readonly maintenanceWindowService: MaintenanceWindowService,
-    private readonly eventEmitter: EventEmitter2
+    private readonly eventEmitter: EventEmitter2,
+    private readonly tagService: TagService
   ) {}
 
   @OnEvent(CHECK_RESULT_INGESTED_EVENT)
@@ -225,10 +227,11 @@ export class CheckResultListener {
     severity: IncidentSeverity
   ): Promise<EscalationPlan> {
     const rules = await this.notificationRuleService.findAllByWorkspaceId(workspaceId);
+    const tags = await this.tagService.findNamesByMonitorId(monitor.id);
     const routedPolicyId = getRoutedEscalationPolicyId(
       rules,
       { severity, trigger, monitorId: monitor.id },
-      monitor
+      { environment: monitor.environment, tags }
     );
 
     return routedPolicyId

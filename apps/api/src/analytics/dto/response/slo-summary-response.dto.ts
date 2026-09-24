@@ -1,7 +1,6 @@
 export class SloMonitorRow {
   monitorId!: string;
   monitorName!: string;
-  projectId!: string;
   sloTargetPct!: number;
   actualUptimePct!: number;
   totalSeconds!: number;

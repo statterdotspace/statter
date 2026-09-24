@@ -23,7 +23,6 @@ export interface NotificationPayload {
   tags: string[];
 
   workspaceId: string;
-  projectId: string;
   region: string;
   status: CheckStatus;
   statusCode: number | null;

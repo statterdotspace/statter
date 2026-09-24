@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { getErrorMessage, monitorApi } from '@/shared/api';
@@ -10,25 +10,13 @@ import { createMonitorDefaults } from '@/entities/monitor';
 import type { CreateMonitorPayload } from '@/entities';
 import { toast } from 'sonner';
 
-interface UseCreateMonitorOptions {
-  projectId?: string;
-}
-
-const useCreateMonitor = ({ projectId }: UseCreateMonitorOptions = {}) => {
+const useCreateMonitor = () => {
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
 
-  const createDefaults = useMemo<CreateMonitorPayload>(
-    () => ({
-      ...createMonitorDefaults,
-      projectId: projectId ?? '',
-    }),
-    [projectId]
-  );
-
   const form = useForm<CreateMonitorPayload>({
     resolver: zodResolver(createMonitorSchema) as never,
-    defaultValues: createDefaults,
+    defaultValues: createMonitorDefaults,
   });
 
   const createMutation = useMutation({
@@ -41,7 +29,7 @@ const useCreateMonitor = ({ projectId }: UseCreateMonitorOptions = {}) => {
   });
 
   const reset = () => {
-    form.reset(createDefaults);
+    form.reset(createMonitorDefaults);
   };
 
   const handleOpenChange = (open: boolean) => {

@@ -149,8 +149,11 @@ export class IncidentService {
       query.andWhere('incident.monitorId = :monitorId', { monitorId: params.monitorId });
     }
 
-    if (params.projectId) {
-      query.andWhere('monitor.projectId = :projectId', { projectId: params.projectId });
+    if (params.tagId) {
+      query.andWhere(
+        'monitor.id IN (SELECT mt.monitor_id FROM monitor_tags mt WHERE mt.tag_id = :tagId)',
+        { tagId: params.tagId }
+      );
     }
 
     if (params.status) {

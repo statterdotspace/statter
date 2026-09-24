@@ -26,6 +26,7 @@ import {
 } from '../../notifications/services/escalation-planner.service';
 import { NotificationRuleService } from '../../notifications/services/notification-rule.service';
 import { getRoutedEscalationPolicyId } from '../../notifications/helpers/match-rule';
+import { TagService } from '../../tag/tag.service';
 import { SslSnapshotService } from '../ssl-snapshot.service';
 import { toGrade } from '../helpers/to-grade';
 
@@ -39,7 +40,8 @@ export class SslInspectionListener {
     private readonly incidentEventService: IncidentEventService,
     private readonly escalationPlanner: EscalationPlannerService,
     private readonly notificationRuleService: NotificationRuleService,
-    private readonly eventEmitter: EventEmitter2
+    private readonly eventEmitter: EventEmitter2,
+    private readonly tagService: TagService
   ) {}
 
   @OnEvent(CHECK_RESULT_INGESTED_EVENT)
@@ -165,10 +167,11 @@ export class SslInspectionListener {
     severity: IncidentSeverity
   ): Promise<EscalationPlan> {
     const rules = await this.notificationRuleService.findAllByWorkspaceId(monitor.workspaceId);
+    const tags = await this.tagService.findNamesByMonitorId(monitor.id);
     const routedPolicyId = getRoutedEscalationPolicyId(
       rules,
       { severity, trigger: IncidentTrigger.SSL, monitorId: monitor.id },
-      monitor
+      { environment: monitor.environment, tags }
     );
 
     return routedPolicyId

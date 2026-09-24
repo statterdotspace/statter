@@ -10,9 +10,7 @@ import { getErrorMessage, monitorApi } from '@/shared/api';
 import type { EditMonitorPayload } from '../../shared/model/types';
 import { toast } from 'sonner';
 
-const editMonitorSchema = createMonitorSchema.refine((data) => !!data.projectId, {
-  message: 'Project ID is required',
-});
+const editMonitorSchema = createMonitorSchema;
 
 const editMonitorDefaults: EditMonitorPayload = {
   name: '',
@@ -25,6 +23,7 @@ const editMonitorDefaults: EditMonitorPayload = {
   expectedStatus: 200,
   status: 'active',
   sloTargetPct: 99.9,
+  tags: [],
   config: {},
 };
 
@@ -86,6 +85,7 @@ const useEditMonitor = ({ monitorId }: UseEditMonitorOptions = {}) => {
       expectedStatus: editingMonitor.expectedStatus ?? undefined,
       status: editingMonitor.status,
       sloTargetPct: editingMonitor.sloTargetPct ?? 99.9,
+      tags: editingMonitor.tags ?? [],
       config: (editingMonitor.config ?? {}) as EditMonitorPayload['config'],
     });
   }, [editingMonitor]);

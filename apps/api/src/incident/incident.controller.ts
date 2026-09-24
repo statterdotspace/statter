@@ -23,7 +23,7 @@ export class IncidentController {
   constructor(private readonly incidentService: IncidentService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List incidents', description: 'Paginated incidents for the workspace, filterable by monitor, project, status, severity and assignee.' })
+  @ApiOperation({ summary: 'List incidents', description: 'Paginated incidents for the workspace, filterable by monitor, status, severity and assignee.' })
   @ApiPaginatedResponse(IncidentResponseDto)
   async list(
     @CurrentWorkspace() workspace: WorkspaceOrm ,
@@ -36,7 +36,7 @@ export class IncidentController {
       page,
       perPage,
       monitorId: query.monitorId,
-      projectId: query.projectId,
+      tagId: query.tagId,
       status: query.status,
       severity: query.severity,
       acknowledged: query.acknowledged,

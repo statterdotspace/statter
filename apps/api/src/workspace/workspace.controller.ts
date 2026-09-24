@@ -58,7 +58,6 @@ export class WorkspaceController {
     const freeLimits = PLAN_LIMITS[WorkspacePlan.FREE];
     await this.workspaceService.upsertLimits(workspace.id, {
       maxMembers: freeLimits.maxMembers,
-      maxProjects: freeLimits.maxProjects,
       maxMonitors: freeLimits.maxMonitors,
     });
 

@@ -1,4 +1,13 @@
-import { IncidentOrm, MonitorOrm, NotificationRuleOrm } from '@statter/database';
+import { IncidentOrm, MonitorEnvironment, NotificationRuleOrm } from '@statter/database';
+
+/**
+ * The monitor attributes routing matches on. Tags are resolved to their names
+ * (monitors carry tags through the `monitor_tags` join, not an inline array).
+ */
+export interface RoutingSubject {
+  environment: MonitorEnvironment;
+  tags: string[];
+}
 
 /**
  * Does this rule apply to this incident?
@@ -10,7 +19,7 @@ import { IncidentOrm, MonitorOrm, NotificationRuleOrm } from '@statter/database'
 export const ruleMatchesIncident = (
   rule: NotificationRuleOrm,
   incident: Pick<IncidentOrm, 'severity' | 'trigger' | 'monitorId'>,
-  monitor: Pick<MonitorOrm, 'environment' | 'tags' | 'projectId'>
+  subject: RoutingSubject
 ): boolean => {
   const { conditions } = rule;
   if (!conditions) return true;
@@ -23,7 +32,7 @@ export const ruleMatchesIncident = (
     return false;
   }
 
-  if (conditions.environments?.length && !conditions.environments.includes(monitor.environment)) {
+  if (conditions.environments?.length && !conditions.environments.includes(subject.environment)) {
     return false;
   }
 
@@ -31,12 +40,8 @@ export const ruleMatchesIncident = (
     return false;
   }
 
-  if (conditions.projectIds?.length && !conditions.projectIds.includes(monitor.projectId)) {
-    return false;
-  }
-
   if (conditions.tags?.length) {
-    const monitorTags = monitor.tags ?? [];
+    const monitorTags = subject.tags ?? [];
     const overlaps = conditions.tags.some((tag) => monitorTags.includes(tag));
     if (!overlaps) return false;
   }
@@ -52,13 +57,13 @@ export const ruleMatchesIncident = (
 export const selectMatchingRules = (
   rules: NotificationRuleOrm[],
   incident: Pick<IncidentOrm, 'severity' | 'trigger' | 'monitorId'>,
-  monitor: Pick<MonitorOrm, 'environment' | 'tags' | 'projectId'>
+  subject: RoutingSubject
 ): NotificationRuleOrm[] => {
   const matched: NotificationRuleOrm[] = [];
 
   for (const rule of rules) {
     if (!rule.enabled) continue;
-    if (!ruleMatchesIncident(rule, incident, monitor)) continue;
+    if (!ruleMatchesIncident(rule, incident, subject)) continue;
 
     matched.push(rule);
     if (!rule.continueEvaluating) break;
@@ -79,8 +84,8 @@ export const selectMatchingRules = (
 export const getRoutedEscalationPolicyId = (
   rules: NotificationRuleOrm[],
   incident: Pick<IncidentOrm, 'severity' | 'trigger' | 'monitorId'>,
-  monitor: Pick<MonitorOrm, 'environment' | 'tags' | 'projectId'>
+  subject: RoutingSubject
 ): string | null => {
-  const matched = selectMatchingRules(rules, incident, monitor);
+  const matched = selectMatchingRules(rules, incident, subject);
   return matched.find((rule) => rule.escalationPolicyId)?.escalationPolicyId ?? null;
 };

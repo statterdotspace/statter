@@ -6,7 +6,7 @@ import { Repository } from 'typeorm';
 type ListMonitorsParams = {
   page: number;
   perPage: number;
-  projectId?: string;
+  tagId?: string;
   search?: string;
   sortBy?: 'createdAt' | 'updatedAt' | 'name' | 'lastCheckAt';
   sortOrder?: 'ASC' | 'DESC';
@@ -46,8 +46,11 @@ export class MonitorService {
       .createQueryBuilder('monitor')
       .where('monitor.workspaceId = :workspaceId', { workspaceId });
 
-    if (params.projectId) {
-      query.andWhere('monitor.projectId = :projectId', { projectId: params.projectId });
+    if (params.tagId) {
+      query.andWhere(
+        'monitor.id IN (SELECT mt.monitor_id FROM monitor_tags mt WHERE mt.tag_id = :tagId)',
+        { tagId: params.tagId }
+      );
     }
 
     if (params.search) {

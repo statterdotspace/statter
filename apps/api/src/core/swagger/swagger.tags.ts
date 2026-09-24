@@ -6,7 +6,6 @@ export const SWAGGER_TAGS = {
   WORKSPACES: 'Workspaces',
   MEMBERS: 'Members',
   INVITATIONS: 'Invitations',
-  PROJECTS: 'Projects',
   MONITORS: 'Monitors',
   CHECKS: 'Checks',
   INCIDENTS: 'Incidents',

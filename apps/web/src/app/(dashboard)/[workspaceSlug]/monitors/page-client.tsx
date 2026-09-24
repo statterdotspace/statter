@@ -10,9 +10,10 @@ import {
   useEditMonitor,
   useMonitorSelection,
 } from '@/features/monitor';
-import type { Project } from '@/entities';
+import type { Tag } from '@/entities';
+import { tagKeys } from '@/entities/tag';
 import { useMonitors } from '@/entities/monitor';
-import { projectApi } from '@/shared/api';
+import { tagApi } from '@/shared/api';
 import { ListFooterBar } from '@/shared/ui/list-footer-bar';
 import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
 import { MonitorFilters, MonitorList } from '@/widgets/monitors';
@@ -28,8 +29,8 @@ const MonitorsPageClient = () => {
     hasFilters,
     search,
     setSearch,
-    projectId,
-    setProjectId,
+    tagId,
+    setTagId,
     status,
     setStatus,
     type,
@@ -43,11 +44,11 @@ const MonitorsPageClient = () => {
   } = useMonitors();
   const monitors = listQuery.data?.data ?? [];
 
-  const projectsQuery = useQuery({
-    queryKey: ['projects', 'for-monitor-filters'],
-    queryFn: () => projectApi.list({ page: 1, perPage: 100 }),
+  const tagsQuery = useQuery({
+    queryKey: tagKeys.list(),
+    queryFn: () => tagApi.list(),
   });
-  const projects: Project[] = projectsQuery.data?.data ?? [];
+  const tags: Tag[] = tagsQuery.data ?? [];
 
   const editMonitor = useEditMonitor();
   const deleteMonitor = useDeleteMonitor();
@@ -88,9 +89,9 @@ const MonitorsPageClient = () => {
         <MonitorFilters
           search={search}
           onSearchChange={setSearch}
-          projects={projects}
-          projectId={projectId}
-          onProjectChange={setProjectId}
+          tags={tags}
+          tagId={tagId}
+          onTagChange={setTagId}
           status={status}
           onStatusChange={setStatus}
           type={type}

@@ -11,9 +11,9 @@ import {
   Index,
 } from 'typeorm';
 import { UserOrm } from './user.entity';
-import { ProjectOrm } from './project.entity';
 import { WorkspaceOrm } from './workspace.entity';
 import { CheckOrm } from './check.entity';
+import { MonitorTagOrm } from './monitor-tag.entity';
 import { MonitorEnvironment, MonitorRegion, MonitorStatus, MonitorType } from './enums';
 import type { LatencyBudgetConfig } from './types';
 
@@ -31,16 +31,6 @@ export class MonitorOrm {
   })
   @JoinColumn({ name: 'workspace_id' })
   workspace!: WorkspaceOrm;
-
-  @Index()
-  @Column({ name: 'project_id', type: 'uuid' })
-  projectId!: string;
-
-  @ManyToOne(() => ProjectOrm, (project) => project.monitors, {
-    onDelete: 'CASCADE',
-  })
-  @JoinColumn({ name: 'project_id' })
-  project!: ProjectOrm;
 
   @Column({ name: 'created_by_id', type: 'uuid', nullable: true })
   createdById?: string;
@@ -124,9 +114,13 @@ export class MonitorOrm {
   })
   environment!: MonitorEnvironment;
 
-  /** Free-form labels used by notification routing rules. */
-  @Column({ type: 'text', array: true, default: () => `'{}'` })
-  tags!: string[];
+  /**
+   * Labels attached to this monitor, used for grouping and by notification
+   * routing rules. Normalised into `monitor_tags` / `tags` rather than an
+   * inline array.
+   */
+  @OneToMany(() => MonitorTagOrm, (link) => link.monitor)
+  tagLinks!: MonitorTagOrm[];
 
   /**
    * Treat sustained slowness as the outage it usually becomes: when the

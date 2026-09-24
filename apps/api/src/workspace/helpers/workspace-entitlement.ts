@@ -24,7 +24,6 @@ export const getWorkspaceLimits = (workspace: WorkspaceOrm): PlanLimits => {
 
   return {
     maxMembers: limits?.maxMembers ?? planDefaults.maxMembers,
-    maxProjects: limits?.maxProjects ?? planDefaults.maxProjects,
     maxMonitors: limits?.maxMonitors ?? planDefaults.maxMonitors,
     minIntervalSeconds: planDefaults.minIntervalSeconds,
     historyDays: planDefaults.historyDays,

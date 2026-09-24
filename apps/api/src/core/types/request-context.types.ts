@@ -5,7 +5,7 @@ import {
   InvitationOrm,
   MaintenanceWindowOrm,
   MonitorOrm,
-  ProjectOrm,
+  TagOrm,
   SubscriptionOrm,
   UserOrm,
   NotificationOrm,
@@ -28,8 +28,8 @@ export interface RequestContext extends Request {
   workspaceMember?: WorkspaceMemberOrm;
   currentInvitation?: InvitationOrm;
   currentMember?: WorkspaceMemberOrm;
-  project?: ProjectOrm;
   monitor?: MonitorOrm;
+  tag?: TagOrm;
   maintenanceWindow?: MaintenanceWindowOrm;
   subscription?: SubscriptionOrm;
   incident?: IncidentOrm;

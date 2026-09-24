@@ -10,7 +10,6 @@ export interface NotificationRuleConditions {
   environments?: MonitorEnvironment[];
   tags?: string[];
   monitorIds?: string[];
-  projectIds?: string[];
   triggers?: IncidentTrigger[];
 }
 

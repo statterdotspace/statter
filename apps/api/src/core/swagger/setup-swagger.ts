@@ -32,7 +32,6 @@ export function buildOpenApiConfig() {
     .addTag(SWAGGER_TAGS.WORKSPACES, 'Workspace lifecycle and settings')
     .addTag(SWAGGER_TAGS.MEMBERS, 'Workspace membership and roles')
     .addTag(SWAGGER_TAGS.INVITATIONS, 'Workspace invitations')
-    .addTag(SWAGGER_TAGS.PROJECTS, 'Projects that group monitors')
     .addTag(SWAGGER_TAGS.MONITORS, 'Monitor configuration')
     .addTag(SWAGGER_TAGS.CHECKS, 'Check results, history and monitor stats')
     .addTag(SWAGGER_TAGS.INCIDENTS, 'Incident tracking and timeline')

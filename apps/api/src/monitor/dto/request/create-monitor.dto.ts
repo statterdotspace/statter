@@ -9,7 +9,6 @@ import {
   IsOptional,
   IsString,
   IsUrl,
-  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -21,9 +20,6 @@ import {
 const HTTP_TYPES: MonitorType[] = [MonitorType.HTTP, MonitorType.HTTPS];
 
 export class CreateMonitorDto {
-  @IsUUID('4')
-  projectId!: string;
-
   @IsString()
   @MinLength(1)
   @MaxLength(255)

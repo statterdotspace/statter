@@ -9,7 +9,7 @@ import { apiClient } from './api-client';
 interface AnalyticsQuery {
   from?: string;
   to?: string;
-  projectId?: string;
+  tagId?: string;
   monitorId?: string;
   domain?: string;
 }

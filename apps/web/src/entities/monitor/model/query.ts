@@ -7,14 +7,14 @@ import { useDebouncedValue } from '@/shared/lib/hooks/use-debounced-value';
 import type { MonitorListQuery, MonitorRegion, MonitorStatus, MonitorType } from './types';
 
 interface UseMonitorsOptions {
-  projectId?: string;
+  tagId?: string;
 }
 
-const useMonitors = ({ projectId: lockedProjectId }: UseMonitorsOptions = {}) => {
+const useMonitors = ({ tagId: lockedTagId }: UseMonitorsOptions = {}) => {
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(10);
   const [search, setSearch] = useState('');
-  const [projectId, setProjectId] = useState<string | undefined>(undefined);
+  const [tagId, setTagId] = useState<string | undefined>(undefined);
   const [status, setStatus] = useState<MonitorStatus | undefined>(undefined);
   const [type, setType] = useState<MonitorType | undefined>(undefined);
   const [region, setRegion] = useState<MonitorRegion | undefined>(undefined);
@@ -22,18 +22,18 @@ const useMonitors = ({ projectId: lockedProjectId }: UseMonitorsOptions = {}) =>
   const [sortOrder, setSortOrder] = useState<NonNullable<MonitorListQuery['sortOrder']>>('DESC');
 
   const debouncedSearch = useDebouncedValue(search);
-  const effectiveProjectId = lockedProjectId ?? projectId;
+  const effectiveTagId = lockedTagId ?? tagId;
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedSearch, effectiveProjectId, status, type, region, sortBy, sortOrder]);
+  }, [debouncedSearch, effectiveTagId, status, type, region, sortBy, sortOrder]);
 
   const listQuery = useQuery({
     queryKey: [
       'monitors',
       page,
       perPage,
-      effectiveProjectId ?? 'all',
+      effectiveTagId ?? 'all',
       debouncedSearch,
       status ?? 'all',
       type ?? 'all',
@@ -45,7 +45,7 @@ const useMonitors = ({ projectId: lockedProjectId }: UseMonitorsOptions = {}) =>
       monitorApi.list({
         page,
         perPage,
-        projectId: effectiveProjectId,
+        tagId: effectiveTagId,
         search: debouncedSearch || undefined,
         status,
         type,
@@ -63,8 +63,8 @@ const useMonitors = ({ projectId: lockedProjectId }: UseMonitorsOptions = {}) =>
       setPerPage,
       search,
       setSearch,
-      projectId: effectiveProjectId,
-      setProjectId,
+      tagId: effectiveTagId,
+      setTagId,
       status,
       setStatus,
       type,
@@ -76,18 +76,18 @@ const useMonitors = ({ projectId: lockedProjectId }: UseMonitorsOptions = {}) =>
       sortOrder,
       setSortOrder,
       hasFilters: Boolean(
-        debouncedSearch || (!lockedProjectId && projectId) || status || type || region
+        debouncedSearch || (!lockedTagId && tagId) || status || type || region
       ),
       listQuery,
     }),
     [
       debouncedSearch,
-      lockedProjectId,
-      projectId,
+      lockedTagId,
+      tagId,
       page,
       perPage,
       search,
-      effectiveProjectId,
+      effectiveTagId,
       status,
       type,
       region,

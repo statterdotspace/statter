@@ -2,7 +2,6 @@ import { WorkspacePlan } from '@statter/database';
 
 export interface PlanLimits {
   maxMembers: number;
-  maxProjects: number;
   maxMonitors: number;
   minIntervalSeconds: number;
   /** Days of check/incident history the plan retains and may display. */

@@ -10,15 +10,15 @@ export interface AnalyticsFilters {
   domain?: string;
 }
 
-export const useAnalytics = (projectId?: string) => {
+export const useAnalytics = (tagId?: string) => {
   const [range, setRange] = useState<DateRangeValue>(() => makeDateRangeValue('last_30d'));
   const [filters, setFilters] = useState<AnalyticsFilters>({});
 
   const from = range.from.toISOString();
   const to = range.to.toISOString();
   const isHourly = bucketForSpanMs(range.to.getTime() - range.from.getTime()) === 'hour';
-  const scope = { from, to, projectId, monitorId: filters.monitorId, domain: filters.domain };
-  const key = [from, to, projectId ?? null, filters.monitorId ?? null, filters.domain ?? null];
+  const scope = { from, to, tagId, monitorId: filters.monitorId, domain: filters.domain };
+  const key = [from, to, tagId ?? null, filters.monitorId ?? null, filters.domain ?? null];
 
   const sloQuery = useQuery({
     queryKey: ['analytics', 'slo', ...key],
