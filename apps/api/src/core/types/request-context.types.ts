@@ -6,6 +6,7 @@ import {
   MaintenanceWindowOrm,
   MonitorOrm,
   ProjectOrm,
+  ProjectMemberOrm,
   SubscriptionOrm,
   UserOrm,
   NotificationOrm,
@@ -29,6 +30,8 @@ export interface RequestContext extends Request {
   currentInvitation?: InvitationOrm;
   currentMember?: WorkspaceMemberOrm;
   project?: ProjectOrm;
+  projectMember?: ProjectMemberOrm;
+  accessibleMonitorIds?: string[] | null;
   monitor?: MonitorOrm;
   maintenanceWindow?: MaintenanceWindowOrm;
   subscription?: SubscriptionOrm;

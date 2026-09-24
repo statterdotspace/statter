@@ -13,6 +13,11 @@ type ListMonitorsParams = {
   status?: MonitorStatus;
   type?: MonitorType;
   region?: MonitorRegion;
+  /**
+   * Restrict results to these monitor ids. `null`/`undefined` = unrestricted;
+   * an empty array yields no results.
+   */
+  accessibleMonitorIds?: string[] | null;
 };
 
 @Injectable()
@@ -45,6 +50,18 @@ export class MonitorService {
     const query = this.monitorRepo
       .createQueryBuilder('monitor')
       .where('monitor.workspaceId = :workspaceId', { workspaceId });
+
+    // Project-scoped members only ever see their accessible monitors. An empty
+    // list means "restricted to nothing", so short-circuit to no results.
+    if (params.accessibleMonitorIds !== null && params.accessibleMonitorIds !== undefined) {
+      if (params.accessibleMonitorIds.length === 0) {
+        query.andWhere('1 = 0');
+      } else {
+        query.andWhere('monitor.id IN (:...accessibleMonitorIds)', {
+          accessibleMonitorIds: params.accessibleMonitorIds,
+        });
+      }
+    }
 
     if (params.projectId) {
       query.andWhere('monitor.projectId = :projectId', { projectId: params.projectId });

@@ -18,7 +18,6 @@ import { IncidentResponseDto } from './dto/response/incident-response.dto';
 import {
   INCIDENT_ACKNOWLEDGED_EVENT,
   INCIDENT_RESOLVED_EVENT,
-  IncidentAcknowledgedEvent,
   IncidentResolvedEvent,
 } from './events/incident-lifecycle.events';
 import { AssigneeIsMemberGuard } from './guards/assignee-is-member.guard';

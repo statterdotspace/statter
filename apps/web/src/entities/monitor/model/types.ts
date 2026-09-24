@@ -62,7 +62,7 @@ export type MonitorConfig =
 export interface Monitor {
   id: string;
   workspaceId: string;
-  projectId: string;
+  projectId: string | null;
   createdById?: string;
   name: string;
   description?: string;
@@ -131,7 +131,7 @@ export interface MonitorListQuery {
 }
 
 export interface CreateMonitorPayload {
-  projectId: string;
+  projectId?: string | null;
   name: string;
   description?: string;
   url?: string;

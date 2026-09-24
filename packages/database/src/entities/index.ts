@@ -7,6 +7,8 @@ export * from './workspace.entity';
 export * from './workspace-limit.entity';
 export * from './invitations.entity';
 export * from './project.entity';
+export * from './project-member.entity';
+export * from './project-member-monitor.entity';
 export * from './monitor.entity';
 export * from './notification.entity';
 export * from './subscription.entity';

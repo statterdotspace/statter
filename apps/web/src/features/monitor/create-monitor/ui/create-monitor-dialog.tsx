@@ -42,34 +42,38 @@ const CreateMonitorDialog = ({ projectId, projectName }: CreateMonitorDialogProp
 
   const projects: Project[] = projectsQuery.data?.data ?? [];
 
+  const NO_PROJECT_VALUE = '__none__';
+
   const projectField = (
     <div className="flex flex-col gap-1.5">
       <FieldLabel
         htmlFor="create-monitor-project"
-        hint="The project this monitor belongs to. Monitors are grouped by project across the app."
+        hint="Optional. Group this monitor under a project to organise it and to scope member access. You can add it to a project later."
       >
-        Project
+        Project (optional)
       </FieldLabel>
       {projectId ? (
         <Input id="create-monitor-project" value={projectName ?? 'Current project'} disabled />
       ) : (
         <Select
-          items={Object.fromEntries(projects.map((project) => [project.id, project.name]))}
-          value={createMonitor.form.watch('projectId') || undefined}
+          items={{
+            [NO_PROJECT_VALUE]: 'No project',
+            ...Object.fromEntries(projects.map((m) => [m.id, m.name])),
+          }}
+          value={createMonitor.form.watch('projectId') || NO_PROJECT_VALUE}
           onValueChange={(value) => {
-            if (value) {
-              createMonitor.form.setValue('projectId', value, {
-                shouldDirty: true,
-                shouldValidate: true,
-              });
-            }
+            createMonitor.form.setValue('projectId', value === NO_PROJECT_VALUE ? '' : value, {
+              shouldDirty: true,
+              shouldValidate: true,
+            });
           }}
         >
           <SelectTrigger id="create-monitor-project" className="w-full">
-            <SelectValue placeholder="Select a project" />
+            <SelectValue placeholder="No project" />
           </SelectTrigger>
           <SelectContent>
             <SelectGroup>
+              <SelectItem value={NO_PROJECT_VALUE}>No project</SelectItem>
               {projects.map((project) => (
                 <SelectItem key={project.id} value={project.id}>
                   {project.name}

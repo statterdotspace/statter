@@ -54,7 +54,11 @@ const useCreateMonitor = ({ projectId }: UseCreateMonitorOptions = {}) => {
 
   const handleSubmit = form.handleSubmit(async (values) => {
     try {
-      await createMutation.mutateAsync(values);
+      // Empty project selection is sent as null (workspace-level monitor).
+      await createMutation.mutateAsync({
+        ...values,
+        projectId: values.projectId ? values.projectId : null,
+      });
       handleOpenChange(false);
     } catch {
       // Mutation hook handles toast errors.

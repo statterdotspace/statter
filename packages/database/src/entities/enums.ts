@@ -4,6 +4,19 @@ export enum WorkspaceMemberRole {
   MEMBER = 'member',
 }
 
+/**
+ * A user's role within a single project. Separate from the workspace role:
+ * a workspace MEMBER added to a project is scoped to that project (and,
+ * optionally, to a subset of its monitors), while workspace OWNER/ADMIN
+ * always see everything regardless of project membership.
+ */
+export enum ProjectMemberRole {
+  /** Read-only access to the project's (scoped) monitors. */
+  VIEWER = 'viewer',
+  /** May also edit the project's (scoped) monitors. */
+  EDITOR = 'editor',
+}
+
 export enum InvitationStatus {
   PENDING = 'pending',
   ACCEPTED = 'accepted',

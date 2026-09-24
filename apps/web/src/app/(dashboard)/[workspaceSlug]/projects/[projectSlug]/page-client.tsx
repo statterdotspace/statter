@@ -18,6 +18,7 @@ import type { Monitor } from '@/entities';
 import type { PaginatedResponse } from '@/shared/api';
 import { WORKSPACE_COOKIE_NAME } from '@/shared/config';
 import { getCookieValue } from '@/shared/lib/utils';
+import { ProjectMembersSection } from '@/features/project-member';
 import { ListFooterBar } from '@/shared/ui/list-footer-bar';
 import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
 import { MonitorList } from '@/widgets/monitors';
@@ -122,6 +123,8 @@ const ProjectDetailsPageClient = ({ project }: ProjectDetailsPageClientProps) =>
           onConfirm={monitorSelection.handleBulkDeleteConfirm}
           isSubmitting={monitorSelection.isDeletingSelection}
         />
+
+        <ProjectMembersSection projectId={project.id} />
 
         <MonitorList
           isLoading={listQuery.isLoading}

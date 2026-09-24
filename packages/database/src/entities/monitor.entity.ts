@@ -33,14 +33,15 @@ export class MonitorOrm {
   workspace!: WorkspaceOrm;
 
   @Index()
-  @Column({ name: 'project_id', type: 'uuid' })
-  projectId!: string;
+  @Column({ name: 'project_id', type: 'uuid', nullable: true })
+  projectId?: string | null;
 
   @ManyToOne(() => ProjectOrm, (project) => project.monitors, {
-    onDelete: 'CASCADE',
+    nullable: true,
+    onDelete: 'SET NULL',
   })
   @JoinColumn({ name: 'project_id' })
-  project!: ProjectOrm;
+  project?: ProjectOrm | null;
 
   @Column({ name: 'created_by_id', type: 'uuid', nullable: true })
   createdById?: string;
