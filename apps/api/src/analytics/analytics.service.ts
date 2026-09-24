@@ -33,8 +33,9 @@ export interface IncidentTrendRaw {
 export interface TimeseriesRaw {
   bucket: string;
   region: string;
+  min_ms: string | number | null;
   avg_ms: string | number | null;
-  p95_ms: string | number | null;
+  max_ms: string | number | null;
   up_checks: string | number;
   down_checks: string | number;
   total_checks: string | number;
@@ -294,8 +295,9 @@ export class AnalyticsService {
       SELECT
         DATE_TRUNC($4, c.checked_at)                                            AS bucket,
         c.region                                                                AS region,
+        ROUND(MIN(c.latency_ms))::bigint                                       AS min_ms,
         ROUND(AVG(c.latency_ms))::bigint                                        AS avg_ms,
-        ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY c.latency_ms))::bigint AS p95_ms,
+        ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY c.latency_ms))::bigint AS max_ms,
         COUNT(*) FILTER (WHERE c.status = 'up')                                 AS up_checks,
         COUNT(*) FILTER (WHERE c.status IN ('down', 'timeout'))                 AS down_checks,
         COUNT(*)                                                                 AS total_checks

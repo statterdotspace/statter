@@ -224,8 +224,9 @@ export class AnalyticsController {
     const chart: TimeseriesBucket[] = rows.map((r) => ({
       bucket: new Date(r.bucket).toISOString(),
       region: r.region,
+      minMs: r.min_ms != null ? Number(r.min_ms) : null,
       avgMs: r.avg_ms != null ? Number(r.avg_ms) : null,
-      p95Ms: r.p95_ms != null ? Number(r.p95_ms) : null,
+      maxMs: r.max_ms != null ? Number(r.max_ms) : null,
       upChecks: Number(r.up_checks),
       downChecks: Number(r.down_checks),
       totalChecks: Number(r.total_checks),

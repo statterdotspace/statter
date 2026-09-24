@@ -80,7 +80,7 @@ const useMonitorDetailsInsights = ({ monitorId }: UseMonitorDetailsInsightsOptio
       const key = bucket.bucket;
       const existing =
         bucketMap.get(key) ?? { date: key, eu: null, ua: null, us: null, asia: null };
-      const value = bucket.p95Ms ?? bucket.avgMs;
+      const value = bucket.maxMs ?? bucket.avgMs;
       if ((ALL_REGIONS as string[]).includes(bucket.region)) {
         existing[bucket.region as ChartRegion] = value;
       }
@@ -107,8 +107,9 @@ const useMonitorDetailsInsights = ({ monitorId }: UseMonitorDetailsInsightsOptio
     isLoading: kpiStatsQuery.isLoading || summaryQuery.isLoading,
 
     // Headline latency (fixed 30d window, successful checks only)
+    minMs: kpiStats?.minMs ?? null,
     avgMs: kpiStats?.avgMs ?? null,
-    p95Ms: kpiStats?.p95Ms ?? null,
+    maxMs: kpiStats?.maxMs ?? null,
     totalChecks: kpiStats?.totalChecks ?? 0,
 
     // Incident-based uptime (single source of truth)

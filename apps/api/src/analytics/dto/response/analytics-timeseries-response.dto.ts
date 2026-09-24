@@ -1,8 +1,9 @@
 export class TimeseriesBucket {
   bucket!: string;
   region!: string;
+  minMs!: number | null;
   avgMs!: number | null;
-  p95Ms!: number | null;
+  maxMs!: number | null;
   upChecks!: number;
   downChecks!: number;
   totalChecks!: number;

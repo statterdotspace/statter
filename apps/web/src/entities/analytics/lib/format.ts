@@ -65,21 +65,24 @@ export const latencyPercentileOptions: {
   label: string;
   hint: string;
 }[] = [
+  { value: 'min', label: 'Minimum', hint: 'Fastest response time.' },
   { value: 'avg', label: 'Average', hint: 'Mean response time.' },
-  { value: 'p95', label: 'Maximum (p95)', hint: 'The slowest 5% boundary.' },
+  { value: 'p95', label: 'Maximum', hint: 'The slowest 5% boundary.' },
 ];
 
 /** Reads the selected percentile off a timeseries bucket. */
 export const readLatencyPercentile = (
-  bucket: Pick<TimeseriesBucket, 'avgMs' | 'p95Ms'>,
+  bucket: Pick<TimeseriesBucket, 'minMs' | 'avgMs' | 'maxMs'>,
   percentile: LatencyPercentile
 ): number | null => {
   switch (percentile) {
+    case 'min':
+      return bucket.minMs;
     case 'avg':
       return bucket.avgMs;
     case 'p95':
-      return bucket.p95Ms;
+      return bucket.maxMs;
     default:
-      return bucket.p95Ms;
+      return bucket.maxMs;
   }
 };

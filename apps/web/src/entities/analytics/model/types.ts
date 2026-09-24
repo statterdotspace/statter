@@ -46,15 +46,16 @@ export type AnalyticsChartMetric = 'latency' | 'uptime' | 'volume';
 export interface TimeseriesBucket {
   bucket: string;
   region: string;
+  minMs: number | null;
   avgMs: number | null;
-  p95Ms: number | null;
+  maxMs: number | null;
   upChecks: number;
   downChecks: number;
   totalChecks: number;
 }
 
 /** Which line the latency chart draws. */
-export type LatencyPercentile = 'avg' | 'p95';
+export type LatencyPercentile = 'min' | 'avg' | 'p95';
 
 export interface AnalyticsTimeseriesResponse {
   period: AnalyticsPeriod;
