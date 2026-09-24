@@ -8,7 +8,7 @@ interface MonitorKpiGridProps {
   downtime30dSeconds: number | null;
   minMs: number | null;
   avgMs: number | null;
-  p95Ms: number | null;
+  maxMs: number | null;
   sslExpiresAt: string | null;
   sloTargetPct: number;
 }
@@ -81,7 +81,7 @@ const MonitorKpiGrid = ({
   downtime30dSeconds,
   minMs,
   avgMs,
-  p95Ms,
+  maxMs,
   sslExpiresAt,
   sloTargetPct,
 }: MonitorKpiGridProps) => {
@@ -148,10 +148,10 @@ const MonitorKpiGrid = ({
       <StatCard
         label="Maximum response · 30 days"
         isLoading={isLoading}
-        value={toSeconds(p95Ms)}
-        unit={p95Ms != null ? 's' : undefined}
-        sub={p95Ms != null ? `${Math.round(p95Ms)} ms` : undefined}
-        accent={p95Ms != null && p95Ms > 1000 ? 'amber' : 'default'}
+        value={toSeconds(maxMs)}
+        unit={maxMs != null ? 's' : undefined}
+        sub={maxMs != null ? `${Math.round(maxMs)} ms` : undefined}
+        accent={maxMs != null && maxMs > 1000 ? 'amber' : 'default'}
       />
 
       <StatCard

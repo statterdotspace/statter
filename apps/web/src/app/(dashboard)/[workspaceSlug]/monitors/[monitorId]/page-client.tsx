@@ -99,7 +99,7 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
           downtime30dSeconds={insights.downtime30dSeconds}
           minMs={insights.minMs}
           avgMs={insights.avgMs}
-          p95Ms={insights.p95Ms}
+          maxMs={insights.maxMs}
           sslExpiresAt={monitor.sslExpiresAt ?? null}
           sloTargetPct={monitor.sloTargetPct}
         />

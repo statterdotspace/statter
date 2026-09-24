@@ -3,7 +3,7 @@ export class ChartBucket {
   region!: string;
   minMs!: number | null;
   avgMs!: number | null;
-  p95Ms!: number | null;
+  maxMs!: number | null;
   totalChecks!: number;
   upChecks!: number;
 }
@@ -20,7 +20,7 @@ export class MonitorStatsResponse {
 
   minMs!: number | null;
   avgMs!: number | null;
-  p95Ms!: number | null;
+  maxMs!: number | null;
 
   totalChecks!: number;
   upChecks!: number;

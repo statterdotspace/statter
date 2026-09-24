@@ -141,7 +141,7 @@ export class CheckController {
         phase,
         minMs: row?.min_ms != null ? Number(row.min_ms) : null,
         avgMs,
-        p95Ms: row?.p95_ms != null ? Number(row.p95_ms) : null,
+        maxMs: row?.max_ms != null ? Number(row.max_ms) : null,
         sharePct:
           summedAvg > 0 && avgMs !== null ? Math.round((avgMs / summedAvg) * 1000) / 10 : 0,
       };

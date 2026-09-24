@@ -36,7 +36,7 @@ export interface StatsChartBucket {
   region: string;
   minMs: number | null;
   avgMs: number | null;
-  p95Ms: number | null;
+  maxMs: number | null;
   totalChecks: number;
   upChecks: number;
 }
@@ -52,7 +52,7 @@ export interface MonitorStats {
   downtimeMinutes: number;
   minMs: number | null;
   avgMs: number | null;
-  p95Ms: number | null;
+  maxMs: number | null;
   totalChecks: number;
   upChecks: number;
   downChecks: number;
@@ -69,7 +69,7 @@ export interface WaterfallPhase {
   phase: RequestPhase | string;
   minMs: number | null;
   avgMs: number | null;
-  p95Ms: number | null;
+  maxMs: number | null;
   /** Share of the summed phase time, 0–100. */
   sharePct: number;
 }

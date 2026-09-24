@@ -72,7 +72,7 @@ export const latencyPercentileOptions: {
 
 /** Reads the selected percentile off a timeseries bucket. */
 export const readLatencyPercentile = (
-  bucket: Pick<TimeseriesBucket, 'minMs' | 'avgMs' | 'p95Ms'>,
+  bucket: Pick<TimeseriesBucket, 'minMs' | 'avgMs' | 'maxMs'>,
   percentile: LatencyPercentile
 ): number | null => {
   switch (percentile) {
@@ -81,8 +81,8 @@ export const readLatencyPercentile = (
     case 'avg':
       return bucket.avgMs;
     case 'p95':
-      return bucket.p95Ms;
+      return bucket.maxMs;
     default:
-      return bucket.p95Ms;
+      return bucket.maxMs;
   }
 };
