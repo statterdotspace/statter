@@ -91,7 +91,7 @@ export class CheckController {
 
   /**
    * Phase breakdown of the request — DNS, TCP, TLS, first byte and transfer,
-   * each with its own percentiles and its share of the total.
+   * each with average and p95 latency plus its share of the total.
    */
   @Get('waterfall')
   async waterfall(
@@ -119,9 +119,7 @@ export class CheckController {
       return {
         phase,
         avgMs,
-        p50Ms: row?.p50_ms != null ? Number(row.p50_ms) : null,
         p95Ms: row?.p95_ms != null ? Number(row.p95_ms) : null,
-        p99Ms: row?.p99_ms != null ? Number(row.p99_ms) : null,
         sharePct:
           summedAvg > 0 && avgMs !== null ? Math.round((avgMs / summedAvg) * 1000) / 10 : 0,
       };

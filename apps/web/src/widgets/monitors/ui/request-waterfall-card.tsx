@@ -95,8 +95,7 @@ const RequestWaterfallCard = ({ monitorId, range }: RequestWaterfallCardProps) =
                     {phase.sharePct}%
                   </span>
                   <span className="text-xs tabular-nums text-neutral-500">
-                    p50 {formatMs(phase.p50Ms)} · p95 {formatMs(phase.p95Ms)} · p99{' '}
-                    {formatMs(phase.p99Ms)}
+                    p95 {formatMs(phase.p95Ms)}
                   </span>
                 </div>
               ))}

@@ -3,9 +3,7 @@ export interface WaterfallPhase {
   /** `dns` | `tcp` | `tls` | `ttfb` | `transfer` */
   phase: string;
   avgMs: number | null;
-  p50Ms: number | null;
   p95Ms: number | null;
-  p99Ms: number | null;
   /** Share of the average total request time, 0–100. */
   sharePct: number;
 }

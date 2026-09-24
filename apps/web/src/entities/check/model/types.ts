@@ -49,13 +49,8 @@ export interface StatsDailyUptime {
 export interface MonitorStats {
   uptimePct: number;
   downtimeMinutes: number;
-  // Averages hide outages — the whole ladder is tracked, not just one number.
   avgMs: number | null;
-  p50Ms: number | null;
-  p75Ms: number | null;
-  p90Ms: number | null;
   p95Ms: number | null;
-  p99Ms: number | null;
   totalChecks: number;
   upChecks: number;
   downChecks: number;
@@ -71,9 +66,7 @@ export type RequestPhase = 'dns' | 'tcp' | 'tls' | 'ttfb' | 'transfer';
 export interface WaterfallPhase {
   phase: RequestPhase | string;
   avgMs: number | null;
-  p50Ms: number | null;
   p95Ms: number | null;
-  p99Ms: number | null;
   /** Share of the summed phase time, 0–100. */
   sharePct: number;
 }

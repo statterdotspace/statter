@@ -1,11 +1,9 @@
-import type { MonitorCurrentStatus } from '@/entities';
 import { Card, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
 import { Skeleton } from '@statter/ui/components/skeleton';
 
 interface MonitorKpiGridProps {
   isLoading: boolean;
   hasData: boolean;
-  current: MonitorCurrentStatus | null;
   uptime30dPct: number | null;
   downtime30dSeconds: number | null;
   avgMs: number | null;
@@ -28,11 +26,6 @@ const formatDuration = (seconds: number): string => {
   const s = Math.floor(seconds % 60);
   if (m > 0) return `${m}m ${s}s`;
   return `${s}s`;
-};
-
-const durationSince = (iso: string): string => {
-  const secs = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
-  return formatDuration(secs);
 };
 
 const formatDate = (iso: string): string =>
@@ -83,7 +76,6 @@ const StatCard = ({ label, isLoading, value, unit, sub, accent = 'default' }: St
 const MonitorKpiGrid = ({
   isLoading,
   hasData,
-  current,
   uptime30dPct,
   downtime30dSeconds,
   avgMs,
@@ -107,18 +99,6 @@ const MonitorKpiGrid = ({
 
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <StatCard
-        label="Current status"
-        isLoading={isLoading}
-        value={current ? (current.status === 'up' ? 'Up' : 'Down') : '—'}
-        accent={current ? (current.status === 'up' ? 'emerald' : 'rose') : 'default'}
-        sub={
-          current
-            ? `${current.status === 'up' ? 'Up' : 'Down'} for ${durationSince(current.since)}`
-            : undefined
-        }
-      />
-
       <StatCard
         label="Uptime · 30 days"
         isLoading={isLoading}
@@ -148,7 +128,7 @@ const MonitorKpiGrid = ({
       />
 
       <StatCard
-        label="Avg response · 30 days"
+        label="Average response · 30 days"
         isLoading={isLoading}
         value={toSeconds(avgMs)}
         unit={avgMs != null ? 's' : undefined}
@@ -156,7 +136,7 @@ const MonitorKpiGrid = ({
       />
 
       <StatCard
-        label="Slowest 5% (p95) · 30 days"
+        label="Maximum response (p95) · 30 days"
         isLoading={isLoading}
         value={toSeconds(p95Ms)}
         unit={p95Ms != null ? 's' : undefined}

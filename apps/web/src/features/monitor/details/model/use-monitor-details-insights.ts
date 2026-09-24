@@ -108,13 +108,10 @@ const useMonitorDetailsInsights = ({ monitorId }: UseMonitorDetailsInsightsOptio
 
     // Headline latency (fixed 30d window, successful checks only)
     avgMs: kpiStats?.avgMs ?? null,
-    p50Ms: kpiStats?.p50Ms ?? null,
     p95Ms: kpiStats?.p95Ms ?? null,
-    p99Ms: kpiStats?.p99Ms ?? null,
     totalChecks: kpiStats?.totalChecks ?? 0,
 
     // Incident-based uptime (single source of truth)
-    current: summary?.current ?? null,
     uptime30dPct: period30d?.uptimePct ?? null,
     downtime30dSeconds: period30d?.downtimeSeconds ?? null,
     hasUptimeData: (kpiStats?.totalChecks ?? 0) > 0,
