@@ -11,7 +11,7 @@ import {
 } from 'typeorm';
 import { WorkspaceMemberOrm } from './workspace-member.entity';
 import { InvitationOrm } from './invitations.entity';
-import { ProjectOrm } from './project.entity';
+import { TagOrm } from './tag.entity';
 import { SubscriptionOrm } from './subscription.entity';
 import { WorkspaceLimitOrm } from './workspace-limit.entity';
 
@@ -62,6 +62,6 @@ export class WorkspaceOrm {
   @OneToMany(() => InvitationOrm, (invitation) => invitation.workspace)
   invitations!: InvitationOrm[];
 
-  @OneToMany(() => ProjectOrm, (project) => project.workspace)
-  projects!: ProjectOrm[];
+  @OneToMany(() => TagOrm, (tag) => tag.workspace)
+  tags!: TagOrm[];
 }

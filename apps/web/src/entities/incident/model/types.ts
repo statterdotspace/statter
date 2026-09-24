@@ -22,7 +22,6 @@ export interface IncidentMonitor {
   id: string;
   name: string;
   url: string;
-  projectId: string;
 }
 
 export interface Incident {
@@ -68,7 +67,7 @@ export interface IncidentListQuery {
   page?: number;
   perPage?: number;
   monitorId?: string;
-  projectId?: string;
+  tagId?: string;
   status?: IncidentStatus;
   severity?: IncidentSeverity;
   /** `true` = still waiting on a human, `false` = someone has it. */

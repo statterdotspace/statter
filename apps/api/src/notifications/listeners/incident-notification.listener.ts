@@ -11,6 +11,7 @@ import {
 } from '../../incident/events/incident-lifecycle.events';
 import { NotificationsDispatcher } from '../notifications.dispatcher';
 import { NotificationVariant, NotificationPayload } from '../types/notification.types';
+import { TagService } from '../../tag/tag.service';
 
 /**
  * Alerting hangs off the incident lifecycle, not off individual failed checks.
@@ -23,24 +24,29 @@ import { NotificationVariant, NotificationPayload } from '../types/notification.
 export class IncidentNotificationListener {
   private readonly logger = new Logger(IncidentNotificationListener.name);
 
-  constructor(private readonly dispatcher: NotificationsDispatcher) {}
+  constructor(
+    private readonly dispatcher: NotificationsDispatcher,
+    private readonly tagService: TagService
+  ) {}
 
   @OnEvent(INCIDENT_OPENED_EVENT)
   async handleOpened(event: IncidentOpenedEvent): Promise<void> {
+    const tags = await this.tagService.findNamesByMonitorId(event.monitor.id);
     await this.dispatcher.dispatchIncident({
       incident: event.incident,
       monitor: event.monitor,
-      payload: this.buildPayload('opened', event.incident, event.monitor),
+      payload: this.buildPayload('opened', event.incident, event.monitor, tags),
     });
   }
 
   @OnEvent(INCIDENT_RESOLVED_EVENT)
   async handleResolved(event: IncidentResolvedEvent): Promise<void> {
+    const tags = await this.tagService.findNamesByMonitorId(event.monitor.id);
     await this.dispatcher.dispatchIncident({
       incident: event.incident,
       monitor: event.monitor,
       payload: {
-        ...this.buildPayload('resolved', event.incident, event.monitor),
+        ...this.buildPayload('resolved', event.incident, event.monitor, tags),
         status: CheckStatus.UP,
         summary: `${event.monitor.name} recovered`,
         durationSeconds: event.durationSeconds,
@@ -60,7 +66,8 @@ export class IncidentNotificationListener {
   private buildPayload(
     variant: NotificationVariant,
     incident: IncidentOrm,
-    monitor: MonitorOrm
+    monitor: MonitorOrm,
+    tags: string[]
   ): NotificationPayload {
     return {
       variant,
@@ -72,9 +79,8 @@ export class IncidentNotificationListener {
       monitorName: monitor.name,
       monitorUrl: monitor.url ?? '',
       environment: monitor.environment,
-      tags: monitor.tags ?? [],
+      tags,
       workspaceId: incident.workspaceId,
-      projectId: monitor.projectId,
       region: monitor.region,
       status: incident.cause,
       statusCode: null,

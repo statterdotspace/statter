@@ -28,7 +28,7 @@ export class IncidentController {
       page,
       perPage,
       monitorId: query.monitorId,
-      projectId: query.projectId,
+      tagId: query.tagId,
       status: query.status,
       severity: query.severity,
       acknowledged: query.acknowledged,

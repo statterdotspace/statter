@@ -4,6 +4,7 @@ import { CheckController } from './check.controller';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CheckOrm, MonitorOrm } from '@statter/database';
 import { WorkspaceModule } from '../workspace/workspace.module';
+import { TagModule } from '../tag/tag.module';
 import { MonitorModule } from '../monitor/monitor.module';
 import { RabbitMqModule } from '@statter/rabbitmq';
 import { CheckGateway } from './check.gateway';
@@ -22,6 +23,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
   imports: [
     TypeOrmModule.forFeature([CheckOrm, MonitorOrm]),
     WorkspaceModule,
+    TagModule,
     MonitorModule,
     UsersModule,
     RabbitMqModule,

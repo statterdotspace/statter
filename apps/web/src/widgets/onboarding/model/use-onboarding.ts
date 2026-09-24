@@ -2,10 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
-import { monitorApi, notificationsApi, projectApi, statusPageApi } from '@/shared/api';
+import { monitorApi, notificationsApi, statusPageApi } from '@/shared/api';
 
 export const onboardingSteps = [
-  { id: 'project', label: 'Create a project', path: 'projects' },
   { id: 'monitor', label: 'Create your first monitor', path: 'monitors' },
   { id: 'notification', label: 'Connect notifications', path: 'settings/notifications' },
   { id: 'statusPage', label: 'Create a status page', path: 'status' },
@@ -58,10 +57,6 @@ export function useOnboarding(workspaceId: string, userId: string) {
   // Prefixes match the existing creation mutations, so successful creation refreshes the guide.
   const results = useQueries({
     queries: [
-      {
-        queryKey: ['projects', 'onboarding', workspaceId],
-        queryFn: async () => (await projectApi.list({ perPage: 1 })).data.length > 0,
-      },
       {
         queryKey: ['monitors', 'onboarding', workspaceId],
         queryFn: async () => (await monitorApi.list({ perPage: 1 })).data.length > 0,

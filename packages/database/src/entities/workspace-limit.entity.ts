@@ -33,9 +33,6 @@ export class WorkspaceLimitOrm {
   @Column({ name: 'max_members', type: 'int', default: 1 })
   maxMembers!: number;
 
-  @Column({ name: 'max_projects', type: 'int', default: 3 })
-  maxProjects!: number;
-
   @Column({ name: 'max_monitors', type: 'int', default: 5 })
   maxMonitors!: number;
 

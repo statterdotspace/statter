@@ -6,18 +6,13 @@ import { Repository } from 'typeorm';
 type ListMonitorsParams = {
   page: number;
   perPage: number;
-  projectId?: string;
+  tagId?: string;
   search?: string;
   sortBy?: 'createdAt' | 'updatedAt' | 'name' | 'lastCheckAt';
   sortOrder?: 'ASC' | 'DESC';
   status?: MonitorStatus;
   type?: MonitorType;
   region?: MonitorRegion;
-  /**
-   * Restrict results to these monitor ids. `null`/`undefined` = unrestricted;
-   * an empty array yields no results.
-   */
-  accessibleMonitorIds?: string[] | null;
 };
 
 @Injectable()
@@ -51,20 +46,11 @@ export class MonitorService {
       .createQueryBuilder('monitor')
       .where('monitor.workspaceId = :workspaceId', { workspaceId });
 
-    // Project-scoped members only ever see their accessible monitors. An empty
-    // list means "restricted to nothing", so short-circuit to no results.
-    if (params.accessibleMonitorIds !== null && params.accessibleMonitorIds !== undefined) {
-      if (params.accessibleMonitorIds.length === 0) {
-        query.andWhere('1 = 0');
-      } else {
-        query.andWhere('monitor.id IN (:...accessibleMonitorIds)', {
-          accessibleMonitorIds: params.accessibleMonitorIds,
-        });
-      }
-    }
-
-    if (params.projectId) {
-      query.andWhere('monitor.projectId = :projectId', { projectId: params.projectId });
+    if (params.tagId) {
+      query.andWhere(
+        'monitor.id IN (SELECT mt.monitor_id FROM monitor_tags mt WHERE mt.tag_id = :tagId)',
+        { tagId: params.tagId }
+      );
     }
 
     if (params.search) {

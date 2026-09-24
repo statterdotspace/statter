@@ -17,7 +17,6 @@ export interface CheckJobPayload {
   jobId: string;
   monitorId: string;
   workspaceId: string;
-  projectId: string | null;
   url?: string | null;
   type: string;
   region: string;

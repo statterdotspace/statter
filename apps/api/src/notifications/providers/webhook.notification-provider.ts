@@ -39,7 +39,6 @@ export class WebhookNotificationProvider implements INotificationProvider {
           url: payload.monitorUrl,
           environment: payload.environment,
           tags: payload.tags,
-          projectId: payload.projectId,
         },
         check: {
           status: payload.status,

@@ -55,7 +55,7 @@ export class AnalyticsController {
   }
 
   private filtersFrom(query: AnalyticsQueryDto): AnalyticsFilters {
-    return { projectId: query.projectId, monitorId: query.monitorId, domain: query.domain };
+    return { tagId: query.tagId, monitorId: query.monitorId, domain: query.domain };
   }
 
   @Get('slo')
@@ -96,7 +96,6 @@ export class AnalyticsController {
       return {
         monitorId: r.monitor_id,
         monitorName: r.monitor_name,
-        projectId: r.project_id,
         sloTargetPct: target,
         actualUptimePct: Number(actualUptimePct.toFixed(3)),
         totalSeconds: Math.round(totalSeconds),

@@ -70,7 +70,10 @@ export class NotificationsDispatcher {
     const { incident, monitor, payload } = params;
 
     const rules = await this.notificationRuleService.findAllByWorkspaceId(incident.workspaceId);
-    const matched = selectMatchingRules(rules, incident, monitor);
+    const matched = selectMatchingRules(rules, incident, {
+      environment: monitor.environment,
+      tags: payload.tags,
+    });
 
     const targets = matched.length
       ? await this.notificationsService.findEnabledByIds(incident.workspaceId, [

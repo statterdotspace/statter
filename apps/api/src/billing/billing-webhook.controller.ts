@@ -75,10 +75,9 @@ export class BillingWebhookController {
     // The subscription row (written above) is now the source of truth for the
     // plan; only the numeric ceilings are mirrored, into workspace_limits.
     if (plan) {
-      const { maxMembers, maxProjects, maxMonitors } = PLAN_LIMITS[plan];
+      const { maxMembers, maxMonitors } = PLAN_LIMITS[plan];
       await this.workspaceService.upsertLimits(workspaceId, {
         maxMembers,
-        maxProjects,
         maxMonitors,
       });
       this.eventEmitter.emit(WORKSPACE_PLAN_CHANGED_EVENT, {
@@ -95,10 +94,9 @@ export class BillingWebhookController {
       plan: WorkspacePlan.FREE,
     });
 
-    const { maxMembers, maxProjects, maxMonitors } = PLAN_LIMITS[WorkspacePlan.FREE];
+    const { maxMembers, maxMonitors } = PLAN_LIMITS[WorkspacePlan.FREE];
     await this.workspaceService.upsertLimits(workspaceId, {
       maxMembers,
-      maxProjects,
       maxMonitors,
     });
     this.eventEmitter.emit(WORKSPACE_PLAN_CHANGED_EVENT, {

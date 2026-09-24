@@ -40,6 +40,7 @@ import {
 } from '@statter/ui/components/dialog';
 import { Input } from '@statter/ui/components/input';
 import { FieldLabel } from '@statter/ui/components/field-label';
+import { TagPicker } from '@/features/tag';
 import {
   Select,
   SelectContent,
@@ -71,7 +72,7 @@ interface FormState {
   severities: IncidentSeverity[];
   environments: MonitorEnvironment[];
   triggers: IncidentTrigger[];
-  tags: string;
+  tags: string[];
   notificationIds: string[];
   escalationPolicyId: string;
   continueEvaluating: boolean;
@@ -84,7 +85,7 @@ const emptyForm = (): FormState => ({
   severities: [],
   environments: [],
   triggers: [],
-  tags: '',
+  tags: [],
   notificationIds: [],
   escalationPolicyId: NO_POLICY,
   continueEvaluating: false,
@@ -97,7 +98,7 @@ const toForm = (rule: NotificationRule): FormState => ({
   severities: rule.conditions.severities ?? [],
   environments: rule.conditions.environments ?? [],
   triggers: rule.conditions.triggers ?? [],
-  tags: (rule.conditions.tags ?? []).join(', '),
+  tags: rule.conditions.tags ?? [],
   notificationIds: rule.notificationIds,
   escalationPolicyId: rule.escalationPolicyId ?? NO_POLICY,
   continueEvaluating: rule.continueEvaluating,
@@ -135,10 +136,7 @@ const NotificationRuleDialog = ({
         severities: form.severities.length ? form.severities : undefined,
         environments: form.environments.length ? form.environments : undefined,
         triggers: form.triggers.length ? form.triggers : undefined,
-        tags: form.tags
-          .split(',')
-          .map((tag) => tag.trim())
-          .filter(Boolean),
+        tags: form.tags.length ? form.tags : undefined,
       },
       notificationIds: form.notificationIds,
       escalationPolicyId: form.escalationPolicyId === NO_POLICY ? null : form.escalationPolicyId,
@@ -249,18 +247,17 @@ const NotificationRuleDialog = ({
           <div className="space-y-1.5">
             <FieldLabel
               htmlFor="rule-tags"
-              hint="Comma separated. The rule matches when the monitor carries at least one of these tags."
+              hint="The rule matches when the monitor carries at least one of these tags."
             >
               Monitor tags
             </FieldLabel>
-            <Input
+            <TagPicker
               id="rule-tags"
               value={form.tags}
-              onChange={(event) => patch({ tags: event.target.value })}
-              placeholder="billing, payments"
+              onChange={(next) => patch({ tags: next })}
             />
             <p className="text-xs text-neutral-500">
-              Comma separated. Matches when the monitor carries at least one of them.
+              Matches when the monitor carries at least one of them.
             </p>
           </div>
 

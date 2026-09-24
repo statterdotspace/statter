@@ -18,7 +18,6 @@ export const buildSampleNotificationPayload = (workspaceId: string): Notificatio
   environment: 'production',
   tags: ['test'],
   workspaceId,
-  projectId: 'test-project',
   region: 'eu',
   status: CheckStatus.DOWN,
   statusCode: 503,

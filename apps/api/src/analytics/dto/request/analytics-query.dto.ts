@@ -20,7 +20,7 @@ export class AnalyticsQueryDto {
 
   @IsOptional()
   @IsUUID('4')
-  projectId?: string;
+  tagId?: string;
 
   @IsOptional()
   @IsUUID('4')

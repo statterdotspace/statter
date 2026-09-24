@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import type { Path, PathValue, UseFormReturn } from 'react-hook-form';
 import { Input } from '@statter/ui/components/input';
 import { FieldLabel } from '@statter/ui/components/field-label';
@@ -32,18 +31,16 @@ import type {
 } from '@/entities';
 import { SitePreview } from './site-preview';
 import { Checkbox, Label } from '@statter/ui/components';
+import { TagPicker } from '@/features/tag';
 
 interface MonitorFormFieldsProps<TFormValues extends MonitorFormValues> {
   form: UseFormReturn<TFormValues>;
   idPrefix: string;
-  /** Rendered at the top of the left column (e.g. the project selector in create mode). */
-  projectSlot?: ReactNode;
 }
 
 const MonitorFormFields = <TFormValues extends MonitorFormValues>({
   form,
   idPrefix,
-  projectSlot,
 }: MonitorFormFieldsProps<TFormValues>) => {
   // `form.watch` loses the concrete type through the generic, so these are read
   // once here with an explicit cast rather than at every use site.
@@ -119,8 +116,6 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
     <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
       {/* Left column — identity & target */}
       <div className="flex flex-col gap-3">
-        {projectSlot}
-
         <div className="flex flex-col gap-1.5">
           <FieldLabel
             htmlFor={`${idPrefix}-name`}
@@ -566,23 +561,14 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
         <div className="flex flex-col gap-1.5">
           <FieldLabel
             htmlFor={`${idPrefix}-tags`}
-            hint="Comma separated labels that routing rules can match on, e.g. billing, payments."
+            hint="Labels that routing rules can match on, e.g. billing, payments."
           >
             Tags
           </FieldLabel>
-          <Input
+          <TagPicker
             id={`${idPrefix}-tags`}
-            placeholder="billing, payments"
-            value={tags.join(', ')}
-            onChange={(event) =>
-              setFieldValue(
-                'tags',
-                event.target.value
-                  .split(',')
-                  .map((tag) => tag.trim())
-                  .filter(Boolean)
-              )
-            }
+            value={tags}
+            onChange={(next) => setFieldValue('tags', next)}
           />
         </div>
 

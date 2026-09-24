@@ -3,7 +3,6 @@ export type AnalyticsPeriod = '1d' | '7d' | '30d' | '90d';
 export interface SloMonitorRow {
   monitorId: string;
   monitorName: string;
-  projectId: string;
   sloTargetPct: number;
   actualUptimePct: number;
   totalSeconds: number;

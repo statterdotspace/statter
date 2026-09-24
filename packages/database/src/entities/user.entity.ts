@@ -10,7 +10,6 @@ import {
 } from 'typeorm';
 import { WorkspaceMemberOrm } from './workspace-member.entity';
 import { InvitationOrm } from './invitations.entity';
-import { ProjectOrm } from './project.entity';
 import { MonitorOrm } from './monitor.entity';
 import { EnumUserProvider, EnumUserRole } from './enums';
 import type { QuietHours } from './types';
@@ -72,9 +71,6 @@ export class UserOrm {
 
   @OneToMany(() => InvitationOrm, (invitation) => invitation.invitedUser)
   invitations!: InvitationOrm[];
-
-  @OneToMany(() => ProjectOrm, (project) => project.createdBy)
-  createdProjects!: ProjectOrm[];
 
   @OneToMany(() => MonitorOrm, (monitor) => monitor.createdBy)
   createdMonitors!: MonitorOrm[];

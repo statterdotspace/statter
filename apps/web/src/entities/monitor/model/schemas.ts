@@ -73,7 +73,7 @@ const validatePerTypeFields = (
 export const monitorListSchema = z.object({
   page: z.number().int().min(1).default(1),
   perPage: z.number().int().min(1).max(100).default(10),
-  projectId: z.string().uuid().optional(),
+  tagId: z.string().uuid().optional(),
   search: z.string().max(255).optional(),
   sortBy: z.enum(['createdAt', 'updatedAt', 'name', 'lastCheckAt']).default('createdAt'),
   sortOrder: z.enum(['ASC', 'DESC']).default('DESC'),
@@ -107,8 +107,6 @@ const tagsSchema = z.array(z.string().max(64));
 
 export const createMonitorSchema = z
   .object({
-    // Optional grouping — a monitor may be created without a project.
-    projectId: z.string().uuid().optional().or(z.literal('')),
     name: z.string().min(1).max(255),
     description: z.string().max(5000).optional(),
     url: z.string().max(2048).optional(),

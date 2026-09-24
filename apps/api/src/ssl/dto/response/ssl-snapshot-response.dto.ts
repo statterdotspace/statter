@@ -8,9 +8,6 @@ class SslSnapshotMonitorDto {
 
   @Expose()
   name!: string;
-
-  @Expose()
-  projectId!: string;
 }
 
 @Exclude()

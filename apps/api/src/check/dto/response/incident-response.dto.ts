@@ -11,9 +11,6 @@ export class IncidentMonitorDto {
 
   @Expose()
   url!: string;
-
-  @Expose()
-  projectId!: string;
 }
 
 @Exclude()

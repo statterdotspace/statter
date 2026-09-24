@@ -62,7 +62,6 @@ export type MonitorConfig =
 export interface Monitor {
   id: string;
   workspaceId: string;
-  projectId: string | null;
   createdById?: string;
   name: string;
   description?: string;
@@ -121,7 +120,7 @@ export interface MonitorUptimeSummary {
 export interface MonitorListQuery {
   page?: number;
   perPage?: number;
-  projectId?: string;
+  tagId?: string;
   search?: string;
   sortBy?: 'createdAt' | 'updatedAt' | 'name' | 'lastCheckAt';
   sortOrder?: 'ASC' | 'DESC';
@@ -131,7 +130,6 @@ export interface MonitorListQuery {
 }
 
 export interface CreateMonitorPayload {
-  projectId?: string | null;
   name: string;
   description?: string;
   url?: string;

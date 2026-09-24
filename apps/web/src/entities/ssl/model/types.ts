@@ -16,7 +16,6 @@ export interface SslChainLink {
 export interface SslSnapshotMonitor {
   id: string;
   name: string;
-  projectId: string;
 }
 
 /**

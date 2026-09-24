@@ -43,11 +43,6 @@ export class NotificationRuleConditionsDto {
 
   @IsOptional()
   @IsArray()
-  @IsUUID('4', { each: true })
-  projectIds?: string[];
-
-  @IsOptional()
-  @IsArray()
   @IsEnum(IncidentTrigger, { each: true })
   triggers?: IncidentTrigger[];
 }

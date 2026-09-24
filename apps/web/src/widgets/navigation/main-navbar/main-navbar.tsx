@@ -6,7 +6,7 @@ import {
   AppWindowMac,
   ChevronLeft,
   CircleCheckBig,
-  FolderKanban,
+  Tag as TagIcon,
   MessageCircleWarning,
   Settings,
   ShieldCheck,
@@ -32,8 +32,8 @@ const buildMainMenu = (workspaceSlug: string): ISection[] => [
     title: '',
     links: [
       { name: 'Dashboard', path: `/${workspaceSlug}`, icon: AppWindowMac },
-      { name: 'Projects', path: `/${workspaceSlug}/projects`, icon: FolderKanban },
       { name: 'Monitors', path: `/${workspaceSlug}/monitors`, icon: ServerIcon },
+      { name: 'Tags', path: `/${workspaceSlug}/tags`, icon: TagIcon },
       { name: 'Incidents', path: `/${workspaceSlug}/incidents`, icon: IncidentIcon },
     ],
   },
