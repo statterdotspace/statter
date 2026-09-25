@@ -55,12 +55,13 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
   const environment = form.watch('environment' as Path<TFormValues>) as
     | MonitorEnvironment
     | undefined;
-  const parentIdValue = (form.watch('parentId' as Path<TFormValues>) as string | null | undefined) ?? '';
+  const parentIdValue =
+    (form.watch('parentId' as Path<TFormValues>) as string | null | undefined) ?? '';
   const tags = (form.watch('tags' as Path<TFormValues>) as string[] | undefined) ?? [];
 
   const { data: monitorOptions } = useQuery({
     queryKey: ['monitors', 'parent-options'],
-    queryFn: () => monitorApi.list({ page: 1, perPage: 200, sortBy: 'name', sortOrder: 'ASC' }),
+    queryFn: () => monitorApi.list({ page: 1, perPage: 100, sortBy: 'name', sortOrder: 'ASC' }),
     staleTime: 5 * 60 * 1000,
   });
 
@@ -351,11 +352,11 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
           <>
             <div className="flex flex-col gap-1.5">
               <FieldLabel
-              htmlFor={`${idPrefix}-config-hostname`}
-              hint="The domain name to resolve DNS records for (e.g. example.com)."
-            >
-              Hostname
-            </FieldLabel>
+                htmlFor={`${idPrefix}-config-hostname`}
+                hint="The domain name to resolve DNS records for (e.g. example.com)."
+              >
+                Hostname
+              </FieldLabel>
               <Input
                 id={`${idPrefix}-config-hostname`}
                 placeholder="example.com"
