@@ -32,6 +32,9 @@ export class MonitorResponseDto {
   domain?: string | null;
 
   @Expose()
+  parentId?: string | null;
+
+  @Expose()
   type!: MonitorType;
 
   @Expose()

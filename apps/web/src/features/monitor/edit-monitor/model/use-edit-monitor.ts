@@ -23,6 +23,7 @@ const editMonitorDefaults: EditMonitorPayload = {
   expectedStatus: 200,
   status: 'active',
   sloTargetPct: 99.9,
+  parentId: null,
   tags: [],
   config: {},
 };
@@ -85,6 +86,7 @@ const useEditMonitor = ({ monitorId }: UseEditMonitorOptions = {}) => {
       expectedStatus: editingMonitor.expectedStatus ?? undefined,
       status: editingMonitor.status,
       sloTargetPct: editingMonitor.sloTargetPct ?? 99.9,
+      parentId: editingMonitor.parentId ?? null,
       tags: editingMonitor.tags ?? [],
       config: (editingMonitor.config ?? {}) as EditMonitorPayload['config'],
     });

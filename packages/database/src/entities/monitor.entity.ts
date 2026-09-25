@@ -35,12 +35,26 @@ export class MonitorOrm {
   @Column({ name: 'created_by_id', type: 'uuid', nullable: true })
   createdById?: string;
 
+  @Index()
+  @Column({ name: 'parent_id', type: 'uuid', nullable: true })
+  parentId?: string | null;
+
   @ManyToOne(() => UserOrm, (user) => user.createdMonitors, {
     nullable: true,
     onDelete: 'SET NULL',
   })
   @JoinColumn({ name: 'created_by_id' })
   createdBy?: UserOrm;
+
+  @ManyToOne(() => MonitorOrm, (monitor) => monitor.children, {
+    nullable: true,
+    onDelete: 'SET NULL',
+  })
+  @JoinColumn({ name: 'parent_id' })
+  parent?: MonitorOrm | null;
+
+  @OneToMany(() => MonitorOrm, (monitor) => monitor.parent)
+  children!: MonitorOrm[];
 
   @Column({ type: 'varchar' })
   name!: string;

@@ -46,6 +46,7 @@ export const createMonitorDefaults: CreateMonitorPayload = {
   name: '',
   description: '',
   url: '',
+  parentId: null,
   type: 'https',
   region: 'eu',
   intervalSeconds: 60,

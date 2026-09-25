@@ -16,6 +16,7 @@ interface EditMonitorDialogProps {
   form: UseFormReturn<EditMonitorPayload>;
   onSubmit: (event?: React.BaseSyntheticEvent) => void;
   isSubmitting: boolean;
+  excludeMonitorId?: string;
 }
 
 const EditMonitorDialog = ({
@@ -24,6 +25,7 @@ const EditMonitorDialog = ({
   form,
   onSubmit,
   isSubmitting,
+  excludeMonitorId,
 }: EditMonitorDialogProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
@@ -33,7 +35,7 @@ const EditMonitorDialog = ({
         </DialogHeader>
 
         <form id="edit-monitor-form" className="px-6 py-5" onSubmit={onSubmit}>
-          <MonitorFormFields form={form} idPrefix="edit-monitor" />
+          <MonitorFormFields form={form} idPrefix="edit-monitor" excludeMonitorId={excludeMonitorId} />
         </form>
 
         <DialogFooter>

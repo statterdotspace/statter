@@ -70,6 +70,13 @@ export class CheckResultListener {
 
     const counters = await this.incidentService.updateConsecutiveCounters(monitorEntity.id, isUp);
 
+    if (await this.incidentService.hasActiveIncidentInParentChain(monitorEntity.id)) {
+      this.logger.log(
+        `Monitor ${monitorEntity.id} is suppressed while a parent monitor incident is active.`
+      );
+      return;
+    }
+
     const shouldOpen =
       !isUp &&
       // A degraded check is the latency path's business, not availability's.
@@ -135,6 +142,10 @@ export class CheckResultListener {
       monitorEntity.id,
       isBreaching
     );
+
+    if (await this.incidentService.hasActiveIncidentInParentChain(monitorEntity.id)) {
+      return;
+    }
 
     if (!isBreaching || monitorEntity.activeIncidentId) return;
     if (breaches < budget.forConsecutiveChecks) return;
