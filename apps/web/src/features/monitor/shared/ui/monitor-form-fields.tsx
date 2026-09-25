@@ -1,4 +1,5 @@
 import type { Path, PathValue, UseFormReturn } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import { Input } from '@statter/ui/components/input';
 import { FieldLabel } from '@statter/ui/components/field-label';
 import {
@@ -9,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@statter/ui/components/select';
+import { monitorApi } from '@/shared/api';
 import {
   dnsRecordTypeOptions,
   keywordModeOptions,
@@ -36,11 +38,13 @@ import { TagPicker } from '@/features/tag';
 interface MonitorFormFieldsProps<TFormValues extends MonitorFormValues> {
   form: UseFormReturn<TFormValues>;
   idPrefix: string;
+  excludeMonitorId?: string;
 }
 
 const MonitorFormFields = <TFormValues extends MonitorFormValues>({
   form,
   idPrefix,
+  excludeMonitorId,
 }: MonitorFormFieldsProps<TFormValues>) => {
   // `form.watch` loses the concrete type through the generic, so these are read
   // once here with an explicit cast rather than at every use site.
@@ -51,7 +55,18 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
   const environment = form.watch('environment' as Path<TFormValues>) as
     | MonitorEnvironment
     | undefined;
+  const parentIdValue = (form.watch('parentId' as Path<TFormValues>) as string | null | undefined) ?? '';
   const tags = (form.watch('tags' as Path<TFormValues>) as string[] | undefined) ?? [];
+
+  const { data: monitorOptions } = useQuery({
+    queryKey: ['monitors', 'parent-options'],
+    queryFn: () => monitorApi.list({ page: 1, perPage: 200, sortBy: 'name', sortOrder: 'ASC' }),
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const parentOptions = (monitorOptions?.data ?? []).filter(
+    (monitor) => monitor.id !== excludeMonitorId
+  );
 
   const setFieldValue = <TField extends keyof MonitorFormValues>(
     field: TField,
@@ -168,6 +183,48 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
                 {monitorTypeOptions.map((type) => (
                   <SelectItem key={type} value={type}>
                     {type.toUpperCase()}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <FieldLabel
+            htmlFor={`${idPrefix}-parent-id`}
+            hint="Optional upstream dependency. When the selected monitor is failing, this monitor stays suppressed and does not create a duplicate alert."
+          >
+            Depends on
+          </FieldLabel>
+          <Select
+            items={Object.fromEntries(
+              [{ id: '', name: 'None' }, ...parentOptions].map((monitor) => [
+                monitor.id || 'none',
+                monitor.name || 'None',
+              ])
+            )}
+            value={parentIdValue || 'none'}
+            onValueChange={(value) => {
+              form.setValue(
+                'parentId' as Path<TFormValues>,
+                (value === 'none' ? null : value) as PathValue<TFormValues, Path<TFormValues>>,
+                {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                }
+              );
+            }}
+          >
+            <SelectTrigger id={`${idPrefix}-parent-id`} className="w-full">
+              <SelectValue placeholder="None" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="none">None</SelectItem>
+                {parentOptions.map((monitor) => (
+                  <SelectItem key={monitor.id} value={monitor.id}>
+                    {monitor.name}
                   </SelectItem>
                 ))}
               </SelectGroup>

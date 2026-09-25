@@ -26,6 +26,38 @@ export class IncidentService {
     private readonly monitorRepo: Repository<MonitorOrm>
   ) {}
 
+  async hasActiveIncidentInParentChain(monitorId: string): Promise<boolean> {
+    let parentId: string | null = monitorId;
+    const visited = new Set<string>();
+
+    while (parentId) {
+      if (visited.has(parentId)) break;
+      visited.add(parentId);
+
+      const monitor = await this.monitorRepo.findOne({
+        where: { id: parentId },
+        select: ['id', 'parentId', 'activeIncidentId'],
+      });
+
+      if (!monitor) break;
+
+      if (monitor.parentId) {
+        const parent = await this.monitorRepo.findOne({
+          where: { id: monitor.parentId },
+          select: ['id', 'activeIncidentId'],
+        });
+
+        if (parent?.activeIncidentId) {
+          return true;
+        }
+      }
+
+      parentId = monitor.parentId ?? null;
+    }
+
+    return false;
+  }
+
   async openIncident(
     monitor: MonitorOrm,
     cause: CheckStatus,

@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CheckOrm, MonitorOrm, MonitorRegion, MonitorStatus, MonitorType } from '@statter/database';
 import { Repository } from 'typeorm';
@@ -107,6 +107,80 @@ export class MonitorService {
 
   async createMonitor(params: Partial<MonitorOrm>) {
     return await this.monitorRepo.save(params);
+  }
+
+  async validateParentRelationship(workspaceId: string, monitorId: string | null, parentId: string | null) {
+    if (!parentId) return;
+
+    if (monitorId && parentId === monitorId) {
+      throw new BadRequestException('A monitor cannot be its own parent.');
+    }
+
+    const parent = await this.monitorRepo.findOne({
+      where: { id: parentId, workspaceId },
+      select: ['id', 'parentId'],
+    });
+
+    if (!parent) {
+      throw new BadRequestException('Parent monitor was not found in this workspace.');
+    }
+
+    const visited = new Set<string>();
+    let currentParentId: string | null = parentId;
+
+    while (currentParentId) {
+      if (visited.has(currentParentId)) {
+        throw new BadRequestException('Monitor parent relationships cannot form a cycle.');
+      }
+      visited.add(currentParentId);
+
+      if (monitorId && currentParentId === monitorId) {
+        throw new BadRequestException('Monitor parent relationships cannot form a cycle.');
+      }
+
+      const parentRecord = await this.monitorRepo.findOne({
+        where: { id: currentParentId },
+        select: ['id', 'parentId'],
+      });
+
+      if (!parentRecord) {
+        throw new BadRequestException('Parent monitor was not found in this workspace.');
+      }
+
+      currentParentId = parentRecord.parentId ?? null;
+    }
+  }
+
+  async hasActiveIncidentInParentChain(monitorId: string): Promise<boolean> {
+    let currentParentId: string | null = monitorId;
+    const visited = new Set<string>();
+
+    while (currentParentId) {
+      if (visited.has(currentParentId)) break;
+      visited.add(currentParentId);
+
+      const monitor = await this.monitorRepo.findOne({
+        where: { id: currentParentId },
+        select: ['id', 'parentId', 'activeIncidentId'],
+      });
+
+      if (!monitor) break;
+
+      if (monitor.parentId) {
+        const parentMonitor = await this.monitorRepo.findOne({
+          where: { id: monitor.parentId },
+          select: ['id', 'activeIncidentId'],
+        });
+
+        if (parentMonitor?.activeIncidentId) {
+          return true;
+        }
+      }
+
+      currentParentId = monitor.parentId ?? null;
+    }
+
+    return false;
   }
 
   async updateMonitorById(id: string, params: Partial<MonitorOrm>) {

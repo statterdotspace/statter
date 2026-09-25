@@ -67,6 +67,7 @@ export interface Monitor {
   description?: string;
   url?: string | null;
   domain?: string | null;
+  parentId?: string | null;
   type: MonitorType;
   region: MonitorRegion;
   intervalSeconds: number;
@@ -133,6 +134,7 @@ export interface CreateMonitorPayload {
   name: string;
   description?: string;
   url?: string;
+  parentId?: string | null;
   type: MonitorType;
   region: MonitorRegion;
   intervalSeconds?: number;
@@ -150,6 +152,7 @@ export interface UpdateMonitorPayload {
   name?: string;
   description?: string;
   url?: string;
+  parentId?: string | null;
   type?: MonitorType;
   region?: MonitorRegion;
   intervalSeconds?: number;

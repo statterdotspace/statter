@@ -8,6 +8,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   IsUrl,
   Max,
   MaxLength,
@@ -84,6 +85,10 @@ export class UpdateMonitorDto {
   @ValidateNested()
   @Type(() => LatencyBudgetDto)
   latencyBudget?: LatencyBudgetDto | null;
+
+  @IsOptional()
+  @IsUUID()
+  parentId?: string | null;
 
   @IsOptional()
   @IsObject()

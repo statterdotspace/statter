@@ -38,6 +38,7 @@ import { MonitorConfigGuard } from './guards/monitor-config.guard';
 import { MonitorExistsGuard } from './guards/monitor-exists.guard';
 import { MonitorIntervalGuard } from './guards/monitor-interval.guard';
 import { MonitorLimitGuard } from './guards/monitor-limit.guard';
+import { MonitorParentGuard } from './guards/monitor-parent.guard';
 import { MonitorWriteGuard } from './guards/monitor-write.guard';
 import { MonitorService } from './monitor.service';
 import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
@@ -57,7 +58,13 @@ export class MonitorController {
   ) {}
 
   @Post()
-  @UseGuards(WorkspaceWriteGuard, MonitorLimitGuard, MonitorIntervalGuard, MonitorConfigGuard)
+  @UseGuards(
+    WorkspaceWriteGuard,
+    MonitorLimitGuard,
+    MonitorIntervalGuard,
+    MonitorConfigGuard,
+    MonitorParentGuard
+  )
   @ApiOperation({ summary: 'Create a monitor', description: 'Creates a monitor in the current workspace. Requires write access and available plan quota.' })
   @ApiCreatedResponse({ type: MonitorResponseDto })
   async create(
@@ -80,6 +87,7 @@ export class MonitorController {
       status: dto.status,
       sloTargetPct: dto.sloTargetPct,
       environment: dto.environment,
+      parentId: dto.parentId ?? null,
       latencyBudget: dto.latencyBudget ?? null,
       config: dto.config ?? null,
     });
@@ -155,7 +163,13 @@ export class MonitorController {
   }
 
   @Patch(':monitorId')
-  @UseGuards(MonitorExistsGuard, MonitorWriteGuard, MonitorIntervalGuard, MonitorConfigGuard)
+  @UseGuards(
+    MonitorExistsGuard,
+    MonitorWriteGuard,
+    MonitorIntervalGuard,
+    MonitorConfigGuard,
+    MonitorParentGuard
+  )
   @ApiParam({ name: 'monitorId', format: 'uuid', description: 'Monitor id.' })
   @ApiOperation({ summary: 'Update a monitor', description: 'Updates monitor configuration. Requires write access.' })
   @ApiOkResponse({ type: MonitorResponseDto })

@@ -67,6 +67,7 @@ const MonitorsPageClient = () => {
           form={editMonitor.form}
           onSubmit={editMonitor.handleSubmit}
           isSubmitting={editMonitor.isSubmitting}
+          excludeMonitorId={editMonitor.monitor?.id}
         />
 
         <DeleteMonitorDialog
