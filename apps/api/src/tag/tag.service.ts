@@ -16,6 +16,23 @@ export class TagService {
     return this.tagRepo.find({ where: { workspaceId }, order: { name: 'ASC' } });
   }
 
+  /** Number of monitors linked to each tag, keyed by tag id (missing tags → 0). */
+  async countMonitorsByTagIds(tagIds: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>(tagIds.map((id) => [id, 0]));
+    if (tagIds.length === 0) return counts;
+
+    const rows = await this.monitorTagRepo
+      .createQueryBuilder('monitorTag')
+      .select('monitorTag.tagId', 'tagId')
+      .addSelect('COUNT(*)', 'count')
+      .where('monitorTag.tagId IN (:...tagIds)', { tagIds })
+      .groupBy('monitorTag.tagId')
+      .getRawMany<{ tagId: string; count: string }>();
+
+    for (const row of rows) counts.set(row.tagId, Number(row.count));
+    return counts;
+  }
+
   findByIdAndWorkspaceId(id: string, workspaceId: string) {
     return this.tagRepo.findOne({ where: { id, workspaceId } });
   }

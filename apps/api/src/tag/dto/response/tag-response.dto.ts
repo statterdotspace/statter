@@ -15,6 +15,9 @@ export class TagResponseDto {
   color?: string | null;
 
   @Expose()
+  monitorCount?: number;
+
+  @Expose()
   createdAt!: Date;
 
   @Expose()

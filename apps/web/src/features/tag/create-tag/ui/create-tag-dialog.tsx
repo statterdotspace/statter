@@ -1,6 +1,5 @@
 'use client';
 
-import type { CSSProperties } from 'react';
 import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
@@ -16,6 +15,7 @@ import { cn } from '@statter/ui/lib/utils';
 import { TAG_COLORS } from '@/entities/tag';
 import type { Tag } from '@/entities/tag';
 import { useCreateTag } from '../model/use-create-tag';
+import { TAG_COLOR_CLASSES } from '@/entities/tag/model/schemas';
 
 interface CreateTagDialogProps {
   open: boolean;
@@ -74,23 +74,18 @@ const CreateTagDialog = ({ open, onOpenChange, defaultName, onCreated }: CreateT
                   <Button
                     key={swatch.value}
                     type="button"
-                    aria-label={swatch.name}
+                    aria-label={swatch.label}
                     aria-pressed={selected}
                     className={cn(
                       'rounded-md border px-2.5 py-0.5 h-7 text-sm font-medium transition',
-                      selected && 'ring ring-offset-background'
+                      selected && 'ring ring-offset-background',
+                      TAG_COLOR_CLASSES[swatch.value]
                     )}
-                    style={{
-                      color: swatch.value,
-                      backgroundColor: `${swatch.value}1f`,
-                      borderColor: selected ? swatch.value : `${swatch.value}40`,
-                      ...(selected ? ({ '--tw-ring-color': swatch.value } as CSSProperties) : {}),
-                    }}
                     onClick={() =>
                       form.setValue('color', selected ? '' : swatch.value, { shouldDirty: true })
                     }
                   >
-                    {swatch.name}
+                    {swatch.label}
                   </Button>
                 );
               })}

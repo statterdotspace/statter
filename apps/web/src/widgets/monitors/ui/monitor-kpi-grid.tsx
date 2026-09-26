@@ -130,6 +130,15 @@ const MonitorKpiGrid = ({
       />
 
       <StatCard
+        label="SSL certificate"
+        isLoading={isLoading}
+        value={months != null ? String(months) : '—'}
+        unit={months != null ? 'months left' : undefined}
+        sub={sslExpiresAt ? `Exp. ${formatDate(sslExpiresAt)}` : 'Not tracked'}
+        accent={months != null && months < 1 ? 'rose' : 'default'}
+      />
+
+      <StatCard
         label="Minimum response · 30 days"
         isLoading={isLoading}
         value={toSeconds(minMs)}
@@ -152,15 +161,6 @@ const MonitorKpiGrid = ({
         unit={maxMs != null ? 's' : undefined}
         sub={maxMs != null ? `${Math.round(maxMs)} ms` : undefined}
         accent={maxMs != null && maxMs > 1000 ? 'amber' : 'default'}
-      />
-
-      <StatCard
-        label="SSL certificate"
-        isLoading={isLoading}
-        value={months != null ? String(months) : '—'}
-        unit={months != null ? 'months left' : undefined}
-        sub={sslExpiresAt ? `Exp. ${formatDate(sslExpiresAt)}` : 'Not tracked'}
-        accent={months != null && months < 1 ? 'rose' : 'default'}
       />
     </div>
   );

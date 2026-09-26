@@ -1,25 +1,46 @@
 import { z } from 'zod';
 
-/** Preset tag colours offered in the create/edit UI, as named badges. */
+/**
+ * Preset tag colours. The stored value is a Tailwind palette name (e.g.
+ * `"purple"`), rendered as a `text-<value>-500` utility class. Keep the
+ * `@source inline(...)` safelist in `app/global.css` in sync with this list.
+ */
 export const TAG_COLORS = [
-  { name: 'Red', value: '#ef4444' },
-  { name: 'Orange', value: '#f97316' },
-  { name: 'Yellow', value: '#eab308' },
-  { name: 'Green', value: '#22c55e' },
-  { name: 'Blue', value: '#3b82f6' },
-  { name: 'Purple', value: '#8b5cf6' },
-  { name: 'Pink', value: '#ec4899' },
-  { name: 'Brown', value: '#a3622a' },
-  { name: 'Gray', value: '#6b7280' },
+  { value: 'red', label: 'Red' },
+  { value: 'orange', label: 'Orange' },
+  { value: 'yellow', label: 'Yellow' },
+  { value: 'green', label: 'Green' },
+  { value: 'blue', label: 'Blue' },
+  { value: 'purple', label: 'Purple' },
+  { value: 'pink', label: 'Pink' },
+  { value: 'amber', label: 'Amber' },
+  { value: 'gray', label: 'Gray' },
 ] as const;
 
-export const createTagSchema = z.object({
+export const TAG_COLOR_CLASSES = {
+  red: 'text-red-600 border-red-400 bg-red-100 hover:bg-red-100',
+  orange: 'text-orange-600 border-orange-400 bg-orange-100 hover:bg-orange-100',
+  yellow: 'text-yellow-600 border-yellow-400 bg-yellow-100 hover:bg-yellow-100',
+  green: 'text-green-600 border-green-400 bg-green-100 hover:bg-green-100',
+  blue: 'text-blue-600 border-blue-400 bg-blue-100 hover:bg-blue-100',
+  purple: 'text-purple-600 border-purple-400 bg-purple-100 hover:bg-purple-100',
+  pink: 'text-pink-600 border-pink-400 bg-pink-100 hover:bg-pink-100',
+  amber: 'text-amber-600 border-amber-400 bg-amber-100 hover:bg-amber-100',
+  gray: 'text-gray-600 border-gray-400 bg-gray-100 hover:bg-gray-100',
+} as const;
+
+export type TagColor = (typeof TAG_COLORS)[number]['value'];
+
+export const TAG_COLOR_VALUES = TAG_COLORS.map((color) => color.value) as [TagColor, ...TagColor[]];
+
+export const tagFormSchema = z.object({
   name: z.string().min(1, 'Name is required').max(64),
-  color: z
-    .string()
-    .regex(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/, 'Invalid colour')
-    .optional()
-    .or(z.literal('')),
+  color: z.enum(TAG_COLOR_VALUES).or(z.literal('')).optional(),
 });
 
+/** Create and edit share the same field shape. */
+export const createTagSchema = tagFormSchema;
+export const updateTagSchema = tagFormSchema;
+
 export type CreateTagForm = z.infer<typeof createTagSchema>;
+export type UpdateTagForm = z.infer<typeof updateTagSchema>;

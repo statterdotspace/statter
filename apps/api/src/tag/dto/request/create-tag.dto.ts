@@ -1,4 +1,5 @@
-import { IsHexColor, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsIn, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { TAG_COLOR_VALUES } from '../../tag-colors.constant';
 
 export class CreateTagDto {
   @IsString()
@@ -7,6 +8,6 @@ export class CreateTagDto {
   name!: string;
 
   @IsOptional()
-  @IsHexColor()
+  @IsIn(TAG_COLOR_VALUES)
   color?: string;
 }

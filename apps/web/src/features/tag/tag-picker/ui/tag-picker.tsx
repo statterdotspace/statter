@@ -28,7 +28,7 @@ const TagPicker = ({ value, onChange, id, placeholder = 'Select tags...', disabl
   const [draftName, setDraftName] = useState('');
 
   const tagIcon = (color?: string | null) => (
-    <TagIcon style={{ color: color ?? 'var(--muted-foreground)' }} />
+    <TagIcon className={color ? `text-${color}-600` : 'text-muted-foreground'} />
   );
 
   const options = useMemo<MultiSelectOption[]>(() => {

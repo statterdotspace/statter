@@ -1,38 +1,68 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { monitorApi } from '@/shared/api';
 import { useDebouncedValue } from '@/shared/lib/hooks/use-debounced-value';
+import { useQueryFilters } from '@/shared/lib/hooks/use-query-filters';
 import type { MonitorListQuery, MonitorRegion, MonitorStatus, MonitorType } from './types';
 
 interface UseMonitorsOptions {
+  /** When set, the tag filter is pinned to this id and hidden from the URL. */
   tagId?: string;
 }
 
+const FILTER_KEYS = [
+  'search',
+  'tag',
+  'status',
+  'type',
+  'region',
+  'sortBy',
+  'sortOrder',
+  'page',
+] as const;
+
+const DEFAULT_SORT_BY: NonNullable<MonitorListQuery['sortBy']> = 'createdAt';
+const DEFAULT_SORT_ORDER: NonNullable<MonitorListQuery['sortOrder']> = 'DESC';
+const PER_PAGE = 10;
+
 const useMonitors = ({ tagId: lockedTagId }: UseMonitorsOptions = {}) => {
-  const [page, setPage] = useState(1);
-  const [perPage, setPerPage] = useState(10);
-  const [search, setSearch] = useState('');
-  const [tagId, setTagId] = useState<string | undefined>(undefined);
-  const [status, setStatus] = useState<MonitorStatus | undefined>(undefined);
-  const [type, setType] = useState<MonitorType | undefined>(undefined);
-  const [region, setRegion] = useState<MonitorRegion | undefined>(undefined);
-  const [sortBy, setSortBy] = useState<NonNullable<MonitorListQuery['sortBy']>>('createdAt');
-  const [sortOrder, setSortOrder] = useState<NonNullable<MonitorListQuery['sortOrder']>>('DESC');
+  const { values, setValue, setValues } = useQueryFilters({ keys: FILTER_KEYS });
 
+  // Search stays local so the input feels instant; its debounced value is
+  // mirrored into the URL, which is what actually drives the query.
+  const [search, setSearch] = useState(values.search ?? '');
   const debouncedSearch = useDebouncedValue(search);
-  const effectiveTagId = lockedTagId ?? tagId;
 
+  const urlTagId = values.tag;
+  const status = values.status as MonitorStatus | undefined;
+  const type = values.type as MonitorType | undefined;
+  const region = values.region as MonitorRegion | undefined;
+  const sortBy = (values.sortBy as MonitorListQuery['sortBy']) ?? DEFAULT_SORT_BY;
+  const sortOrder = (values.sortOrder as MonitorListQuery['sortOrder']) ?? DEFAULT_SORT_ORDER;
+  const page = values.page ? Math.max(1, Number(values.page)) : 1;
+  const effectiveTagId = lockedTagId ?? urlTagId;
+
+  // Push the debounced term into the URL and jump back to the first page when
+  // it changes. Guard on the current URL value to stay loop-free.
   useEffect(() => {
-    setPage(1);
-  }, [debouncedSearch, effectiveTagId, status, type, region, sortBy, sortOrder]);
+    if (debouncedSearch === (values.search ?? '')) return;
+    setValues({ search: debouncedSearch || undefined, page: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
+
+  const setPage: Dispatch<SetStateAction<number>> = (value) => {
+    const next = typeof value === 'function' ? value(page) : value;
+    setValue('page', next > 1 ? String(next) : undefined);
+  };
 
   const listQuery = useQuery({
     queryKey: [
       'monitors',
       page,
-      perPage,
+      PER_PAGE,
       effectiveTagId ?? 'all',
       debouncedSearch,
       status ?? 'all',
@@ -44,7 +74,7 @@ const useMonitors = ({ tagId: lockedTagId }: UseMonitorsOptions = {}) => {
     queryFn: () =>
       monitorApi.list({
         page,
-        perPage,
+        perPage: PER_PAGE,
         tagId: effectiveTagId,
         search: debouncedSearch || undefined,
         status,
@@ -58,34 +88,35 @@ const useMonitors = ({ tagId: lockedTagId }: UseMonitorsOptions = {}) => {
   return useMemo(
     () => ({
       page,
-      perPage,
+      perPage: PER_PAGE,
       setPage,
-      setPerPage,
       search,
       setSearch,
       tagId: effectiveTagId,
-      setTagId,
+      setTagId: (value?: string) => setValues({ tag: value, page: undefined }),
       status,
-      setStatus,
+      setStatus: (value?: MonitorStatus) => setValues({ status: value, page: undefined }),
       type,
-      setType,
+      setType: (value?: MonitorType) => setValues({ type: value, page: undefined }),
       region,
-      setRegion,
+      setRegion: (value?: MonitorRegion) => setValues({ region: value, page: undefined }),
       sortBy,
-      setSortBy,
+      setSortBy: (value: NonNullable<MonitorListQuery['sortBy']>) =>
+        setValues({ sortBy: value === DEFAULT_SORT_BY ? undefined : value, page: undefined }),
       sortOrder,
-      setSortOrder,
+      setSortOrder: (value: NonNullable<MonitorListQuery['sortOrder']>) =>
+        setValues({ sortOrder: value === DEFAULT_SORT_ORDER ? undefined : value, page: undefined }),
       hasFilters: Boolean(
-        debouncedSearch || (!lockedTagId && tagId) || status || type || region
+        debouncedSearch || (!lockedTagId && urlTagId) || status || type || region
       ),
       listQuery,
     }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       debouncedSearch,
       lockedTagId,
-      tagId,
+      urlTagId,
       page,
-      perPage,
       search,
       effectiveTagId,
       status,
@@ -94,6 +125,8 @@ const useMonitors = ({ tagId: lockedTagId }: UseMonitorsOptions = {}) => {
       sortBy,
       sortOrder,
       listQuery,
+      setValue,
+      setValues,
     ]
   );
 };
