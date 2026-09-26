@@ -567,6 +567,40 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
               {...form.register('timeoutMs' as Path<TFormValues>, { valueAsNumber: true })}
             />
           </div>
+
+          <div className="flex flex-col gap-1.5">
+            <FieldLabel
+              htmlFor={`${idPrefix}-failure-threshold`}
+              hint="How many consecutive failed checks confirm an incident."
+            >
+              Failure confirmations
+            </FieldLabel>
+            <Input
+              id={`${idPrefix}-failure-threshold`}
+              type="number"
+              min={2}
+              max={5}
+              placeholder="3"
+              {...form.register('failureThreshold' as Path<TFormValues>, { valueAsNumber: true })}
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <FieldLabel
+              htmlFor={`${idPrefix}-recovery-threshold`}
+              hint="How many consecutive healthy checks confirm recovery."
+            >
+              Recovery confirmations
+            </FieldLabel>
+            <Input
+              id={`${idPrefix}-recovery-threshold`}
+              type="number"
+              min={2}
+              max={5}
+              placeholder="3"
+              {...form.register('recoveryThreshold' as Path<TFormValues>, { valueAsNumber: true })}
+            />
+          </div>
         </div>
 
         <div className="flex flex-col gap-1.5">

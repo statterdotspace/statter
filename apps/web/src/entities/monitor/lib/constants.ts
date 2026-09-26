@@ -50,6 +50,8 @@ export const createMonitorDefaults: CreateMonitorPayload = {
   type: 'https',
   region: 'eu',
   intervalSeconds: 60,
+  failureThreshold: 3,
+  recoveryThreshold: 3,
   timeoutMs: 10000,
   expectedStatus: 200,
   status: 'active',

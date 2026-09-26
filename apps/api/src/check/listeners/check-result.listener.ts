@@ -32,9 +32,6 @@ import {
   CheckResultIngestedEvent,
 } from '../events/check-result-ingested.event';
 
-const FAILURE_THRESHOLD = 3;
-const RECOVERY_THRESHOLD = 3;
-
 @Injectable()
 export class CheckResultListener {
   private readonly logger = new Logger(CheckResultListener.name);
@@ -67,6 +64,8 @@ export class CheckResultListener {
   private async evaluateAvailability(event: CheckResultIngestedEvent): Promise<void> {
     const { monitorEntity, check } = event;
     const isUp = check.status === CheckStatus.UP;
+    const failureThreshold = monitorEntity.failureThreshold ?? 3;
+    const recoveryThreshold = monitorEntity.recoveryThreshold ?? 3;
 
     const counters = await this.incidentService.updateConsecutiveCounters(monitorEntity.id, isUp);
 
@@ -82,7 +81,7 @@ export class CheckResultListener {
       // A degraded check is the latency path's business, not availability's.
       check.status !== CheckStatus.DEGRADED &&
       !monitorEntity.activeIncidentId &&
-      counters.consecutiveFailures >= FAILURE_THRESHOLD;
+      counters.consecutiveFailures >= failureThreshold;
 
     if (shouldOpen) {
       const activeWindow = await this.maintenanceWindowService.findActiveForMonitor(
@@ -101,7 +100,7 @@ export class CheckResultListener {
         // reported downtime isn't understated by ~(threshold-1) check intervals.
         const backdatedStart = new Date(
           check.checkedAt.getTime() -
-            (FAILURE_THRESHOLD - 1) * (monitorEntity.intervalSeconds ?? 60) * 1000
+            (failureThreshold - 1) * (monitorEntity.intervalSeconds ?? 60) * 1000
         );
 
         await this.openIncident({
@@ -118,7 +117,7 @@ export class CheckResultListener {
     if (
       isUp &&
       monitorEntity.activeIncidentId &&
-      counters.consecutiveSuccesses >= RECOVERY_THRESHOLD
+      counters.consecutiveSuccesses >= recoveryThreshold
     ) {
       await this.resolveIncident(monitorEntity, event.workspaceId, monitorEntity.activeIncidentId);
     }
