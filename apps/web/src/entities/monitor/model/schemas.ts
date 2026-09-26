@@ -39,31 +39,55 @@ const validatePerTypeFields = (
     }
     case 'tcp': {
       if (!data.config?.host) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['config', 'host'], message: 'Host is required' });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['config', 'host'],
+          message: 'Host is required',
+        });
       }
       if (!data.config?.port) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['config', 'port'], message: 'Port is required' });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['config', 'port'],
+          message: 'Port is required',
+        });
       }
       return;
     }
     case 'dns': {
       if (!data.config?.hostname) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['config', 'hostname'], message: 'Hostname is required' });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['config', 'hostname'],
+          message: 'Hostname is required',
+        });
       }
       if (!data.config?.recordType) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['config', 'recordType'], message: 'Record type is required' });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['config', 'recordType'],
+          message: 'Record type is required',
+        });
       }
       return;
     }
     case 'ssl': {
       if (!data.config?.host) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['config', 'host'], message: 'Host is required' });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['config', 'host'],
+          message: 'Host is required',
+        });
       }
       return;
     }
     case 'ping': {
       if (!data.config?.host) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['config', 'host'], message: 'Host is required' });
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['config', 'host'],
+          message: 'Host is required',
+        });
       }
       return;
     }
@@ -81,7 +105,6 @@ export const monitorListSchema = z.object({
   type: z.enum(MONITOR_TYPES).optional(),
   region: z.enum(['eu', 'ua', 'us', 'asia']).optional(),
 });
-
 
 /**
  * A latency budget is only meaningful when it is armed, so the whole object is
@@ -114,6 +137,8 @@ export const createMonitorSchema = z
     type: z.enum(MONITOR_TYPES),
     region: z.enum(['eu', 'ua', 'us', 'asia']),
     intervalSeconds: z.number().int().min(10).max(86400).default(60),
+    failureThreshold: z.number().int().min(2).max(5).default(3),
+    recoveryThreshold: z.number().int().min(2).max(5).default(3),
     timeoutMs: z.number().int().min(100).max(120000).default(10000),
     expectedStatus: z.number().int().min(100).max(599).optional(),
     status: z.enum(['active', 'paused', 'disabled']).default('active'),
@@ -134,6 +159,8 @@ export const updateMonitorSchema = z
     type: z.enum(MONITOR_TYPES).optional(),
     region: z.enum(['eu', 'ua', 'us', 'asia']).optional(),
     intervalSeconds: z.number().int().min(10).max(86400).optional(),
+    failureThreshold: z.number().int().min(2).max(5).optional(),
+    recoveryThreshold: z.number().int().min(2).max(5).optional(),
     timeoutMs: z.number().int().min(100).max(120000).optional(),
     expectedStatus: z.number().int().min(100).max(599).optional(),
     status: z.enum(['active', 'paused', 'disabled']).optional(),
@@ -145,9 +172,6 @@ export const updateMonitorSchema = z
   })
   .superRefine((data, ctx) => {
     if (data.type) {
-      validatePerTypeFields(
-        { type: data.type, url: data.url, config: data.config },
-        ctx
-      );
+      validatePerTypeFields({ type: data.type, url: data.url, config: data.config }, ctx);
     }
   });

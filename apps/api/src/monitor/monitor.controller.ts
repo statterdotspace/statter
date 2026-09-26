@@ -65,7 +65,11 @@ export class MonitorController {
     MonitorConfigGuard,
     MonitorParentGuard
   )
-  @ApiOperation({ summary: 'Create a monitor', description: 'Creates a monitor in the current workspace. Requires write access and available plan quota.' })
+  @ApiOperation({
+    summary: 'Create a monitor',
+    description:
+      'Creates a monitor in the current workspace. Requires write access and available plan quota.',
+  })
   @ApiCreatedResponse({ type: MonitorResponseDto })
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
@@ -82,6 +86,8 @@ export class MonitorController {
       type: dto.type,
       region: dto.region,
       intervalSeconds: dto.intervalSeconds,
+      failureThreshold: dto.failureThreshold,
+      recoveryThreshold: dto.recoveryThreshold,
       timeoutMs: dto.timeoutMs,
       expectedStatus: dto.expectedStatus ?? null,
       status: dto.status,
@@ -102,7 +108,11 @@ export class MonitorController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List monitors', description: 'Returns monitors in the current workspace with their latest check and 30-day uptime, paginated.' })
+  @ApiOperation({
+    summary: 'List monitors',
+    description:
+      'Returns monitors in the current workspace with their latest check and 30-day uptime, paginated.',
+  })
   @ApiPaginatedResponse(MonitorResponseDto)
   async list(@CurrentWorkspace() workspace: WorkspaceOrm, @Query() query: ListMonitorsQueryDto) {
     const page = query.page ?? 1;
@@ -144,7 +154,10 @@ export class MonitorController {
   @Get(':monitorId')
   @UseGuards(MonitorExistsGuard)
   @ApiParam({ name: 'monitorId', format: 'uuid', description: 'Monitor id.' })
-  @ApiOperation({ summary: 'Get a monitor by id', description: 'Returns the monitor together with its latest check.' })
+  @ApiOperation({
+    summary: 'Get a monitor by id',
+    description: 'Returns the monitor together with its latest check.',
+  })
   @ApiOkResponse({ type: MonitorResponseDto })
   async getById(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
@@ -171,7 +184,10 @@ export class MonitorController {
     MonitorParentGuard
   )
   @ApiParam({ name: 'monitorId', format: 'uuid', description: 'Monitor id.' })
-  @ApiOperation({ summary: 'Update a monitor', description: 'Updates monitor configuration. Requires write access.' })
+  @ApiOperation({
+    summary: 'Update a monitor',
+    description: 'Updates monitor configuration. Requires write access.',
+  })
   @ApiOkResponse({ type: MonitorResponseDto })
   async update(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
@@ -208,7 +224,10 @@ export class MonitorController {
   @Delete(':monitorId')
   @UseGuards(MonitorExistsGuard, MonitorWriteGuard)
   @ApiParam({ name: 'monitorId', format: 'uuid', description: 'Monitor id.' })
-  @ApiOperation({ summary: 'Delete a monitor', description: 'Deletes the monitor. Requires write access.' })
+  @ApiOperation({
+    summary: 'Delete a monitor',
+    description: 'Deletes the monitor. Requires write access.',
+  })
   @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,

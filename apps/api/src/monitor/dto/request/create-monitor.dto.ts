@@ -50,11 +50,25 @@ export class CreateMonitorDto {
 
   @IsOptional()
   @IsInt()
+  @Min(2)
+  @Max(5)
+  failureThreshold?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(2)
+  @Max(5)
+  recoveryThreshold?: number;
+
+  @IsOptional()
+  @IsInt()
   @Min(100)
   @Max(120000)
   timeoutMs?: number;
 
-  @ValidateIf((o: CreateMonitorDto) => HTTP_TYPES.includes(o.type) && o.expectedStatus !== undefined)
+  @ValidateIf(
+    (o: CreateMonitorDto) => HTTP_TYPES.includes(o.type) && o.expectedStatus !== undefined
+  )
   @IsInt()
   @Min(100)
   @Max(599)
@@ -68,7 +82,6 @@ export class CreateMonitorDto {
   @Min(0)
   @Max(100)
   sloTargetPct?: number;
-
 
   @IsOptional()
   @IsEnum(MonitorEnvironment)

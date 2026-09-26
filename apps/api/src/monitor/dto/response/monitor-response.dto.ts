@@ -47,6 +47,12 @@ export class MonitorResponseDto {
   intervalSeconds!: number;
 
   @Expose()
+  failureThreshold!: number;
+
+  @Expose()
+  recoveryThreshold!: number;
+
+  @Expose()
   timeoutMs!: number;
 
   @Expose()

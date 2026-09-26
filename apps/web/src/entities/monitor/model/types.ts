@@ -71,6 +71,8 @@ export interface Monitor {
   type: MonitorType;
   region: MonitorRegion;
   intervalSeconds: number;
+  failureThreshold: number;
+  recoveryThreshold: number;
   timeoutMs: number;
   expectedStatus?: number | null;
   status: MonitorStatus;
@@ -138,6 +140,8 @@ export interface CreateMonitorPayload {
   type: MonitorType;
   region: MonitorRegion;
   intervalSeconds?: number;
+  failureThreshold?: number;
+  recoveryThreshold?: number;
   timeoutMs?: number;
   expectedStatus?: number;
   status?: MonitorStatus;
@@ -156,6 +160,8 @@ export interface UpdateMonitorPayload {
   type?: MonitorType;
   region?: MonitorRegion;
   intervalSeconds?: number;
+  failureThreshold?: number;
+  recoveryThreshold?: number;
   timeoutMs?: number;
   expectedStatus?: number;
   status?: MonitorStatus;

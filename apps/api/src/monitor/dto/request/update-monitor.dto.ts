@@ -50,6 +50,18 @@ export class UpdateMonitorDto {
 
   @IsOptional()
   @IsInt()
+  @Min(2)
+  @Max(5)
+  failureThreshold?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(2)
+  @Max(5)
+  recoveryThreshold?: number;
+
+  @IsOptional()
+  @IsInt()
   @Min(100)
   @Max(120000)
   timeoutMs?: number;
@@ -68,7 +80,6 @@ export class UpdateMonitorDto {
   @Min(0)
   @Max(100)
   sloTargetPct?: number;
-
 
   @IsOptional()
   @IsEnum(MonitorEnvironment)

@@ -84,6 +84,12 @@ export class MonitorOrm {
   @Column({ name: 'interval_seconds', type: 'int', default: 60 })
   intervalSeconds!: number;
 
+  @Column({ name: 'failure_threshold', type: 'int', default: 3 })
+  failureThreshold!: number;
+
+  @Column({ name: 'recovery_threshold', type: 'int', default: 3 })
+  recoveryThreshold!: number;
+
   @Column({ name: 'timeout_ms', type: 'int', default: 10000 })
   timeoutMs!: number;
 
