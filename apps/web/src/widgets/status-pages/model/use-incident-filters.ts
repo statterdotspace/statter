@@ -1,15 +1,38 @@
-import { useState } from 'react';
+'use client';
+
+import { useEffect, useState } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import type { StatusPageIncidentsListQuery } from '@/entities/status-page';
 import { useDebouncedValue } from '@/shared/lib/hooks/use-debounced-value';
+import { useQueryFilters } from '@/shared/lib/hooks/use-query-filters';
+
+const FILTER_KEYS = ['search', 'status', 'impact', 'sortBy', 'sortOrder', 'page'] as const;
+
+const DEFAULT_SORT_BY = 'startedAt';
+const DEFAULT_SORT_ORDER: 'ASC' | 'DESC' = 'DESC';
 
 export const useIncidentFilters = () => {
-  const [search, setSearch] = useState('');
+  const { values, setValue, setValues } = useQueryFilters({ keys: FILTER_KEYS });
+
+  const [search, setSearch] = useState(values.search ?? '');
   const debouncedSearch = useDebouncedValue(search.trim());
-  const [status, setStatus] = useState('all');
-  const [impact, setImpact] = useState('all');
-  const [sortBy, setSortBy] = useState('startedAt');
-  const [sortOrder, setSortOrder] = useState<'ASC' | 'DESC'>('DESC');
-  const [page, setPage] = useState(1);
+
+  const status = values.status ?? 'all';
+  const impact = values.impact ?? 'all';
+  const sortBy = values.sortBy ?? DEFAULT_SORT_BY;
+  const sortOrder = (values.sortOrder as 'ASC' | 'DESC' | undefined) ?? DEFAULT_SORT_ORDER;
+  const page = values.page ? Math.max(1, Number(values.page)) : 1;
+
+  const setPage: Dispatch<SetStateAction<number>> = (value) => {
+    const next = typeof value === 'function' ? value(page) : value;
+    setValue('page', next > 1 ? String(next) : undefined);
+  };
+
+  useEffect(() => {
+    if (debouncedSearch === (values.search ?? '')) return;
+    setValues({ search: debouncedSearch || undefined, page: undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
 
   const query: StatusPageIncidentsListQuery = {
     page,
@@ -24,21 +47,24 @@ export const useIncidentFilters = () => {
 
   const clearFilters = () => {
     setSearch('');
-    setStatus('all');
-    setImpact('all');
-    setPage(1);
+    setValues({ search: undefined, status: undefined, impact: undefined, page: undefined });
   };
+
   return {
     search,
     setSearch,
     status,
-    setStatus,
+    setStatus: (value: string) =>
+      setValues({ status: value === 'all' ? undefined : value, page: undefined }),
     impact,
-    setImpact,
+    setImpact: (value: string) =>
+      setValues({ impact: value === 'all' ? undefined : value, page: undefined }),
     sortBy,
-    setSortBy,
+    setSortBy: (value: string) =>
+      setValues({ sortBy: value === DEFAULT_SORT_BY ? undefined : value }),
     sortOrder,
-    setSortOrder,
+    setSortOrder: (value: 'ASC' | 'DESC') =>
+      setValues({ sortOrder: value === DEFAULT_SORT_ORDER ? undefined : value }),
     page,
     setPage,
     hasFilters,

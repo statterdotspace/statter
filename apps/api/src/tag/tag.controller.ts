@@ -34,7 +34,10 @@ export class TagController {
   @Get()
   async list(@CurrentWorkspace() workspace: WorkspaceOrm) {
     const tags = await this.tagService.findManyByWorkspaceId(workspace.id);
-    return tags.map((tag) => toDto(TagResponseDto, tag));
+    const counts = await this.tagService.countMonitorsByTagIds(tags.map((tag) => tag.id));
+    return tags.map((tag) =>
+      toDto(TagResponseDto, { ...tag, monitorCount: counts.get(tag.id) ?? 0 })
+    );
   }
 
   @Post()

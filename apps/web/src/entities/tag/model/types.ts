@@ -3,6 +3,8 @@ export interface Tag {
   workspaceId: string;
   name: string;
   color?: string | null;
+  /** Number of monitors linked to this tag (present on list responses). */
+  monitorCount?: number;
   createdAt: string;
   updatedAt: string;
 }

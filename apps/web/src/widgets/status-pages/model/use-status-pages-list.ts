@@ -1,15 +1,24 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { statusPageKeys } from '@/entities/status-page';
 import { statusPageApi } from '@/shared/api';
 import { useDeleteStatusPage, useStatusPageCapabilities } from '@/features/status-page';
 import { useDebouncedValue } from '@/shared/lib/hooks/use-debounced-value';
+import { useQueryFilters } from '@/shared/lib/hooks/use-query-filters';
 
 export const useStatusPagesList = () => {
-  const [search, setSearch] = useState('');
+  const { values, setValues } = useQueryFilters({ keys: ['search'] as const });
+  const [search, setSearch] = useState(values.search ?? '');
   const debouncedSearch = useDebouncedValue(search);
+
+  // Mirror the debounced term into the URL so the filter is shareable.
+  useEffect(() => {
+    if (debouncedSearch === (values.search ?? '')) return;
+    setValues({ search: debouncedSearch || undefined });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedSearch]);
   const { capabilities, isLoading: isLoadingCapabilities } = useStatusPageCapabilities();
 
   const query = useQuery({
