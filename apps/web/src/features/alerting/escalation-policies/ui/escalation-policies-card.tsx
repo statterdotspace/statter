@@ -143,7 +143,7 @@ const EscalationPoliciesCard = ({
                   {policy.isDefault ? (
                     <Badge
                       variant="outline"
-                      className="border-emerald-200 bg-emerald-50 text-emerald-700"
+                      className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                     >
                       Default
                     </Badge>

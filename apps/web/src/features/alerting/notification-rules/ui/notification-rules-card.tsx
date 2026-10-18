@@ -217,7 +217,7 @@ const NotificationRulesCard = ({
                       </Badge>
                     ) : null}
                     {rule.continueEvaluating ? (
-                      <Badge variant="outline" className="border-sky-200 bg-sky-50 text-sky-700">
+                      <Badge variant="outline" className="border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950/50 dark:text-sky-300">
                         <ArrowDown className="mr-1 size-3" />
                         Keeps evaluating
                       </Badge>

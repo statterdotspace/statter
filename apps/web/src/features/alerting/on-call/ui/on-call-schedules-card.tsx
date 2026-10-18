@@ -52,7 +52,7 @@ const CurrentOnCallBadge = ({
   if (!participant) return null;
 
   return (
-    <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
+    <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
       <UserRound className="mr-1 size-3" />
       {emailFor(participant.userId)}
     </Badge>
