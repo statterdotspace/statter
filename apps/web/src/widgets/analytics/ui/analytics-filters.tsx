@@ -1,15 +1,9 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { monitorApi } from '@/shared/api';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@statter/ui/components/select';
+import { SearchFilters } from '@/shared/ui/search-filters';
 import type { AnalyticsFilters } from '../model/use-analytics';
 
 interface AnalyticsFiltersBarProps {
@@ -26,60 +20,44 @@ export const AnalyticsFiltersBar = ({ value, onChange }: AnalyticsFiltersBarProp
     staleTime: 60_000,
   });
 
-  const monitors = monitorsQuery.data?.data ?? [];
-  const domains = Array.from(
-    new Set(monitors.map((m) => m.domain).filter((d): d is string => Boolean(d)))
-  ).sort();
+  const monitors = useMemo(() => monitorsQuery.data?.data ?? [], [monitorsQuery.data?.data]);
+  const domains = useMemo(
+    () =>
+      Array.from(
+        new Set(monitors.map((m) => m.domain).filter((d): d is string => Boolean(d)))
+      ).sort(),
+    [monitors]
+  );
 
   return (
-    <div className="flex items-center gap-2">
-      <Select
-        items={{
-          [ALL]: 'All monitors',
-          ...Object.fromEntries(monitors.map((m) => [m.id, m.name])),
-        }}
-        value={value.monitorId ?? ALL}
-        onValueChange={(v) =>
-          onChange({ ...value, monitorId: v === ALL ? undefined : (v as string) })
-        }
-      >
-        <SelectTrigger>
-          <SelectValue placeholder="All monitors" />
-        </SelectTrigger>
-        <SelectContent className="w-full">
-          <SelectGroup>
-            <SelectItem value={ALL}>All monitors</SelectItem>
-            {monitors.map((m) => (
-              <SelectItem key={m.id} value={m.id}>
-                {m.name}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-
-      <Select
-        items={{
-          [ALL]: 'All domains',
-          ...Object.fromEntries(domains.map((d) => [d, d])),
-        }}
-        value={value.domain ?? ALL}
-        onValueChange={(v) => onChange({ ...value, domain: v === ALL ? undefined : (v as string) })}
-      >
-        <SelectTrigger>
-          <SelectValue placeholder="All domains" />
-        </SelectTrigger>
-        <SelectContent className="w-full">
-          <SelectGroup>
-            <SelectItem value={ALL}>All domains</SelectItem>
-            {domains.map((d) => (
-              <SelectItem key={d} value={d}>
-                {d}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-    </div>
+    <SearchFilters
+      fields={[
+        {
+          id: 'monitor',
+          label: 'Monitor',
+          value: value.monitorId ?? ALL,
+          items: {
+            [ALL]: 'All monitors',
+            ...Object.fromEntries(monitors.map((monitor) => [monitor.id, monitor.name])),
+          },
+          onChange: (monitorId) =>
+            onChange({
+              ...value,
+              monitorId: !monitorId || monitorId === ALL ? undefined : monitorId,
+            }),
+        },
+        {
+          id: 'domain',
+          label: 'Domain',
+          value: value.domain ?? ALL,
+          items: {
+            [ALL]: 'All domains',
+            ...Object.fromEntries(domains.map((domain) => [domain, domain])),
+          },
+          onChange: (domain) =>
+            onChange({ ...value, domain: !domain || domain === ALL ? undefined : domain }),
+        },
+      ]}
+    />
   );
 };
