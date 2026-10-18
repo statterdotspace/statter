@@ -1,6 +1,8 @@
 import type { Monitor } from '@/entities';
+import type { ListViewMode } from '@/entities/workspace-preferences';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { MonitorListItem } from './monitor-list-item';
+import { MonitorTable } from './monitor-table';
 import {
   Empty,
   EmptyDescription,
@@ -15,6 +17,8 @@ interface MonitorListProps {
   hasFilters?: boolean;
   monitors: Monitor[];
   workspaceSlug: string;
+  viewMode?: ListViewMode;
+  displayProperties?: string[];
   selectedMonitorIds: ReadonlySet<string>;
   onToggleSelect: (monitorId: string, checked: boolean) => void;
   onEdit: (monitor: Monitor) => void;
@@ -26,6 +30,8 @@ const MonitorList = ({
   hasFilters = false,
   monitors,
   workspaceSlug,
+  viewMode = 'cards',
+  displayProperties = [],
   selectedMonitorIds,
   onToggleSelect,
   onEdit,
@@ -35,9 +41,9 @@ const MonitorList = ({
     <section className="space-y-3">
       {isLoading ? (
         <div className="space-y-3">
-          <Skeleton className="h-36 rounded-2xl" />
-          <Skeleton className="h-36 rounded-2xl" />
-          <Skeleton className="h-36 rounded-2xl" />
+          {Array.from({ length: 10 }).map((_, index) => (
+            <Skeleton key={index} className="h-22.5 rounded-2xl" />
+          ))}
         </div>
       ) : (
         <>
@@ -55,6 +61,16 @@ const MonitorList = ({
                 </EmptyDescription>
               </EmptyHeader>
             </Empty>
+          ) : viewMode === 'rows' ? (
+            <MonitorTable
+              monitors={monitors}
+              workspaceSlug={workspaceSlug}
+              displayProperties={displayProperties}
+              selectedMonitorIds={selectedMonitorIds}
+              onToggleSelect={onToggleSelect}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
           ) : (
             <div className="space-y-3">
               {monitors.map((monitor) => (
@@ -62,6 +78,7 @@ const MonitorList = ({
                   key={monitor.id}
                   monitor={monitor}
                   workspaceSlug={workspaceSlug}
+                  displayProperties={displayProperties}
                   isSelected={selectedMonitorIds.has(monitor.id)}
                   onToggleSelect={onToggleSelect}
                   onEdit={onEdit}

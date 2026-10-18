@@ -1,5 +1,6 @@
 'use client';
 
+import { Activity, Zap } from 'lucide-react';
 import {
   INCIDENT_IMPACT_LABEL,
   INCIDENT_STATUS_LABEL,
@@ -38,6 +39,7 @@ export const IncidentFilters = ({ filters }: IncidentFiltersProps) => (
       {
         id: 'status',
         label: 'Status',
+        icon: <Activity />,
         value: filters.status,
         onChange: filters.setStatus,
         items: { all: 'All statuses', open: 'Open', ...INCIDENT_STATUS_LABEL },
@@ -45,10 +47,13 @@ export const IncidentFilters = ({ filters }: IncidentFiltersProps) => (
       {
         id: 'impact',
         label: 'Impact',
+        icon: <Zap />,
         value: filters.impact,
         onChange: filters.setImpact,
         items: { all: 'All impacts', ...INCIDENT_IMPACT_LABEL },
       },
+    ]}
+    display={[
       createSortFilter({
         sortBy: filters.sortBy,
         sortOrder: filters.sortOrder,

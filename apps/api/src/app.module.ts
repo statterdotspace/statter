@@ -16,6 +16,7 @@ import { RedisModule } from './core/modules/redis/redis.module';
 import { MailerModule } from './core/modules/mailer/mailer.module';
 import { InvitationsModule } from './invitations/invitations.module';
 import { MembersModule } from './members/members.module';
+import { PreferencesModule } from './preferences/preferences.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { PaddleModule } from './core/modules/paddle/paddle.module';
 import { BillingModule } from './billing/billing.module';
@@ -42,6 +43,7 @@ import { SslModule } from './ssl/ssl.module';
     MonitorModule,
     CheckModule,
     MembersModule,
+    PreferencesModule,
     NotificationsModule,
     PaddleModule,
     BillingModule,

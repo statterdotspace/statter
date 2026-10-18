@@ -33,6 +33,29 @@ export interface QuietHours {
   minSeverity: IncidentSeverity;
 }
 
+/** Whether a workspace list renders as roomy cards or a compact table. */
+export type ListViewMode = 'cards' | 'rows';
+
+/**
+ * A member's saved display choices for one workspace list (monitors, and later
+ * others). `displayProperties` hold opaque property keys the web layer knows how
+ * to draw; kept as bare strings so the database package stays free of UI concepts.
+ */
+export interface ListDisplayPreferences {
+  sortBy: string;
+  sortOrder: 'ASC' | 'DESC';
+  viewMode: ListViewMode;
+  displayProperties: string[];
+}
+
+/**
+ * Per-member, per-workspace UI preferences. Each list that gains a Display panel
+ * adds its own slice here; absent slices fall back to the web layer's defaults.
+ */
+export interface WorkspacePreferences {
+  monitorsDisplay?: ListDisplayPreferences;
+}
+
 /** A ceiling on a response-time percentile, enforced like an outage. */
 export interface LatencyBudgetConfig {
   enabled: boolean;

@@ -11,6 +11,12 @@ import type { MonitorListQuery, MonitorRegion, MonitorStatus, MonitorType } from
 interface UseMonitorsOptions {
   /** When set, the tag filter is pinned to this id and hidden from the URL. */
   tagId?: string;
+  /**
+   * When set, ordering is controlled by the caller (e.g. persisted Display
+   * preferences) instead of the URL. The URL sort params are then ignored.
+   */
+  sortBy?: NonNullable<MonitorListQuery['sortBy']>;
+  sortOrder?: NonNullable<MonitorListQuery['sortOrder']>;
 }
 
 const FILTER_KEYS = [
@@ -28,7 +34,11 @@ const DEFAULT_SORT_BY: NonNullable<MonitorListQuery['sortBy']> = 'createdAt';
 const DEFAULT_SORT_ORDER: NonNullable<MonitorListQuery['sortOrder']> = 'DESC';
 const PER_PAGE = 10;
 
-const useMonitors = ({ tagId: lockedTagId }: UseMonitorsOptions = {}) => {
+const useMonitors = ({
+  tagId: lockedTagId,
+  sortBy: controlledSortBy,
+  sortOrder: controlledSortOrder,
+}: UseMonitorsOptions = {}) => {
   const { values, setValue, setValues } = useQueryFilters({ keys: FILTER_KEYS });
 
   // Search stays local so the input feels instant; its debounced value is
@@ -40,8 +50,9 @@ const useMonitors = ({ tagId: lockedTagId }: UseMonitorsOptions = {}) => {
   const status = values.status as MonitorStatus | undefined;
   const type = values.type as MonitorType | undefined;
   const region = values.region as MonitorRegion | undefined;
-  const sortBy = (values.sortBy as MonitorListQuery['sortBy']) ?? DEFAULT_SORT_BY;
-  const sortOrder = (values.sortOrder as MonitorListQuery['sortOrder']) ?? DEFAULT_SORT_ORDER;
+  const sortBy = controlledSortBy ?? (values.sortBy as MonitorListQuery['sortBy']) ?? DEFAULT_SORT_BY;
+  const sortOrder =
+    controlledSortOrder ?? (values.sortOrder as MonitorListQuery['sortOrder']) ?? DEFAULT_SORT_ORDER;
   const page = values.page ? Math.max(1, Number(values.page)) : 1;
   const effectiveTagId = lockedTagId ?? urlTagId;
 

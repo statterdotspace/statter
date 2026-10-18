@@ -2,14 +2,6 @@ import type { Path, PathValue, UseFormReturn } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { Input } from '@statter/ui/components/input';
 import { FieldLabel } from '@statter/ui/components/field-label';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@statter/ui/components/select';
 import { monitorApi } from '@/shared/api';
 import {
   dnsRecordTypeOptions,
@@ -32,6 +24,7 @@ import type {
   MonitorType,
 } from '@/entities';
 import { SitePreview } from './site-preview';
+import { Combobox } from '@statter/ui/components/combobox-select';
 import { Checkbox, Label } from '@statter/ui/components';
 import { TagPicker } from '@/features/tag';
 
@@ -167,28 +160,15 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
           >
             Type
           </FieldLabel>
-          <Select
-            items={Object.fromEntries(monitorTypeOptions.map((type) => [type, type.toUpperCase()]))}
+          <Combobox
+            id={`${idPrefix}-type`}
+            options={monitorTypeOptions.map((type) => ({
+              value: type,
+              label: type.toUpperCase(),
+            }))}
             value={typeValue}
-            onValueChange={(value) => {
-              if (value) {
-                handleTypeChange(value as MonitorType);
-              }
-            }}
-          >
-            <SelectTrigger id={`${idPrefix}-type`} className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {monitorTypeOptions.map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {type.toUpperCase()}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            onValueChange={(value) => handleTypeChange(value as MonitorType)}
+          />
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -198,13 +178,14 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
           >
             Depends on
           </FieldLabel>
-          <Select
-            items={Object.fromEntries(
-              [{ id: '', name: 'None' }, ...parentOptions].map((monitor) => [
-                monitor.id || 'none',
-                monitor.name || 'None',
-              ])
-            )}
+          <Combobox
+            id={`${idPrefix}-parent-id`}
+            placeholder="None"
+            emptyState="No monitors found."
+            options={[
+              { value: 'none', label: 'None' },
+              ...parentOptions.map((monitor) => ({ value: monitor.id, label: monitor.name })),
+            ]}
             value={parentIdValue || 'none'}
             onValueChange={(value) => {
               form.setValue(
@@ -216,21 +197,7 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
                 }
               );
             }}
-          >
-            <SelectTrigger id={`${idPrefix}-parent-id`} className="w-full">
-              <SelectValue placeholder="None" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                <SelectItem value="none">None</SelectItem>
-                {parentOptions.map((monitor) => (
-                  <SelectItem key={monitor.id} value={monitor.id}>
-                    {monitor.name}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+          />
         </div>
 
         {isHttp && (
@@ -284,28 +251,15 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
                 >
                   Keyword mode
                 </FieldLabel>
-                <Select
-                  items={Object.fromEntries(
-                    keywordModeOptions.map((opt) => [opt.value, opt.label])
-                  )}
+                <Combobox
+                  id={`${idPrefix}-config-keyword-mode`}
+                  options={keywordModeOptions.map((opt) => ({
+                    value: opt.value,
+                    label: opt.label,
+                  }))}
                   value={(configValue.keywordMode as string) ?? 'contains'}
-                  onValueChange={(value) =>
-                    value && setConfigField('keywordMode', value as KeywordMode)
-                  }
-                >
-                  <SelectTrigger id={`${idPrefix}-config-keyword-mode`} className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {keywordModeOptions.map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                  onValueChange={(value) => setConfigField('keywordMode', value as KeywordMode)}
+                />
               </div>
             )}
           </>
@@ -371,26 +325,13 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
               >
                 Record type
               </FieldLabel>
-              <Select
-                items={Object.fromEntries(dnsRecordTypeOptions.map((rt) => [rt, rt]))}
-                value={(configValue.recordType as string) ?? undefined}
-                onValueChange={(value) =>
-                  value && setConfigField('recordType', value as DnsRecordType)
-                }
-              >
-                <SelectTrigger id={`${idPrefix}-config-record-type`} className="w-full">
-                  <SelectValue placeholder="Select record type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {dnsRecordTypeOptions.map((rt) => (
-                      <SelectItem key={rt} value={rt}>
-                        {rt}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
+              <Combobox
+                id={`${idPrefix}-config-record-type`}
+                placeholder="Select record type"
+                options={dnsRecordTypeOptions.map((rt) => ({ value: rt, label: rt }))}
+                value={(configValue.recordType as string) ?? ''}
+                onValueChange={(value) => setConfigField('recordType', value as DnsRecordType)}
+              />
             </div>
             <div className="flex flex-col gap-1.5">
               <FieldLabel
@@ -481,30 +422,15 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
             >
               Region
             </FieldLabel>
-            <Select
-              items={Object.fromEntries(
-                monitorRegionOptions.map((region) => [region, region.toUpperCase()])
-              )}
+            <Combobox
+              id={`${idPrefix}-region`}
+              options={monitorRegionOptions.map((region) => ({
+                value: region,
+                label: region.toUpperCase(),
+              }))}
               value={regionValue}
-              onValueChange={(value) => {
-                if (value) {
-                  setFieldValue('region', value as MonitorRegion);
-                }
-              }}
-            >
-              <SelectTrigger id={`${idPrefix}-region`} className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {monitorRegionOptions.map((region) => (
-                    <SelectItem key={region} value={region}>
-                      {region.toUpperCase()}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+              onValueChange={(value) => setFieldValue('region', value as MonitorRegion)}
+            />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -514,28 +440,12 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
             >
               Status
             </FieldLabel>
-            <Select
-              items={Object.fromEntries(monitorStatusOptions.map((status) => [status, status]))}
+            <Combobox
+              id={`${idPrefix}-status`}
+              options={monitorStatusOptions.map((status) => ({ value: status, label: status }))}
               value={statusValue}
-              onValueChange={(value) => {
-                if (value) {
-                  setFieldValue('status', value as MonitorStatus);
-                }
-              }}
-            >
-              <SelectTrigger id={`${idPrefix}-status`} className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {monitorStatusOptions.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {status}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
+              onValueChange={(value) => setFieldValue('status', value as MonitorStatus)}
+            />
           </div>
 
           <div className="flex flex-col gap-1.5">
@@ -628,26 +538,15 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
           >
             Environment
           </FieldLabel>
-          <Select
-            items={monitorEnvironmentLabel}
+          <Combobox
+            id={`${idPrefix}-environment`}
+            options={monitorEnvironmentOptions.map((option) => ({
+              value: option,
+              label: monitorEnvironmentLabel[option],
+            }))}
             value={environment ?? 'production'}
-            onValueChange={(value) =>
-              value && setFieldValue('environment', value as MonitorEnvironment)
-            }
-          >
-            <SelectTrigger id={`${idPrefix}-environment`} className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {monitorEnvironmentOptions.map((option) => (
-                  <SelectItem key={option} value={option}>
-                    {monitorEnvironmentLabel[option]}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
+            onValueChange={(value) => setFieldValue('environment', value as MonitorEnvironment)}
+          />
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -692,32 +591,19 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
             <div className="grid grid-cols-3 gap-2">
               <div className="flex flex-col gap-1">
                 <span className="text-xs text-neutral-500">Percentile</span>
-                <Select
-                  items={Object.fromEntries(
-                    latencyBudgetPercentileOptions.map((option) => [String(option), `p${option}`])
-                  )}
+                <Combobox
+                  options={latencyBudgetPercentileOptions.map((option) => ({
+                    value: String(option),
+                    label: `p${option}`,
+                  }))}
                   value={String(latencyBudget.percentile)}
                   onValueChange={(value) =>
-                    value &&
                     setFieldValue('latencyBudget', {
                       ...latencyBudget,
                       percentile: Number(value) as LatencyBudget['percentile'],
                     })
                   }
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectGroup>
-                      {latencyBudgetPercentileOptions.map((option) => (
-                        <SelectItem key={option} value={String(option)}>
-                          p{option}
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                />
               </div>
 
               <div className="flex flex-col gap-1">

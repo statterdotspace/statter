@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useState } from 'react';
+import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { getErrorMessage, monitorApi } from '@/shared/api';
@@ -11,8 +11,9 @@ import type { CreateMonitorPayload } from '@/entities';
 import { toast } from 'sonner';
 
 const useCreateMonitor = () => {
+  const router = useRouter();
+  const params = useParams<{ workspaceSlug: string }>();
   const queryClient = useQueryClient();
-  const [isOpen, setIsOpen] = useState(false);
 
   const form = useForm<CreateMonitorPayload>({
     resolver: zodResolver(createMonitorSchema) as never,
@@ -28,22 +29,16 @@ const useCreateMonitor = () => {
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 
-  const reset = () => {
-    form.reset(createMonitorDefaults);
-  };
+  const monitorsHref = `/${params.workspaceSlug}/monitors`;
 
-  const handleOpenChange = (open: boolean) => {
-    if (!open) {
-      reset();
-    }
-
-    setIsOpen(open);
+  const handleCancel = () => {
+    router.push(monitorsHref);
   };
 
   const handleSubmit = form.handleSubmit(async (values) => {
     try {
       await createMutation.mutateAsync(values);
-      handleOpenChange(false);
+      router.push(monitorsHref);
     } catch {
       // Mutation hook handles toast errors.
     }
@@ -51,11 +46,9 @@ const useCreateMonitor = () => {
 
   return {
     form,
-    isOpen,
-    handleOpenChange,
     handleSubmit,
+    handleCancel,
     isSubmitting: createMutation.isPending,
-    reset,
   };
 };
 

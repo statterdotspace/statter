@@ -5,7 +5,13 @@ import { Combobox as ComboboxPrimitive } from '@base-ui/react';
 import { ChevronDownIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react';
 
 import { cn } from '../lib/utils';
-import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxItem, ComboboxList } from './combobox';
+import {
+  ComboboxRoot,
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+} from './combobox';
 import { InputGroup, InputGroupAddon, InputGroupInput } from './input-group';
 
 export interface MultiSelectOption {
@@ -75,7 +81,7 @@ function MultiSelect({
   };
 
   return (
-    <Combobox
+    <ComboboxRoot
       items={itemValues}
       multiple
       value={value}
@@ -175,7 +181,7 @@ function MultiSelect({
           </div>
         ) : null}
       </ComboboxContent>
-    </Combobox>
+    </ComboboxRoot>
   );
 }
 
