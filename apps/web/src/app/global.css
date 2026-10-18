@@ -172,7 +172,13 @@
   }
 
   .dark .hover\:bg-neutral-100:hover,
-  .dark .hover\:bg-neutral-200:hover {
+  .dark .hover\:bg-neutral-200:hover,
+  .dark .hover\:bg-neutral-50\/40:hover {
     background-color: var(--muted);
+  }
+
+  .dark .hover\:border-neutral-200:hover,
+  .dark .hover\:border-neutral-300:hover {
+    border-color: var(--border);
   }
 }

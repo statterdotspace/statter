@@ -134,30 +134,30 @@ const OnCallSchedulesCard = ({ hideTitle = false }: OnCallSchedulesCardProps = {
           schedules.map((schedule) => (
             <article
               key={schedule.id}
-              className="group flex items-start gap-3 rounded-2xl border border-neutral-200 px-4 py-3 transition-colors hover:border-neutral-300 hover:bg-neutral-50/40"
+              className="group flex items-start gap-3 rounded-2xl border border-border px-4 py-3 transition-colors hover:border-border hover:bg-muted/50"
             >
-              <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-neutral-200 text-neutral-700">
+              <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
                 <CalendarClock className="size-5" />
               </div>
 
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="break-words text-base leading-tight font-semibold text-neutral-900">
+                  <span className="break-words text-base leading-tight font-semibold text-foreground">
                     {schedule.name}
                   </span>
-                  <Badge variant="outline" className="border-neutral-200 text-neutral-600">
+                  <Badge variant="outline" className="border-border text-muted-foreground">
                     {onCallRotationVariantLabel[schedule.variant]}
                   </Badge>
                   {schedule.enabled ? (
                     <CurrentOnCallBadge scheduleId={schedule.id} emailFor={emailFor} />
                   ) : (
-                    <Badge variant="outline" className="border-neutral-200 text-neutral-500">
+                    <Badge variant="outline" className="border-border text-muted-foreground">
                       Disabled
                     </Badge>
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-500">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
                   <span>
                     {schedule.participants.length}{' '}
                     {schedule.participants.length === 1 ? 'person' : 'people'} ·{' '}
@@ -169,7 +169,7 @@ const OnCallSchedulesCard = ({ hideTitle = false }: OnCallSchedulesCardProps = {
                 </div>
 
                 {schedule.participants.length > 0 ? (
-                  <p className="truncate text-xs text-neutral-500">
+                  <p className="truncate text-xs text-muted-foreground">
                     {schedule.participants
                       .map((participant) => emailFor(participant.userId))
                       .join(' → ')}
@@ -183,7 +183,7 @@ const OnCallSchedulesCard = ({ hideTitle = false }: OnCallSchedulesCardProps = {
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      className="rounded-xl border border-transparent text-neutral-600 hover:border-neutral-200"
+                      className="rounded-xl border border-transparent text-muted-foreground hover:border-border"
                     />
                   }
                 >

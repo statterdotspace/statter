@@ -198,17 +198,17 @@ const NotificationRulesCard = ({
             return (
               <article
                 key={rule.id}
-                className="group flex items-start gap-3 rounded-2xl border border-neutral-200 px-4 py-3 transition-colors hover:border-neutral-300 hover:bg-neutral-50/40 data-disabled:opacity-60"
+                className="group flex items-start gap-3 rounded-2xl border border-border px-4 py-3 transition-colors hover:border-border hover:bg-muted/50 data-disabled:opacity-60"
                 data-disabled={!rule.enabled ? '' : undefined}
               >
-                <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-neutral-200 text-neutral-700">
+                <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
                   <Route className="size-5" />
                 </div>
 
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs text-neutral-400">#{rule.order}</span>
-                    <span className="break-words text-base leading-tight font-semibold text-neutral-900">
+                    <span className="break-words text-base leading-tight font-semibold text-foreground">
                       {rule.name}
                     </span>
                     {!rule.enabled ? (
@@ -238,9 +238,9 @@ const NotificationRulesCard = ({
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-neutral-500">
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
                     {rule.notificationIds.length === 0 ? (
-                      <span className="text-neutral-400">Sent nowhere</span>
+                      <span className="text-muted-foreground">Sent nowhere</span>
                     ) : (
                       rule.notificationIds.map((id) => {
                         const channel = channelFor(id);
@@ -255,7 +255,7 @@ const NotificationRulesCard = ({
                       })
                     )}
                     {policy ? (
-                      <span className="text-neutral-400">· escalates via {policy.name}</span>
+                      <span className="text-muted-foreground">· escalates via {policy.name}</span>
                     ) : null}
                   </div>
                 </div>
@@ -266,7 +266,7 @@ const NotificationRulesCard = ({
                       <Button
                         size="icon-sm"
                         variant="ghost"
-                        className="rounded-xl border border-transparent text-neutral-600 hover:border-neutral-200"
+                        className="rounded-xl border border-transparent text-muted-foreground hover:border-border"
                       />
                     }
                   >
