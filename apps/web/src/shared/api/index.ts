@@ -20,6 +20,7 @@ export { analyticsApi } from './analytics-api';
 export { maintenanceWindowApi } from './maintenance-window-api';
 export { statusPageApi } from './status-page-api';
 export { userApi } from './user-api';
+export { preferencesApi } from './preferences-api';
 export { getErrorMessage } from './error-message';
 export { fileApi } from './file-upload';
 export type {

@@ -62,6 +62,7 @@ export const DateRangePicker = ({
       <PopoverTrigger
         render={
           <Button
+            size="lg"
             variant="outline"
             className={cn('justify-start gap-2 px-3 font-normal', className)}
           />

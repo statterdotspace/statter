@@ -7,6 +7,7 @@ export * from './monitor';
 export * from './tag';
 export * from './user';
 export * from './workspace';
+export * from './workspace-preferences';
 export * from './analytics';
 export * from './maintenance-window';
 export * from './status-page';

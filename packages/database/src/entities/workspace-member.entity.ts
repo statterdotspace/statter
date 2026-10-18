@@ -10,6 +10,7 @@ import {
 import { WorkspaceOrm } from './workspace.entity';
 import { UserOrm } from './user.entity';
 import { WorkspaceMemberRole } from './enums';
+import { WorkspacePreferences } from './types';
 
 @Entity('workspace_members')
 export class WorkspaceMemberOrm {
@@ -45,4 +46,8 @@ export class WorkspaceMemberOrm {
     default: WorkspaceMemberRole.MEMBER,
   })
   role!: WorkspaceMemberRole;
+
+  /** This member's saved UI preferences for the workspace (Display panels, etc.). */
+  @Column({ type: 'jsonb', nullable: true })
+  preferences?: WorkspacePreferences | null;
 }

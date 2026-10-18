@@ -1,5 +1,6 @@
 'use client';
 
+import { Activity, TriangleAlert, UserCheck } from 'lucide-react';
 import { SearchFilters } from '@/shared/ui/search-filters';
 import {
   incidentSeverityLabel,
@@ -47,6 +48,7 @@ const IncidentFilters = ({
         {
           id: 'status',
           label: 'Status',
+          icon: <Activity />,
           value: status ?? 'all',
           items: {
             all: 'All statuses',
@@ -63,6 +65,7 @@ const IncidentFilters = ({
         {
           id: 'severity',
           label: 'Severity',
+          icon: <TriangleAlert />,
           value: severity ?? 'all',
           items: {
             all: 'All severities',
@@ -76,7 +79,9 @@ const IncidentFilters = ({
         {
           id: 'ownership',
           label: 'Ownership',
+          icon: <UserCheck />,
           value: acknowledged,
+          emptyValue: 'all',
           items: {
             all: 'Any ownership',
             unacknowledged: 'Unacknowledged',
@@ -84,6 +89,8 @@ const IncidentFilters = ({
           },
           onChange: (value) => onAcknowledgedChange(value as AcknowledgedFilter),
         },
+      ]}
+      display={[
         {
           id: 'sort',
           label: 'Sort by',

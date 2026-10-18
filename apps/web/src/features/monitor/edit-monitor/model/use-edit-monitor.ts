@@ -1,11 +1,11 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect, useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { createMonitorSchema } from '@/entities';
-import type { Monitor } from '@/entities';
 import { getErrorMessage, monitorApi } from '@/shared/api';
 import type { EditMonitorPayload } from '../../shared/model/types';
 import { toast } from 'sonner';
@@ -25,24 +25,37 @@ const editMonitorDefaults: EditMonitorPayload = {
   expectedStatus: 200,
   status: 'active',
   sloTargetPct: 99.9,
+  environment: 'production',
   parentId: null,
   tags: [],
+  latencyBudget: null,
   config: {},
 };
 
 interface UseEditMonitorOptions {
-  monitorId?: string;
+  monitorId: string;
 }
 
-const useEditMonitor = ({ monitorId }: UseEditMonitorOptions = {}) => {
+const useEditMonitor = ({ monitorId }: UseEditMonitorOptions) => {
+  const router = useRouter();
+  const params = useParams<{ workspaceSlug: string }>();
   const queryClient = useQueryClient();
-  const [editingMonitor, setEditingMonitor] = useState<Monitor | null>(null);
+
+  const monitorQuery = useQuery({
+    queryKey: ['monitor', monitorId],
+    queryFn: () => monitorApi.getById(monitorId),
+    enabled: Boolean(monitorId),
+  });
+  const monitor = monitorQuery.data ?? null;
+
   const updateMutation = useMutation({
-    mutationFn: ({ monitorId: id, payload }: { monitorId: string; payload: EditMonitorPayload }) =>
-      monitorApi.update(id, payload),
+    mutationFn: (payload: EditMonitorPayload) => monitorApi.update(monitorId, payload),
     onSuccess: async () => {
       toast.success('Monitor updated');
-      await queryClient.invalidateQueries({ queryKey: ['monitors'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['monitors'] }),
+        queryClient.invalidateQueries({ queryKey: ['monitor', monitorId] }),
+      ]);
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });
@@ -52,63 +65,42 @@ const useEditMonitor = ({ monitorId }: UseEditMonitorOptions = {}) => {
     defaultValues: editMonitorDefaults,
   });
 
-  const reset = () => {
-    form.reset(editMonitorDefaults);
-  };
-
-  const close = () => {
-    setEditingMonitor(null);
-    reset();
-  };
-
-  const openForEdit = (monitor: Monitor) => {
-    setEditingMonitor(monitor);
-  };
-
-  const handleOpenChange = (open: boolean) => {
-    if (!open) {
-      close();
-    }
-  };
-
   useEffect(() => {
-    if (!editingMonitor) {
-      reset();
+    if (!monitor) {
       return;
     }
 
     form.reset({
-      name: editingMonitor.name,
-      description: editingMonitor.description ?? '',
-      url: editingMonitor.url ?? '',
-      type: editingMonitor.type,
-      region: editingMonitor.region,
-      intervalSeconds: editingMonitor.intervalSeconds,
-      failureThreshold: editingMonitor.failureThreshold ?? 3,
-      recoveryThreshold: editingMonitor.recoveryThreshold ?? 3,
-      timeoutMs: editingMonitor.timeoutMs,
-      expectedStatus: editingMonitor.expectedStatus ?? undefined,
-      status: editingMonitor.status,
-      sloTargetPct: editingMonitor.sloTargetPct ?? 99.9,
-      parentId: editingMonitor.parentId ?? null,
-      tags: editingMonitor.tags ?? [],
-      config: (editingMonitor.config ?? {}) as EditMonitorPayload['config'],
+      name: monitor.name,
+      description: monitor.description ?? '',
+      url: monitor.url ?? '',
+      type: monitor.type,
+      region: monitor.region,
+      intervalSeconds: monitor.intervalSeconds,
+      failureThreshold: monitor.failureThreshold ?? 3,
+      recoveryThreshold: monitor.recoveryThreshold ?? 3,
+      timeoutMs: monitor.timeoutMs,
+      expectedStatus: monitor.expectedStatus ?? undefined,
+      status: monitor.status,
+      sloTargetPct: monitor.sloTargetPct ?? 99.9,
+      environment: monitor.environment ?? 'production',
+      parentId: monitor.parentId ?? null,
+      tags: monitor.tags ?? [],
+      latencyBudget: monitor.latencyBudget ?? null,
+      config: (monitor.config ?? {}) as EditMonitorPayload['config'],
     });
-  }, [editingMonitor]);
+  }, [monitor]);
+
+  const monitorsHref = `/${params.workspaceSlug}/monitors`;
+
+  const handleCancel = () => {
+    router.push(monitorsHref);
+  };
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    const targetMonitorId = editingMonitor?.id ?? monitorId;
-    if (!targetMonitorId) {
-      return;
-    }
-
     try {
-      await updateMutation.mutateAsync({
-        monitorId: targetMonitorId,
-        payload: values,
-      });
-
-      close();
+      await updateMutation.mutateAsync(values);
+      router.push(monitorsHref);
     } catch {
       // Mutation hook handles toast errors.
     }
@@ -116,13 +108,11 @@ const useEditMonitor = ({ monitorId }: UseEditMonitorOptions = {}) => {
 
   return {
     form,
-    monitor: editingMonitor,
-    isOpen: Boolean(editingMonitor),
-    handleOpenChange,
+    monitor,
+    isLoading: monitorQuery.isLoading,
+    isNotFound: monitorQuery.isError,
     handleSubmit,
-    openForEdit,
-    close,
-    reset,
+    handleCancel,
     isSubmitting: updateMutation.isPending,
   };
 };

@@ -1,5 +1,6 @@
 'use client';
 
+import { Activity, Globe, LayoutGrid, MapPin, Rows3, Tag as TagIcon } from 'lucide-react';
 import {
   SearchFilters,
   createSortFilter,
@@ -17,6 +18,7 @@ import {
   type MonitorStatus,
   type MonitorType,
 } from '@/entities/monitor';
+import { MONITOR_DISPLAY_PROPERTIES, type ListViewMode } from '@/entities/workspace-preferences';
 import type { Tag } from '@/entities/tag';
 
 const sortOptions = [
@@ -31,6 +33,7 @@ interface MonitorFiltersProps {
   search: string;
   onSearchChange: (value: string) => void;
   tags: Tag[];
+  tagsLoading?: boolean;
   tagId?: string;
   onTagChange: (value?: string) => void;
   status?: MonitorStatus;
@@ -40,15 +43,22 @@ interface MonitorFiltersProps {
   region?: MonitorRegion;
   onRegionChange: (value?: MonitorRegion) => void;
   sortBy: NonNullable<MonitorListQuery['sortBy']>;
-  onSortByChange: (value: NonNullable<MonitorListQuery['sortBy']>) => void;
   sortOrder: NonNullable<MonitorListQuery['sortOrder']>;
-  onSortOrderChange: (value: NonNullable<MonitorListQuery['sortOrder']>) => void;
+  onSortChange: (
+    sortBy: NonNullable<MonitorListQuery['sortBy']>,
+    sortOrder: NonNullable<MonitorListQuery['sortOrder']>
+  ) => void;
+  viewMode: ListViewMode;
+  onViewModeChange: (value: ListViewMode) => void;
+  displayProperties: string[];
+  onDisplayPropertiesChange: (value: string[]) => void;
 }
 
 const MonitorFilters = ({
   search,
   onSearchChange,
   tags,
+  tagsLoading,
   tagId,
   onTagChange,
   status,
@@ -58,9 +68,12 @@ const MonitorFilters = ({
   region,
   onRegionChange,
   sortBy,
-  onSortByChange,
   sortOrder,
-  onSortOrderChange,
+  onSortChange,
+  viewMode,
+  onViewModeChange,
+  displayProperties,
+  onDisplayPropertiesChange,
 }: MonitorFiltersProps) => {
   return (
     <SearchFilters
@@ -74,6 +87,8 @@ const MonitorFilters = ({
         {
           id: 'tag',
           label: 'Tag',
+          icon: <TagIcon />,
+          loading: tagsLoading,
           value: tagId ?? 'all',
           items: {
             all: 'All tags',
@@ -84,6 +99,7 @@ const MonitorFilters = ({
         {
           id: 'status',
           label: 'Status',
+          icon: <Activity />,
           value: status ?? 'all',
           items: {
             all: 'All statuses',
@@ -100,6 +116,7 @@ const MonitorFilters = ({
         {
           id: 'type',
           label: 'Type',
+          icon: <Globe />,
           value: type ?? 'all',
           items: {
             all: 'All types',
@@ -112,6 +129,7 @@ const MonitorFilters = ({
         {
           id: 'region',
           label: 'Region',
+          icon: <MapPin />,
           value: region ?? 'all',
           items: {
             all: 'All regions',
@@ -122,16 +140,28 @@ const MonitorFilters = ({
           onChange: (value) =>
             onRegionChange(value === 'all' ? undefined : (value as MonitorRegion)),
         },
+      ]}
+      view={{
+        value: viewMode,
+        onChange: (value) => onViewModeChange(value as ListViewMode),
+        options: [
+          { value: 'cards', label: 'Cards', icon: <LayoutGrid /> },
+          { value: 'rows', label: 'Rows', icon: <Rows3 /> },
+        ],
+      }}
+      display={[
         createSortFilter({
           sortBy,
           sortOrder,
           options: sortOptions,
-          onChange: (sort) => {
-            onSortByChange(sort.sortBy);
-            onSortOrderChange(sort.sortOrder);
-          },
+          onChange: (sort) => onSortChange(sort.sortBy, sort.sortOrder),
         }),
       ]}
+      displayProperties={{
+        options: MONITOR_DISPLAY_PROPERTIES,
+        value: displayProperties,
+        onChange: onDisplayPropertiesChange,
+      }}
     />
   );
 };

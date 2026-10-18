@@ -24,30 +24,39 @@ describe('SearchFilters', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
-  it('renders accessible filters and the current sort label', () => {
+  it('draws a chip only for an active field, and clears it on remove', () => {
+    const onStatusChange = jest.fn();
+    const onChange = jest.fn();
     render(
       <SearchFilters
+        onChange={onChange}
         fields={[
           {
             id: 'status',
             label: 'Status',
-            value: 'all',
+            value: 'open',
             items: { all: 'All statuses', open: 'Open' },
-            onChange: jest.fn(),
-            disabled: true,
+            onChange: onStatusChange,
           },
-          createSortFilter({
-            sortBy: 'createdAt',
-            sortOrder: 'DESC',
-            options: createdAtSortOptions,
+          {
+            id: 'severity',
+            label: 'Severity',
+            value: 'all',
+            items: { all: 'All severities', high: 'High' },
             onChange: jest.fn(),
-          }),
+          },
         ]}
       />
     );
-    expect(screen.getByRole('combobox', { name: 'Status' })).toBeDisabled();
-    expect(screen.getByRole('combobox', { name: 'Status' })).toHaveTextContent('All statuses');
-    expect(screen.getByRole('combobox', { name: 'Sort by' })).toHaveTextContent('Newest');
+
+    // The active field prints a chip; the untouched one (value === 'all') does not.
+    expect(screen.getByText('Status')).toBeInTheDocument();
+    expect(screen.getByText('Open')).toBeInTheDocument();
+    expect(screen.queryByText('Severity')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Status filter' }));
+    expect(onStatusChange).toHaveBeenCalledWith('all');
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 
   it('changes field and direction together for alphabetical sorting', () => {
