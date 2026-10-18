@@ -56,10 +56,10 @@ export const INCIDENT_IMPACT_LABEL: Record<StatusPageIncidentImpact, string> = {
 };
 
 export const INCIDENT_IMPACT_CLASS: Record<StatusPageIncidentImpact, string> = {
-  none: 'text-neutral-600 bg-neutral-500/10',
-  minor: 'text-amber-600 bg-amber-500/10',
-  major: 'text-orange-600 bg-orange-500/10',
-  critical: 'text-rose-600 bg-rose-500/10',
+  none: 'text-neutral-600 bg-neutral-500/10 dark:text-neutral-400 dark:bg-neutral-400/10',
+  minor: 'text-amber-600 bg-amber-500/10 dark:text-amber-400 dark:bg-amber-400/10',
+  major: 'text-orange-600 bg-orange-500/10 dark:text-orange-400 dark:bg-orange-400/10',
+  critical: 'text-rose-600 bg-rose-500/10 dark:text-rose-400 dark:bg-rose-400/10',
 };
 
 export const LAYOUT_LABEL: Record<StatusPageLayout, string> = {

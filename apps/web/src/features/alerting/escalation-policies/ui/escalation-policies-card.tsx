@@ -129,21 +129,21 @@ const EscalationPoliciesCard = ({
           policies.map((policy) => (
             <article
               key={policy.id}
-              className="group flex items-start gap-3 rounded-2xl border border-neutral-200 px-4 py-3 transition-colors hover:border-neutral-300 hover:bg-neutral-50/40"
+              className="group flex items-start gap-3 rounded-2xl border border-border px-4 py-3 transition-colors hover:border-border hover:bg-muted/50"
             >
-              <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-neutral-200 text-neutral-700">
+              <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
                 <BellRing className="size-5" />
               </div>
 
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="break-words text-base leading-tight font-semibold text-neutral-900">
+                  <span className="break-words text-base leading-tight font-semibold text-foreground">
                     {policy.name}
                   </span>
                   {policy.isDefault ? (
                     <Badge
                       variant="outline"
-                      className="border-emerald-200 bg-emerald-50 text-emerald-700"
+                      className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
                     >
                       Default
                     </Badge>
@@ -156,7 +156,7 @@ const EscalationPoliciesCard = ({
                 </div>
 
                 {policy.description ? (
-                  <p className="text-xs text-neutral-500">{policy.description}</p>
+                  <p className="text-xs text-muted-foreground">{policy.description}</p>
                 ) : null}
 
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -164,8 +164,8 @@ const EscalationPoliciesCard = ({
                     .sort((left, right) => left.order - right.order)
                     .map((tier, index) => (
                       <span key={tier.order} className="inline-flex items-center gap-1.5">
-                        {index > 0 ? <ChevronRight className="size-3 text-neutral-300" /> : null}
-                        <Badge variant="outline" className="border-neutral-200 text-neutral-600">
+                        {index > 0 ? <ChevronRight className="size-3 text-muted-foreground" /> : null}
+                        <Badge variant="outline" className="border-border text-muted-foreground">
                           +{tier.delayMinutes}m · {tier.targets.map(describeTarget).join(', ')}
                         </Badge>
                       </span>
@@ -179,7 +179,7 @@ const EscalationPoliciesCard = ({
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      className="rounded-xl border border-transparent text-neutral-600 hover:border-neutral-200"
+                      className="rounded-xl border border-transparent text-muted-foreground hover:border-border"
                     />
                   }
                 >

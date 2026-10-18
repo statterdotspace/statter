@@ -36,6 +36,7 @@ export const AnalyticsFiltersBar = ({ value, onChange }: AnalyticsFiltersBarProp
           id: 'monitor',
           label: 'Monitor',
           value: value.monitorId ?? ALL,
+          emptyValue: ALL,
           items: {
             [ALL]: 'All monitors',
             ...Object.fromEntries(monitors.map((monitor) => [monitor.id, monitor.name])),
@@ -50,6 +51,7 @@ export const AnalyticsFiltersBar = ({ value, onChange }: AnalyticsFiltersBarProp
           id: 'domain',
           label: 'Domain',
           value: value.domain ?? ALL,
+          emptyValue: ALL,
           items: {
             [ALL]: 'All domains',
             ...Object.fromEntries(domains.map((domain) => [domain, domain])),

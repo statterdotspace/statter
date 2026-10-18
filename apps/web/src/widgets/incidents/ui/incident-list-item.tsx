@@ -79,7 +79,7 @@ const IncidentListItem = ({ incident, workspaceSlug }: IncidentListItemProps) =>
             {incident.cause}
           </Badge>
           {incident.acknowledgedAt ? (
-            <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700">
+            <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
               <ShieldCheck className="mr-1 size-3" />
               Acknowledged
             </Badge>

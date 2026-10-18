@@ -32,8 +32,8 @@ const MonitorDetailsSummaryCard = ({ monitor }: MonitorDetailsSummaryCardProps) 
             className={cn(
               'capitalize',
               monitor.lastCheck?.status === 'up'
-                ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                : 'border-rose-200 bg-rose-50 text-rose-700'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                : 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
             )}
           >
             last check: {monitor.lastCheck?.status ?? 'none'}
@@ -53,7 +53,7 @@ const MonitorDetailsSummaryCard = ({ monitor }: MonitorDetailsSummaryCardProps) 
           {monitor.latencyBudget?.enabled ? (
             <Badge
               variant="outline"
-              className="border-violet-200 bg-violet-50 text-violet-700"
+              className="border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-700 dark:bg-violet-950/50 dark:text-violet-300"
               title={`An incident opens after ${monitor.latencyBudget.forConsecutiveChecks} checks above the ceiling`}
             >
               p{monitor.latencyBudget.percentile} &lt; {monitor.latencyBudget.thresholdMs}ms

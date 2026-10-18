@@ -187,7 +187,7 @@ const AppSidebar = ({
     : '?';
 
   return (
-    <aside className="flex h-full w-56 shrink-0 flex-col overflow-hidden rounded-xl shadow-xs shadow-neutral-200 bg-white">
+    <aside className="flex h-full w-56 shrink-0 flex-col overflow-hidden rounded-xl bg-sidebar shadow-xs shadow-foreground/10">
       {/* Workspace switcher */}
       <div className="flex justify-center items-center border-b h-12 sm:h-16 px-3 py-2">
         <DropdownMenu>

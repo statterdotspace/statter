@@ -34,8 +34,8 @@ const ChannelNodeComponent = ({ data }: NodeProps<Node<ChannelNodeData>>) => {
   return (
     <div
       className={cn(
-        'flex w-52 items-center gap-2.5 rounded-2xl border bg-white px-3.5 py-3 shadow-lg shadow-neutral-200/75 transition-opacity',
-        data.missing ? 'border-dashed border-rose-200' : 'border-neutral-200',
+        'flex w-52 items-center gap-2.5 rounded-2xl border bg-card px-3.5 py-3 text-card-foreground shadow-lg shadow-foreground/10 transition-opacity',
+        data.missing ? 'border-dashed border-rose-300 dark:border-rose-700' : 'border-border',
         data.dimmed && 'opacity-25'
       )}
     >
@@ -48,14 +48,14 @@ const ChannelNodeComponent = ({ data }: NodeProps<Node<ChannelNodeData>>) => {
       <span
         className={cn(
           'flex size-8 shrink-0 items-center justify-center rounded-full border',
-          data.missing ? 'border-rose-200 text-rose-500' : 'border-neutral-200 text-neutral-700'
+          data.missing ? 'border-rose-300 text-rose-500 dark:border-rose-700' : 'border-border text-muted-foreground'
         )}
       >
         <Icon className="size-4" />
       </span>
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium text-neutral-900">{data.name}</p>
-        <p className="text-[11px] text-neutral-400">notify</p>
+        <p className="truncate text-sm font-medium text-foreground">{data.name}</p>
+        <p className="text-[11px] text-muted-foreground">notify</p>
       </div>
     </div>
   );

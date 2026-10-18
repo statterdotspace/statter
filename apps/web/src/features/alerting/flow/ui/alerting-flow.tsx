@@ -43,13 +43,13 @@ const nodeTypes = {
 const edgeStyleFor = (edge: Edge): React.CSSProperties => {
   switch (edge.data?.variant) {
     case 'fall':
-      return { stroke: '#d4d4d4', strokeWidth: 1.5, strokeDasharray: '4 4' };
+      return { stroke: 'var(--muted-foreground)', strokeWidth: 1.5, strokeDasharray: '4 4' };
     case 'route':
-      return { stroke: '#a3a3a3', strokeWidth: 1.5 };
+      return { stroke: 'var(--muted-foreground)', strokeWidth: 1.5 };
     case 'escalate':
       return { stroke: '#f59e0b', strokeWidth: 1.5 };
     default:
-      return { stroke: '#737373', strokeWidth: 1.5 };
+      return { stroke: 'var(--muted-foreground)', strokeWidth: 1.5 };
   }
 };
 
@@ -115,7 +115,7 @@ const AlertingFlowInner = ({ rules, policies, notifications, schedules }: Alerti
   const onNodeMouseLeave = () => setHovered(null);
 
   return (
-    <div className="h-[640px] bg-background w-full overflow-hidden border border-neutral-200 rounded-xl">
+    <div className="h-[640px] w-full overflow-hidden rounded-xl border border-border bg-background">
       <ReactFlow
         nodes={displayNodes}
         edges={displayEdges}
@@ -131,15 +131,15 @@ const AlertingFlowInner = ({ rules, policies, notifications, schedules }: Alerti
         maxZoom={1.5}
         proOptions={{ hideAttribution: false }}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1.5} color="#cccccc" />
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1.5} color="var(--border)" />
         <Controls
           showInteractive={false}
-          className="!rounded-xl !border !overflow-hidden !border-neutral-200 !shadow-sm"
+          className="!overflow-hidden !rounded-xl !border !border-border !bg-card !shadow-sm"
         />
 
         <Panel position="top-left">
-          <div className="rounded-md border border-neutral-200 bg-white/90 p-2 backdrop-blur">
-            <div className="flex gap-2.5 text-[11px] text-neutral-500">
+          <div className="rounded-md border border-border bg-card/90 p-2 backdrop-blur">
+            <div className="flex gap-2.5 text-[11px] text-muted-foreground">
               <div className="flex items-center gap-2">
                 <LegendDot className="bg-neutral-400" />
                 notifies channel
@@ -149,7 +149,7 @@ const AlertingFlowInner = ({ rules, policies, notifications, schedules }: Alerti
                 escalates via policy
               </div>
               <div className="flex items-center gap-2">
-                <span className="inline-block h-0 w-4 border-t border-dashed border-neutral-300" />
+                <span className="inline-block h-0 w-4 border-t border-dashed border-border" />
                 no match → next rule
               </div>
             </div>

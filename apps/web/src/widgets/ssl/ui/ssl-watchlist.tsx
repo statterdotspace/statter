@@ -64,7 +64,7 @@ const SslWatchlist = ({ workspaceSlug }: SslWatchlistProps) => {
             Certificate watchlist
           </CardTitle>
           {expiringSoon.length > 0 ? (
-            <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700">
+            <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
               <ShieldAlert className="mr-1 size-3" />
               {expiringSoon.length} expiring within {widestThreshold}d
             </Badge>

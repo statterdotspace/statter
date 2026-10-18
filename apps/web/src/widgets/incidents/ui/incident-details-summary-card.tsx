@@ -40,7 +40,7 @@ const IncidentDetailsSummaryCard = ({ incident, workspaceSlug }: IncidentDetails
   const isOpen = incident.status === 'open';
 
   return (
-    <Card className="rounded-2xl border border-neutral-200 bg-white ring-0">
+    <Card className="rounded-2xl border border-border bg-card ring-0">
       <CardHeader className="gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {isOpen ? (
@@ -48,7 +48,7 @@ const IncidentDetailsSummaryCard = ({ incident, workspaceSlug }: IncidentDetails
           ) : (
             <CheckCircle2 className="size-5 text-emerald-500" />
           )}
-          <CardTitle className="break-words text-base font-semibold text-neutral-900">
+          <CardTitle className="break-words text-base font-semibold text-foreground">
             <Link
               href={`/${workspaceSlug}/monitors/${incident.monitorId}`}
               className="transition-colors hover:text-primary"
@@ -81,21 +81,21 @@ const IncidentDetailsSummaryCard = ({ incident, workspaceSlug }: IncidentDetails
             {incident.cause}
           </Badge>
         </div>
-        <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-neutral-500">
+        <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <Link2 className="size-3.5" />
             <span className="break-all">{incident.monitor.url}</span>
           </span>
         </CardDescription>
         {incident.summary ? (
-          <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3">
-            <p className="mb-1 text-xs font-medium text-neutral-500">Detected issue</p>
-            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-neutral-900">{incident.summary}</p>
+          <div className="rounded-xl border border-border bg-muted px-4 py-3">
+            <p className="mb-1 text-xs font-medium text-muted-foreground">Detected issue</p>
+            <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">{incident.summary}</p>
           </div>
         ) : null}
       </CardHeader>
 
-      <CardContent className="border-t border-neutral-100 pt-4">
+      <CardContent className="border-t border-border pt-4">
         <dl className="grid grid-cols-2 gap-5 lg:grid-cols-4">
           {[
             { label: 'Duration', value: formatDuration(incident.startedAt, incident.resolvedAt) },
@@ -104,8 +104,8 @@ const IncidentDetailsSummaryCard = ({ incident, workspaceSlug }: IncidentDetails
             { label: 'Time to acknowledge', value: incident.acknowledgedAt ? formatDuration(incident.startedAt, incident.acknowledgedAt) : isOpen ? 'Not acknowledged yet' : 'Not acknowledged' },
           ].map(({ label, value }) => (
             <div key={label}>
-              <dt className="text-xs text-neutral-500">{label}</dt>
-              <dd className="mt-1 text-sm font-medium tabular-nums text-neutral-900">{value}</dd>
+              <dt className="text-xs text-muted-foreground">{label}</dt>
+              <dd className="mt-1 text-sm font-medium tabular-nums text-foreground">{value}</dd>
             </div>
           ))}
         </dl>

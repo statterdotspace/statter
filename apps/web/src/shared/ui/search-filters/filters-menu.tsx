@@ -13,7 +13,7 @@ import {
   CommandList,
 } from '@statter/ui/components/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@statter/ui/components/popover';
-import { fieldEmptyValue, isFieldActive, type FilterField } from './types';
+import { isFieldActive, type FilterField } from './types';
 
 interface FiltersMenuProps {
   fields: readonly FilterField[];
@@ -59,9 +59,7 @@ const FiltersMenu = ({ fields, onChange }: FiltersMenuProps) => {
               <CommandList>
                 <CommandEmpty>No results.</CommandEmpty>
                 <CommandGroup>
-                  {Object.entries(activeField.items)
-                    .filter(([value]) => value !== fieldEmptyValue(activeField))
-                    .map(([value, label]) => (
+                  {Object.entries(activeField.items).map(([value, label]) => (
                       <CommandItem
                         key={value}
                         value={label}

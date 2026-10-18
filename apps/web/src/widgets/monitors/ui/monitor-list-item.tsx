@@ -34,12 +34,12 @@ const MonitorListItem = ({
     .join(' · ');
 
   return (
-    <div className="p-2 bg-zinc-50 border border-neutral-200 rounded-xl">
+    <div className="rounded-xl border border-border bg-muted p-2">
       <article className="group bg-background flex items-start gap-3 rounded-xl shadow-md shadow-foreground/7.5 px-4 py-3 transition-colors">
         <div className="mt-0.5 relative flex size-11 shrink-0 items-center justify-center">
           <div
             className={cn(
-              'pointer-events-none absolute flex size-11 items-center justify-center rounded-full border border-neutral-200 text-neutral-700 transition-opacity',
+              'pointer-events-none absolute flex size-11 items-center justify-center rounded-full border border-border text-muted-foreground transition-opacity',
               isSelected ? 'opacity-0' : 'opacity-100 group-hover:opacity-0',
               !has('icon') && 'border-dashed text-transparent'
             )}
@@ -51,7 +51,7 @@ const MonitorListItem = ({
             checked={isSelected}
             onCheckedChange={(checked) => onToggleSelect(monitor.id, checked === true)}
             className={cn(
-              'size-11 rounded-full border-neutral-300 bg-transparent transition-opacity data-checked:border-neutral-900 data-checked:bg-neutral-900 data-checked:text-white [&_[data-slot=checkbox-indicator]>svg]:size-5',
+              'size-11 rounded-full border-border bg-transparent transition-opacity data-checked:border-foreground data-checked:bg-foreground data-checked:text-background [&_[data-slot=checkbox-indicator]>svg]:size-5',
               isSelected
                 ? 'pointer-events-auto opacity-100'
                 : 'pointer-events-none opacity-0 group-hover:pointer-events-auto group-hover:opacity-100'
@@ -64,7 +64,7 @@ const MonitorListItem = ({
           className="min-w-0 flex-1 space-y-1.5 px-1 py-0.5"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate hover:text-primary transition-colors text-md leading-none font-semibold text-neutral-900">
+            <p className="truncate text-md font-semibold leading-none text-foreground transition-colors hover:text-primary">
               {monitor.name}
             </p>
             {has('status') ? (
@@ -75,7 +75,7 @@ const MonitorListItem = ({
               </span>
             ) : null}
             {has('analytics') && monitor.uptime30dPct !== null ? (
-              <span className="text-xs text-neutral-500 tabular-nums">
+              <span className="text-xs tabular-nums text-muted-foreground">
                 {monitor.uptime30dPct}% uptime
               </span>
             ) : null}
@@ -88,14 +88,14 @@ const MonitorListItem = ({
                   </Badge>
                 ))}
                 {monitor.tags.length > 3 ? (
-                  <span className="text-xs text-neutral-500">+{monitor.tags.length - 3}</span>
+                  <span className="text-xs text-muted-foreground">+{monitor.tags.length - 3}</span>
                 ) : null}
               </span>
             ) : null}
           </div>
 
           {has('url') || showLocation || has('createdAt') || has('user') ? (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-500">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
               {has('url') ? (
                 <span className="inline-flex items-center gap-1.5">
                   <Link2 className="size-3.5" />
