@@ -130,3 +130,50 @@
     @apply font-sans;
   }
 }
+
+@layer utilities {
+  /*
+   * Keep older screens readable while their hard-coded neutral classes are
+   * migrated to semantic tokens.
+   */
+  .dark .bg-white {
+    background-color: var(--card);
+  }
+
+  .dark .bg-neutral-50,
+  .dark .bg-neutral-100,
+  .dark .bg-zinc-50 {
+    background-color: var(--background);
+  }
+
+  .dark .bg-neutral-200 {
+    background-color: var(--muted);
+  }
+
+  .dark .bg-neutral-900,
+  .dark .bg-neutral-950 {
+    background-color: var(--card);
+  }
+
+  .dark .text-neutral-900,
+  .dark .text-neutral-800,
+  .dark .text-neutral-700,
+  .dark .text-neutral-600 {
+    color: var(--foreground);
+  }
+
+  .dark .text-neutral-500,
+  .dark .text-neutral-400 {
+    color: var(--muted-foreground);
+  }
+
+  .dark .border-neutral-200,
+  .dark .border-neutral-300 {
+    border-color: var(--border);
+  }
+
+  .dark .hover\:bg-neutral-100:hover,
+  .dark .hover\:bg-neutral-200:hover {
+    background-color: var(--muted);
+  }
+}

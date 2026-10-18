@@ -32,7 +32,7 @@ export default async function AppLayout({ children, params }: AppLayoutProps) {
   const selectedWorkspaceSlug = selectedWorkspace.slug;
 
   return (
-    <div className="flex h-screen w-full gap-2 overflow-hidden shadow-sm bg-[#ededed] p-2">
+    <div className="flex h-screen w-full gap-2 overflow-hidden bg-muted p-2 shadow-sm">
       <WorkspaceContextInit workspaceId={selectedWorkspaceId} />
       <AppSidebar
         workspaces={workspaces}
@@ -40,7 +40,7 @@ export default async function AppLayout({ children, params }: AppLayoutProps) {
         selectedWorkspaceSlug={selectedWorkspaceSlug}
         currentUser={currentUser}
       />
-      <div className="flex flex-1 flex-col overflow-hidden rounded-xl bg-white">{children}</div>
+      <div className="flex flex-1 flex-col overflow-hidden rounded-xl bg-background">{children}</div>
       <OnboardingGuide
         workspaceId={selectedWorkspaceId}
         workspaceSlug={selectedWorkspaceSlug}
