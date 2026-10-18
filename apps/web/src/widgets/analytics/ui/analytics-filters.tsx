@@ -41,7 +41,10 @@ export const AnalyticsFiltersBar = ({ value, onChange }: AnalyticsFiltersBarProp
             ...Object.fromEntries(monitors.map((monitor) => [monitor.id, monitor.name])),
           },
           onChange: (monitorId) =>
-            onChange({ ...value, monitorId: monitorId === ALL ? undefined : monitorId }),
+            onChange({
+              ...value,
+              monitorId: !monitorId || monitorId === ALL ? undefined : monitorId,
+            }),
         },
         {
           id: 'domain',
@@ -52,7 +55,7 @@ export const AnalyticsFiltersBar = ({ value, onChange }: AnalyticsFiltersBarProp
             ...Object.fromEntries(domains.map((domain) => [domain, domain])),
           },
           onChange: (domain) =>
-            onChange({ ...value, domain: domain === ALL ? undefined : domain }),
+            onChange({ ...value, domain: !domain || domain === ALL ? undefined : domain }),
         },
       ]}
     />
