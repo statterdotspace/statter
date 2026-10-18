@@ -94,7 +94,7 @@ const IncidentTimelineCard = ({ incident }: IncidentTimelineCardProps) => {
       </CardHeader>
 
       <CardContent className="space-y-4">
-        <div className="flex flex-wrap items-center gap-1 border-b border-neutral-100 pb-3">
+        <div className="flex flex-wrap items-center gap-1 border-b border-border pb-3">
           {(['all', 'activity', 'notifications', 'notes'] as const).map((value) => (
             <Button
               key={value}
@@ -151,7 +151,7 @@ const IncidentTimelineCard = ({ incident }: IncidentTimelineCardProps) => {
               <li key={event.id} className="relative">
                 <span
                   className={cn(
-                    'absolute -left-6.25 top-1.5 size-2.5 rounded-full ring-4 ring-white',
+                    'absolute -left-6.25 top-1.5 size-2.5 rounded-full ring-4 ring-card',
                     incidentEventDotClass[event.type] ?? 'bg-neutral-400'
                   )}
                 />
@@ -174,7 +174,7 @@ const IncidentTimelineCard = ({ incident }: IncidentTimelineCardProps) => {
           </ol>
         )}
 
-        <div className="space-y-3 rounded-xl border border-neutral-200 bg-neutral-50/60 p-3">
+        <div className="space-y-3 rounded-xl border border-border bg-muted/60 p-3">
           <label
             htmlFor="incident-comment"
             className="flex items-center gap-1.5 text-xs font-medium text-neutral-500 uppercase tracking-wide"
@@ -187,7 +187,7 @@ const IncidentTimelineCard = ({ incident }: IncidentTimelineCardProps) => {
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             placeholder="Add findings, context or a handoff note…"
-            className="bg-white text-sm"
+            className="bg-background text-sm"
             rows={3}
           />
           <div className="flex justify-end">

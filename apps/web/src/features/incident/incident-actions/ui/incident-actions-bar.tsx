@@ -46,12 +46,12 @@ const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
 
   if (isResolved) {
     return (
-      <section className="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4">
+      <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
           <CheckCircle2 className="size-4" /> Incident resolved
         </div>
-        <p className="text-xs leading-relaxed text-neutral-500">This incident is closed. You can still add notes to the timeline.</p>
-        <dl className="space-y-3 border-t pt-3 text-xs">
+        <p className="text-xs leading-relaxed text-muted-foreground">This incident is closed. You can still add notes to the timeline.</p>
+        <dl className="space-y-3 border-t border-border pt-3 text-xs">
           <div><dt className="text-neutral-500">Assigned to</dt><dd className="mt-1 break-all font-medium">{assignee?.email ?? (incident.assigneeId ? 'Former workspace member' : 'Unassigned')}</dd></div>
           <div><dt className="text-neutral-500">Acknowledged</dt><dd className="mt-1 font-medium">{incident.acknowledgedAt ? new Date(incident.acknowledgedAt).toLocaleString('uk-UA') : 'Not acknowledged'}</dd></div>
           <div><dt className="text-neutral-500">Escalation reached</dt><dd className="mt-1 font-medium">{incident.escalationTier > 0 ? `Tier ${incident.escalationTier}` : 'Not escalated'}</dd></div>
@@ -61,9 +61,9 @@ const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4">
+    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
       <h3 className="text-sm font-semibold">Response</h3>
-      <p className="text-xs leading-relaxed text-neutral-500">Take ownership and coordinate the response.</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">Take ownership and coordinate the response.</p>
       <Button
         size="sm"
         onClick={actions.acknowledge}
@@ -73,7 +73,7 @@ const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
         {isAcknowledged ? 'Acknowledged' : 'Acknowledge'}
       </Button>
 
-      <p className="text-xs font-medium text-neutral-500">Assigned to</p>
+      <p className="text-xs font-medium text-muted-foreground">Assigned to</p>
       <Select
         items={{
           [UNASSIGNED]: 'Unassigned',
@@ -86,7 +86,7 @@ const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
         disabled={isResolved || actions.isAssigning}
       >
         <SelectTrigger size="sm" className="w-full" aria-label="Assigned to">
-          <UserRound className="size-4 text-neutral-500" />
+          <UserRound className="size-4 text-muted-foreground" />
           <SelectValue placeholder="Assign to…" />
         </SelectTrigger>
         <SelectContent>
@@ -101,7 +101,7 @@ const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
         </SelectContent>
       </Select>
 
-      <p className="text-xs font-medium text-neutral-500">Severity</p>
+      <p className="text-xs font-medium text-muted-foreground">Severity</p>
       <Select
         items={incidentSeverityLabel}
         value={incident.severity}
@@ -122,7 +122,7 @@ const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
         </SelectContent>
       </Select>
 
-      <div className="flex flex-col gap-3 border-t pt-3">
+      <div className="flex flex-col gap-3 border-t border-border pt-3">
         {!isResolved && incident.escalationNextAt && !isAcknowledged ? (
           <span className="inline-flex items-center gap-1.5 text-xs text-orange-600">
             <BellOff className="size-3.5" />
