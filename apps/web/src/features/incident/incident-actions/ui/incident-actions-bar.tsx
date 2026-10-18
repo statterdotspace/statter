@@ -10,7 +10,13 @@ import {
 } from '@/entities/incident';
 import { workspaceApi } from '@/shared/api';
 import { Button } from '@statter/ui/components/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@statter/ui/components/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@statter/ui/components/select';
 import { useIncidentActions } from '../model/use-incident-actions';
 import { SelectGroup } from '@statter/ui/components';
 
@@ -47,14 +53,33 @@ const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
   if (isResolved) {
     return (
       <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
-        <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700">
+        <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-500">
           <CheckCircle2 className="size-4" /> Incident resolved
         </div>
-        <p className="text-xs leading-relaxed text-muted-foreground">This incident is closed. You can still add notes to the timeline.</p>
+        <p className="text-xs leading-relaxed text-muted-foreground">
+          This incident is closed. You can still add notes to the timeline.
+        </p>
         <dl className="space-y-3 border-t border-border pt-3 text-xs">
-          <div><dt className="text-neutral-500">Assigned to</dt><dd className="mt-1 break-all font-medium">{assignee?.email ?? (incident.assigneeId ? 'Former workspace member' : 'Unassigned')}</dd></div>
-          <div><dt className="text-neutral-500">Acknowledged</dt><dd className="mt-1 font-medium">{incident.acknowledgedAt ? new Date(incident.acknowledgedAt).toLocaleString('uk-UA') : 'Not acknowledged'}</dd></div>
-          <div><dt className="text-neutral-500">Escalation reached</dt><dd className="mt-1 font-medium">{incident.escalationTier > 0 ? `Tier ${incident.escalationTier}` : 'Not escalated'}</dd></div>
+          <div>
+            <dt className="text-neutral-500">Assigned to</dt>
+            <dd className="mt-1 break-all font-medium">
+              {assignee?.email ?? (incident.assigneeId ? 'Former workspace member' : 'Unassigned')}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-neutral-500">Acknowledged</dt>
+            <dd className="mt-1 font-medium">
+              {incident.acknowledgedAt
+                ? new Date(incident.acknowledgedAt).toLocaleString('uk-UA')
+                : 'Not acknowledged'}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-neutral-500">Escalation reached</dt>
+            <dd className="mt-1 font-medium">
+              {incident.escalationTier > 0 ? `Tier ${incident.escalationTier}` : 'Not escalated'}
+            </dd>
+          </div>
         </dl>
       </section>
     );
@@ -63,7 +88,9 @@ const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
       <h3 className="text-sm font-semibold">Response</h3>
-      <p className="text-xs leading-relaxed text-muted-foreground">Take ownership and coordinate the response.</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Take ownership and coordinate the response.
+      </p>
       <Button
         size="sm"
         onClick={actions.acknowledge}
