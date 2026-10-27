@@ -94,6 +94,9 @@ const useEditMonitor = ({ monitorId }: UseEditMonitorOptions) => {
   const monitorsHref = `/${params.workspaceSlug}/monitors`;
 
   const handleCancel = () => {
+    if (form.formState.isDirty && !window.confirm('Discard unsaved changes to this monitor?')) {
+      return;
+    }
     router.push(monitorsHref);
   };
 
@@ -113,6 +116,7 @@ const useEditMonitor = ({ monitorId }: UseEditMonitorOptions) => {
     isNotFound: monitorQuery.isError,
     handleSubmit,
     handleCancel,
+    isDirty: form.formState.isDirty,
     isSubmitting: updateMutation.isPending,
   };
 };

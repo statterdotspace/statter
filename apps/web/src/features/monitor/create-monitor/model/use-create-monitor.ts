@@ -32,6 +32,12 @@ const useCreateMonitor = () => {
   const monitorsHref = `/${params.workspaceSlug}/monitors`;
 
   const handleCancel = () => {
+    if (
+      form.formState.isDirty &&
+      !window.confirm('Discard this monitor? Your changes will be lost.')
+    ) {
+      return;
+    }
     router.push(monitorsHref);
   };
 
@@ -48,6 +54,7 @@ const useCreateMonitor = () => {
     form,
     handleSubmit,
     handleCancel,
+    isDirty: form.formState.isDirty,
     isSubmitting: createMutation.isPending,
   };
 };

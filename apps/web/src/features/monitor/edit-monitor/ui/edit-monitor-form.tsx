@@ -6,6 +6,7 @@ import { useParams } from 'next/navigation';
 import { Button } from '@statter/ui/components/button';
 import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
 import { MonitorFormFields } from '../../shared/ui/monitor-form-fields';
+import { useUnsavedGuard } from '../../shared/model/use-unsaved-guard';
 import { useEditMonitor } from '../model/use-edit-monitor';
 
 interface EditMonitorFormProps {
@@ -15,6 +16,8 @@ interface EditMonitorFormProps {
 const EditMonitorForm = ({ monitorId }: EditMonitorFormProps) => {
   const params = useParams<{ workspaceSlug: string }>();
   const editMonitor = useEditMonitor({ monitorId });
+
+  useUnsavedGuard({ isDirty: editMonitor.isDirty });
 
   const backHref = `/${params.workspaceSlug}/monitors`;
 

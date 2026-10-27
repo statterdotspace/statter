@@ -1,7 +1,14 @@
-import type { Path, PathValue, UseFormReturn } from 'react-hook-form';
+import type { ReactNode } from 'react';
+import type { FieldPath, FieldPathValue, UseFormReturn } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { Input } from '@statter/ui/components/input';
 import { FieldLabel } from '@statter/ui/components/field-label';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@statter/ui/components/accordion';
 import { monitorApi } from '@/shared/api';
 import {
   dnsRecordTypeOptions,
@@ -18,39 +25,56 @@ import type {
   DnsRecordType,
   KeywordMode,
   LatencyBudget,
+  MonitorConfig,
   MonitorEnvironment,
   MonitorRegion,
   MonitorStatus,
   MonitorType,
 } from '@/entities';
-import { SitePreview } from './site-preview';
 import { Combobox } from '@statter/ui/components/combobox-select';
-import { Checkbox, Label } from '@statter/ui/components';
+import { Checkbox, Field, FieldError, Label } from '@statter/ui/components';
 import { TagPicker } from '@/features/tag';
 
-interface MonitorFormFieldsProps<TFormValues extends MonitorFormValues> {
-  form: UseFormReturn<TFormValues>;
+type FieldName = FieldPath<MonitorFormValues>;
+
+const isHttpType = (type: MonitorType) => type === 'http' || type === 'https';
+
+interface MonitorFormFieldsProps {
+  form: UseFormReturn<MonitorFormValues>;
   idPrefix: string;
   excludeMonitorId?: string;
 }
 
-const MonitorFormFields = <TFormValues extends MonitorFormValues>({
-  form,
-  idPrefix,
-  excludeMonitorId,
-}: MonitorFormFieldsProps<TFormValues>) => {
-  // `form.watch` loses the concrete type through the generic, so these are read
-  // once here with an explicit cast rather than at every use site.
-  const latencyBudget = form.watch('latencyBudget' as Path<TFormValues>) as
-    | LatencyBudget
-    | null
-    | undefined;
-  const environment = form.watch('environment' as Path<TFormValues>) as
-    | MonitorEnvironment
-    | undefined;
-  const parentIdValue =
-    (form.watch('parentId' as Path<TFormValues>) as string | null | undefined) ?? '';
-  const tags = (form.watch('tags' as Path<TFormValues>) as string[] | undefined) ?? [];
+const Section = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="flex flex-col gap-3">
+    <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{title}</h3>
+    {children}
+  </section>
+);
+
+const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFieldsProps) => {
+  const latencyBudget = form.watch('latencyBudget');
+  const environment = form.watch('environment');
+  const parentId = form.watch('parentId') ?? '';
+  const tags = form.watch('tags') ?? [];
+  const typeValue = form.watch('type');
+  const regionValue = form.watch('region');
+  const statusValue = form.watch('status');
+
+  const config = (form.watch('config') ?? {}) as Record<string, unknown>;
+
+  const getError = (name: FieldName): string | undefined => {
+    const message = form.getFieldState(name, form.formState).error?.message;
+    return typeof message === 'string' ? message : undefined;
+  };
+
+  const setField = <TName extends FieldName>(
+    name: TName,
+    value: FieldPathValue<MonitorFormValues, TName>
+  ) => form.setValue(name, value, { shouldDirty: true, shouldValidate: true });
+
+  const setConfigField = (key: string, value: unknown) =>
+    setField('config', { ...config, [key]: value } as MonitorConfig);
 
   const { data: monitorOptions } = useQuery({
     queryKey: ['monitors', 'parent-options'],
@@ -62,314 +86,197 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
     (monitor) => monitor.id !== excludeMonitorId
   );
 
-  const setFieldValue = <TField extends keyof MonitorFormValues>(
-    field: TField,
-    value: MonitorFormValues[TField]
-  ) => {
-    form.setValue(
-      field as unknown as Path<TFormValues>,
-      value as PathValue<TFormValues, Path<TFormValues>>,
-      {
-        shouldDirty: true,
-        shouldValidate: true,
-      }
-    );
-  };
-
-  const typeValue = form.watch('type' as Path<TFormValues>) as MonitorType;
-  const regionValue = form.watch('region' as Path<TFormValues>) as MonitorRegion;
-  const statusValue = form.watch('status' as Path<TFormValues>) as MonitorStatus;
-  const urlValue = form.watch('url' as Path<TFormValues>) as string | undefined;
-  const configValue = (form.watch('config' as Path<TFormValues>) ?? {}) as Record<string, unknown>;
-
   const isHttp = typeValue === 'http' || typeValue === 'https';
   const isTcp = typeValue === 'tcp';
   const isDns = typeValue === 'dns';
   const isSsl = typeValue === 'ssl';
   const isPing = typeValue === 'ping';
 
-  // What to feed the live preview: the URL for http(s), otherwise the configured host/hostname.
-  const previewTarget = isHttp
-    ? urlValue
-    : ((configValue.hostname as string) ?? (configValue.host as string) ?? '');
-
-  const setConfigField = (key: string, value: unknown) => {
-    form.setValue(
-      'config' as Path<TFormValues>,
-      { ...configValue, [key]: value } as PathValue<TFormValues, Path<TFormValues>>,
-      { shouldDirty: true, shouldValidate: true }
-    );
-  };
+  // Open "Advanced" by default when it already carries non-default settings.
+  const advancedDefaultOpen =
+    Boolean(latencyBudget?.enabled) ||
+    form.getValues('sloTargetPct') !== 99.9 ||
+    form.getValues('failureThreshold') !== 3 ||
+    form.getValues('recoveryThreshold') !== 3;
 
   const handleTypeChange = (nextType: MonitorType) => {
-    setFieldValue('type', nextType);
+    setField('type', nextType);
     // reset per-type fields so зайві не летять на бек
-    form.setValue('config' as Path<TFormValues>, {} as PathValue<TFormValues, Path<TFormValues>>, {
-      shouldDirty: true,
-      shouldValidate: false,
-    });
-    if (nextType !== 'http' && nextType !== 'https') {
-      setFieldValue('url', '');
-      setFieldValue('expectedStatus', undefined);
-    }
-    if (nextType === 'ssl') {
-      form.setValue(
-        'config' as Path<TFormValues>,
-        { port: 443, warnDays: 30 } as PathValue<TFormValues, Path<TFormValues>>,
-        { shouldDirty: true, shouldValidate: false }
-      );
+    setField('config', nextType === 'ssl' ? ({ port: 443, warnDays: 30 } as MonitorConfig) : {});
+    if (!isHttpType(nextType)) {
+      setField('url', '');
+      setField('expectedStatus', undefined);
     }
   };
 
   return (
-    <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
+    <div className="grid gap-x-6 gap-y-6 md:grid-cols-2">
       {/* Left column — identity & target */}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel
-            htmlFor={`${idPrefix}-name`}
-            hint="A human-friendly name shown across dashboards, alerts and reports."
-          >
-            Name
-          </FieldLabel>
-          <Input
-            id={`${idPrefix}-name`}
-            placeholder="My website"
-            {...form.register('name' as Path<TFormValues>)}
-          />
-        </div>
+      <div className="flex flex-col gap-6">
+        <Section title="General">
+          <Field>
+            <FieldLabel
+              htmlFor={`${idPrefix}-name`}
+              hint="A human-friendly name shown across dashboards, alerts and reports."
+            >
+              Name
+            </FieldLabel>
+            <Input
+              id={`${idPrefix}-name`}
+              placeholder="My website"
+              aria-invalid={Boolean(getError('name'))}
+              {...form.register('name')}
+            />
+            <FieldError>{getError('name')}</FieldError>
+          </Field>
 
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel
-            htmlFor={`${idPrefix}-description`}
-            hint="Optional notes about this monitor. Only visible to your team."
-          >
-            Description
-          </FieldLabel>
-          <Input
-            id={`${idPrefix}-description`}
-            placeholder="Optional notes about this monitor"
-            {...form.register('description' as Path<TFormValues>)}
-          />
-        </div>
+          <Field>
+            <FieldLabel
+              htmlFor={`${idPrefix}-description`}
+              hint="Optional notes about this monitor. Only visible to your team."
+            >
+              Description
+            </FieldLabel>
+            <Input
+              id={`${idPrefix}-description`}
+              placeholder="Optional notes about this monitor"
+              {...form.register('description')}
+            />
+          </Field>
 
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel
-            htmlFor={`${idPrefix}-type`}
-            hint="What we check: HTTP(S) request, TCP port, DNS record, SSL certificate expiry or ICMP ping."
-          >
-            Type
-          </FieldLabel>
-          <Combobox
-            id={`${idPrefix}-type`}
-            options={monitorTypeOptions.map((type) => ({
-              value: type,
-              label: type.toUpperCase(),
-            }))}
-            value={typeValue}
-            onValueChange={(value) => handleTypeChange(value as MonitorType)}
-          />
-        </div>
+          <Field>
+            <FieldLabel
+              htmlFor={`${idPrefix}-type`}
+              hint="What we check: HTTP(S) request, TCP port, DNS record, SSL certificate expiry or ICMP ping."
+            >
+              Type
+            </FieldLabel>
+            <Combobox
+              id={`${idPrefix}-type`}
+              options={monitorTypeOptions.map((type) => ({
+                value: type,
+                label: type.toUpperCase(),
+              }))}
+              value={typeValue}
+              onValueChange={(value) => handleTypeChange(value as MonitorType)}
+            />
+          </Field>
 
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel
-            htmlFor={`${idPrefix}-parent-id`}
-            hint="Optional upstream dependency. When the selected monitor is failing, this monitor stays suppressed and does not create a duplicate alert."
-          >
-            Depends on
-          </FieldLabel>
-          <Combobox
-            id={`${idPrefix}-parent-id`}
-            placeholder="None"
-            emptyState="No monitors found."
-            options={[
-              { value: 'none', label: 'None' },
-              ...parentOptions.map((monitor) => ({ value: monitor.id, label: monitor.name })),
-            ]}
-            value={parentIdValue || 'none'}
-            onValueChange={(value) => {
-              form.setValue(
-                'parentId' as Path<TFormValues>,
-                (value === 'none' ? null : value) as PathValue<TFormValues, Path<TFormValues>>,
-                {
-                  shouldDirty: true,
-                  shouldValidate: true,
-                }
-              );
-            }}
-          />
-        </div>
+          <Field>
+            <FieldLabel
+              htmlFor={`${idPrefix}-parent-id`}
+              hint="Optional upstream dependency. When the selected monitor is failing, this monitor stays suppressed and does not create a duplicate alert."
+            >
+              Depends on
+            </FieldLabel>
+            <Combobox
+              id={`${idPrefix}-parent-id`}
+              placeholder="None"
+              emptyState="No monitors found."
+              options={[
+                { value: 'none', label: 'None' },
+                ...parentOptions.map((monitor) => ({ value: monitor.id, label: monitor.name })),
+              ]}
+              value={parentId || 'none'}
+              onValueChange={(value) => setField('parentId', value === 'none' ? null : value)}
+            />
+          </Field>
+        </Section>
 
-        {isHttp && (
-          <>
-            <div className="flex flex-col gap-1.5">
-              <FieldLabel
-                htmlFor={`${idPrefix}-url`}
-                hint="The full URL we request, including the scheme (https://)."
-              >
-                URL
-              </FieldLabel>
-              <Input
-                id={`${idPrefix}-url`}
-                placeholder="https://example.com"
-                {...form.register('url' as Path<TFormValues>)}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <FieldLabel
-                htmlFor={`${idPrefix}-expected-status`}
-                hint="The HTTP status code we treat as healthy. Anything else marks the check as down."
-              >
-                Expected status
-              </FieldLabel>
-              <Input
-                id={`${idPrefix}-expected-status`}
-                type="number"
-                placeholder="200"
-                {...form.register('expectedStatus' as Path<TFormValues>, { valueAsNumber: true })}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <FieldLabel
-                htmlFor={`${idPrefix}-config-keyword`}
-                hint="Optionally require a piece of text to be present (or absent) in the response body."
-              >
-                Keyword (optional)
-              </FieldLabel>
-              <Input
-                id={`${idPrefix}-config-keyword`}
-                placeholder="Text expected in the response"
-                value={(configValue.keyword as string) ?? ''}
-                onChange={(e) => setConfigField('keyword', e.target.value)}
-              />
-            </div>
-            {typeof configValue.keyword === 'string' && configValue.keyword.length > 0 && (
-              <div className="flex flex-col gap-1.5">
+        <Section title="What we check">
+          {isHttp && (
+            <>
+              <Field>
                 <FieldLabel
-                  htmlFor={`${idPrefix}-config-keyword-mode`}
-                  hint="Whether the keyword must be present (contains) or absent (not contains) in the response."
+                  htmlFor={`${idPrefix}-url`}
+                  hint="The full URL we request, including the scheme (https://)."
                 >
-                  Keyword mode
+                  URL
                 </FieldLabel>
-                <Combobox
-                  id={`${idPrefix}-config-keyword-mode`}
-                  options={keywordModeOptions.map((opt) => ({
-                    value: opt.value,
-                    label: opt.label,
-                  }))}
-                  value={(configValue.keywordMode as string) ?? 'contains'}
-                  onValueChange={(value) => setConfigField('keywordMode', value as KeywordMode)}
+                <Input
+                  id={`${idPrefix}-url`}
+                  placeholder="https://example.com"
+                  aria-invalid={Boolean(getError('url'))}
+                  {...form.register('url')}
                 />
-              </div>
-            )}
-          </>
-        )}
+                <FieldError>{getError('url')}</FieldError>
+              </Field>
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-expected-status`}
+                  hint="The HTTP status code we treat as healthy. Anything else marks the check as down."
+                >
+                  Expected status
+                </FieldLabel>
+                <Input
+                  id={`${idPrefix}-expected-status`}
+                  type="number"
+                  placeholder="200"
+                  aria-invalid={Boolean(getError('expectedStatus'))}
+                  {...form.register('expectedStatus', { valueAsNumber: true })}
+                />
+                <FieldError>{getError('expectedStatus')}</FieldError>
+              </Field>
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-config-keyword`}
+                  hint="Optionally require a piece of text to be present (or absent) in the response body."
+                >
+                  Keyword (optional)
+                </FieldLabel>
+                <Input
+                  id={`${idPrefix}-config-keyword`}
+                  placeholder="Text expected in the response"
+                  value={(config.keyword as string) ?? ''}
+                  onChange={(e) => setConfigField('keyword', e.target.value)}
+                />
+              </Field>
+              {typeof config.keyword === 'string' && config.keyword.length > 0 && (
+                <Field>
+                  <FieldLabel
+                    htmlFor={`${idPrefix}-config-keyword-mode`}
+                    hint="Whether the keyword must be present (contains) or absent (not contains) in the response."
+                  >
+                    Keyword mode
+                  </FieldLabel>
+                  <Combobox
+                    id={`${idPrefix}-config-keyword-mode`}
+                    options={keywordModeOptions.map((opt) => ({
+                      value: opt.value,
+                      label: opt.label,
+                    }))}
+                    value={(config.keywordMode as string) ?? 'contains'}
+                    onValueChange={(value) => setConfigField('keywordMode', value as KeywordMode)}
+                  />
+                </Field>
+              )}
+            </>
+          )}
 
-        {(isTcp || isPing) && (
-          <div className="flex flex-col gap-1.5">
-            <FieldLabel
-              htmlFor={`${idPrefix}-config-host`}
-              hint="The hostname or IP address to reach, without a scheme (e.g. example.com)."
-            >
-              Host
-            </FieldLabel>
-            <Input
-              id={`${idPrefix}-config-host`}
-              placeholder="example.com"
-              value={(configValue.host as string) ?? ''}
-              onChange={(e) => setConfigField('host', e.target.value)}
-            />
-          </div>
-        )}
-
-        {isTcp && (
-          <div className="flex flex-col gap-1.5">
-            <FieldLabel
-              htmlFor={`${idPrefix}-config-port`}
-              hint="The TCP port to connect to (e.g. 443 for HTTPS, 5432 for Postgres)."
-            >
-              Port
-            </FieldLabel>
-            <Input
-              id={`${idPrefix}-config-port`}
-              type="number"
-              placeholder="443"
-              value={(configValue.port as number) ?? ''}
-              onChange={(e) =>
-                setConfigField('port', e.target.value === '' ? undefined : Number(e.target.value))
-              }
-            />
-          </div>
-        )}
-
-        {isDns && (
-          <>
-            <div className="flex flex-col gap-1.5">
-              <FieldLabel
-                htmlFor={`${idPrefix}-config-hostname`}
-                hint="The domain name to resolve DNS records for (e.g. example.com)."
-              >
-                Hostname
-              </FieldLabel>
-              <Input
-                id={`${idPrefix}-config-hostname`}
-                placeholder="example.com"
-                value={(configValue.hostname as string) ?? ''}
-                onChange={(e) => setConfigField('hostname', e.target.value)}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <FieldLabel
-                htmlFor={`${idPrefix}-config-record-type`}
-                hint="Which DNS record to resolve and validate (A, AAAA, CNAME, MX, TXT, NS)."
-              >
-                Record type
-              </FieldLabel>
-              <Combobox
-                id={`${idPrefix}-config-record-type`}
-                placeholder="Select record type"
-                options={dnsRecordTypeOptions.map((rt) => ({ value: rt, label: rt }))}
-                value={(configValue.recordType as string) ?? ''}
-                onValueChange={(value) => setConfigField('recordType', value as DnsRecordType)}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <FieldLabel
-                htmlFor={`${idPrefix}-config-expected-value`}
-                hint="Optionally require the record to resolve to this exact value."
-              >
-                Expected value (optional)
-              </FieldLabel>
-              <Input
-                id={`${idPrefix}-config-expected-value`}
-                placeholder="1.2.3.4"
-                value={(configValue.expectedValue as string) ?? ''}
-                onChange={(e) => setConfigField('expectedValue', e.target.value)}
-              />
-            </div>
-          </>
-        )}
-
-        {isSsl && (
-          <>
-            <div className="flex flex-col gap-1.5">
+          {(isTcp || isPing) && (
+            <Field>
               <FieldLabel
                 htmlFor={`${idPrefix}-config-host`}
-                hint="The hostname whose TLS certificate we inspect (e.g. example.com)."
+                hint="The hostname or IP address to reach, without a scheme (e.g. example.com)."
               >
                 Host
               </FieldLabel>
               <Input
                 id={`${idPrefix}-config-host`}
                 placeholder="example.com"
-                value={(configValue.host as string) ?? ''}
+                aria-invalid={Boolean(getError('config.host'))}
+                value={(config.host as string) ?? ''}
                 onChange={(e) => setConfigField('host', e.target.value)}
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
+              <FieldError>{getError('config.host')}</FieldError>
+            </Field>
+          )}
+
+          {isTcp && (
+            <Field>
               <FieldLabel
                 htmlFor={`${idPrefix}-config-port`}
-                hint="The TLS port to connect to. Usually 443 for HTTPS."
+                hint="The TCP port to connect to (e.g. 443 for HTTPS, 5432 for Postgres)."
               >
                 Port
               </FieldLabel>
@@ -377,269 +284,387 @@ const MonitorFormFields = <TFormValues extends MonitorFormValues>({
                 id={`${idPrefix}-config-port`}
                 type="number"
                 placeholder="443"
-                value={(configValue.port as number) ?? 443}
+                aria-invalid={Boolean(getError('config.port'))}
+                value={(config.port as number) ?? ''}
                 onChange={(e) =>
-                  setConfigField('port', e.target.value === '' ? undefined : Number(e.target.value))
+                  setConfigField('port', e.target.value === '' ? undefined : e.target.valueAsNumber)
                 }
               />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <FieldLabel
-                htmlFor={`${idPrefix}-config-warn-days`}
-                hint="Start warning this many days before the certificate expires."
-              >
-                Warn days before expiry
-              </FieldLabel>
-              <Input
-                id={`${idPrefix}-config-warn-days`}
-                type="number"
-                placeholder="30"
-                value={(configValue.warnDays as number) ?? 30}
-                onChange={(e) =>
-                  setConfigField(
-                    'warnDays',
-                    e.target.value === '' ? undefined : Number(e.target.value)
-                  )
-                }
-              />
-            </div>
-          </>
-        )}
+              <FieldError>{getError('config.port')}</FieldError>
+            </Field>
+          )}
+
+          {isDns && (
+            <>
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-config-hostname`}
+                  hint="The domain name to resolve DNS records for (e.g. example.com)."
+                >
+                  Hostname
+                </FieldLabel>
+                <Input
+                  id={`${idPrefix}-config-hostname`}
+                  placeholder="example.com"
+                  aria-invalid={Boolean(getError('config.hostname'))}
+                  value={(config.hostname as string) ?? ''}
+                  onChange={(e) => setConfigField('hostname', e.target.value)}
+                />
+                <FieldError>{getError('config.hostname')}</FieldError>
+              </Field>
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-config-record-type`}
+                  hint="Which DNS record to resolve and validate (A, AAAA, CNAME, MX, TXT, NS)."
+                >
+                  Record type
+                </FieldLabel>
+                <Combobox
+                  id={`${idPrefix}-config-record-type`}
+                  placeholder="Select record type"
+                  options={dnsRecordTypeOptions.map((rt) => ({ value: rt, label: rt }))}
+                  value={(config.recordType as string) ?? ''}
+                  onValueChange={(value) => setConfigField('recordType', value as DnsRecordType)}
+                />
+                <FieldError>{getError('config.recordType')}</FieldError>
+              </Field>
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-config-expected-value`}
+                  hint="Optionally require the record to resolve to this exact value."
+                >
+                  Expected value (optional)
+                </FieldLabel>
+                <Input
+                  id={`${idPrefix}-config-expected-value`}
+                  placeholder="1.2.3.4"
+                  value={(config.expectedValue as string) ?? ''}
+                  onChange={(e) => setConfigField('expectedValue', e.target.value)}
+                />
+              </Field>
+            </>
+          )}
+
+          {isSsl && (
+            <>
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-config-host`}
+                  hint="The hostname whose TLS certificate we inspect (e.g. example.com)."
+                >
+                  Host
+                </FieldLabel>
+                <Input
+                  id={`${idPrefix}-config-host`}
+                  placeholder="example.com"
+                  aria-invalid={Boolean(getError('config.host'))}
+                  value={(config.host as string) ?? ''}
+                  onChange={(e) => setConfigField('host', e.target.value)}
+                />
+                <FieldError>{getError('config.host')}</FieldError>
+              </Field>
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-config-port`}
+                  hint="The TLS port to connect to. Usually 443 for HTTPS."
+                >
+                  Port
+                </FieldLabel>
+                <Input
+                  id={`${idPrefix}-config-port`}
+                  type="number"
+                  placeholder="443"
+                  value={(config.port as number) ?? 443}
+                  onChange={(e) =>
+                    setConfigField(
+                      'port',
+                      e.target.value === '' ? undefined : e.target.valueAsNumber
+                    )
+                  }
+                />
+              </Field>
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-config-warn-days`}
+                  hint="Start warning this many days before the certificate expires."
+                >
+                  Warn days before expiry
+                </FieldLabel>
+                <Input
+                  id={`${idPrefix}-config-warn-days`}
+                  type="number"
+                  placeholder="30"
+                  value={(config.warnDays as number) ?? 30}
+                  onChange={(e) =>
+                    setConfigField(
+                      'warnDays',
+                      e.target.value === '' ? undefined : e.target.valueAsNumber
+                    )
+                  }
+                />
+              </Field>
+            </>
+          )}
+        </Section>
       </div>
 
-      {/* Right column — preview & operational settings */}
-      <div className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel hint="A live preview of the target you are monitoring.">Preview</FieldLabel>
-          <SitePreview target={previewTarget} />
-        </div>
+      {/* Right column — operational settings */}
+      <div className="flex flex-col gap-6">
+        <Section title="Schedule">
+          <div className="grid grid-cols-2 gap-3">
+            <Field>
+              <FieldLabel
+                htmlFor={`${idPrefix}-region`}
+                hint="The region checks are run from. Pick the one closest to your users."
+              >
+                Region
+              </FieldLabel>
+              <Combobox
+                id={`${idPrefix}-region`}
+                options={monitorRegionOptions.map((region) => ({
+                  value: region,
+                  label: region.toUpperCase(),
+                }))}
+                value={regionValue}
+                onValueChange={(value) => setField('region', value as MonitorRegion)}
+              />
+            </Field>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="flex flex-col gap-1.5">
+            <Field>
+              <FieldLabel
+                htmlFor={`${idPrefix}-status`}
+                hint="Active runs checks, Paused keeps history but stops checking, Disabled turns it off."
+              >
+                Status
+              </FieldLabel>
+              <Combobox
+                id={`${idPrefix}-status`}
+                options={monitorStatusOptions.map((status) => ({ value: status, label: status }))}
+                value={statusValue ?? 'active'}
+                onValueChange={(value) => setField('status', value as MonitorStatus)}
+              />
+            </Field>
+
+            <Field>
+              <FieldLabel
+                htmlFor={`${idPrefix}-interval`}
+                hint="How often we run the check, in seconds (10–86400)."
+              >
+                Interval (s)
+              </FieldLabel>
+              <Input
+                id={`${idPrefix}-interval`}
+                type="number"
+                min={10}
+                max={86400}
+                placeholder="60"
+                aria-invalid={Boolean(getError('intervalSeconds'))}
+                {...form.register('intervalSeconds', { valueAsNumber: true })}
+              />
+              <FieldError>{getError('intervalSeconds')}</FieldError>
+            </Field>
+
+            <Field>
+              <FieldLabel
+                htmlFor={`${idPrefix}-timeout`}
+                hint="How long we wait for a response before marking the check as failed, in milliseconds (100–120000)."
+              >
+                Timeout (ms)
+              </FieldLabel>
+              <Input
+                id={`${idPrefix}-timeout`}
+                type="number"
+                min={100}
+                max={120000}
+                placeholder="10000"
+                aria-invalid={Boolean(getError('timeoutMs'))}
+                {...form.register('timeoutMs', { valueAsNumber: true })}
+              />
+              <FieldError>{getError('timeoutMs')}</FieldError>
+            </Field>
+          </div>
+        </Section>
+
+        <Section title="Classification">
+          <Field>
             <FieldLabel
-              htmlFor={`${idPrefix}-region`}
-              hint="The region checks are run from. Pick the one closest to your users."
+              htmlFor={`${idPrefix}-environment`}
+              hint="Blast radius. Routing rules use this to decide how loudly an incident is allowed to be."
             >
-              Region
+              Environment
             </FieldLabel>
             <Combobox
-              id={`${idPrefix}-region`}
-              options={monitorRegionOptions.map((region) => ({
-                value: region,
-                label: region.toUpperCase(),
+              id={`${idPrefix}-environment`}
+              options={monitorEnvironmentOptions.map((option) => ({
+                value: option,
+                label: monitorEnvironmentLabel[option],
               }))}
-              value={regionValue}
-              onValueChange={(value) => setFieldValue('region', value as MonitorRegion)}
+              value={environment ?? 'production'}
+              onValueChange={(value) => setField('environment', value as MonitorEnvironment)}
             />
-          </div>
+          </Field>
 
-          <div className="flex flex-col gap-1.5">
+          <Field>
             <FieldLabel
-              htmlFor={`${idPrefix}-status`}
-              hint="Active runs checks, Paused keeps history but stops checking, Disabled turns it off."
+              htmlFor={`${idPrefix}-tags`}
+              hint="Labels that routing rules can match on, e.g. billing, payments."
             >
-              Status
+              Tags
             </FieldLabel>
-            <Combobox
-              id={`${idPrefix}-status`}
-              options={monitorStatusOptions.map((status) => ({ value: status, label: status }))}
-              value={statusValue}
-              onValueChange={(value) => setFieldValue('status', value as MonitorStatus)}
+            <TagPicker
+              id={`${idPrefix}-tags`}
+              value={tags}
+              onChange={(next) => setField('tags', next)}
             />
-          </div>
+          </Field>
+        </Section>
 
-          <div className="flex flex-col gap-1.5">
-            <FieldLabel
-              htmlFor={`${idPrefix}-interval`}
-              hint="How often we run the check, in seconds."
-            >
-              Interval (s)
-            </FieldLabel>
-            <Input
-              id={`${idPrefix}-interval`}
-              type="number"
-              placeholder="60"
-              {...form.register('intervalSeconds' as Path<TFormValues>, { valueAsNumber: true })}
-            />
-          </div>
+        <Accordion defaultValue={advancedDefaultOpen ? ['advanced'] : undefined}>
+          <AccordionItem value="advanced" className="border-none">
+            <AccordionTrigger className="text-xs font-semibold tracking-wide text-muted-foreground uppercase hover:text-foreground hover:no-underline">
+              Advanced reliability
+            </AccordionTrigger>
+            <AccordionContent className="flex flex-col gap-3">
+              <div className="grid grid-cols-2 gap-3">
+                <Field>
+                  <FieldLabel
+                    htmlFor={`${idPrefix}-failure-threshold`}
+                    hint="How many consecutive failed checks confirm an incident (2–5)."
+                  >
+                    Failure confirmations
+                  </FieldLabel>
+                  <Input
+                    id={`${idPrefix}-failure-threshold`}
+                    type="number"
+                    min={2}
+                    max={5}
+                    placeholder="3"
+                    aria-invalid={Boolean(getError('failureThreshold'))}
+                    {...form.register('failureThreshold', { valueAsNumber: true })}
+                  />
+                  <FieldError>{getError('failureThreshold')}</FieldError>
+                </Field>
 
-          <div className="flex flex-col gap-1.5">
-            <FieldLabel
-              htmlFor={`${idPrefix}-timeout`}
-              hint="How long we wait for a response before marking the check as failed, in milliseconds."
-            >
-              Timeout (ms)
-            </FieldLabel>
-            <Input
-              id={`${idPrefix}-timeout`}
-              type="number"
-              placeholder="10000"
-              {...form.register('timeoutMs' as Path<TFormValues>, { valueAsNumber: true })}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <FieldLabel
-              htmlFor={`${idPrefix}-failure-threshold`}
-              hint="How many consecutive failed checks confirm an incident."
-            >
-              Failure confirmations
-            </FieldLabel>
-            <Input
-              id={`${idPrefix}-failure-threshold`}
-              type="number"
-              min={2}
-              max={5}
-              placeholder="3"
-              {...form.register('failureThreshold' as Path<TFormValues>, { valueAsNumber: true })}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            <FieldLabel
-              htmlFor={`${idPrefix}-recovery-threshold`}
-              hint="How many consecutive healthy checks confirm recovery."
-            >
-              Recovery confirmations
-            </FieldLabel>
-            <Input
-              id={`${idPrefix}-recovery-threshold`}
-              type="number"
-              min={2}
-              max={5}
-              placeholder="3"
-              {...form.register('recoveryThreshold' as Path<TFormValues>, { valueAsNumber: true })}
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel
-            htmlFor={`${idPrefix}-slo-target`}
-            hint="Your target uptime percentage. Used to compute the SLO / error budget."
-          >
-            SLO target %
-          </FieldLabel>
-          <Input
-            id={`${idPrefix}-slo-target`}
-            type="number"
-            step="0.01"
-            min={0}
-            max={100}
-            placeholder="99.9"
-            {...form.register('sloTargetPct' as Path<TFormValues>, { valueAsNumber: true })}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel
-            htmlFor={`${idPrefix}-environment`}
-            hint="Blast radius. Routing rules use this to decide how loudly an incident is allowed to be."
-          >
-            Environment
-          </FieldLabel>
-          <Combobox
-            id={`${idPrefix}-environment`}
-            options={monitorEnvironmentOptions.map((option) => ({
-              value: option,
-              label: monitorEnvironmentLabel[option],
-            }))}
-            value={environment ?? 'production'}
-            onValueChange={(value) => setFieldValue('environment', value as MonitorEnvironment)}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <FieldLabel
-            htmlFor={`${idPrefix}-tags`}
-            hint="Labels that routing rules can match on, e.g. billing, payments."
-          >
-            Tags
-          </FieldLabel>
-          <TagPicker
-            id={`${idPrefix}-tags`}
-            value={tags}
-            onChange={(next) => setFieldValue('tags', next)}
-          />
-        </div>
-
-        {/* Slow is the new down: a broken budget opens an incident like an outage. */}
-        <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3">
-          <Label className="flex items-center justify-between gap-3 text-sm">
-            <FieldLabel hint="When the ceiling is broken this many checks in a row, an incident opens and notifies exactly as a hard failure would.">
-              Latency budget
-            </FieldLabel>
-            <Checkbox
-              checked={Boolean(latencyBudget?.enabled)}
-              onCheckedChange={(checked) =>
-                setFieldValue(
-                  'latencyBudget',
-                  checked
-                    ? {
-                        enabled: true,
-                        percentile: latencyBudget?.percentile ?? 95,
-                        thresholdMs: latencyBudget?.thresholdMs ?? 1000,
-                        forConsecutiveChecks: latencyBudget?.forConsecutiveChecks ?? 3,
-                      }
-                    : null
-                )
-              }
-            />
-          </Label>
-
-          {latencyBudget?.enabled ? (
-            <div className="grid grid-cols-3 gap-2">
-              <div className="flex flex-col gap-1">
-                <span className="text-xs text-neutral-500">Percentile</span>
-                <Combobox
-                  options={latencyBudgetPercentileOptions.map((option) => ({
-                    value: String(option),
-                    label: `p${option}`,
-                  }))}
-                  value={String(latencyBudget.percentile)}
-                  onValueChange={(value) =>
-                    setFieldValue('latencyBudget', {
-                      ...latencyBudget,
-                      percentile: Number(value) as LatencyBudget['percentile'],
-                    })
-                  }
-                />
+                <Field>
+                  <FieldLabel
+                    htmlFor={`${idPrefix}-recovery-threshold`}
+                    hint="How many consecutive healthy checks confirm recovery (2–5)."
+                  >
+                    Recovery confirmations
+                  </FieldLabel>
+                  <Input
+                    id={`${idPrefix}-recovery-threshold`}
+                    type="number"
+                    min={2}
+                    max={5}
+                    placeholder="3"
+                    aria-invalid={Boolean(getError('recoveryThreshold'))}
+                    {...form.register('recoveryThreshold', { valueAsNumber: true })}
+                  />
+                  <FieldError>{getError('recoveryThreshold')}</FieldError>
+                </Field>
               </div>
 
-              <div className="flex flex-col gap-1">
-                <span className="text-xs text-neutral-500">Ceiling (ms)</span>
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-slo-target`}
+                  hint="Your target uptime percentage. Used to compute the SLO / error budget."
+                >
+                  SLO target %
+                </FieldLabel>
                 <Input
+                  id={`${idPrefix}-slo-target`}
                   type="number"
-                  min={1}
-                  max={120000}
-                  value={latencyBudget.thresholdMs}
-                  onChange={(event) =>
-                    setFieldValue('latencyBudget', {
-                      ...latencyBudget,
-                      thresholdMs: Number(event.target.value),
-                    })
-                  }
+                  min={0}
+                  max={100}
+                  step={0.1}
+                  placeholder="99.9"
+                  aria-invalid={Boolean(getError('sloTargetPct'))}
+                  {...form.register('sloTargetPct', { valueAsNumber: true })}
                 />
-              </div>
+                <FieldError>{getError('sloTargetPct')}</FieldError>
+              </Field>
 
-              <div className="flex flex-col gap-1">
-                <span className="text-xs text-neutral-500">Checks in a row</span>
-                <Input
-                  type="number"
-                  min={1}
-                  max={20}
-                  value={latencyBudget.forConsecutiveChecks}
-                  onChange={(event) =>
-                    setFieldValue('latencyBudget', {
-                      ...latencyBudget,
-                      forConsecutiveChecks: Number(event.target.value),
-                    })
-                  }
-                />
+              {/* Slow is the new down: a broken budget opens an incident like an outage. */}
+              <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3">
+                <Label className="flex items-center justify-between gap-3 text-sm">
+                  <FieldLabel hint="When the ceiling is broken this many checks in a row, an incident opens and notifies exactly as a hard failure would.">
+                    Latency budget
+                  </FieldLabel>
+                  <Checkbox
+                    checked={Boolean(latencyBudget?.enabled)}
+                    onCheckedChange={(checked) =>
+                      setField(
+                        'latencyBudget',
+                        checked
+                          ? {
+                              enabled: true,
+                              percentile: latencyBudget?.percentile ?? 95,
+                              thresholdMs: latencyBudget?.thresholdMs ?? 1000,
+                              forConsecutiveChecks: latencyBudget?.forConsecutiveChecks ?? 3,
+                            }
+                          : null
+                      )
+                    }
+                  />
+                </Label>
+
+                {latencyBudget?.enabled ? (
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-neutral-500">Percentile</span>
+                      <Combobox
+                        options={latencyBudgetPercentileOptions.map((option) => ({
+                          value: String(option),
+                          label: `p${option}`,
+                        }))}
+                        value={String(latencyBudget.percentile)}
+                        onValueChange={(value) =>
+                          setField('latencyBudget', {
+                            ...latencyBudget,
+                            percentile: Number(value) as LatencyBudget['percentile'],
+                          })
+                        }
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-neutral-500">Ceiling (ms)</span>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={120000}
+                        value={latencyBudget.thresholdMs}
+                        onChange={(event) =>
+                          setField('latencyBudget', {
+                            ...latencyBudget,
+                            thresholdMs: event.target.valueAsNumber || 0,
+                          })
+                        }
+                      />
+                    </div>
+
+                    <div className="flex flex-col gap-1">
+                      <span className="text-xs text-neutral-500">Checks in a row</span>
+                      <Input
+                        type="number"
+                        min={1}
+                        max={20}
+                        value={latencyBudget.forConsecutiveChecks}
+                        onChange={(event) =>
+                          setField('latencyBudget', {
+                            ...latencyBudget,
+                            forConsecutiveChecks: event.target.valueAsNumber || 0,
+                          })
+                        }
+                      />
+                    </div>
+                  </div>
+                ) : null}
               </div>
-            </div>
-          ) : null}
-        </div>
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
       </div>
     </div>
   );

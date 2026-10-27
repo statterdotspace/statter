@@ -6,11 +6,14 @@ import { useParams } from 'next/navigation';
 import { Button } from '@statter/ui/components/button';
 import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
 import { MonitorFormFields } from '../../shared/ui/monitor-form-fields';
+import { useUnsavedGuard } from '../../shared/model/use-unsaved-guard';
 import { useCreateMonitor } from '../model/use-create-monitor';
 
 const CreateMonitorForm = () => {
   const params = useParams<{ workspaceSlug: string }>();
   const createMonitor = useCreateMonitor();
+
+  useUnsavedGuard({ isDirty: createMonitor.isDirty });
 
   return (
     <PageContainer>
