@@ -1,2 +1,2 @@
-export { EditMonitorForm } from './ui/edit-monitor-form';
+export { EditMonitorDialog } from './ui/edit-monitor-dialog';
 export { useEditMonitor } from './model/use-edit-monitor';

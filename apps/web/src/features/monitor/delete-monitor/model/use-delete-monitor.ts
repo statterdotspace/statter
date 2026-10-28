@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Monitor } from '@/entities';
-import { getErrorMessage, monitorApi } from '@/shared/api';
+import { monitorApi } from '@/shared/api';
 import { toast } from 'sonner';
 
 interface UseDeleteMonitorOptions {
@@ -19,7 +19,6 @@ const useDeleteMonitor = ({ monitorId }: UseDeleteMonitorOptions = {}) => {
       toast.success('Monitor deleted');
       await queryClient.invalidateQueries({ queryKey: ['monitors'] });
     },
-    onError: (error) => toast.error(getErrorMessage(error)),
   });
 
   const reset = () => {
@@ -42,12 +41,8 @@ const useDeleteMonitor = ({ monitorId }: UseDeleteMonitorOptions = {}) => {
       return;
     }
 
-    try {
-      await deleteMutation.mutateAsync(targetMonitorId);
-      reset();
-    } catch {
-      // Mutation hook handles toast errors.
-    }
+    await deleteMutation.mutateAsync(targetMonitorId);
+    reset();
   };
 
   return {

@@ -1,11 +1,13 @@
 'use client';
 
-import Link from 'next/link';
+import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
+  CreateMonitorDialog,
   DeleteMonitorDialog,
+  EditMonitorDialog,
   useDeleteMonitor,
   useMonitorSelection,
 } from '@/features/monitor';
@@ -21,8 +23,9 @@ import { MonitorFilters, MonitorList, useMonitorsDisplay } from '@/widgets/monit
 
 const MonitorsPageClient = () => {
   const params = useParams<{ workspaceSlug: string }>();
-  const router = useRouter();
   const workspaceSlug = params.workspaceSlug;
+  const [createOpen, setCreateOpen] = useState(false);
+  const [editMonitorId, setEditMonitorId] = useState<string | null>(null);
   const monitorsDisplay = useMonitorsDisplay();
   const { display } = monitorsDisplay;
   const {
@@ -57,24 +60,25 @@ const MonitorsPageClient = () => {
   const monitorSelection = useMonitorSelection({ monitors });
 
   const handleEdit = (monitor: Monitor) => {
-    router.push(`/${workspaceSlug}/monitors/${monitor.id}/edit`);
+    setEditMonitorId(monitor.id);
   };
 
   return (
     <PageContainer>
       <PageHeader>
         <PageTitle>Monitors</PageTitle>
-        <Button
-          size="lg"
-          className="gap-2"
-          nativeButton={false}
-          render={<Link href={`/${workspaceSlug}/monitors/create`} />}
-        >
+        <Button size="lg" className="gap-2" onClick={() => setCreateOpen(true)}>
           <Plus className="size-4" />
           Add monitor
         </Button>
       </PageHeader>
       <PageContent className="flex flex-col gap-4">
+        <CreateMonitorDialog open={createOpen} onOpenChange={setCreateOpen} />
+        <EditMonitorDialog
+          monitorId={editMonitorId}
+          onOpenChange={(open) => !open && setEditMonitorId(null)}
+        />
+
         <DeleteMonitorDialog
           isOpen={deleteMonitor.isOpen}
           monitor={deleteMonitor.monitor}

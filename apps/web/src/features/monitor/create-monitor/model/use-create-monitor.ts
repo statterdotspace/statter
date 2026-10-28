@@ -1,22 +1,24 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { getErrorMessage, monitorApi } from '@/shared/api';
+import { monitorApi } from '@/shared/api';
 import { createMonitorSchema } from '@/entities';
 import { createMonitorDefaults } from '@/entities/monitor';
 import type { CreateMonitorPayload } from '@/entities';
 import { toast } from 'sonner';
 
-const useCreateMonitor = () => {
-  const router = useRouter();
-  const params = useParams<{ workspaceSlug: string }>();
+interface UseCreateMonitorOptions {
+  /** Called after a successful create, or when the user cancels. */
+  onClose: () => void;
+}
+
+const useCreateMonitor = ({ onClose }: UseCreateMonitorOptions) => {
   const queryClient = useQueryClient();
 
   const form = useForm<CreateMonitorPayload>({
-    resolver: zodResolver(createMonitorSchema) as never,
+    resolver: zodResolver(createMonitorSchema),
     defaultValues: createMonitorDefaults,
   });
 
@@ -26,10 +28,7 @@ const useCreateMonitor = () => {
       toast.success('Monitor created');
       await queryClient.invalidateQueries({ queryKey: ['monitors'] });
     },
-    onError: (error) => toast.error(getErrorMessage(error)),
   });
-
-  const monitorsHref = `/${params.workspaceSlug}/monitors`;
 
   const handleCancel = () => {
     if (
@@ -38,16 +37,13 @@ const useCreateMonitor = () => {
     ) {
       return;
     }
-    router.push(monitorsHref);
+    onClose();
   };
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    try {
-      await createMutation.mutateAsync(values);
-      router.push(monitorsHref);
-    } catch {
-      // Mutation hook handles toast errors.
-    }
+    await createMutation.mutateAsync(values);
+    form.reset(createMonitorDefaults);
+    onClose();
   });
 
   return {

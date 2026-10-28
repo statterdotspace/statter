@@ -3,6 +3,7 @@ import type { FieldPath, FieldPathValue, UseFormReturn } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { Input } from '@statter/ui/components/input';
 import { FieldLabel } from '@statter/ui/components/field-label';
+import { isString } from '@statter/utils';
 import {
   Accordion,
   AccordionContent,
@@ -55,7 +56,7 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFieldsProps) => {
   const latencyBudget = form.watch('latencyBudget');
   const environment = form.watch('environment');
-  const parentId = form.watch('parentId') ?? '';
+  const parentId = form.watch('parentId');
   const tags = form.watch('tags') ?? [];
   const typeValue = form.watch('type');
   const regionValue = form.watch('region');
@@ -65,7 +66,7 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
 
   const getError = (name: FieldName): string | undefined => {
     const message = form.getFieldState(name, form.formState).error?.message;
-    return typeof message === 'string' ? message : undefined;
+    return isString(message) ? message : undefined;
   };
 
   const setField = <TName extends FieldName>(
@@ -86,11 +87,13 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
     (monitor) => monitor.id !== excludeMonitorId
   );
 
-  const isHttp = typeValue === 'http' || typeValue === 'https';
-  const isTcp = typeValue === 'tcp';
-  const isDns = typeValue === 'dns';
-  const isSsl = typeValue === 'ssl';
-  const isPing = typeValue === 'ping';
+  const { isHttp, isTcp, isDns, isSsl, isPing } = {
+    isHttp: ['http', 'https'].includes(typeValue),
+    isTcp: typeValue === 'tcp',
+    isDns: typeValue === 'dns',
+    isSsl: typeValue === 'ssl',
+    isPing: typeValue === 'ping',
+  };
 
   // Open "Advanced" by default when it already carries non-default settings.
   const advancedDefaultOpen =

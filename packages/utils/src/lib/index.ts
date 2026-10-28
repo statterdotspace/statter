@@ -4,3 +4,4 @@ export * from './slugify';
 export * from './username';
 export * from './queue';
 export * from './monitor-config';
+export * from './type-guards';
