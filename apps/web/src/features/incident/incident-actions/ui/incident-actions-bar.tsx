@@ -52,7 +52,7 @@ const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
 
   if (isResolved) {
     return (
-      <section className="space-y-4 rounded-2xl border border-border bg-card p-4">
+      <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
         <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-500">
           <CheckCircle2 className="size-4" /> Incident resolved
         </div>
@@ -86,8 +86,11 @@ const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
   }
 
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4">
-      <h3 className="text-sm font-semibold">Response</h3>
+    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm">
+      <div>
+        <h3 className="text-base font-semibold">Response</h3>
+        <div className="mt-2 h-px bg-border" />
+      </div>
       <p className="text-xs leading-relaxed text-muted-foreground">
         Take ownership and coordinate the response.
       </p>

@@ -40,11 +40,15 @@ const IncidentDetailsPageClient = ({
       <PageHeader>
         <IncidentDetailsPageHeader workspaceSlug={workspaceSlug} />
       </PageHeader>
-      <PageContent className="space-y-4">
+      <PageContent className="space-y-5">
         <IncidentDetailsSummaryCard incident={incidentQuery.data} workspaceSlug={workspaceSlug} />
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
-          <div className="order-2 min-w-0 lg:order-1"><IncidentTimelineCard incident={incidentQuery.data} /></div>
-          <aside className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-4"><IncidentActionsBar incident={incidentQuery.data} /></aside>
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <section className="order-2 min-w-0 lg:order-1">
+            <IncidentTimelineCard incident={incidentQuery.data} />
+          </section>
+          <aside className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-4">
+            <IncidentActionsBar incident={incidentQuery.data} />
+          </aside>
         </div>
       </PageContent>
     </PageContainer>
