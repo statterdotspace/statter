@@ -1,3 +1,5 @@
+'use client';
+
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import type { ChartPoint, ChartRegion } from '@/features/monitor';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
@@ -10,6 +12,7 @@ import {
   type ChartConfig,
 } from '@statter/ui/components/chart';
 import { DateRangePicker } from '@statter/ui/components/date-range-picker';
+import { useDateFormatter } from '@/shared/lib/date';
 import type { DateRangeValue } from '@/shared/lib/date-range';
 
 interface MonitorLatencyChartCardProps {
@@ -36,6 +39,7 @@ const MonitorLatencyChartCard = ({
   isHourlyRange,
   onRangeChange,
 }: MonitorLatencyChartCardProps) => {
+  const formatter = useDateFormatter();
   const regions = chartRegions.length > 0 ? chartRegions : (['eu'] as ChartRegion[]);
 
   return (
@@ -64,16 +68,11 @@ const MonitorLatencyChartCard = ({
               tickLine={false}
               axisLine={false}
               tickMargin={8}
-              tickFormatter={(value) => {
-                const date = new Date(String(value));
-                return isHourlyRange
-                  ? date.toLocaleTimeString('en-US', {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                      hour12: false,
-                    })
-                  : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-              }}
+              tickFormatter={(value) =>
+                isHourlyRange
+                  ? formatter.time(String(value))
+                  : formatter.monthDay(String(value))
+              }
             />
             <YAxis
               tickLine={false}
@@ -86,20 +85,11 @@ const MonitorLatencyChartCard = ({
               content={
                 <ChartTooltipContent
                   indicator="dot"
-                  labelFormatter={(value) => {
-                    const date = new Date(String(value));
-                    return isHourlyRange
-                      ? date.toLocaleString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                          hour: '2-digit',
-                          minute: '2-digit',
-                        })
-                      : date.toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                        });
-                  }}
+                  labelFormatter={(value) =>
+                    isHourlyRange
+                      ? formatter.monthDayTime(String(value))
+                      : formatter.monthDay(String(value))
+                  }
                 />
               }
             />

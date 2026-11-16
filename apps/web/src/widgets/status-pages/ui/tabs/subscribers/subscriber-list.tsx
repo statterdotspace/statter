@@ -2,6 +2,7 @@
 
 import type { StatusPageSubscriberChannel } from '@/entities/status-page';
 import { useStatusPageSubscribers } from '@/features/status-page';
+import { useDateFormatter } from '@/shared/lib/date';
 import { Badge } from '@statter/ui/components/badge';
 import { Button } from '@statter/ui/components/button';
 import {
@@ -26,7 +27,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@statter/ui/components/select';
-import { format } from 'date-fns';
 import { Trash2, Users } from 'lucide-react';
 
 const CHANNEL_LABEL: Record<StatusPageSubscriberChannel, string> = {
@@ -40,6 +40,7 @@ interface SubscriberListProps {
 }
 
 const SubscriberList = ({ subscribers }: SubscriberListProps) => {
+  const formatter = useDateFormatter();
   return (
     <Card>
       <CardHeader>
@@ -109,7 +110,7 @@ const SubscriberList = ({ subscribers }: SubscriberListProps) => {
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-muted-foreground hidden text-xs sm:inline">
-                    {format(new Date(subscriber.createdAt), 'PP')}
+                    {formatter.date(subscriber.createdAt)}
                   </span>
                   <Button
                     variant="ghost"

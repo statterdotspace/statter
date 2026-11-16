@@ -60,6 +60,14 @@ export class UserOrm {
   provider!: EnumUserProvider;
 
   /**
+   * IANA timezone every date in the UI is rendered in for this user, e.g.
+   * `Europe/Kyiv`. Timestamps stay UTC in the database — this is a display
+   * preference only.
+   */
+  @Column({ type: 'varchar', length: 64, default: 'UTC' })
+  timezone!: string;
+
+  /**
    * Personal quiet hours, honoured when this user is paged through an on-call
    * rotation. Null = always reachable.
    */

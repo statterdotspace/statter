@@ -9,6 +9,7 @@ import {
   type IncidentSeverity,
 } from '@/entities/incident';
 import { workspaceApi } from '@/shared/api';
+import { useDateFormatter } from '@/shared/lib/date';
 import { Button } from '@statter/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@statter/ui/components/card';
 import {
@@ -35,6 +36,7 @@ interface IncidentActionsBarProps {
  * without leaving the page the alert pointed at.
  */
 const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
+  const formatter = useDateFormatter();
   const actions = useIncidentActions({
     incidentId: incident.id,
     monitorId: incident.monitorId,
@@ -86,7 +88,7 @@ const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
         {!isResolved && incident.escalationNextAt && !isAcknowledged ? (
           <span className="inline-flex items-center gap-1.5 text-xs text-orange-600 dark:text-orange-400">
             <BellOff className="size-3.5" />
-            Escalates {new Date(incident.escalationNextAt).toLocaleTimeString('uk-UA')}
+            Escalates {formatter.timeSeconds(incident.escalationNextAt)}
           </span>
         ) : null}
 

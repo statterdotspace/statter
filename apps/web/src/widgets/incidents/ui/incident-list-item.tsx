@@ -1,3 +1,5 @@
+'use client';
+
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -18,6 +20,7 @@ import {
   type Incident,
   type IncidentStatus,
 } from '@/entities/incident';
+import { useDateFormatter } from '@/shared/lib/date';
 import { cn } from '@/shared/lib/utils';
 import { Badge } from '@statter/ui/components/badge';
 
@@ -25,12 +28,6 @@ interface IncidentListItemProps {
   incident: Incident;
   workspaceSlug: string;
 }
-
-const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString('uk-UA', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  });
 
 const formatDuration = (start: string, end: string | null) => {
   if (!end) return 'Ongoing';
@@ -45,6 +42,7 @@ const formatDuration = (start: string, end: string | null) => {
 };
 
 const IncidentListItem = ({ incident, workspaceSlug }: IncidentListItemProps) => {
+  const formatter = useDateFormatter();
   const isOpen = incident.status === 'open';
 
   return (
@@ -112,7 +110,7 @@ const IncidentListItem = ({ incident, workspaceSlug }: IncidentListItemProps) =>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Clock className="size-3.5" />
-            {formatDateTime(incident.startedAt)}
+            {formatter.dateTime(incident.startedAt)}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Globe className="size-3.5" />

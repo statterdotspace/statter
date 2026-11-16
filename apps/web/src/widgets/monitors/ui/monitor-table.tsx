@@ -1,7 +1,9 @@
+'use client';
+
 import Link from 'next/link';
-import { format } from 'date-fns';
 import { Activity, UserRound } from 'lucide-react';
 import type { Monitor } from '@/entities';
+import { useDateFormatter } from '@/shared/lib/date';
 import { monitorStatusClass } from '@/entities/monitor';
 import { Badge } from '@statter/ui/components/badge';
 import { Checkbox } from '@statter/ui/components/checkbox';
@@ -35,6 +37,7 @@ const MonitorTable = ({
   onEdit,
   onDelete,
 }: MonitorTableProps) => {
+  const formatter = useDateFormatter();
   const has = (property: string) => displayProperties.includes(property);
 
   return (
@@ -129,7 +132,7 @@ const MonitorTable = ({
                 ) : null}
                 {has('createdAt') ? (
                   <TableCell className="text-muted-foreground whitespace-nowrap tabular-nums">
-                    {format(new Date(monitor.createdAt), 'MMM d, yyyy')}
+                    {formatter.mediumDate(monitor.createdAt)}
                   </TableCell>
                 ) : null}
                 {has('user') ? (

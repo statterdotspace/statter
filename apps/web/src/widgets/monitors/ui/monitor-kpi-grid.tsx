@@ -1,3 +1,6 @@
+'use client';
+
+import { useDateFormatter } from '@/shared/lib/date';
 import { Card, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
 import { Skeleton } from '@statter/ui/components/skeleton';
 
@@ -28,9 +31,6 @@ const formatDuration = (seconds: number): string => {
   if (m > 0) return `${m}m ${s}s`;
   return `${s}s`;
 };
-
-const formatDate = (iso: string): string =>
-  new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
 const sslMonthsLeft = (iso: string | null): number | null => {
   if (!iso) return null;
@@ -85,6 +85,7 @@ const MonitorKpiGrid = ({
   sslExpiresAt,
   sloTargetPct,
 }: MonitorKpiGridProps) => {
+  const formatter = useDateFormatter();
   const months = sslMonthsLeft(sslExpiresAt);
 
   // Error budget over 30 days: allowed downtime vs consumed.
@@ -134,7 +135,7 @@ const MonitorKpiGrid = ({
         isLoading={isLoading}
         value={months != null ? String(months) : '—'}
         unit={months != null ? 'months left' : undefined}
-        sub={sslExpiresAt ? `Exp. ${formatDate(sslExpiresAt)}` : 'Not tracked'}
+        sub={sslExpiresAt ? `Exp. ${formatter.numericDate(sslExpiresAt)}` : 'Not tracked'}
         accent={months != null && months < 1 ? 'rose' : 'default'}
       />
 

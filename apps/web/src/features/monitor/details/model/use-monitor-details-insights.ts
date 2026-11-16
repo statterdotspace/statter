@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { format } from 'date-fns';
 import { checkApi, incidentApi, monitorApi } from '@/shared/api';
+import { useDateFormatter, type DateFormatter } from '@/shared/lib/date';
 import {
   bucketForSpanMs,
   dateRangePresetLabel,
@@ -23,9 +23,9 @@ export interface ChartPoint {
 
 const ALL_REGIONS: ChartRegion[] = ['eu', 'ua', 'us', 'asia'];
 
-const rangeLabel = (range: DateRangeValue): string =>
+const rangeLabel = (range: DateRangeValue, formatter: DateFormatter): string =>
   range.preset === 'custom'
-    ? `${format(range.from, 'LLL d')} – ${format(range.to, 'LLL d, y')}`
+    ? `${formatter.pattern(range.from, 'LLL d')} – ${formatter.pattern(range.to, 'LLL d, y')}`
     : dateRangePresetLabel(range.preset);
 
 interface UseMonitorDetailsInsightsOptions {
@@ -33,10 +33,11 @@ interface UseMonitorDetailsInsightsOptions {
 }
 
 const useMonitorDetailsInsights = ({ monitorId }: UseMonitorDetailsInsightsOptions) => {
+  const formatter = useDateFormatter();
   const [range, setRange] = useState<DateRangeValue>(() => makeDateRangeValue('last_24h'));
   const spanMs = range.to.getTime() - range.from.getTime();
   const isHourlyRange = bucketForSpanMs(spanMs) === 'hour';
-  const timeRangeLabel = rangeLabel(range);
+  const timeRangeLabel = rangeLabel(range, formatter);
 
   // Chart latency for the selected range.
   const statsQuery = useQuery({

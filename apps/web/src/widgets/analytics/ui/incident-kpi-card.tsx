@@ -11,6 +11,7 @@ import {
 } from '@statter/ui/components/chart';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { formatDuration, formatSignedChange } from '@/entities/analytics';
+import { useDateFormatter } from '@/shared/lib/date';
 import type { IncidentKpiResponse } from '@/entities/analytics';
 
 interface IncidentKpiCardProps {
@@ -47,13 +48,10 @@ const trendChartConfig = {
   },
 } satisfies ChartConfig;
 
-const formatBucketLabel = (bucket: string): string => {
-  const date = new Date(bucket);
-  if (Number.isNaN(date.getTime())) return bucket;
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-};
-
 const TrendSparkline = ({ trend }: { trend: IncidentKpiResponse['trend'] }) => {
+  const formatter = useDateFormatter();
+  const formatBucketLabel = (bucket: string): string => formatter.monthDay(bucket, bucket);
+
   if (trend.length === 0) return null;
   const max = Math.max(1, ...trend.map((p) => p.incidentCount));
 

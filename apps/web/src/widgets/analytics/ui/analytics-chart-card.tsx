@@ -8,6 +8,7 @@ import {
   type AnalyticsTimeseriesResponse,
   type LatencyPercentile,
 } from '@/entities/analytics';
+import { useDateFormatter } from '@/shared/lib/date';
 import {
   Card,
   CardContent,
@@ -65,6 +66,7 @@ export const AnalyticsChartCard = ({
   percentile,
   onPercentileChange,
 }: AnalyticsChartCardProps) => {
+  const formatter = useDateFormatter();
   const { data, series, config, unit } = useAnalyticsChart(timeseries, metric, percentile);
   const meta = metricMeta[metric];
   const hasData = data.length > 0;
@@ -133,16 +135,9 @@ export const AnalyticsChartCard = ({
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                tickFormatter={(value) => {
-                  const date = new Date(String(value));
-                  return isHourly
-                    ? date.toLocaleTimeString('en-US', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                        hour12: false,
-                      })
-                    : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                }}
+                tickFormatter={(value) =>
+                  isHourly ? formatter.time(String(value)) : formatter.monthDay(String(value))
+                }
               />
               <YAxis
                 tickLine={false}
@@ -174,17 +169,11 @@ export const AnalyticsChartCard = ({
                         </>
                       );
                     }}
-                    labelFormatter={(value) => {
-                      const date = new Date(String(value));
-                      return isHourly
-                        ? date.toLocaleString('en-US', {
-                            month: 'short',
-                            day: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          })
-                        : date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-                    }}
+                    labelFormatter={(value) =>
+                      isHourly
+                        ? formatter.monthDayTime(String(value))
+                        : formatter.monthDay(String(value))
+                    }
                   />
                 }
               />

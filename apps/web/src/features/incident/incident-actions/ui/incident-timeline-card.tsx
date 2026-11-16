@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { incidentEventLabel, type Incident, type IncidentEvent } from '@/entities/incident';
+import { useDateFormatter } from '@/shared/lib/date';
 import { cn } from '@/shared/lib/utils';
 import { Avatar, AvatarFallback } from '@statter/ui/components/avatar';
 import { Button } from '@statter/ui/components/button';
@@ -84,9 +85,6 @@ const eventVisual: Record<IncidentEvent['type'], { icon: LucideIcon; className: 
   },
 };
 
-const formatTime = (value: string) =>
-  new Date(value).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'medium' });
-
 const describeEvent = (event: IncidentEvent): string | null =>
   event.message ?? incidentEventLabel[event.type] ?? null;
 
@@ -103,6 +101,7 @@ type TabVariant = (typeof TABS)[keyof typeof TABS];
  * mostly writes itself.
  */
 const IncidentTimelineCard = ({ incident }: IncidentTimelineCardProps) => {
+  const formatter = useDateFormatter();
   const timelineQuery = useIncidentTimeline(incident.id);
   const actions = useIncidentActions({
     incidentId: incident.id,
@@ -234,7 +233,7 @@ const IncidentTimelineCard = ({ incident }: IncidentTimelineCardProps) => {
                         {incidentEventLabel[event.type] ?? event.type}
                       </span>
                       <time className="text-xs text-muted-foreground" dateTime={event.createdAt}>
-                        {formatTime(event.createdAt)}
+                        {formatter.dateTimeSeconds(event.createdAt)}
                       </time>
                       {event.actor ? (
                         <span className="text-xs text-muted-foreground">

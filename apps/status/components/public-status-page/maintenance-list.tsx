@@ -2,6 +2,7 @@
 
 import { Wrench } from 'lucide-react';
 import { cn } from '@statter/ui/lib/utils';
+import { formatInTimezone } from '@/lib/date';
 import type { PublicMaintenance } from '@/lib/status-page';
 
 interface MaintenanceListProps {
@@ -10,24 +11,14 @@ interface MaintenanceListProps {
   isDark: boolean;
 }
 
-const formatInZone = (value: string, timeZone: string): string => {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone,
-    }).format(new Date(value));
-  } catch {
-    return new Date(value).toLocaleString();
-  }
-};
-
 const describeSchedule = (window: PublicMaintenance, timezone: string): string => {
   if (window.recurrence === 'weekly') return 'Repeats weekly';
   if (window.recurrence === 'monthly') return 'Repeats monthly';
 
-  const start = formatInZone(window.startsAt, timezone);
-  return window.endsAt ? `${start} → ${formatInZone(window.endsAt, timezone)}` : start;
+  const start = formatInTimezone(window.startsAt, 'dateTime', timezone);
+  return window.endsAt
+    ? `${start} → ${formatInTimezone(window.endsAt, 'dateTime', timezone)}`
+    : start;
 };
 
 /**

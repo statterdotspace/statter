@@ -53,12 +53,16 @@ export class UsersController {
   }
 
   @Patch('me/profile')
-  @ApiOperation({ summary: 'Update profile', description: 'Updates the current user first/last name.' })
+  @ApiOperation({
+    summary: 'Update profile',
+    description: 'Updates the current user first/last name and display timezone.',
+  })
   @ApiOkResponse({ type: UserResponseDto })
   async updateProfile(@CurrentUser('id') userId: string, @Body() dto: UpdateProfileDto) {
     const user = await this.usersService.update(userId, {
       firstName: dto.firstName,
       lastName: dto.lastName ?? null,
+      ...(dto.timezone ? { timezone: dto.timezone } : {}),
     });
     return toDto(UserResponseDto, user);
   }

@@ -1,3 +1,4 @@
+import { formatInTimezone, parseInTimezone } from '@/shared/lib/date';
 import type { MaintenanceWindow } from '../model/types';
 
 export type MaintenanceWindowStatus = 'active' | 'upcoming' | 'past';
@@ -31,17 +32,13 @@ export const maintenanceWindowFilterOptions = [
   { value: 'past', label: 'Past' },
 ] as const;
 
-const localIsoOffsetMinutes = () => new Date().getTimezoneOffset();
+/**
+ * Convert an instant to the wall-clock value `<input type="datetime-local">`
+ * expects, as read in the given zone (the user's display timezone).
+ */
+export const isoToLocalInput = (iso: string, timezone?: string | null): string =>
+  formatInTimezone(iso, 'dateTimeInput', timezone, '');
 
-/** Convert an ISO string to a value acceptable by <input type="datetime-local"> in local time. */
-export const isoToLocalInput = (iso: string): string => {
-  const d = new Date(iso);
-  const local = new Date(d.getTime() - localIsoOffsetMinutes() * 60_000);
-  return local.toISOString().slice(0, 16);
-};
-
-/** Convert a local datetime-local value back to an ISO string. */
-export const localInputToIso = (localValue: string): string => {
-  if (!localValue) return '';
-  return new Date(localValue).toISOString();
-};
+/** Read a `datetime-local` value as wall-clock time in `timezone` → UTC ISO. */
+export const localInputToIso = (localValue: string, timezone?: string | null): string =>
+  parseInTimezone(localValue, timezone)?.toISOString() ?? '';

@@ -1,31 +1,19 @@
+'use client';
+
 import { describeRecurrence, getMaintenanceWindowStatus, MaintenanceWindow } from '@/entities';
+import { useDateFormatter, type DateFormatter } from '@/shared/lib/date';
 import { Badge, Button } from '@statter/ui/components';
 import { Pencil, Trash2 } from 'lucide-react';
 import React from 'react';
 
-const formatDate = (iso: string) => {
-  const d = new Date(iso);
-  return d.toLocaleString(undefined, {
-    year: 'numeric',
-    month: 'short',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
-
-const formatDateOnly = (iso: string) => {
-  const d = new Date(iso);
-  return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: '2-digit' });
-};
-
-const describeSchedule = (w: MaintenanceWindow): string => {
+const describeSchedule = (w: MaintenanceWindow, formatter: DateFormatter): string => {
   if (w.recurrence === 'once') {
-    return `${formatDate(w.startsAt)} → ${w.endsAt ? formatDate(w.endsAt) : '—'}`;
+    return `${formatter.pattern(w.startsAt, 'dd MMM yyyy, HH:mm')} → ${formatter.pattern(w.endsAt, 'dd MMM yyyy, HH:mm')}`;
   }
+
   const suffix = w.endsAt
-    ? ` · until ${formatDateOnly(w.endsAt)}`
-    : ` · from ${formatDateOnly(w.startsAt)}`;
+    ? ` · until ${formatter.pattern(w.endsAt, 'dd MMM yyyy')}`
+    : ` · from ${formatter.pattern(w.startsAt, 'dd MMM yyyy')}`;
   return `${describeRecurrence(w)}${suffix}`;
 };
 
@@ -61,6 +49,7 @@ const MaintenanceWindowsListItem = ({
   onEdit,
   onDelete,
 }: MaintenanceWindowsListItemProps) => {
+  const formatter = useDateFormatter();
   const status = getMaintenanceWindowStatus(w);
 
   return (
@@ -82,7 +71,7 @@ const MaintenanceWindowsListItem = ({
           </div>
           <div>
             <dt className="text-xs text-muted-foreground">Schedule</dt>
-            <dd className="mt-1">{describeSchedule(w)}</dd>
+            <dd className="mt-1">{describeSchedule(w, formatter)}</dd>
           </div>
         </dl>
         <div className="mt-auto flex items-center justify-end gap-1">

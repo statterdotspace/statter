@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { Area, AreaChart, CartesianGrid, XAxis } from 'recharts';
 
+import { useDateFormatter } from '@/shared/lib/date';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
 import {
   ChartContainer,
@@ -132,6 +133,7 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export function ChartAreaInteractive() {
+  const formatter = useDateFormatter();
   const [timeRange, setTimeRange] = React.useState('90d');
 
   const filteredData = chartData.filter((item) => {
@@ -205,24 +207,13 @@ export function ChartAreaInteractive() {
               axisLine={false}
               tickMargin={8}
               minTickGap={32}
-              tickFormatter={(value) => {
-                const date = new Date(value);
-                return date.toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                });
-              }}
+              tickFormatter={(value) => formatter.monthDay(String(value))}
             />
             <ChartTooltip
               cursor={false}
               content={
                 <ChartTooltipContent
-                  labelFormatter={(value) => {
-                    return new Date(value as string).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                    });
-                  }}
+                  labelFormatter={(value) => formatter.monthDay(String(value))}
                   indicator="dot"
                 />
               }

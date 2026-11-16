@@ -11,6 +11,7 @@ import type {
   NotificationChannelDef,
   QuietHours,
 } from '@/entities/notification';
+import { useTimezone } from '@/shared/lib/date';
 import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
@@ -36,11 +37,12 @@ interface ConnectChannelDialogProps {
   isLoading: boolean;
 }
 
-const defaultQuietHours = (): QuietHours => ({
+const defaultQuietHours = (timezone: string): QuietHours => ({
   enabled: false,
   start: '22:00',
   end: '08:00',
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  // Quiet hours are kept on the user's own clock.
+  timezone,
   // SEV-1 always rings through; anything quieter waits for morning.
   minSeverity: 'sev1',
 });
@@ -52,16 +54,17 @@ const ConnectChannelDialog = ({
   onConnect,
   isLoading,
 }: ConnectChannelDialogProps) => {
+  const timezone = useTimezone();
   const [name, setName] = useState('');
   const [values, setValues] = useState<Record<string, string>>({});
-  const [quietHours, setQuietHours] = useState<QuietHours>(defaultQuietHours);
+  const [quietHours, setQuietHours] = useState<QuietHours>(() => defaultQuietHours(timezone));
 
   useEffect(() => {
     if (!open) return;
     setName('');
     setValues({});
-    setQuietHours(defaultQuietHours());
-  }, [open, channelDef]);
+    setQuietHours(defaultQuietHours(timezone));
+  }, [open, channelDef, timezone]);
 
   if (!channelDef) return null;
 
