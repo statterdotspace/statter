@@ -8,6 +8,7 @@ const sections = [
   { name: 'Members', segment: '/members' },
   { name: 'Notifications', segment: '/notifications' },
   { name: 'Alerting', segment: '/alerting' },
+  { name: 'API keys', segment: '/api-keys' },
   { name: 'Billing', segment: '/billing' },
   { name: 'Profile', segment: '/profile' },
 ];

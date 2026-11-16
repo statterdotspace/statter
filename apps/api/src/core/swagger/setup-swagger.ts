@@ -25,6 +25,14 @@ export function buildOpenApiConfig() {
       { type: 'apiKey', in: 'header', name: 'x-internal-api-key' },
       SWAGGER_AUTH.INTERNAL_API_KEY
     )
+    .addBearerAuth(
+      {
+        type: 'http',
+        scheme: 'bearer',
+        description: 'Workspace API key, created under Settings → API keys.',
+      },
+      SWAGGER_AUTH.API_KEY
+    )
     .addServer('/api', 'API (global prefix)')
     .addTag(SWAGGER_TAGS.HEALTH, 'Liveness and readiness probes')
     .addTag(SWAGGER_TAGS.AUTH, 'Authentication, OTP verification and OAuth')
@@ -41,6 +49,7 @@ export function buildOpenApiConfig() {
     .addTag(SWAGGER_TAGS.SSL, 'TLS/SSL certificate monitoring')
     .addTag(SWAGGER_TAGS.STATUS_PAGES, 'Public status pages and subscribers')
     .addTag(SWAGGER_TAGS.BILLING, 'Subscriptions and billing')
+    .addTag(SWAGGER_TAGS.API_KEYS, 'API keys for CLI, CI, webhooks and heartbeats')
     .addTag(SWAGGER_TAGS.INTERNAL, 'Service-to-service endpoints (internal API key)')
     .build();
 }
