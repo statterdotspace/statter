@@ -12,6 +12,7 @@ import {
   CheckResultPayload,
   DEFAULT_SSL_PORT,
   getSslWarnThresholds,
+  isString,
   SslChainLink,
   SslConfig,
   SslSnapshotPayload,
@@ -65,13 +66,7 @@ export class SslCheckerService implements Checker {
       const leaf = socket.getPeerCertificate(true);
 
       if (!leaf || Object.keys(leaf).length === 0 || !leaf.valid_to) {
-        return this.buildResult(
-          job,
-          startedAt,
-          'down',
-          latencyMs,
-          'No peer certificate presented'
-        );
+        return this.buildResult(job, startedAt, 'down', latencyMs, 'No peer certificate presented');
       }
 
       const chain = this.walkChain(leaf);
@@ -95,7 +90,9 @@ export class SslCheckerService implements Checker {
       const cipher = socket.getCipher();
       const forwardSecrecy = hasForwardSecrecy(protocol, cipher?.name ?? null);
 
-      const hsts = config.skipHsts ? { enabled: false, maxAge: null } : await this.probeHsts(host, port, job.timeoutMs);
+      const hsts = config.skipHsts
+        ? { enabled: false, maxAge: null }
+        : await this.probeHsts(host, port, job.timeoutMs);
 
       const grade = gradeTlsConfiguration({
         protocol,
@@ -241,7 +238,11 @@ export class SslCheckerService implements Checker {
   }
 
   /** Opens the socket and captures whether the server stapled an OCSP response. */
-  private openInspectedSocket(host: string, port: number, timeoutMs: number): Promise<TlsInspection> {
+  private openInspectedSocket(
+    host: string,
+    port: number,
+    timeoutMs: number
+  ): Promise<TlsInspection> {
     return new Promise<TlsInspection>((resolve, reject) => {
       let settled = false;
       let ocspStapled = false;
@@ -350,7 +351,10 @@ export class SslCheckerService implements Checker {
     // Node reports the OpenSSL reason both as a code and as an Error whose
     // message is that code, depending on release — normalise to a string.
     const reason = String(socket.authorizationError ?? '');
-    if (reason.includes('DEPTH_ZERO_SELF_SIGNED_CERT') || reason.includes('SELF_SIGNED_CERT_IN_CHAIN')) {
+    if (
+      reason.includes('DEPTH_ZERO_SELF_SIGNED_CERT') ||
+      reason.includes('SELF_SIGNED_CERT_IN_CHAIN')
+    ) {
       return true;
     }
     return chain.length === 1 && chain[0].isRoot;
@@ -399,8 +403,8 @@ export class SslCheckerService implements Checker {
     // Not part of the public typings on every Node release, but present at runtime.
     const value = (cert as unknown as Record<string, unknown>)['asn1Curve'];
     const sigalg = (cert as unknown as Record<string, unknown>)['sigalg'];
-    if (typeof sigalg === 'string') return sigalg;
-    return typeof value === 'string' ? value : null;
+    if (isString(sigalg)) return sigalg;
+    return isString(value) ? value : null;
   }
 
   private toIso(value: string | undefined): string | null {

@@ -54,6 +54,7 @@ export const incidentEventLabel: Record<IncidentEventType, string> = {
   acknowledged: 'Acknowledged',
   assigned: 'Assigned',
   commented: 'Comment',
+  noted: 'Internal note',
   severity_changed: 'Severity changed',
   resolved: 'Resolved',
 };
@@ -66,6 +67,7 @@ export const incidentEventDotClass: Record<IncidentEventType, string> = {
   acknowledged: 'bg-amber-500',
   assigned: 'bg-violet-500',
   commented: 'bg-neutral-400',
+  noted: 'bg-amber-400',
   severity_changed: 'bg-fuchsia-500',
   resolved: 'bg-emerald-500',
 };

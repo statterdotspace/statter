@@ -9,22 +9,34 @@ import {
 } from '@statter/ui/components/empty';
 
 import { useState } from 'react';
-import { ArrowDownWideNarrow, MessageSquare, Send, History } from 'lucide-react';
 import {
-  incidentEventDotClass,
-  incidentEventLabel,
-  type Incident,
-  type IncidentEvent,
-} from '@/entities/incident';
+  AlertCircle,
+  ArrowUp,
+  Bell,
+  CheckCircle2,
+  History,
+  Lock,
+  MessageSquare,
+  Plus,
+  ShieldCheck,
+  TrendingUp,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react';
+import { incidentEventLabel, type Incident, type IncidentEvent } from '@/entities/incident';
 import { cn } from '@/shared/lib/utils';
+import { Avatar, AvatarFallback } from '@statter/ui/components/avatar';
 import { Button } from '@statter/ui/components/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@statter/ui/components/card';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@statter/ui/components/select';
+import { Separator } from '@statter/ui/components/separator';
+import { Tabs, TabsList, TabsTrigger } from '@statter/ui/components/tabs';
 import { Textarea } from '@statter/ui/components/textarea';
 import { useIncidentActions } from '../model/use-incident-actions';
 import { useIncidentTimeline } from '../model/use-incident-timeline';
@@ -33,14 +45,57 @@ interface IncidentTimelineCardProps {
   incident: Incident;
 }
 
+type TimelineFilter = 'all' | 'activity' | 'notifications' | 'assignments' | 'notes';
+
+/** Lucide glyph + soft colour for each kind of timeline entry. */
+const eventVisual: Record<IncidentEvent['type'], { icon: LucideIcon; className: string }> = {
+  detected: {
+    icon: AlertCircle,
+    className: 'bg-destructive/10 text-destructive border border-destructive/10',
+  },
+  notified: { icon: Bell, className: 'bg-blue-500/10 text-blue-500 border border-blue-500/10' },
+  escalated: {
+    icon: ArrowUp,
+    className: 'bg-orange-500/10 text-orange-500 border border-orange-500/10',
+  },
+  acknowledged: {
+    icon: ShieldCheck,
+    className: 'bg-amber-500/10 text-amber-500 border border-amber-500/10',
+  },
+  assigned: {
+    icon: UserRound,
+    className: 'bg-violet-500/10 text-violet-500 border border-violet-500/10',
+  },
+  commented: {
+    icon: MessageSquare,
+    className: 'bg-muted text-muted-foreground border border-muted',
+  },
+  noted: {
+    icon: Lock,
+    className: 'bg-amber-500/10 text-amber-600 border border-amber-500/20 dark:text-amber-400',
+  },
+  severity_changed: {
+    icon: TrendingUp,
+    className: 'bg-fuchsia-500/10 text-fuchsia-500 border border-fuchsia-500/10',
+  },
+  resolved: {
+    icon: CheckCircle2,
+    className: 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/10',
+  },
+};
+
 const formatTime = (value: string) =>
   new Date(value).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'medium' });
 
-/** "Notified 3 destination(s) via slack, email" → the delivery detail. */
-const describeEvent = (event: IncidentEvent): string | null => {
-  if (event.message) return event.message;
-  return incidentEventLabel[event.type] ?? null;
-};
+const describeEvent = (event: IncidentEvent): string | null =>
+  event.message ?? incidentEventLabel[event.type] ?? null;
+
+const TABS = {
+  COMMENT: 'comment',
+  NOTE: 'note',
+} as const;
+
+type TabVariant = (typeof TABS)[keyof typeof TABS];
 
 /**
  * The incident timeline — detection, every notification with its outcome,
@@ -55,14 +110,15 @@ const IncidentTimelineCard = ({ incident }: IncidentTimelineCardProps) => {
   });
 
   const [draft, setDraft] = useState('');
-  const [filter, setFilter] = useState<'all' | 'activity' | 'notifications' | 'notes'>('all');
-  const [newestFirst, setNewestFirst] = useState(false);
+  const [tab, setTab] = useState<TabVariant>('comment');
+  const [filter, setFilter] = useState<TimelineFilter>('all');
+  const [newestFirst, setNewestFirst] = useState(true);
 
   const handleSubmit = async () => {
     const message = draft.trim();
     if (!message) return;
 
-    await actions.comment(message);
+    await actions[tab](message);
     setDraft('');
   };
 
@@ -70,8 +126,15 @@ const IncidentTimelineCard = ({ incident }: IncidentTimelineCardProps) => {
   const events = allEvents
     .filter((event) => {
       if (filter === 'notifications') return event.type === 'notified';
-      if (filter === 'notes') return event.type === 'commented';
-      if (filter === 'activity') return event.type !== 'notified' && event.type !== 'commented';
+      if (filter === 'notes') return event.type === 'commented' || event.type === 'noted';
+      if (filter === 'assignments') return event.type === 'assigned';
+      if (filter === 'activity')
+        return (
+          event.type !== 'notified' &&
+          event.type !== 'commented' &&
+          event.type !== 'noted' &&
+          event.type !== 'assigned'
+        );
       return true;
     })
     .sort(
@@ -80,52 +143,52 @@ const IncidentTimelineCard = ({ incident }: IncidentTimelineCardProps) => {
     );
 
   return (
-    <Card>
-      <CardHeader className="gap-1">
-        <CardTitle className="text-base font-semibold text-neutral-900">
-          Timeline{' '}
-          <span className="ml-1 text-xs font-normal text-neutral-400">
+    <Card className="gap-0 py-0">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 px-5 py-4">
+        <CardTitle className="flex items-center gap-2 text-base font-semibold">
+          Timeline
+          <span className="text-xs font-normal text-muted-foreground">
             {allEvents.length} events
           </span>
         </CardTitle>
-        <CardDescription className="text-xs">
-          Detection, every notification, and what the team did about it.
-        </CardDescription>
+        <Select
+          items={{ newest: 'Newest first', oldest: 'Oldest first' }}
+          value={newestFirst ? 'newest' : 'oldest'}
+          onValueChange={(value) => setNewestFirst(value === 'newest')}
+        >
+          <SelectTrigger size="sm" className="w-[140px]" aria-label="Sort order">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="newest">Newest first</SelectItem>
+            <SelectItem value="oldest">Oldest first</SelectItem>
+          </SelectContent>
+        </Select>
       </CardHeader>
 
-      <CardContent className="space-y-4">
-        <div className="flex flex-wrap items-center gap-1 border-b border-border pb-3">
-          {(['all', 'activity', 'notifications', 'notes'] as const).map((value) => (
-            <Button
-              key={value}
-              size="sm"
-              variant={filter === value ? 'secondary' : 'ghost'}
-              className="text-xs capitalize"
-              aria-pressed={filter === value}
-              onClick={() => setFilter(value)}
-            >
-              {value}
-            </Button>
-          ))}
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            className="ml-auto"
-            onClick={() => setNewestFirst(!newestFirst)}
-            aria-label={newestFirst ? 'Show oldest first' : 'Show newest first'}
-            title={newestFirst ? 'Newest first' : 'Oldest first'}
-          >
-            <ArrowDownWideNarrow className={cn('size-4', newestFirst && 'rotate-180')} />
-          </Button>
-        </div>
+      <CardContent className="px-5 pb-2">
+        <Tabs value={filter} onValueChange={(value) => setFilter(value as TimelineFilter)}>
+          <TabsList className="w-full">
+            <TabsTrigger value="all">All</TabsTrigger>
+            <TabsTrigger value="activity">Activity</TabsTrigger>
+            <TabsTrigger value="notifications">Notifications</TabsTrigger>
+            <TabsTrigger value="assignments">Assignments</TabsTrigger>
+            <TabsTrigger value="notes">Notes</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </CardContent>
+
+      <Separator />
+
+      <CardContent className="px-5 py-5">
         {timelineQuery.isLoading ? (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {[0, 1, 2].map((index) => (
-              <div key={index} className="h-12 animate-pulse rounded-lg bg-neutral-100" />
+              <div key={index} className="h-12 animate-pulse rounded-lg bg-muted" />
             ))}
           </div>
         ) : timelineQuery.isError ? (
-          <div className="space-y-2 py-4 text-center text-xs text-neutral-500">
+          <div className="space-y-2 py-4 text-center text-xs text-muted-foreground">
             <p>Could not load the timeline.</p>
             <Button size="sm" variant="outline" onClick={() => timelineQuery.refetch()}>
               Try again
@@ -146,59 +209,76 @@ const IncidentTimelineCard = ({ incident }: IncidentTimelineCardProps) => {
             </EmptyHeader>
           </Empty>
         ) : (
-          <ol className="relative ml-1 space-y-5 border-l border-neutral-200 pl-5">
-            {events.map((event) => (
-              <li key={event.id} className="relative">
-                <span
-                  className={cn(
-                    'absolute -left-6.25 top-1.5 size-2.5 rounded-full ring-4 ring-card',
-                    incidentEventDotClass[event.type] ?? 'bg-neutral-400'
-                  )}
-                />
-                <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                  <span className="text-sm font-medium text-neutral-900">
-                    {incidentEventLabel[event.type] ?? event.type}
-                  </span>
-                  <time className="text-xs text-neutral-400" dateTime={event.createdAt}>
-                    {formatTime(event.createdAt)}
-                  </time>
-                  {event.actor ? (
-                    <span className="text-xs text-neutral-500">by {event.actor.email}</span>
-                  ) : null}
-                </div>
-                <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-relaxed text-neutral-600">
-                  {describeEvent(event)}
-                </p>
-              </li>
-            ))}
+          <ol className="space-y-1">
+            {events.map((event, index) => {
+              const visual = eventVisual[event.type] ?? eventVisual.commented;
+              const Icon = visual.icon;
+              const isLast = index === events.length - 1;
+
+              return (
+                <li key={event.id} className="relative flex gap-3.5">
+                  <div className="flex flex-col items-center">
+                    <span
+                      className={cn(
+                        'flex size-8 shrink-0 items-center justify-center rounded-full',
+                        visual.className
+                      )}
+                    >
+                      <Icon className="size-4" />
+                    </span>
+                    {!isLast ? <span className="w-px flex-1 bg-border" /> : null}
+                  </div>
+                  <div className="min-w-0 pb-5">
+                    <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                      <span className="text-sm font-medium text-foreground">
+                        {incidentEventLabel[event.type] ?? event.type}
+                      </span>
+                      <time className="text-xs text-muted-foreground" dateTime={event.createdAt}>
+                        {formatTime(event.createdAt)}
+                      </time>
+                      {event.actor ? (
+                        <span className="text-xs text-muted-foreground">
+                          by {event.actor.email}
+                        </span>
+                      ) : null}
+                    </div>
+                    {describeEvent(event) ? (
+                      <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed text-muted-foreground">
+                        {describeEvent(event)}
+                      </p>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
           </ol>
         )}
 
-        <div className="space-y-3 rounded-xl border border-border bg-muted/60 p-3">
-          <label
-            htmlFor="incident-comment"
-            className="flex items-center gap-1.5 text-xs font-medium text-neutral-500 uppercase tracking-wide"
-          >
-            <MessageSquare className="size-3.5" />
-            Add a note
-          </label>
-          <Textarea
-            id="incident-comment"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            placeholder="Add findings, context or a handoff note…"
-            className="bg-background text-sm"
-            rows={3}
-          />
-          <div className="flex justify-end">
-            <Button
-              size="sm"
-              onClick={handleSubmit}
-              disabled={!draft.trim() || actions.isCommenting}
-            >
-              <Send className="mr-1.5 size-3.5" />
-              {actions.isCommenting ? 'Posting…' : 'Add note'}
-            </Button>
+        <div className="mt-2 flex gap-3">
+          <Avatar className="mt-0.5 hidden sm:flex">
+            <AvatarFallback>SS</AvatarFallback>
+          </Avatar>
+          <div className="min-w-0 flex-1 rounded-xl border border-border bg-background focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
+            <Tabs value={tab} onValueChange={(value) => setTab(value as TabVariant)}>
+              <TabsList variant="line" className="px-2 pt-2">
+                <TabsTrigger value={TABS.COMMENT}>Add a note</TabsTrigger>
+                <TabsTrigger value={TABS.NOTE}>Internal note</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Textarea
+              id="incident-comment"
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
+              placeholder="Add findings, context or a handoff note…"
+              className="min-h-[72px] resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent"
+              rows={3}
+            />
+            <div className="flex items-center justify-end gap-2 px-3 pb-2.5">
+              <Button onClick={handleSubmit} disabled={!draft.trim() || actions.isCommenting}>
+                <Plus className="size-3.5" />
+                Add {tab === TABS.COMMENT ? 'note' : 'internal note'}
+              </Button>
+            </div>
           </div>
         </div>
       </CardContent>

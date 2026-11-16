@@ -2,12 +2,13 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { IncidentActionsBar, IncidentTimelineCard } from '@/features/incident';
-import { incidentApi } from '@/shared/api';
+import { incidentApi, workspaceApi } from '@/shared/api';
 import { PageContainer, PageContent, PageHeader } from '@/shared/ui/page-wrapper';
 import {
   IncidentDetailsLoadingState,
   IncidentDetailsNotFoundState,
   IncidentDetailsPageHeader,
+  IncidentDetailsSidebar,
   IncidentDetailsSummaryCard,
 } from '@/widgets/incidents';
 
@@ -27,6 +28,11 @@ const IncidentDetailsPageClient = ({
     queryFn: () => incidentApi.getById(monitorId, incidentId),
   });
 
+  const membersQuery = useQuery({
+    queryKey: ['workspace-members', 'assignable'],
+    queryFn: () => workspaceApi.listMembers({ perPage: 100 }),
+  });
+
   if (incidentQuery.isLoading) {
     return <IncidentDetailsLoadingState />;
   }
@@ -35,19 +41,28 @@ const IncidentDetailsPageClient = ({
     return <IncidentDetailsNotFoundState workspaceSlug={workspaceSlug} />;
   }
 
+  const incident = incidentQuery.data;
+  const assigneeEmail =
+    membersQuery.data?.data.find((member) => member.userId === incident.assigneeId)?.email ?? null;
+
   return (
     <PageContainer>
       <PageHeader>
         <IncidentDetailsPageHeader workspaceSlug={workspaceSlug} />
       </PageHeader>
       <PageContent className="space-y-5">
-        <IncidentDetailsSummaryCard incident={incidentQuery.data} workspaceSlug={workspaceSlug} />
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <IncidentDetailsSummaryCard
+          incident={incident}
+          workspaceSlug={workspaceSlug}
+          assigneeEmail={assigneeEmail}
+        />
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
           <section className="order-2 min-w-0 lg:order-1">
-            <IncidentTimelineCard incident={incidentQuery.data} />
+            <IncidentTimelineCard incident={incident} />
           </section>
-          <aside className="order-1 min-w-0 lg:order-2 lg:sticky lg:top-4">
-            <IncidentActionsBar incident={incidentQuery.data} />
+          <aside className="order-1 min-w-0 space-y-5 lg:order-2 lg:sticky lg:top-4">
+            <IncidentActionsBar incident={incident} />
+            <IncidentDetailsSidebar incident={incident} workspaceSlug={workspaceSlug} />
           </aside>
         </div>
       </PageContent>

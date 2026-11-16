@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createConnection, Socket } from 'net';
-import { CheckJobPayload, CheckResultPayload, TcpConfig } from '@statter/utils';
+import { CheckJobPayload, CheckResultPayload, isNumber, TcpConfig } from '@statter/utils';
 import { Checker } from './checker.interface';
 
 @Injectable()
@@ -43,8 +43,7 @@ export class TcpCheckerService implements Checker {
 
       socket.once('connect', () => {
         const latencyMs = Date.now() - startedAt;
-        const isDegraded =
-          typeof job.degradedThresholdMs === 'number' && latencyMs > job.degradedThresholdMs;
+        const isDegraded = isNumber(job.degradedThresholdMs) && latencyMs > job.degradedThresholdMs;
         finish(
           this.buildResult(
             job,
@@ -59,7 +58,15 @@ export class TcpCheckerService implements Checker {
       });
 
       socket.once('timeout', () => {
-        finish(this.buildResult(job, startedAt, 'timeout', null, `TCP connect timeout to ${host}:${port}`));
+        finish(
+          this.buildResult(
+            job,
+            startedAt,
+            'timeout',
+            null,
+            `TCP connect timeout to ${host}:${port}`
+          )
+        );
       });
 
       socket.once('error', (error) => {

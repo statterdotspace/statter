@@ -1,16 +1,16 @@
-import axios, { InternalAxiosRequestConfig } from 'axios';
-import { ENV_CONFIG, WORKSPACE_COOKIE_NAME } from '@/shared/config';
+import axios, { type AxiosError, type AxiosInstance, type InternalAxiosRequestConfig } from 'axios';
+import { ENV_CONFIG, ROUTES, WORKSPACE_COOKIE_NAME } from '@/shared/config';
+import { getCookieValue } from '@/shared/lib/utils';
 
-const getCookieValue = (cookieString: string, name: string): string | undefined => {
-  const match = cookieString.match(new RegExp(`(^|;\\s*)${name}=([^;]+)`));
-  return match ? decodeURIComponent(match[2]) : undefined;
-};
+const REFRESH_PATH = '/auth/refresh';
 
+/** Workspace-scoped client: every request carries the active workspace header. */
 const axiosWithToken = axios.create({
   baseURL: ENV_CONFIG.API_URL,
   withCredentials: true,
 });
 
+/** Plain client for endpoints that are not workspace-scoped (auth, users). */
 const axiosDefault = axios.create({
   baseURL: ENV_CONFIG.API_URL,
   withCredentials: true,
@@ -18,6 +18,7 @@ const axiosDefault = axios.create({
 
 axiosWithToken.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   if (typeof window === 'undefined') {
+    // Server components have no ambient cookie jar — forward the incoming one.
     const { cookies, headers } = await import('next/headers');
 
     const cookieHeader = (await headers()).get('cookie');
@@ -40,5 +41,82 @@ axiosWithToken.interceptors.request.use(async (config: InternalAxiosRequestConfi
 
   return config;
 });
+
+axiosDefault.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  if (typeof window === 'undefined') {
+    const { headers } = await import('next/headers');
+    const cookieHeader = (await headers()).get('cookie');
+
+    if (cookieHeader) {
+      config.headers.set('Cookie', cookieHeader);
+    }
+  }
+
+  return config;
+});
+
+/**
+ * Refreshes the auth cookies through a bare axios instance (no interceptors),
+ * so a failing refresh can never recurse. Parallel 401s share one in-flight call.
+ */
+const createTokenRefresher = () => {
+  const client = axios.create({
+    baseURL: ENV_CONFIG.API_URL,
+    withCredentials: true,
+  });
+
+  let inFlight: Promise<void> | null = null;
+
+  return () => {
+    inFlight ??= client
+      .post(REFRESH_PATH)
+      .then(() => undefined)
+      .finally(() => {
+        inFlight = null;
+      });
+
+    return inFlight;
+  };
+};
+
+const getNewTokens = createTokenRefresher();
+
+type RetriableRequest = InternalAxiosRequestConfig & { _isRetry?: boolean };
+
+const attachAuthRefresh = (instance: AxiosInstance): void => {
+  instance.interceptors.response.use(
+    (response) => response,
+    async (error: AxiosError) => {
+      const originalRequest = error.config as RetriableRequest | undefined;
+      const url = originalRequest?.url ?? '';
+
+      const shouldRefresh =
+        typeof window !== 'undefined' &&
+        error.response?.status === 401 &&
+        !!originalRequest &&
+        !originalRequest._isRetry &&
+        !url.includes('/auth/');
+
+      if (!shouldRefresh) {
+        return Promise.reject(error);
+      }
+
+      originalRequest._isRetry = true;
+
+      try {
+        await getNewTokens();
+
+        return await instance(originalRequest);
+      } catch (err) {
+        window.location.assign(ROUTES.SIGN_IN);
+
+        return Promise.reject(err);
+      }
+    }
+  );
+};
+
+attachAuthRefresh(axiosWithToken);
+attachAuthRefresh(axiosDefault);
 
 export { axiosWithToken, axiosDefault, axiosWithToken as apiClient, axiosDefault as apiDefault };

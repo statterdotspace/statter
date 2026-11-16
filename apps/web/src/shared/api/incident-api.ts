@@ -4,6 +4,7 @@ import type {
   Incident,
   IncidentEvent,
   IncidentListQuery,
+  NoteIncidentPayload,
   UpdateIncidentSeverityPayload,
 } from '@/entities/incident';
 import type { PaginatedResponse } from './types';
@@ -51,6 +52,11 @@ const incidentApi = {
       `/incidents/${incidentId}/comment`,
       payload
     );
+    return response.data;
+  },
+
+  async note(incidentId: string, payload: NoteIncidentPayload): Promise<IncidentEvent> {
+    const response = await apiClient.post<IncidentEvent>(`/incidents/${incidentId}/note`, payload);
     return response.data;
   },
 

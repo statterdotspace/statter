@@ -10,6 +10,8 @@ import { AuthService } from './auth.service';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { LocalStrategy } from './strategies/local.strategy';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
+import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
 import { UserExistsGuard } from './guards/user-exists.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { WorkspaceModule } from '../workspace/workspace.module';
@@ -34,6 +36,8 @@ import { AuthListener } from './listeners/auth.listener';
     LocalAuthGuard,
     LocalStrategy,
     JwtStrategy,
+    JwtRefreshStrategy,
+    JwtRefreshGuard,
     UserExistsGuard,
     RolesGuard,
     GoogleOAuthStrategy,

@@ -10,15 +10,18 @@ import {
 } from '@/entities/incident';
 import { workspaceApi } from '@/shared/api';
 import { Button } from '@statter/ui/components/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@statter/ui/components/card';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@statter/ui/components/select';
+import { Separator } from '@statter/ui/components/separator';
+import { FieldLabel } from '@statter/ui/components/field-label';
 import { useIncidentActions } from '../model/use-incident-actions';
-import { SelectGroup } from '@statter/ui/components';
 
 /** Sentinel for the select, which cannot hold an empty string value. */
 const UNASSIGNED = '__unassigned__';
@@ -48,129 +51,123 @@ const IncidentActionsBar = ({ incident }: IncidentActionsBarProps) => {
   // Pending invitations have no account yet, so they cannot own an incident.
   const assignable = (membersQuery.data?.data ?? []).filter((member) => member.userId);
 
-  const assignee = assignable.find((member) => member.userId === incident.assigneeId);
-
-  if (isResolved) {
-    return (
-      <section className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
-        <div className="flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-500">
-          <CheckCircle2 className="size-4" /> Incident resolved
-        </div>
-        <p className="text-xs leading-relaxed text-muted-foreground">
-          This incident is closed. You can still add notes to the timeline.
-        </p>
-        <dl className="space-y-3 border-t border-border pt-3 text-xs">
-          <div>
-            <dt className="text-neutral-500">Assigned to</dt>
-            <dd className="mt-1 break-all font-medium">
-              {assignee?.email ?? (incident.assigneeId ? 'Former workspace member' : 'Unassigned')}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-neutral-500">Acknowledged</dt>
-            <dd className="mt-1 font-medium">
-              {incident.acknowledgedAt
-                ? new Date(incident.acknowledgedAt).toLocaleString('uk-UA')
-                : 'Not acknowledged'}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-neutral-500">Escalation reached</dt>
-            <dd className="mt-1 font-medium">
-              {incident.escalationTier > 0 ? `Tier ${incident.escalationTier}` : 'Not escalated'}
-            </dd>
-          </div>
-        </dl>
-      </section>
-    );
-  }
-
   return (
-    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 shadow-sm">
-      <div>
-        <h3 className="text-base font-semibold">Response</h3>
-        <div className="mt-2 h-px bg-border" />
-      </div>
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        Take ownership and coordinate the response.
-      </p>
-      <Button
-        size="sm"
-        onClick={actions.acknowledge}
-        disabled={isResolved || isAcknowledged || actions.isAcknowledging}
-      >
-        <ShieldCheck className="mr-1.5 size-4" />
-        {isAcknowledged ? 'Acknowledged' : 'Acknowledge'}
-      </Button>
+    <Card className="gap-0 py-0">
+      <CardHeader className="gap-1 px-5 pt-5">
+        <CardTitle className="text-base font-semibold">Response</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          {isResolved
+            ? 'This incident is closed. You can still add notes to the timeline.'
+            : 'Take ownership and coordinate the response.'}
+        </p>
+      </CardHeader>
 
-      <p className="text-xs font-medium text-muted-foreground">Assigned to</p>
-      <Select
-        items={{
-          [UNASSIGNED]: 'Unassigned',
-          ...Object.fromEntries(
-            assignable.map((member) => [member.userId as string, member.email])
-          ),
-        }}
-        value={incident.assigneeId ?? UNASSIGNED}
-        onValueChange={(value) => actions.assign(!value || value === UNASSIGNED ? null : value)}
-        disabled={isResolved || actions.isAssigning}
-      >
-        <SelectTrigger size="sm" className="w-full" aria-label="Assigned to">
-          <UserRound className="size-4 text-muted-foreground" />
-          <SelectValue placeholder="Assign to…" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            <SelectItem value={UNASSIGNED}>Unassigned</SelectItem>
-            {assignable.map((member) => (
-              <SelectItem key={member.userId} value={member.userId as string}>
-                {member.email}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
+      <CardContent className="space-y-4 px-5 pt-4 pb-5">
+        <div className="space-y-2">
+          <Button
+            className="w-full"
+            onClick={actions.acknowledge}
+            disabled={isResolved || isAcknowledged || actions.isAcknowledging}
+          >
+            <ShieldCheck className="size-4" />
+            {isAcknowledged ? 'Acknowledged' : 'Acknowledge'}
+          </Button>
+          <Button
+            variant="outline"
+            className="w-full"
+            onClick={actions.resolve}
+            disabled={isResolved || actions.isResolving}
+          >
+            <CheckCircle2 className="size-4" />
+            {isResolved ? 'Resolved' : 'Resolve'}
+          </Button>
+        </div>
 
-      <p className="text-xs font-medium text-muted-foreground">Severity</p>
-      <Select
-        items={incidentSeverityLabel}
-        value={incident.severity}
-        onValueChange={(value) => value && actions.changeSeverity(value as IncidentSeverity)}
-        disabled={isResolved || actions.isChangingSeverity}
-      >
-        <SelectTrigger size="sm" className="w-full" aria-label="Severity">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectGroup>
-            {incidentSeverityOptions.map((severity) => (
-              <SelectItem key={severity} value={severity}>
-                {incidentSeverityLabel[severity]}
-              </SelectItem>
-            ))}
-          </SelectGroup>
-        </SelectContent>
-      </Select>
-
-      <div className="flex flex-col gap-3 border-t border-border pt-3">
         {!isResolved && incident.escalationNextAt && !isAcknowledged ? (
-          <span className="inline-flex items-center gap-1.5 text-xs text-orange-600">
+          <span className="inline-flex items-center gap-1.5 text-xs text-orange-600 dark:text-orange-400">
             <BellOff className="size-3.5" />
             Escalates {new Date(incident.escalationNextAt).toLocaleTimeString('uk-UA')}
           </span>
         ) : null}
 
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={actions.resolve}
-          disabled={isResolved || actions.isResolving}
-        >
-          <CheckCircle2 className="mr-1.5 size-4" />
-          Resolve
-        </Button>
-      </div>
-    </section>
+        <Separator />
+
+        <div className="space-y-1.5">
+          <FieldLabel className="text-sm text-muted-foreground">Assigned to</FieldLabel>
+          <Select
+            items={{
+              [UNASSIGNED]: 'Unassigned',
+              ...Object.fromEntries(
+                assignable.map((member) => [member.userId as string, member.email])
+              ),
+            }}
+            value={incident.assigneeId ?? UNASSIGNED}
+            onValueChange={(value) => actions.assign(!value || value === UNASSIGNED ? null : value)}
+            disabled={isResolved || actions.isAssigning}
+          >
+            <SelectTrigger className="w-full" aria-label="Assigned to">
+              <UserRound className="size-4 text-muted-foreground" />
+              <SelectValue placeholder="Assign to…" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value={UNASSIGNED}>Unassigned</SelectItem>
+                {assignable.map((member) => (
+                  <SelectItem key={member.userId} value={member.userId as string}>
+                    {member.email}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-1.5">
+          <FieldLabel className="text-sm text-muted-foreground">Severity</FieldLabel>
+          <Select
+            items={incidentSeverityLabel}
+            value={incident.severity}
+            onValueChange={(value) => value && actions.changeSeverity(value as IncidentSeverity)}
+            disabled={isResolved || actions.isChangingSeverity}
+          >
+            <SelectTrigger className="w-full" aria-label="Severity">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {incidentSeverityOptions.map((severity) => (
+                  <SelectItem key={severity} value={severity}>
+                    {incidentSeverityLabel[severity]}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-1.5">
+          <FieldLabel className="text-sm text-muted-foreground">Status</FieldLabel>
+          <Select
+            items={{ open: 'Open', resolved: 'Resolved' }}
+            value={incident.status}
+            onValueChange={(value) => {
+              if (value === 'resolved' && !isResolved) actions.resolve();
+            }}
+            disabled={isResolved || actions.isResolving}
+          >
+            <SelectTrigger className="w-full" aria-label="Status">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                <SelectItem value="open">Open</SelectItem>
+                <SelectItem value="resolved">Resolved</SelectItem>
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </div>
+      </CardContent>
+    </Card>
   );
 };
 

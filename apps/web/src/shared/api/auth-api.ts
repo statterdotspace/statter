@@ -8,6 +8,9 @@ import type { SuccessResponse } from './types';
 import { ENV_CONFIG } from '../config/env.config';
 import { apiClient } from './api-client';
 
+/** The path the refresh interceptor hits; also used to skip the retry loop. */
+export const AUTH_REFRESH_PATH = '/auth/refresh';
+
 const authApi = {
   async login(payload: LoginPayload): Promise<AuthFlowResponse> {
     const response = await apiClient.post<AuthFlowResponse>('/auth/login', payload);
@@ -26,6 +29,11 @@ const authApi = {
 
   async verifyRegister(payload: VerifyOtpPayload): Promise<AuthFlowResponse> {
     const response = await apiClient.post<AuthFlowResponse>('/auth/register/verify', payload);
+    return response.data;
+  },
+
+  async refresh(): Promise<AuthFlowResponse> {
+    const response = await apiClient.post<AuthFlowResponse>(AUTH_REFRESH_PATH);
     return response.data;
   },
 
