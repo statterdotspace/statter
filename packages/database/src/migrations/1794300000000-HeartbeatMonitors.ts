@@ -11,9 +11,7 @@ export class HeartbeatMonitors1794300000000 implements MigrationInterface {
     );
 
     await queryRunner.query(`ALTER TABLE "monitors" ADD "ping_token" character varying`);
-    await queryRunner.query(
-      `ALTER TABLE "monitors" ADD "last_ping_at" TIMESTAMP WITH TIME ZONE`
-    );
+    await queryRunner.query(`ALTER TABLE "monitors" ADD "last_ping_at" TIMESTAMP WITH TIME ZONE`);
     // Partial unique index: only heartbeat monitors carry a token, so NULLs
     // (every pull-based monitor) are excluded from the uniqueness constraint.
     await queryRunner.query(

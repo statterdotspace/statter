@@ -6,3 +6,5 @@ export { OnCallSchedulesCard } from './on-call/ui/on-call-schedules-card';
 export { AlertingBoard } from './flow/ui/alerting-board';
 export { useOnCallSchedules } from './on-call/model/use-on-call-schedules';
 export { useCurrentOnCall } from './on-call/model/use-current-on-call';
+export { ConfirmationPolicyCard } from './confirmation-policy/ui/confirmation-policy-card';
+export { useConfirmationPolicy } from './confirmation-policy/model/use-confirmation-policy';

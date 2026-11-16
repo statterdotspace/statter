@@ -52,7 +52,10 @@ export class CheckController {
   constructor(private readonly checkService: CheckService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List checks', description: 'Paginated check results for the monitor, newest first.' })
+  @ApiOperation({
+    summary: 'List checks',
+    description: 'Paginated check results for the monitor, newest first.',
+  })
   @ApiPaginatedResponse(CheckResponseDto)
   async list(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
@@ -68,7 +71,10 @@ export class CheckController {
   }
 
   @Get('latest')
-  @ApiOperation({ summary: 'Latest check', description: 'The most recent check result for the monitor.' })
+  @ApiOperation({
+    summary: 'Latest check',
+    description: 'The most recent check result for the monitor.',
+  })
   @ApiOkResponse({ type: CheckResponseDto })
   async latest(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
@@ -79,7 +85,10 @@ export class CheckController {
   }
 
   @Get('history')
-  @ApiOperation({ summary: 'Check history', description: 'Recent checks over the last N days (default 30), capped by `limit`.' })
+  @ApiOperation({
+    summary: 'Check history',
+    description: 'Recent checks over the last N days (default 30), capped by `limit`.',
+  })
   @ApiOkResponse({ type: CheckResponseDto, isArray: true })
   async history(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
@@ -94,7 +103,11 @@ export class CheckController {
   }
 
   @Get('stats')
-  @ApiOperation({ summary: 'Monitor stats', description: 'Uptime, latency percentiles and daily uptime bars over an explicit range or fixed period.' })
+  @ApiOperation({
+    summary: 'Monitor stats',
+    description:
+      'Uptime, latency percentiles and daily uptime bars over an explicit range or fixed period.',
+  })
   @ApiOkResponse({ type: MonitorStatsResponse })
   async stats(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
@@ -112,7 +125,8 @@ export class CheckController {
   @Get('waterfall')
   @ApiOperation({
     summary: 'Request waterfall',
-    description: 'Phase breakdown of the request — DNS, TCP, TLS, first byte and transfer — each with percentiles and its share of the total.',
+    description:
+      'Phase breakdown of the request — DNS, TCP, TLS, first byte and transfer — each with percentiles and its share of the total.',
   })
   @ApiOkResponse({ type: RequestWaterfallResponse })
   async waterfall(
@@ -124,9 +138,8 @@ export class CheckController {
     const rows = await this.checkService.getPhaseStats(monitor.id, from, to);
 
     const sampledChecks = rows.reduce((max, row) => Math.max(max, Number(row.samples)), 0);
-    const avgTotalMs = rows.length > 0 && rows[0].avg_total_ms !== null
-      ? Number(rows[0].avg_total_ms)
-      : null;
+    const avgTotalMs =
+      rows.length > 0 && rows[0].avg_total_ms !== null ? Number(rows[0].avg_total_ms) : null;
 
     // Shares are computed against the summed phases rather than the recorded
     // total: the two differ slightly (queueing, redirect hops), and a bar chart
@@ -142,8 +155,7 @@ export class CheckController {
         minMs: row?.min_ms != null ? Number(row.min_ms) : null,
         avgMs,
         maxMs: row?.max_ms != null ? Number(row.max_ms) : null,
-        sharePct:
-          summedAvg > 0 && avgMs !== null ? Math.round((avgMs / summedAvg) * 1000) / 10 : 0,
+        sharePct: summedAvg > 0 && avgMs !== null ? Math.round((avgMs / summedAvg) * 1000) / 10 : 0,
       };
     });
 

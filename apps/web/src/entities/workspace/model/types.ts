@@ -3,6 +3,15 @@ export type WorkspacePlan = 'free' | 'premium' | 'business' | 'enterprise';
 /** Ascending plan order — index into this to compare two plans. */
 export const WORKSPACE_PLAN_ORDER: WorkspacePlan[] = ['free', 'premium', 'business', 'enterprise'];
 
+/**
+ * Workspace-wide alerting policy. `requiredRegionConfirmations` is null while
+ * the workspace leaves it to the default: one region → one confirmation, two or
+ * more regions → two.
+ */
+export interface WorkspaceAlertingSettings {
+  requiredRegionConfirmations: number | null;
+}
+
 export interface Workspace {
   id: string;
   name: string;
@@ -12,6 +21,7 @@ export interface Workspace {
   plan: WorkspacePlan;
   inviteCode: string;
   membersCount?: number;
+  alertingSettings: WorkspaceAlertingSettings | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -81,4 +91,5 @@ export interface UpdateWorkspacePayload {
   name?: string;
   slug?: string;
   logoUrl?: string;
+  alertingSettings?: WorkspaceAlertingSettings;
 }

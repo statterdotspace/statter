@@ -120,7 +120,12 @@ export class StatusPageOrm {
   @Column({ type: 'enum', enum: StatusPageLayout, default: StatusPageLayout.SIMPLE })
   layout!: StatusPageLayout;
 
-  @Column({ name: 'default_theme', type: 'enum', enum: StatusPageTheme, default: StatusPageTheme.SYSTEM })
+  @Column({
+    name: 'default_theme',
+    type: 'enum',
+    enum: StatusPageTheme,
+    default: StatusPageTheme.SYSTEM,
+  })
   defaultTheme!: StatusPageTheme;
 
   /** When false the visitor is locked to {@link defaultTheme}. */

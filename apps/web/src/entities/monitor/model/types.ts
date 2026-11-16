@@ -84,7 +84,8 @@ export interface Monitor {
   domain?: string | null;
   parentId?: string | null;
   type: MonitorType;
-  region: MonitorRegion;
+  /** Every region this monitor is checked from, in parallel. */
+  regions: MonitorRegion[];
   intervalSeconds: number;
   failureThreshold: number;
   recoveryThreshold: number;
@@ -155,7 +156,7 @@ export interface CreateMonitorPayload {
   url?: string;
   parentId?: string | null;
   type: MonitorType;
-  region: MonitorRegion;
+  regions: MonitorRegion[];
   intervalSeconds?: number;
   failureThreshold?: number;
   recoveryThreshold?: number;
@@ -175,7 +176,7 @@ export interface UpdateMonitorPayload {
   url?: string;
   parentId?: string | null;
   type?: MonitorType;
-  region?: MonitorRegion;
+  regions?: MonitorRegion[];
   intervalSeconds?: number;
   failureThreshold?: number;
   recoveryThreshold?: number;
@@ -187,4 +188,36 @@ export interface UpdateMonitorPayload {
   tags?: string[];
   latencyBudget?: LatencyBudget | null;
   config?: MonitorConfig;
+}
+
+/** Check status as the API reports it on a region's last check. */
+export type RegionCheckStatus = 'up' | 'down' | 'degraded' | 'timeout';
+
+/** What one region currently thinks of a monitor. */
+export interface MonitorRegionState {
+  region: MonitorRegion;
+  lastStatus: RegionCheckStatus | null;
+  lastCheckedAt: string | null;
+  lastLatencyMs: number | null;
+  consecutiveFailures: number;
+  consecutiveSuccesses: number;
+  /** True when this region has met its own failure threshold — it votes "down". */
+  isDown: boolean;
+  firstFailureAt: string | null;
+}
+
+export interface MonitorRegionsState {
+  states: MonitorRegionState[];
+  /** How many regions must agree before an incident opens. */
+  requiredConfirmations: number;
+  downCount: number;
+}
+
+/** What the workspace's plan allows when picking regions. */
+export interface MonitorRegionCapabilities {
+  /** How many regions one monitor may be checked from. 1 = single region only. */
+  maxRegions: number;
+  availableRegions: MonitorRegion[];
+  /** The workspace policy, or null when it is left at the default. */
+  requiredRegionConfirmations: number | null;
 }

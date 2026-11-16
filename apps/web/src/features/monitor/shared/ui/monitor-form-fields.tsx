@@ -11,13 +11,14 @@ import {
   AccordionTrigger,
 } from '@statter/ui/components/accordion';
 import { monitorApi } from '@/shared/api';
+import { MultiSelect } from '@statter/ui/components/multi-select';
+import { useMonitorRegionCapabilities } from '../model/use-monitor-region-capabilities';
 import {
   dnsRecordTypeOptions,
   keywordModeOptions,
   latencyBudgetPercentileOptions,
   monitorEnvironmentLabel,
   monitorEnvironmentOptions,
-  monitorRegionOptions,
   monitorStatusOptions,
   monitorTypeOptions,
 } from '@/entities/monitor';
@@ -59,10 +60,19 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
   const parentId = form.watch('parentId');
   const tags = form.watch('tags') ?? [];
   const typeValue = form.watch('type');
-  const regionValue = form.watch('region');
+  const regionValues = form.watch('regions') ?? [];
   const statusValue = form.watch('status');
 
   const config = (form.watch('config') ?? {}) as Record<string, unknown>;
+
+  const regionCapabilities = useMonitorRegionCapabilities();
+  const regionMax = Math.max(1, regionCapabilities.maxRegions);
+  const requiredConfirmations = regionCapabilities.confirmationsFor(regionValues.length);
+  const regionHint = regionCapabilities.isLocked
+    ? 'Checking one monitor from several regions is available from the Business plan.'
+    : regionValues.length <= 1
+      ? 'One region: an incident opens as soon as this region reaches the failure threshold.'
+      : `An incident opens once ${requiredConfirmations} of ${regionValues.length} regions confirm the failure. Change the policy in Settings → Alerting.`;
 
   const getError = (name: FieldName): string | undefined => {
     const message = form.getFieldState(name, form.formState).error?.message;
@@ -527,22 +537,28 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
       <div className="flex flex-col gap-6">
         <Section title="Schedule">
           <div className="grid grid-cols-2 gap-3">
-            <Field>
+            <Field className="col-span-2">
               <FieldLabel
-                htmlFor={`${idPrefix}-region`}
-                hint="The region checks are run from. Pick the one closest to your users."
+                htmlFor={`${idPrefix}-regions`}
+                hint="The regions checks run from, in parallel. With more than one, an incident only opens once enough of them agree the monitor is down."
               >
-                Region
+                Regions
               </FieldLabel>
-              <Combobox
-                id={`${idPrefix}-region`}
-                options={monitorRegionOptions.map((region) => ({
+              <MultiSelect
+                id={`${idPrefix}-regions`}
+                options={regionCapabilities.availableRegions.map((region) => ({
                   value: region,
                   label: region.toUpperCase(),
                 }))}
-                value={regionValue}
-                onValueChange={(value) => setField('region', value as MonitorRegion)}
+                value={regionValues}
+                disabled={regionCapabilities.isLocked && regionValues.length <= 1}
+                placeholder="Select regions..."
+                onValueChange={(value) =>
+                  setField('regions', value.slice(0, regionMax) as MonitorRegion[])
+                }
               />
+              <p className="text-xs text-muted-foreground">{regionHint}</p>
+              <FieldError>{getError('regions')}</FieldError>
             </Field>
 
             <Field>
@@ -647,45 +663,45 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
             <AccordionContent className="flex flex-col gap-3">
               {/* A heartbeat opens on one missed deadline and recovers on one ping. */}
               {!isHeartbeat && (
-              <div className="grid grid-cols-2 gap-3">
-                <Field>
-                  <FieldLabel
-                    htmlFor={`${idPrefix}-failure-threshold`}
-                    hint="How many consecutive failed checks confirm an incident (2–5)."
-                  >
-                    Failure confirmations
-                  </FieldLabel>
-                  <Input
-                    id={`${idPrefix}-failure-threshold`}
-                    type="number"
-                    min={2}
-                    max={5}
-                    placeholder="3"
-                    aria-invalid={Boolean(getError('failureThreshold'))}
-                    {...form.register('failureThreshold', { valueAsNumber: true })}
-                  />
-                  <FieldError>{getError('failureThreshold')}</FieldError>
-                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field>
+                    <FieldLabel
+                      htmlFor={`${idPrefix}-failure-threshold`}
+                      hint="How many consecutive failed checks confirm an incident (2–5)."
+                    >
+                      Failure confirmations
+                    </FieldLabel>
+                    <Input
+                      id={`${idPrefix}-failure-threshold`}
+                      type="number"
+                      min={2}
+                      max={5}
+                      placeholder="3"
+                      aria-invalid={Boolean(getError('failureThreshold'))}
+                      {...form.register('failureThreshold', { valueAsNumber: true })}
+                    />
+                    <FieldError>{getError('failureThreshold')}</FieldError>
+                  </Field>
 
-                <Field>
-                  <FieldLabel
-                    htmlFor={`${idPrefix}-recovery-threshold`}
-                    hint="How many consecutive healthy checks confirm recovery (2–5)."
-                  >
-                    Recovery confirmations
-                  </FieldLabel>
-                  <Input
-                    id={`${idPrefix}-recovery-threshold`}
-                    type="number"
-                    min={2}
-                    max={5}
-                    placeholder="3"
-                    aria-invalid={Boolean(getError('recoveryThreshold'))}
-                    {...form.register('recoveryThreshold', { valueAsNumber: true })}
-                  />
-                  <FieldError>{getError('recoveryThreshold')}</FieldError>
-                </Field>
-              </div>
+                  <Field>
+                    <FieldLabel
+                      htmlFor={`${idPrefix}-recovery-threshold`}
+                      hint="How many consecutive healthy checks confirm recovery (2–5)."
+                    >
+                      Recovery confirmations
+                    </FieldLabel>
+                    <Input
+                      id={`${idPrefix}-recovery-threshold`}
+                      type="number"
+                      min={2}
+                      max={5}
+                      placeholder="3"
+                      aria-invalid={Boolean(getError('recoveryThreshold'))}
+                      {...form.register('recoveryThreshold', { valueAsNumber: true })}
+                    />
+                    <FieldError>{getError('recoveryThreshold')}</FieldError>
+                  </Field>
+                </div>
               )}
 
               <Field>
@@ -710,82 +726,82 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
 
               {/* Slow is the new down: a broken budget opens an incident like an outage. */}
               {!isHeartbeat && (
-              <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3">
-                <Label className="flex items-center justify-between gap-3 text-sm">
-                  <FieldLabel hint="When the ceiling is broken this many checks in a row, an incident opens and notifies exactly as a hard failure would.">
-                    Latency budget
-                  </FieldLabel>
-                  <Checkbox
-                    checked={Boolean(latencyBudget?.enabled)}
-                    onCheckedChange={(checked) =>
-                      setField(
-                        'latencyBudget',
-                        checked
-                          ? {
-                              enabled: true,
-                              percentile: latencyBudget?.percentile ?? 95,
-                              thresholdMs: latencyBudget?.thresholdMs ?? 1000,
-                              forConsecutiveChecks: latencyBudget?.forConsecutiveChecks ?? 3,
-                            }
-                          : null
-                      )
-                    }
-                  />
-                </Label>
+                <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3">
+                  <Label className="flex items-center justify-between gap-3 text-sm">
+                    <FieldLabel hint="When the ceiling is broken this many checks in a row, an incident opens and notifies exactly as a hard failure would.">
+                      Latency budget
+                    </FieldLabel>
+                    <Checkbox
+                      checked={Boolean(latencyBudget?.enabled)}
+                      onCheckedChange={(checked) =>
+                        setField(
+                          'latencyBudget',
+                          checked
+                            ? {
+                                enabled: true,
+                                percentile: latencyBudget?.percentile ?? 95,
+                                thresholdMs: latencyBudget?.thresholdMs ?? 1000,
+                                forConsecutiveChecks: latencyBudget?.forConsecutiveChecks ?? 3,
+                              }
+                            : null
+                        )
+                      }
+                    />
+                  </Label>
 
-                {latencyBudget?.enabled ? (
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="flex flex-col gap-1">
-                      <span className="text-xs text-neutral-500">Percentile</span>
-                      <Combobox
-                        options={latencyBudgetPercentileOptions.map((option) => ({
-                          value: String(option),
-                          label: `p${option}`,
-                        }))}
-                        value={String(latencyBudget.percentile)}
-                        onValueChange={(value) =>
-                          setField('latencyBudget', {
-                            ...latencyBudget,
-                            percentile: Number(value) as LatencyBudget['percentile'],
-                          })
-                        }
-                      />
-                    </div>
+                  {latencyBudget?.enabled ? (
+                    <div className="grid grid-cols-3 gap-2">
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs text-neutral-500">Percentile</span>
+                        <Combobox
+                          options={latencyBudgetPercentileOptions.map((option) => ({
+                            value: String(option),
+                            label: `p${option}`,
+                          }))}
+                          value={String(latencyBudget.percentile)}
+                          onValueChange={(value) =>
+                            setField('latencyBudget', {
+                              ...latencyBudget,
+                              percentile: Number(value) as LatencyBudget['percentile'],
+                            })
+                          }
+                        />
+                      </div>
 
-                    <div className="flex flex-col gap-1">
-                      <span className="text-xs text-neutral-500">Ceiling (ms)</span>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={120000}
-                        value={latencyBudget.thresholdMs}
-                        onChange={(event) =>
-                          setField('latencyBudget', {
-                            ...latencyBudget,
-                            thresholdMs: event.target.valueAsNumber || 0,
-                          })
-                        }
-                      />
-                    </div>
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs text-neutral-500">Ceiling (ms)</span>
+                        <Input
+                          type="number"
+                          min={1}
+                          max={120000}
+                          value={latencyBudget.thresholdMs}
+                          onChange={(event) =>
+                            setField('latencyBudget', {
+                              ...latencyBudget,
+                              thresholdMs: event.target.valueAsNumber || 0,
+                            })
+                          }
+                        />
+                      </div>
 
-                    <div className="flex flex-col gap-1">
-                      <span className="text-xs text-neutral-500">Checks in a row</span>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={20}
-                        value={latencyBudget.forConsecutiveChecks}
-                        onChange={(event) =>
-                          setField('latencyBudget', {
-                            ...latencyBudget,
-                            forConsecutiveChecks: event.target.valueAsNumber || 0,
-                          })
-                        }
-                      />
+                      <div className="flex flex-col gap-1">
+                        <span className="text-xs text-neutral-500">Checks in a row</span>
+                        <Input
+                          type="number"
+                          min={1}
+                          max={20}
+                          value={latencyBudget.forConsecutiveChecks}
+                          onChange={(event) =>
+                            setField('latencyBudget', {
+                              ...latencyBudget,
+                              forConsecutiveChecks: event.target.valueAsNumber || 0,
+                            })
+                          }
+                        />
+                      </div>
                     </div>
-                  </div>
-                ) : null}
-              </div>
+                  ) : null}
+                </div>
               )}
             </AccordionContent>
           </AccordionItem>

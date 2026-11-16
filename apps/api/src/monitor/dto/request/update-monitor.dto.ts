@@ -2,6 +2,9 @@ import { MonitorEnvironment, MonitorRegion, MonitorStatus, MonitorType } from '@
 import { Type } from 'class-transformer';
 import { LatencyBudgetDto } from './latency-budget.dto';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsEnum,
   IsInt,
@@ -38,9 +41,14 @@ export class UpdateMonitorDto {
   @IsEnum(MonitorType)
   type?: MonitorType;
 
+  /** Replaces the whole set of regions the monitor is checked from. */
   @IsOptional()
-  @IsEnum(MonitorRegion)
-  region?: MonitorRegion;
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(4)
+  @ArrayUnique()
+  @IsEnum(MonitorRegion, { each: true })
+  regions?: MonitorRegion[];
 
   @IsOptional()
   @IsInt()

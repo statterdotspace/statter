@@ -68,7 +68,8 @@ export class MonitorService {
     }
 
     if (params.region) {
-      query.andWhere('monitor.region = :region', { region: params.region });
+      // Matches a monitor watched from that region, among others.
+      query.andWhere(':region = ANY(monitor.regions::text[])', { region: params.region });
     }
 
     const [data, total] = await query
@@ -109,7 +110,11 @@ export class MonitorService {
     return await this.monitorRepo.save(params);
   }
 
-  async validateParentRelationship(workspaceId: string, monitorId: string | null, parentId: string | null) {
+  async validateParentRelationship(
+    workspaceId: string,
+    monitorId: string | null,
+    parentId: string | null
+  ) {
     if (!parentId) return;
 
     if (monitorId && parentId === monitorId) {

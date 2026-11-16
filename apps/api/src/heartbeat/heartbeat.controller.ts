@@ -1,6 +1,6 @@
 import { All, Controller, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { CheckStatus, MonitorOrm } from '@statter/database';
+import { CheckStatus, MonitorOrm, MonitorRegion } from '@statter/database';
 import { toDto } from '@statter/utils';
 import { ApiKeyScope } from '@statter/database';
 import { CheckService } from '../check/check.service';
@@ -144,7 +144,9 @@ export class HeartbeatController {
     const payload: CreateCheckResultDto = {
       monitorId: monitor.id,
       checkedAt: at.toISOString(),
-      region: monitor.region,
+      // A heartbeat is pushed, not polled: it is recorded against the first
+      // region it is configured with, and never fans out.
+      region: monitor.regions?.[0] ?? MonitorRegion.EU,
       status,
       statusCode: null,
       latencyMs: null,

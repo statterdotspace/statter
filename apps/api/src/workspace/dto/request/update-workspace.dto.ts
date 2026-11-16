@@ -1,4 +1,6 @@
-import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import { IsOptional, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
+import { WorkspaceAlertingSettingsDto } from './workspace-alerting-settings.dto';
 
 export class UpdateWorkspaceDto {
   @IsOptional()
@@ -16,4 +18,10 @@ export class UpdateWorkspaceDto {
   @IsString()
   @MaxLength(1024)
   logoUrl?: string;
+
+  /** Workspace-wide alerting policy — currently the confirmation rule. */
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => WorkspaceAlertingSettingsDto)
+  alertingSettings?: WorkspaceAlertingSettingsDto;
 }

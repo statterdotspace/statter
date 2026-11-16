@@ -14,6 +14,7 @@ import { InvitationOrm } from './invitations.entity';
 import { TagOrm } from './tag.entity';
 import { SubscriptionOrm } from './subscription.entity';
 import { WorkspaceLimitOrm } from './workspace-limit.entity';
+import type { WorkspaceAlertingSettings } from './types';
 
 @Entity('workspaces')
 export class WorkspaceOrm {
@@ -53,6 +54,14 @@ export class WorkspaceOrm {
   /** Resource ceilings for this workspace. Seeded from the plan, overridable. */
   @OneToOne(() => WorkspaceLimitOrm, (limits) => limits.workspace)
   limits?: WorkspaceLimitOrm | null;
+
+  /**
+   * Workspace-wide alerting policy — currently how many regions must confirm a
+   * failure before an incident opens. Null falls back to the per-monitor
+   * default (1 region → 1 confirmation, 2+ regions → 2).
+   */
+  @Column({ name: 'alerting_settings', type: 'jsonb', nullable: true })
+  alertingSettings!: WorkspaceAlertingSettings | null;
 
   @OneToMany(() => WorkspaceMemberOrm, (member) => member.workspace)
   members!: WorkspaceMemberOrm[];

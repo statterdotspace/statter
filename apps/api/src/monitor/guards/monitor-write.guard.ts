@@ -17,7 +17,9 @@ export class MonitorWriteGuard implements CanActivate {
     }
 
     if (role !== WorkspaceMemberRole.OWNER && role !== WorkspaceMemberRole.ADMIN) {
-      throw new ForbiddenException('You do not have permission to modify monitors in this workspace');
+      throw new ForbiddenException(
+        'You do not have permission to modify monitors in this workspace'
+      );
     }
 
     return true;

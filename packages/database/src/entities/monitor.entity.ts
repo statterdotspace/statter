@@ -77,9 +77,9 @@ export class MonitorOrm {
   @Column({ type: 'jsonb', nullable: true })
   config?: Record<string, unknown> | null;
 
-  @Index()
-  @Column({ type: 'enum', enum: MonitorRegion })
-  region!: MonitorRegion;
+  @Index('IDX_monitors_regions', { synchronize: false })
+  @Column({ type: 'enum', enum: MonitorRegion, array: true, default: () => `'{}'` })
+  regions!: MonitorRegion[];
 
   @Column({ name: 'interval_seconds', type: 'int', default: 60 })
   intervalSeconds!: number;

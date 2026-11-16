@@ -1,4 +1,4 @@
-import { IncidentSeverity, IncidentTrigger } from '@statter/database';
+import { IncidentSeverity, IncidentTrigger, MonitorRegion } from '@statter/database';
 
 export interface MonitorPeriodStatRaw {
   label: string;
@@ -42,4 +42,6 @@ export type OpenIncidentDetails = {
   escalationPolicyId?: string | null;
   /** When the first escalation tier is due. Null = nothing armed. */
   escalationNextAt?: Date | null;
+  /** Regions that had independently confirmed the failure. */
+  affectedRegions?: MonitorRegion[];
 };

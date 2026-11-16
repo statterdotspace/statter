@@ -16,9 +16,7 @@ export class ExpandWorkspacePlanTiers1786500000000 implements MigrationInterface
       const enumName = `${table}_plan_enum`;
 
       await queryRunner.query(`ALTER TABLE "${table}" ALTER COLUMN "plan" DROP DEFAULT`);
-      await queryRunner.query(
-        `ALTER TYPE "public"."${enumName}" RENAME TO "${enumName}_old"`
-      );
+      await queryRunner.query(`ALTER TYPE "public"."${enumName}" RENAME TO "${enumName}_old"`);
       await queryRunner.query(
         `CREATE TYPE "public"."${enumName}" AS ENUM('free', 'premium', 'business', 'enterprise')`
       );
@@ -41,9 +39,7 @@ export class ExpandWorkspacePlanTiers1786500000000 implements MigrationInterface
       const enumName = `${table}_plan_enum`;
 
       await queryRunner.query(`ALTER TABLE "${table}" ALTER COLUMN "plan" DROP DEFAULT`);
-      await queryRunner.query(
-        `ALTER TYPE "public"."${enumName}" RENAME TO "${enumName}_old"`
-      );
+      await queryRunner.query(`ALTER TYPE "public"."${enumName}" RENAME TO "${enumName}_old"`);
       await queryRunner.query(
         `CREATE TYPE "public"."${enumName}" AS ENUM('free', 'pro', 'enterprise')`
       );

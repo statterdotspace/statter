@@ -237,11 +237,7 @@ export class CheckService {
    * Per-phase latency for one monitor. Every phase gets average and p95
    * latency, so a slow TLS handshake is distinguishable from a slow application.
    */
-  async getPhaseStats(
-    monitorId: string,
-    from: Date,
-    to: Date
-  ): Promise<PhaseStatsRaw[]> {
+  async getPhaseStats(monitorId: string, from: Date, to: Date): Promise<PhaseStatsRaw[]> {
     return this.checkRepo.query<PhaseStatsRaw[]>(
       `
       WITH phase_samples AS (
