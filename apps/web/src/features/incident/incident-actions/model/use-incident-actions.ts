@@ -52,8 +52,17 @@ export const useIncidentActions = ({ incidentId, monitorId }: UseIncidentActions
     onError: (error) => toast.error(getErrorMessage(error)),
   });
 
+  const noteMutation = useMutation({
+    mutationFn: (message: string) => incidentApi.note(incidentId, { message }),
+    onSuccess: async () => {
+      await refresh();
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+
   const severityMutation = useMutation({
-    mutationFn: (severity: IncidentSeverity) => incidentApi.changeSeverity(incidentId, { severity }),
+    mutationFn: (severity: IncidentSeverity) =>
+      incidentApi.changeSeverity(incidentId, { severity }),
     onSuccess: async () => {
       toast.success('Severity updated');
       await refresh();
@@ -74,6 +83,7 @@ export const useIncidentActions = ({ incidentId, monitorId }: UseIncidentActions
     acknowledge: () => acknowledgeMutation.mutate(),
     assign: (assigneeId: string | null) => assignMutation.mutate(assigneeId),
     comment: (message: string) => commentMutation.mutateAsync(message),
+    note: (message: string) => noteMutation.mutateAsync(message),
     changeSeverity: (severity: IncidentSeverity) => severityMutation.mutate(severity),
     resolve: () => resolveMutation.mutate(),
     isAcknowledging: acknowledgeMutation.isPending,

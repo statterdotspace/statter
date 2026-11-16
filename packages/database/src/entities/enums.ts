@@ -107,6 +107,7 @@ export enum IncidentEventType {
   ACKNOWLEDGED = 'acknowledged',
   ASSIGNED = 'assigned',
   COMMENTED = 'commented',
+  NOTED = 'noted',
   SEVERITY_CHANGED = 'severity_changed',
   RESOLVED = 'resolved',
 }

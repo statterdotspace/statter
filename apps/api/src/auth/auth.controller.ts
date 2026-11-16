@@ -31,6 +31,7 @@ import { clearTokensCookies, setTokensCookies } from './helpers/cookie.helpers';
 import { hashPassword } from './helpers/password.helpers';
 import { GithubAuthGuard } from './guards/github-auth.guard';
 import { GoogleAuthGuard } from './guards/google-auth';
+import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { UserExistsGuard } from './guards/user-exists.guard';
 import { VerificationCodeService } from './services/verification-code.service';
@@ -185,6 +186,20 @@ export class AuthController {
       status: AuthFlowStatus.AUTHENTICATED,
       user: verifiedUser,
     });
+  }
+
+  @UseGuards(JwtRefreshGuard)
+  @Post('refresh')
+  @ApiOperation({
+    summary: 'Refresh the authentication tokens',
+    description:
+      'Validates the refresh-token cookie, issues a fresh access/refresh pair and resets the auth cookies.',
+  })
+  @ApiOkResponse({ type: AuthenticatedResponseDto })
+  async refresh(@Res({ passthrough: true }) response: Response, @CurrentUser() user: UserOrm) {
+    await this.setAuthCookies(response, user);
+
+    return toDto(AuthenticatedResponseDto, { status: AuthFlowStatus.AUTHENTICATED, user });
   }
 
   @Post('logout')

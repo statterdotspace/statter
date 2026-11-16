@@ -1,5 +1,12 @@
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, MoreHorizontal, Share2 } from 'lucide-react';
+import { Button } from '@statter/ui/components/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@statter/ui/components/dropdown-menu';
 
 interface IncidentDetailsPageHeaderProps {
   workspaceSlug: string;
@@ -7,17 +14,36 @@ interface IncidentDetailsPageHeaderProps {
 
 const IncidentDetailsPageHeader = ({ workspaceSlug }: IncidentDetailsPageHeaderProps) => {
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <Link
-        href={`/${workspaceSlug}/incidents`}
-        className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200 px-2.5 text-sm text-neutral-600 transition-colors hover:bg-neutral-100"
+    <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="gap-1.5 text-muted-foreground"
+        render={<Link href={`/${workspaceSlug}/incidents`} />}
       >
-        <ArrowLeft className="size-3.5" />
-        Back
-      </Link>
-      <p className="truncate text-lg leading-tight font-semibold text-neutral-900">
-        Incident Details
-      </p>
+        <ArrowLeft className="size-4" />
+        Back to incidents
+      </Button>
+
+      <div className="flex items-center gap-2">
+        <Button variant="outline" size="sm" className="gap-1.5">
+          <Share2 className="size-4" />
+          Share
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button variant="outline" size="icon-sm" aria-label="More actions">
+                <MoreHorizontal className="size-4" />
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem>Copy link</DropdownMenuItem>
+            <DropdownMenuItem>Export timeline</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   );
 };

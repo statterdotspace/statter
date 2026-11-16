@@ -1,5 +1,13 @@
 import Link from 'next/link';
-import { AlertCircle, CheckCircle2, Clock, Globe, Link2, ShieldCheck } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Globe,
+  Link2,
+  ShieldCheck,
+} from 'lucide-react';
 import {
   incidentCauseClass,
   incidentSeverityClass,
@@ -40,29 +48,40 @@ const IncidentListItem = ({ incident, workspaceSlug }: IncidentListItemProps) =>
   const isOpen = incident.status === 'open';
 
   return (
-    <div className="p-2 bg-zinc-50 border border-neutral-200 rounded-xl">
+    <div className="rounded-2xl border border-border bg-muted/30 p-1.5">
       <Link
         href={`/${workspaceSlug}/monitors/${incident.monitorId}/incidents/${incident.id}`}
-        className="group block rounded-xl px-4 py-3 transition-colors shadow-md shadow-foreground/7.5 bg-background"
+        className="group block rounded-xl border border-border/70 bg-card px-4 py-4 shadow-sm transition-shadow hover:shadow-md"
       >
-        <div className="flex flex-wrap items-center gap-2">
-          {isOpen ? (
-            <AlertCircle className="size-4 text-rose-500" />
-          ) : (
-            <CheckCircle2 className="size-4 text-emerald-500" />
-          )}
-          <p className="truncate text-base leading-tight font-semibold text-neutral-900 transition-colors group-hover:text-primary">
-            {incident.monitor.name}
-          </p>
-          <Badge
-            variant="outline"
-            className={cn(
-              'capitalize border',
-              incidentStatusClass[incident.status as IncidentStatus]
-            )}
-          >
-            {incident.status}
-          </Badge>
+        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              {isOpen ? (
+                <AlertCircle className="size-4 shrink-0 text-rose-500" />
+              ) : (
+                <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />
+              )}
+              <p className="truncate text-base font-semibold text-foreground transition-colors group-hover:text-primary">
+                {incident.monitor.name}
+              </p>
+              <Badge
+                variant="outline"
+                className={cn(
+                  'capitalize border',
+                  incidentStatusClass[incident.status as IncidentStatus]
+                )}
+              >
+                {incident.status}
+              </Badge>
+            </div>
+            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+              {incident.summary || 'The monitor reported an unexpected result.'}
+            </p>
+          </div>
+          <ExternalLink className="hidden size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground md:block" />
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <Badge
             variant="outline"
             className={cn('border', incidentSeverityClass[incident.severity])}
@@ -79,18 +98,14 @@ const IncidentListItem = ({ incident, workspaceSlug }: IncidentListItemProps) =>
             {incident.cause}
           </Badge>
           {incident.acknowledgedAt ? (
-            <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+            <Badge variant="outline" className="border-border bg-muted/60 text-muted-foreground">
               <ShieldCheck className="mr-1 size-3" />
               Acknowledged
             </Badge>
           ) : null}
         </div>
 
-        {incident.summary ? (
-          <p className="mt-1.5 line-clamp-1 text-xs text-neutral-600">{incident.summary}</p>
-        ) : null}
-
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-500">
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/70 pt-3 text-xs text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <Link2 className="size-3.5" />
             <span className="max-w-[420px] truncate">{incident.monitor.url}</span>

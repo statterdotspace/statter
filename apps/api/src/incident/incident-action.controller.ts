@@ -29,6 +29,7 @@ import { IncidentEventService } from './incident-event.service';
 import { IncidentService } from './incident.service';
 import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
 import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
+import { NoteIncidentDto } from './dto/request/note-incident.dto';
 
 /**
  * Acknowledge, assign, discuss and resolve an incident where it happened.
@@ -54,7 +55,10 @@ export class IncidentActionController {
   ) {}
 
   @Get('timeline')
-  @ApiOperation({ summary: 'Incident timeline', description: 'Chronological list of events recorded against the incident.' })
+  @ApiOperation({
+    summary: 'Incident timeline',
+    description: 'Chronological list of events recorded against the incident.',
+  })
   @ApiOkResponse({ type: IncidentEventResponseDto, isArray: true })
   async timeline(
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
@@ -66,7 +70,10 @@ export class IncidentActionController {
 
   @Post('acknowledge')
   @UseGuards(WorkspaceWriteGuard, IncidentOpenGuard, IncidentNotAcknowledgedGuard)
-  @ApiOperation({ summary: 'Acknowledge incident', description: 'Acknowledges the incident, stopping escalation. Requires write access.' })
+  @ApiOperation({
+    summary: 'Acknowledge incident',
+    description: 'Acknowledges the incident, stopping escalation. Requires write access.',
+  })
   @ApiOkResponse({ type: IncidentResponseDto })
   async acknowledge(
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
@@ -96,7 +103,10 @@ export class IncidentActionController {
 
   @Post('assign')
   @UseGuards(WorkspaceWriteGuard, IncidentOpenGuard, AssigneeIsMemberGuard)
-  @ApiOperation({ summary: 'Assign incident', description: 'Assigns or unassigns the incident to a workspace member. Requires write access.' })
+  @ApiOperation({
+    summary: 'Assign incident',
+    description: 'Assigns or unassigns the incident to a workspace member. Requires write access.',
+  })
   @ApiOkResponse({ type: IncidentResponseDto })
   async assign(
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
@@ -120,7 +130,10 @@ export class IncidentActionController {
 
   @Post('comment')
   @UseGuards(WorkspaceWriteGuard)
-  @ApiOperation({ summary: 'Comment on incident', description: 'Appends a comment event to the incident timeline. Requires write access.' })
+  @ApiOperation({
+    summary: 'Comment on incident',
+    description: 'Appends a comment event to the incident timeline. Requires write access.',
+  })
   @ApiOkResponse({ type: IncidentEventResponseDto })
   async comment(
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
@@ -138,9 +151,35 @@ export class IncidentActionController {
     return toDto(IncidentEventResponseDto, event);
   }
 
+  @Post('note')
+  @UseGuards(WorkspaceWriteGuard)
+  @ApiOperation({
+    summary: 'Note on incident',
+    description: 'Appends a note event to the incident timeline. Requires write access.',
+  })
+  @ApiOkResponse({ type: IncidentEventResponseDto })
+  async note(
+    @Param('incidentId', ParseUUIDPipe) _incidentId: string,
+    @CurrentIncident() incident: IncidentOrm,
+    @CurrentUser() user: UserOrm,
+    @Body() dto: NoteIncidentDto
+  ) {
+    const event = await this.incidentEventService.record({
+      incidentId: incident.id,
+      type: IncidentEventType.NOTED,
+      actorId: user.id,
+      message: dto.message,
+    });
+
+    return toDto(IncidentEventResponseDto, event);
+  }
+
   @Post('severity')
   @UseGuards(WorkspaceWriteGuard, IncidentOpenGuard)
-  @ApiOperation({ summary: 'Change incident severity', description: 'Updates the incident severity and records the change. Requires write access.' })
+  @ApiOperation({
+    summary: 'Change incident severity',
+    description: 'Updates the incident severity and records the change. Requires write access.',
+  })
   @ApiOkResponse({ type: IncidentResponseDto })
   async changeSeverity(
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
@@ -164,7 +203,10 @@ export class IncidentActionController {
 
   @Post('resolve')
   @UseGuards(WorkspaceWriteGuard, IncidentOpenGuard)
-  @ApiOperation({ summary: 'Resolve incident', description: 'Manually resolves the incident and records duration. Requires write access.' })
+  @ApiOperation({
+    summary: 'Resolve incident',
+    description: 'Manually resolves the incident and records duration. Requires write access.',
+  })
   @ApiOkResponse({ type: IncidentResponseDto })
   async resolve(
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,

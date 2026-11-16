@@ -15,6 +15,7 @@ export type IncidentEventType =
   | 'acknowledged'
   | 'assigned'
   | 'commented'
+  | 'noted'
   | 'severity_changed'
   | 'resolved';
 
@@ -83,6 +84,9 @@ export interface AssignIncidentPayload {
 }
 
 export interface CommentIncidentPayload {
+  message: string;
+}
+export interface NoteIncidentPayload {
   message: string;
 }
 
