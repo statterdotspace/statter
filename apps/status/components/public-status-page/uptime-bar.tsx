@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@statter/ui/lib/utils';
+import { formatInTimezone, UTC_TIMEZONE } from '@/lib/date';
 import type { DailyUptimePoint } from '@/lib/status-page';
 
 interface UptimeBarProps {
@@ -27,6 +28,12 @@ const formatDowntime = (seconds: number): string => {
 };
 
 /**
+ * Buckets arrive aggregated by UTC day, so a segment is labelled by its UTC
+ * calendar date — rendering it in another zone would name a neighbouring day.
+ */
+const dayLabel = (day: string): string => formatInTimezone(day, 'date', UTC_TIMEZONE);
+
+/**
  * Daily uptime strip. Segments are laid out with flex so the bar always spans
  * the full width whether the page shows 30 days or a year.
  */
@@ -43,7 +50,7 @@ const UptimeBar = ({ history, historyDays, isDark }: UptimeBarProps) => {
           <div
             key={point.day}
             className={cn('flex-1 rounded-[2px]', segmentColor(point))}
-            title={`${new Date(point.day).toLocaleDateString()} — ${point.hasData ? `${point.uptimePct.toFixed(2)}% (${formatDowntime(point.downtimeSeconds)})` : 'no data'}`}
+            title={`${dayLabel(point.day)} — ${point.hasData ? `${point.uptimePct.toFixed(2)}% (${formatDowntime(point.downtimeSeconds)})` : 'no data'}`}
           />
         ))}
       </div>
@@ -54,9 +61,9 @@ const UptimeBar = ({ history, historyDays, isDark }: UptimeBarProps) => {
           isDark ? 'text-neutral-500' : 'text-neutral-400'
         )}
       >
-        <span>{new Date(oldest.day).toLocaleDateString()}</span>
+        <span>{dayLabel(oldest.day)}</span>
         <span>{historyDays} days ago → today</span>
-        <span>{new Date(newest.day).toLocaleDateString()}</span>
+        <span>{dayLabel(newest.day)}</span>
       </div>
     </div>
   );

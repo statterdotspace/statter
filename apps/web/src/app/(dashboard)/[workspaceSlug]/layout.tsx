@@ -3,6 +3,7 @@ import { WorkspaceContextInit } from '@/features/workspace';
 import { AppSidebar } from '@/widgets/navigation';
 import { userApi, workspaceApi } from '@/shared/api';
 import { ROUTES } from '@/shared/config';
+import { TimezoneProvider } from '@/shared/lib/date';
 import { OnboardingGuide } from '@/widgets/onboarding/ui/onboarding-guide';
 
 interface AppLayoutProps {
@@ -32,20 +33,24 @@ export default async function AppLayout({ children, params }: AppLayoutProps) {
   const selectedWorkspaceSlug = selectedWorkspace.slug;
 
   return (
-    <div className="flex h-screen w-full gap-2 overflow-hidden bg-muted p-2 shadow-sm">
-      <WorkspaceContextInit workspaceId={selectedWorkspaceId} />
-      <AppSidebar
-        workspaces={workspaces}
-        selectedWorkspaceId={selectedWorkspaceId}
-        selectedWorkspaceSlug={selectedWorkspaceSlug}
-        currentUser={currentUser}
-      />
-      <div className="flex flex-1 flex-col overflow-hidden rounded-xl bg-background">{children}</div>
-      <OnboardingGuide
-        workspaceId={selectedWorkspaceId}
-        workspaceSlug={selectedWorkspaceSlug}
-        userId={currentUser.id}
-      />
-    </div>
+    <TimezoneProvider timezone={currentUser.timezone}>
+      <div className="flex h-screen w-full gap-2 overflow-hidden bg-muted p-2 shadow-sm">
+        <WorkspaceContextInit workspaceId={selectedWorkspaceId} />
+        <AppSidebar
+          workspaces={workspaces}
+          selectedWorkspaceId={selectedWorkspaceId}
+          selectedWorkspaceSlug={selectedWorkspaceSlug}
+          currentUser={currentUser}
+        />
+        <div className="flex flex-1 flex-col overflow-hidden rounded-xl bg-background">
+          {children}
+        </div>
+        <OnboardingGuide
+          workspaceId={selectedWorkspaceId}
+          workspaceSlug={selectedWorkspaceSlug}
+          userId={currentUser.id}
+        />
+      </div>
+    </TimezoneProvider>
   );
 }

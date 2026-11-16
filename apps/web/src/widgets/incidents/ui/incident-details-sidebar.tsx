@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { incidentTriggerLabel, type Incident } from '@/entities/incident';
+import { useDateFormatter } from '@/shared/lib/date';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@statter/ui/components/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@statter/ui/components/card';
@@ -21,9 +22,6 @@ interface IncidentDetailsSidebarProps {
   incident: Incident;
   workspaceSlug: string;
 }
-
-const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'medium' });
 
 const formatDuration = (start: string, end: string) => {
   const seconds = Math.max(
@@ -39,6 +37,7 @@ const formatDuration = (start: string, end: string) => {
 };
 
 const IncidentDetailsSidebar = ({ incident, workspaceSlug }: IncidentDetailsSidebarProps) => {
+  const formatter = useDateFormatter();
   const [copied, setCopied] = useState(false);
 
   const copyId = async () => {
@@ -70,10 +69,12 @@ const IncidentDetailsSidebar = ({ incident, workspaceSlug }: IncidentDetailsSide
     },
     { label: 'Trigger', value: incidentTriggerLabel[incident.trigger] },
     { label: 'Cause', value: <span className="capitalize">{incident.cause}</span> },
-    { label: 'Created', value: formatDateTime(incident.startedAt) },
+    { label: 'Created', value: formatter.dateTimeSeconds(incident.startedAt) },
     {
       label: 'Resolved',
-      value: incident.resolvedAt ? formatDateTime(incident.resolvedAt) : 'Awaiting recovery',
+      value: incident.resolvedAt
+        ? formatter.dateTimeSeconds(incident.resolvedAt)
+        : 'Awaiting recovery',
     },
     {
       label: 'Time to acknowledge',

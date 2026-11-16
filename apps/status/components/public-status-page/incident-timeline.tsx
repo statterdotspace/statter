@@ -1,6 +1,7 @@
 'use client';
 
 import { cn } from '@statter/ui/lib/utils';
+import { formatInTimezone } from '@/lib/date';
 import type { PublicIncident } from '@/lib/status-page';
 import { INCIDENT_IMPACT_LABEL, INCIDENT_STATUS_LABEL } from '@/lib/status-page';
 
@@ -9,19 +10,6 @@ interface IncidentTimelineProps {
   timezone: string;
   isDark: boolean;
 }
-
-/** Formats in the page's configured timezone, falling back to the browser's. */
-const formatInZone = (value: string, timeZone: string): string => {
-  try {
-    return new Intl.DateTimeFormat(undefined, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone,
-    }).format(new Date(value));
-  } catch {
-    return new Date(value).toLocaleString();
-  }
-};
 
 const IMPACT_ACCENT: Record<PublicIncident['impact'], string> = {
   none: 'border-l-neutral-400',
@@ -54,7 +42,7 @@ const IncidentTimeline = ({ incident, timezone, isDark }: IncidentTimelineProps)
               className={cn('text-xs', isDark ? 'text-neutral-500' : 'text-neutral-400')}
               dateTime={update.createdAt}
             >
-              {formatInZone(update.createdAt, timezone)}
+              {formatInTimezone(update.createdAt, 'dateTime', timezone)}
             </time>
           </div>
           <p
@@ -72,8 +60,8 @@ const IncidentTimeline = ({ incident, timezone, isDark }: IncidentTimelineProps)
     <footer
       className={cn('mt-3 text-xs', isDark ? 'text-neutral-500' : 'text-neutral-400')}
     >
-      Started {formatInZone(incident.startedAt, timezone)}
-      {incident.resolvedAt ? ` · resolved ${formatInZone(incident.resolvedAt, timezone)}` : ''}
+      Started {formatInTimezone(incident.startedAt, 'dateTime', timezone)}
+      {incident.resolvedAt ? ` · resolved ${formatInTimezone(incident.resolvedAt, 'dateTime', timezone)}` : ''}
     </footer>
   </article>
 );

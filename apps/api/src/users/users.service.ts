@@ -42,6 +42,7 @@ export class UsersService {
         isTwoFactorEnabled: true,
         role: true,
         provider: true,
+        timezone: true,
       },
     });
   }

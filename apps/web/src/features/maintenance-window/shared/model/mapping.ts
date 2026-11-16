@@ -1,42 +1,44 @@
-import {
-  isoToLocalInput,
-  localInputToIso,
-} from '@/entities/maintenance-window';
+import { addHours } from 'date-fns';
+import { isoToLocalInput, localInputToIso } from '@/entities/maintenance-window';
 import type {
   CreateMaintenanceWindowForm,
   CreateMaintenanceWindowPayload,
   MaintenanceWindow,
 } from '@/entities/maintenance-window';
+import { createDateFormatter } from '@/shared/lib/date';
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const dateToYmd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-
-const localTimezone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-
-/** Defaults for a brand-new maintenance window (one-off, starting now). */
-export const buildMaintenanceDefaults = (): CreateMaintenanceWindowForm => {
+/**
+ * Defaults for a brand-new maintenance window (one-off, starting now). Every
+ * wall-clock value is written in the user's own zone, so "now" in the form is
+ * the time they actually see on their clock.
+ */
+export const buildMaintenanceDefaults = (timezone?: string | null): CreateMaintenanceWindowForm => {
+  const formatter = createDateFormatter(timezone);
   const now = new Date();
-  const inOneHour = new Date(now.getTime() + 60 * 60 * 1000);
+  const inOneHour = addHours(now, 1);
+
   return {
     name: '',
     description: '',
     monitorId: '',
     recurrence: 'once',
-    startsAt: isoToLocalInput(now.toISOString()),
-    endsAt: isoToLocalInput(inOneHour.toISOString()),
-    anchorDate: dateToYmd(now),
+    startsAt: isoToLocalInput(now.toISOString(), formatter.timezone),
+    endsAt: isoToLocalInput(inOneHour.toISOString(), formatter.timezone),
+    anchorDate: formatter.pattern(now, 'dateInput', ''),
     startTime: '02:00',
     endTime: '04:00',
     interval: 1,
-    weekdays: [now.getDay()],
-    monthDay: now.getDate(),
+    weekdays: [Number(formatter.pattern(now, 'i', '1')) % 7],
+    monthDay: Number(formatter.pattern(now, 'd', '1')),
   };
 };
 
 /** Map the flat form values into the API create/update payload. */
 export const maintenanceFormToPayload = (
-  values: CreateMaintenanceWindowForm
+  values: CreateMaintenanceWindowForm,
+  timezone?: string | null
 ): CreateMaintenanceWindowPayload => {
+  const formatter = createDateFormatter(timezone);
   const base = {
     name: values.name,
     description: values.description || undefined,
@@ -47,19 +49,20 @@ export const maintenanceFormToPayload = (
     return {
       ...base,
       recurrence: 'once',
-      startsAt: localInputToIso(values.startsAt),
-      endsAt: localInputToIso(values.endsAt),
+      startsAt: localInputToIso(values.startsAt, formatter.timezone),
+      endsAt: localInputToIso(values.endsAt, formatter.timezone),
     };
   }
 
   const payload: CreateMaintenanceWindowPayload = {
     ...base,
     recurrence: values.recurrence,
-    startsAt: localInputToIso(`${values.anchorDate}T${values.startTime}`),
+    startsAt: localInputToIso(`${values.anchorDate}T${values.startTime}`, formatter.timezone),
     recurrenceInterval: values.interval,
     startTime: values.startTime,
     endTime: values.endTime,
-    timezone: localTimezone(),
+    // The recurrence rule is evaluated server-side in the zone it was authored.
+    timezone: formatter.timezone,
   };
 
   if (values.recurrence === 'weekly') payload.recurrenceWeekdays = values.weekdays;
@@ -70,12 +73,18 @@ export const maintenanceFormToPayload = (
 
 /** Reverse map an existing window into flat form values for the edit form. */
 export const maintenanceWindowToForm = (
-  window: MaintenanceWindow
+  window: MaintenanceWindow,
+  timezone?: string | null
 ): CreateMaintenanceWindowForm => {
-  const startsAtLocal = isoToLocalInput(window.startsAt);
-  const anchorDate = startsAtLocal.slice(0, 10);
-  const anchorDay = new Date(window.startsAt).getDate();
-  const anchorWeekday = new Date(window.startsAt).getDay();
+  // A recurring window keeps its own zone; a one-off is shown in the user's.
+  const formatter = createDateFormatter(
+    window.recurrence !== 'once' ? (window.timezone ?? timezone) : timezone
+  );
+
+  const startsAtLocal = isoToLocalInput(window.startsAt, formatter.timezone);
+  const anchorDate = formatter.pattern(window.startsAt, 'dateInput', '');
+  const anchorDay = Number(formatter.pattern(window.startsAt, 'd', '1'));
+  const anchorWeekday = Number(formatter.pattern(window.startsAt, 'i', '1')) % 7;
 
   const base = {
     name: window.name,
@@ -84,13 +93,12 @@ export const maintenanceWindowToForm = (
   };
 
   if (window.recurrence === 'once') {
-    const start = new Date(window.startsAt);
-    const fallbackEnd = new Date(start.getTime() + 60 * 60 * 1000);
+    const fallbackEnd = addHours(new Date(window.startsAt), 1).toISOString();
     return {
       ...base,
       recurrence: 'once',
       startsAt: startsAtLocal,
-      endsAt: isoToLocalInput(window.endsAt ?? fallbackEnd.toISOString()),
+      endsAt: isoToLocalInput(window.endsAt ?? fallbackEnd, formatter.timezone),
       // Unused for one-off, but the form fields still need valid values.
       anchorDate,
       startTime: '02:00',
@@ -106,7 +114,10 @@ export const maintenanceWindowToForm = (
     recurrence: window.recurrence,
     // Unused for recurring, kept valid so the form stays consistent.
     startsAt: startsAtLocal,
-    endsAt: isoToLocalInput(new Date(new Date(window.startsAt).getTime() + 3600_000).toISOString()),
+    endsAt: isoToLocalInput(
+      addHours(new Date(window.startsAt), 1).toISOString(),
+      formatter.timezone
+    ),
     anchorDate,
     startTime: window.startTime ?? '02:00',
     endTime: window.endTime ?? '04:00',

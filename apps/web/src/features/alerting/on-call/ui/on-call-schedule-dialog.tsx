@@ -21,6 +21,12 @@ import {
   type OnCallSchedule,
 } from '@/entities/on-call-schedule';
 import { workspaceApi } from '@/shared/api';
+import {
+  createDateFormatter,
+  parseInTimezone,
+  useDateFormatter,
+  type DateFormatter,
+} from '@/shared/lib/date';
 import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
@@ -60,30 +66,24 @@ interface FormState {
   enabled: boolean;
 }
 
-/** `datetime-local` wants `YYYY-MM-DDTHH:mm` with no zone suffix. */
-const toLocalInput = (iso: string): string => {
-  const date = new Date(iso);
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-};
-
-const emptyForm = (): FormState => ({
+const emptyForm = (formatter: DateFormatter): FormState => ({
   name: '',
   variant: 'weekly',
-  // Defaulting to the browser's zone is right far more often than UTC.
-  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  // The user's own zone is right far more often than UTC.
+  timezone: formatter.timezone,
   handoffTime: '09:00',
-  startsAt: toLocalInput(new Date().toISOString()),
+  startsAt: formatter.toDateTimeInput(new Date()),
   participants: [],
   enabled: true,
 });
 
-const toForm = (schedule: OnCallSchedule): FormState => ({
+const toForm = (schedule: OnCallSchedule, formatter: DateFormatter): FormState => ({
   name: schedule.name,
   variant: schedule.variant,
   timezone: schedule.timezone,
   handoffTime: schedule.handoffTime,
-  startsAt: toLocalInput(schedule.startsAt),
+  // The anchor is shown on the schedule's own clock, not the viewer's.
+  startsAt: createDateFormatter(schedule.timezone).toDateTimeInput(schedule.startsAt),
   participants: schedule.participants,
   enabled: schedule.enabled,
 });
@@ -95,7 +95,8 @@ const OnCallScheduleDialog = ({
   onSubmit,
   isSaving,
 }: OnCallScheduleDialogProps) => {
-  const [form, setForm] = useState<FormState>(emptyForm);
+  const formatter = useDateFormatter();
+  const [form, setForm] = useState<FormState>(() => emptyForm(formatter));
 
   const membersQuery = useQuery({
     queryKey: ['workspace-members', 'assignable'],
@@ -105,8 +106,8 @@ const OnCallScheduleDialog = ({
 
   useEffect(() => {
     if (!open) return;
-    setForm(schedule ? toForm(schedule) : emptyForm());
-  }, [open, schedule]);
+    setForm(schedule ? toForm(schedule, formatter) : emptyForm(formatter));
+  }, [open, schedule, formatter]);
 
   const patch = (values: Partial<FormState>) => setForm((current) => ({ ...current, ...values }));
 
@@ -133,7 +134,8 @@ const OnCallScheduleDialog = ({
       variant: form.variant,
       timezone: form.timezone,
       handoffTime: form.handoffTime,
-      startsAt: new Date(form.startsAt).toISOString(),
+      // The anchor is wall-clock time in the rotation's own zone.
+      startsAt: parseInTimezone(form.startsAt, form.timezone)?.toISOString() ?? '',
       participants: form.participants,
       enabled: form.enabled,
     });

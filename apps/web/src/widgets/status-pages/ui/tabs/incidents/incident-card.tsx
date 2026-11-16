@@ -8,8 +8,8 @@ import {
 } from '@/entities/status-page';
 import { Badge } from '@statter/ui/components/badge';
 import { Button } from '@statter/ui/components/button';
-import { format } from 'date-fns';
 import { ChevronDown, Clock3, MessageSquare, Plus, Trash2 } from 'lucide-react';
+import { useDateFormatter } from '@/shared/lib/date';
 import { cn } from '@/shared/lib/utils';
 
 interface IncidentCardProps {
@@ -19,6 +19,7 @@ interface IncidentCardProps {
 }
 
 const IncidentCard = ({ incident, onAddUpdate, onDelete }: IncidentCardProps) => {
+  const formatter = useDateFormatter();
   const updates = [...incident.updates].sort(
     (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
   );
@@ -50,14 +51,14 @@ const IncidentCard = ({ incident, onAddUpdate, onDelete }: IncidentCardProps) =>
                 <Clock3 className="size-3.5" />
                 Started{' '}
                 <time dateTime={incident.startedAt}>
-                  {format(new Date(incident.startedAt), 'PPp')}
+                  {formatter.dateTime(incident.startedAt)}
                 </time>
               </span>
               {incident.resolvedAt ? (
                 <span>
                   Resolved{' '}
                   <time dateTime={incident.resolvedAt}>
-                    {format(new Date(incident.resolvedAt), 'PPp')}
+                    {formatter.dateTime(incident.resolvedAt)}
                   </time>
                 </span>
               ) : null}
@@ -92,7 +93,7 @@ const IncidentCard = ({ incident, onAddUpdate, onDelete }: IncidentCardProps) =>
                 </span>
               </span>
               <time className="text-muted-foreground" dateTime={latestUpdate.createdAt}>
-                {format(new Date(latestUpdate.createdAt), 'PPp')}
+                {formatter.dateTime(latestUpdate.createdAt)}
               </time>
             </div>
             <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">
@@ -117,7 +118,7 @@ const IncidentCard = ({ incident, onAddUpdate, onDelete }: IncidentCardProps) =>
                       {INCIDENT_STATUS_LABEL[update.status]}
                     </span>
                     <time className="text-muted-foreground text-xs" dateTime={update.createdAt}>
-                      {format(new Date(update.createdAt), 'PPp')}
+                      {formatter.dateTime(update.createdAt)}
                     </time>
                   </div>
                   <p className="text-muted-foreground mt-1 whitespace-pre-wrap break-words text-sm leading-relaxed">

@@ -9,6 +9,7 @@ import {
   describeRecurrence,
   type MaintenanceRecurrence,
 } from '@/entities/maintenance-window';
+import { DATE_PATTERNS } from '@/shared/lib/date';
 import { cn } from '@/shared/lib/utils';
 import { Button } from '@statter/ui/components/button';
 import { Calendar } from '@statter/ui/components/calendar';
@@ -36,8 +37,7 @@ interface MaintenanceSchedulePickerProps {
   onChange: (value: ScheduleValue) => void;
 }
 
-const pad = (n: number) => String(n).padStart(2, '0');
-const dateToYmd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dateToYmd = (d: Date) => format(d, DATE_PATTERNS.dateInput);
 const ymdToDate = (ymd: string): Date | undefined => {
   if (!ymd) return undefined;
   const [y, m, d] = ymd.split('-').map(Number);
@@ -100,6 +100,10 @@ const buildPresets = (): Preset[] => [
   },
 ];
 
+/**
+ * The picker edits wall-clock values that are already expressed in the user's
+ * zone, so these are formatted as-is — converting again would shift them twice.
+ */
 const triggerLabel = (v: ScheduleValue): string => {
   if (v.recurrence === 'once') {
     const start = localInputToDate(v.startsAt);

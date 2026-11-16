@@ -9,6 +9,7 @@ import { monitorApi } from '@/shared/api';
 import { Badge, type badgeVariants } from '@statter/ui/components/badge';
 import { Button } from '@statter/ui/components/button';
 import { Skeleton } from '@statter/ui/components/skeleton';
+import { useDateFormatter } from '@/shared/lib/date';
 import { cn } from '@/shared/lib/utils';
 import type { VariantProps } from 'class-variance-authority';
 import { Card } from '@statter/ui/components';
@@ -63,6 +64,7 @@ const MonitorsUsage = ({ used, limit }: { used: number; limit: number | null }) 
 };
 
 const BillingSummaryCard = () => {
+  const formatter = useDateFormatter();
   const subscriptionQuery = useSubscription();
   const monitorsCountQuery = useMonitorsCount();
   const { openPortal, isOpeningPortal, cancelSubscription, isCanceling } = useBillingPortal();
@@ -101,11 +103,7 @@ const BillingSummaryCard = () => {
             <p className="text-sm text-muted-foreground">
               {subscription.cancelAtPeriodEnd ? 'Access ends on ' : 'Renews on '}
               <span className="text-foreground/80">
-                {new Date(subscription.currentPeriodEnd).toLocaleDateString(undefined, {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric',
-                })}
+                {formatter.longDate(subscription.currentPeriodEnd)}
               </span>
             </p>
           )}

@@ -1,7 +1,9 @@
+'use client';
+
 import Link from 'next/link';
-import { format } from 'date-fns';
 import { Activity, CalendarDays, Globe, Link2, Tag as TagIcon, UserRound } from 'lucide-react';
 import type { Monitor } from '@/entities';
+import { useDateFormatter } from '@/shared/lib/date';
 import { Badge } from '@statter/ui/components/badge';
 import { Checkbox } from '@statter/ui/components/checkbox';
 import { monitorStatusClass } from '@/entities/monitor';
@@ -27,6 +29,7 @@ const MonitorListItem = ({
   onEdit,
   onDelete,
 }: MonitorListItemProps) => {
+  const formatter = useDateFormatter();
   const has = (property: string) => displayProperties.includes(property);
   const showLocation = has('region') || has('type');
   const locationLabel = [has('region') ? monitor.region.toUpperCase() : null, has('type') ? monitor.type.toUpperCase() : null]
@@ -111,7 +114,7 @@ const MonitorListItem = ({
               {has('createdAt') ? (
                 <span className="inline-flex items-center gap-1.5 tabular-nums">
                   <CalendarDays className="size-3.5" />
-                  {format(new Date(monitor.createdAt), 'MMM d, yyyy')}
+                  {formatter.mediumDate(monitor.createdAt)}
                 </span>
               ) : null}
               {has('user') && monitor.createdById ? (

@@ -5,6 +5,7 @@ export interface UpdateAvatarPayload {
 export interface UpdateProfilePayload {
   firstName: string;
   lastName?: string | null;
+  timezone?: string;
 }
 
 export interface RequestPasswordChangeResponse {

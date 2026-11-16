@@ -1,4 +1,6 @@
+import { subDays } from 'date-fns';
 import type { MonitorDailyUptime } from '@/entities';
+import { formatInTimezone, UTC_TIMEZONE } from '@/shared/lib/date';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@statter/ui/components/tooltip';
 
 type SegmentStatus = 'up' | 'degraded' | 'down' | 'nodata';
@@ -29,24 +31,24 @@ interface UptimeBarProps {
   dailyUptime: MonitorDailyUptime[];
 }
 
+/**
+ * The API aggregates checks into UTC days, so a slot is identified — and
+ * labelled — by its UTC calendar date. Rendering a UTC bucket in the viewer's
+ * zone would shift the label onto a neighbouring day, which is why this one
+ * bar stays in UTC while every instant elsewhere follows the user's zone.
+ */
+const dayKey = (value: Date | string): string =>
+  formatInTimezone(value, 'dateInput', UTC_TIMEZONE, '');
+
 const UptimeBar = ({ dailyUptime }: UptimeBarProps) => {
   // Build a 30-slot array (oldest → newest), filling missing days with nodata.
   const today = new Date();
-  today.setHours(0, 0, 0, 0);
 
-  const byDay = new Map(
-    dailyUptime.map((d) => {
-      const day = new Date(d.day);
-      day.setHours(0, 0, 0, 0);
-      return [day.getTime(), d];
-    })
-  );
+  const byDay = new Map(dailyUptime.map((d) => [dayKey(d.day), d]));
 
   const segments = Array.from({ length: 30 }, (_, i) => {
-    const day = new Date(today);
-    day.setDate(today.getDate() - (29 - i));
-    const data = byDay.get(day.getTime());
-    return { day, data };
+    const day = subDays(today, 29 - i);
+    return { day, data: byDay.get(dayKey(day)) };
   });
 
   return (
@@ -54,7 +56,7 @@ const UptimeBar = ({ dailyUptime }: UptimeBarProps) => {
       {segments.map(({ day, data }, i) => {
         const status: SegmentStatus =
           data && data.hasData ? segmentStatus(data.uptimePct) : 'nodata';
-        const label = day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const label = formatInTimezone(day, 'monthDay', UTC_TIMEZONE);
         const tooltip =
           data && data.hasData
             ? `${label} — ${data.uptimePct}% uptime (${formatDowntime(data.downtimeSeconds)})`

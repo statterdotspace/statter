@@ -12,6 +12,8 @@ export interface User {
   isTwoFactorEnabled: boolean;
   role: 'ADMIN' | 'USER';
   provider: 'EMAIL' | 'GOOGLE' | 'GITHUB' | 'GITLAB';
+  /** IANA timezone every date in the UI is rendered in, e.g. `Europe/Kyiv`. */
+  timezone: string;
 }
 
 export interface LoginPayload {

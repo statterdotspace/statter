@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
@@ -19,6 +19,7 @@ import {
   AlertDialogTrigger,
 } from '@statter/ui/components/alert-dialog';
 import { Button } from '@statter/ui/components/button';
+import { Combobox } from '@statter/ui/components/combobox-select';
 import {
   Card,
   CardContent,
@@ -33,6 +34,12 @@ import { Skeleton } from '@statter/ui/components/skeleton';
 import { Switch } from '@statter/ui/components/switch';
 import { authApi, getErrorMessage } from '@/shared/api';
 import { ROUTES, WORKSPACE_COOKIE_NAME } from '@/shared/config';
+import {
+  browserTimezone,
+  createDateFormatter,
+  listTimezones,
+  timezoneOffsetLabel,
+} from '@/shared/lib/date';
 import { confirmPasswordChangeSchema, updateProfileSchema } from '@/entities';
 import type { User } from '@/entities';
 import type { useProfileSettings } from '@/features/user';
@@ -57,8 +64,32 @@ const AccountSettings = ({ user, isLoading, hooks }: AccountSettingsProps) => {
     values: {
       firstName: user?.firstName ?? '',
       lastName: user?.lastName ?? '',
+      // A user who has never picked a zone sees the browser's, not UTC.
+      timezone: user?.timezone || browserTimezone(),
     },
   });
+
+  const selectedTimezone = profileForm.watch('timezone');
+
+  // ~400 zones, each needing an `Intl` lookup for its offset — build once.
+  const timezoneOptions = useMemo(
+    () =>
+      listTimezones().map((zone) => {
+        const offset = timezoneOffsetLabel(zone);
+        return {
+          value: zone,
+          label: offset ? `${zone} (${offset})` : zone,
+          keywords: zone.replace(/[_/]/g, ' '),
+        };
+      }),
+    []
+  );
+
+  // "Right now it is 22:30" is the fastest way to confirm the right zone.
+  const timezonePreview = useMemo(
+    () => createDateFormatter(selectedTimezone).dateTime(new Date()),
+    [selectedTimezone]
+  );
 
   const passwordForm = useForm<ConfirmPasswordForm>({
     resolver: zodResolver(confirmPasswordChangeSchema),
@@ -69,6 +100,7 @@ const AccountSettings = ({ user, isLoading, hooks }: AccountSettingsProps) => {
     await hooks.updateProfileMutation.mutateAsync({
       firstName: values.firstName,
       lastName: values.lastName ?? null,
+      timezone: values.timezone,
     });
   });
 
@@ -116,12 +148,15 @@ const AccountSettings = ({ user, isLoading, hooks }: AccountSettingsProps) => {
       {/* Name */}
       <Card>
         <CardHeader>
-          <CardTitle>Full Name</CardTitle>
-          <CardDescription>Update your first and last name.</CardDescription>
+          <CardTitle>Profile</CardTitle>
+          <CardDescription>
+            Your name and the timezone every date in the app is shown in.
+          </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {isLoading ? (
             <>
+              <Skeleton className="h-10 rounded-lg" />
               <Skeleton className="h-10 rounded-lg" />
               <Skeleton className="h-10 rounded-lg" />
             </>
@@ -147,6 +182,29 @@ const AccountSettings = ({ user, isLoading, hooks }: AccountSettingsProps) => {
                   placeholder="Last name"
                   {...profileForm.register('lastName')}
                 />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="timezone">Timezone</Label>
+                <Combobox
+                  id="timezone"
+                  options={timezoneOptions}
+                  placeholder="Select a timezone"
+                  searchPlaceholder="Search timezones..."
+                  emptyState="No timezone found."
+                  value={selectedTimezone ?? null}
+                  onValueChange={(value) =>
+                    profileForm.setValue('timezone', value, { shouldDirty: true })
+                  }
+                />
+                <p className="text-xs text-muted-foreground">
+                  Dates, incident timelines and charts are rendered in this zone. Right now it is{' '}
+                  {timezonePreview} there.
+                </p>
+                {profileForm.formState.errors.timezone && (
+                  <p className="text-sm text-destructive">
+                    {profileForm.formState.errors.timezone.message}
+                  </p>
+                )}
               </div>
             </form>
           )}

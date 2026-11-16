@@ -7,6 +7,7 @@ import {
   sslGradeClass,
   type SslSnapshot,
 } from '@/entities/ssl';
+import { useDateFormatter } from '@/shared/lib/date';
 import { cn } from '@/shared/lib/utils';
 import { Badge } from '@statter/ui/components/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
@@ -15,9 +16,6 @@ interface SslCertificateCardProps {
   snapshot: SslSnapshot | null;
   isLoading: boolean;
 }
-
-const formatDate = (value: string | null) =>
-  value ? new Date(value).toLocaleDateString('uk-UA', { dateStyle: 'long' }) : '—';
 
 /** "Yes · 1y" reads better than a raw second count next to a boolean. */
 const formatHsts = (enabled: boolean, maxAgeSeconds: number | null) => {
@@ -32,6 +30,8 @@ const formatHsts = (enabled: boolean, maxAgeSeconds: number | null) => {
  * suite is the one that shows up in an audit.
  */
 const SslCertificateCard = ({ snapshot, isLoading }: SslCertificateCardProps) => {
+  const formatter = useDateFormatter();
+
   if (isLoading) {
     return <div className="h-56 animate-pulse rounded-2xl bg-neutral-100" />;
   }
@@ -40,7 +40,7 @@ const SslCertificateCard = ({ snapshot, isLoading }: SslCertificateCardProps) =>
 
   const facts: [string, string][] = [
     ['Issuer', snapshot.issuer ?? '—'],
-    ['Expires', formatDate(snapshot.expiresAt)],
+    ['Expires', formatter.longDate(snapshot.expiresAt)],
     ['Protocol', snapshot.protocol ?? '—'],
     ['Cipher', snapshot.cipherName ?? '—'],
     ['Forward secrecy', snapshot.forwardSecrecy ? 'Yes' : 'No'],
@@ -73,11 +73,7 @@ const SslCertificateCard = ({ snapshot, isLoading }: SslCertificateCardProps) =>
           ) : null}
         </div>
         <CardDescription>
-          {snapshot.host}:{snapshot.port} · checked{' '}
-          {new Date(snapshot.checkedAt).toLocaleString('uk-UA', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-          })}
+          {snapshot.host}:{snapshot.port} · checked {formatter.dateTime(snapshot.checkedAt)}
         </CardDescription>
       </CardHeader>
 
@@ -106,7 +102,7 @@ const SslCertificateCard = ({ snapshot, isLoading }: SslCertificateCardProps) =>
                   {index > 0 ? <ChevronRight className="size-3 text-neutral-300" /> : null}
                   <span
                     className="rounded-md border border-neutral-200 px-1.5 py-0.5"
-                    title={`Valid to ${formatDate(link.validTo)}${link.keyBits ? ` · ${link.keyBits}-bit` : ''}`}
+                    title={`Valid to ${formatter.longDate(link.validTo)}${link.keyBits ? ` · ${link.keyBits}-bit` : ''}`}
                   >
                     {link.subject ?? 'Unknown'}
                     {link.isRoot ? ' (root)' : ''}

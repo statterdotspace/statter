@@ -11,6 +11,7 @@ import type {
   MaintenanceWindow,
 } from '@/entities/maintenance-window';
 import { getErrorMessage, maintenanceWindowApi } from '@/shared/api';
+import { useTimezone } from '@/shared/lib/date';
 import {
   buildMaintenanceDefaults,
   maintenanceFormToPayload,
@@ -19,20 +20,21 @@ import {
 
 export const useEditMaintenanceWindow = () => {
   const queryClient = useQueryClient();
+  const timezone = useTimezone();
   const [editingWindow, setEditingWindow] = useState<MaintenanceWindow | null>(null);
 
   const form = useForm<CreateMaintenanceWindowForm>({
     resolver: zodResolver(createMaintenanceWindowSchema) as never,
-    defaultValues: buildMaintenanceDefaults(),
+    defaultValues: buildMaintenanceDefaults(timezone),
   });
 
   useEffect(() => {
-    if (editingWindow) form.reset(maintenanceWindowToForm(editingWindow));
-  }, [editingWindow, form]);
+    if (editingWindow) form.reset(maintenanceWindowToForm(editingWindow, timezone));
+  }, [editingWindow, form, timezone]);
 
   const mutation = useMutation({
     mutationFn: async ({ id, values }: { id: string; values: CreateMaintenanceWindowForm }) =>
-      maintenanceWindowApi.update(id, maintenanceFormToPayload(values)),
+      maintenanceWindowApi.update(id, maintenanceFormToPayload(values, timezone)),
     onSuccess: async () => {
       toast.success('Maintenance window updated');
       await queryClient.invalidateQueries({ queryKey: ['maintenance-windows'] });

@@ -41,4 +41,7 @@ export class UserResponseDto {
 
   @Expose()
   provider!: EnumUserProvider;
+
+  @Expose()
+  timezone!: string;
 }

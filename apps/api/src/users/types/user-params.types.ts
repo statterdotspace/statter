@@ -10,6 +10,7 @@ export interface CreateUserParams {
   passwordHash?: string | null;
   verifiedAt?: Date | null;
   isTwoFactorEnabled?: boolean;
+  timezone?: string;
 }
 
 export interface UpdateUserParams {
@@ -22,4 +23,5 @@ export interface UpdateUserParams {
   verifiedAt?: Date | null;
   isTwoFactorEnabled?: boolean;
   passwordHash?: string | null;
+  timezone?: string;
 }

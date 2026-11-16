@@ -1,3 +1,5 @@
+'use client';
+
 import {
   Empty,
   EmptyHeader,
@@ -7,6 +9,7 @@ import {
 } from '@statter/ui/components/empty';
 import { Activity, TriangleAlert } from 'lucide-react';
 import type { Incident } from '@/entities';
+import { useDateFormatter } from '@/shared/lib/date';
 import { Badge } from '@statter/ui/components/badge';
 import {
   Card,
@@ -30,14 +33,6 @@ interface MonitorIncidentsCardProps {
   isLoading: boolean;
 }
 
-const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-
 const formatDuration = (startedAt: string, resolvedAt: string | null): string => {
   const end = resolvedAt ? new Date(resolvedAt).getTime() : Date.now();
   const seconds = Math.max(0, (end - new Date(startedAt).getTime()) / 1000);
@@ -52,6 +47,8 @@ const formatDuration = (startedAt: string, resolvedAt: string | null): string =>
 };
 
 const MonitorIncidentsCard = ({ incidents, isLoading }: MonitorIncidentsCardProps) => {
+  const formatter = useDateFormatter();
+
   return (
     <Card>
       <CardHeader>
@@ -87,7 +84,9 @@ const MonitorIncidentsCard = ({ incidents, isLoading }: MonitorIncidentsCardProp
               ) : incidents.length > 0 ? (
                 incidents.map((incident) => (
                   <TableRow key={incident.id}>
-                    <TableCell>{formatDateTime(incident.startedAt)}</TableCell>
+                    <TableCell>
+                      {formatter.pattern(incident.startedAt, 'dayMonthTime')}
+                    </TableCell>
                     <TableCell className="tabular-nums">
                       {formatDuration(incident.startedAt, incident.resolvedAt)}
                     </TableCell>
@@ -105,7 +104,7 @@ const MonitorIncidentsCard = ({ incidents, isLoading }: MonitorIncidentsCardProp
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {incident.resolvedAt ? formatDateTime(incident.resolvedAt) : '—'}
+                      {formatter.pattern(incident.resolvedAt, 'dayMonthTime')}
                     </TableCell>
                   </TableRow>
                 ))
