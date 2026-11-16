@@ -16,6 +16,7 @@ import {
   MonitorIncidentsCard,
   MonitorKpiGrid,
   MonitorLatencyChartCard,
+  MonitorRegionsCard,
   MonitorUptimeReportCard,
   RequestWaterfallCard,
 } from '@/widgets/monitors';
@@ -62,6 +63,7 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
       void queryClient.invalidateQueries({ queryKey: ['monitor-stats', monitorId] });
       void queryClient.invalidateQueries({ queryKey: ['monitor-uptime-summary', monitorId] });
       void queryClient.invalidateQueries({ queryKey: ['monitor-incidents', monitorId] });
+      void queryClient.invalidateQueries({ queryKey: ['monitor-regions', monitorId] });
     },
     [monitorId, queryClient]
   );
@@ -95,6 +97,9 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
 
         {monitor.type === 'heartbeat' && <MonitorHeartbeatCard monitor={monitor} />}
 
+        {/* A heartbeat is pushed, not checked from anywhere — no regions to show. */}
+        {monitor.type !== 'heartbeat' && <MonitorRegionsCard monitor={monitor} />}
+
         <MonitorKpiGrid
           isLoading={insights.isLoading}
           hasData={insights.hasUptimeData}
@@ -107,8 +112,8 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
           sloTargetPct={monitor.sloTargetPct}
         />
 
-        <div>
-          <p className="mb-1.5 text-xs font-medium text-neutral-500 uppercase tracking-wide">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs font-medium tracking-wide text-neutral-500 uppercase">
             30-day uptime
           </p>
           <UptimeBar dailyUptime={insights.dailyUptime} />

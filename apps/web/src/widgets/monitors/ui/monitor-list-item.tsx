@@ -32,7 +32,7 @@ const MonitorListItem = ({
   const formatter = useDateFormatter();
   const has = (property: string) => displayProperties.includes(property);
   const showLocation = has('region') || has('type');
-  const locationLabel = [has('region') ? monitor.region.toUpperCase() : null, has('type') ? monitor.type.toUpperCase() : null]
+  const locationLabel = [has('region') ? (monitor.regions ?? []).map((region) => region.toUpperCase()).join(', ') : null, has('type') ? monitor.type.toUpperCase() : null]
     .filter(Boolean)
     .join(' · ');
 

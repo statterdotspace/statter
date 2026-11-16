@@ -7,7 +7,8 @@ describe('Monitor dependency handling', () => {
   it('detects an active incident on the parent chain', async () => {
     const incidentRepo = {} as any;
     const monitorRepo = {
-      findOne: jest.fn()
+      findOne: jest
+        .fn()
         .mockResolvedValueOnce({ id: 'child', parentId: 'gateway', activeIncidentId: null })
         .mockResolvedValueOnce({ id: 'gateway', parentId: null, activeIncidentId: 'incident-1' }),
     } as any;
@@ -22,13 +23,17 @@ describe('Monitor dependency handling', () => {
     const checkRepo = {} as any;
     const service = new MonitorService(monitorRepo, checkRepo);
 
-    await expect(service.validateParentRelationship('workspace-1', 'child', 'child')).rejects.toThrow(
-      BadRequestException
-    );
+    await expect(
+      service.validateParentRelationship('workspace-1', 'child', 'child')
+    ).rejects.toThrow(BadRequestException);
 
-    monitorRepo.findOne.mockResolvedValueOnce({ id: 'gateway', parentId: 'child', workspaceId: 'workspace-1' });
-    await expect(service.validateParentRelationship('workspace-1', 'child', 'gateway')).rejects.toThrow(
-      BadRequestException
-    );
+    monitorRepo.findOne.mockResolvedValueOnce({
+      id: 'gateway',
+      parentId: 'child',
+      workspaceId: 'workspace-1',
+    });
+    await expect(
+      service.validateParentRelationship('workspace-1', 'child', 'gateway')
+    ).rejects.toThrow(BadRequestException);
   });
 });

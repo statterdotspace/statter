@@ -1,5 +1,5 @@
 import { Exclude, Expose, Transform } from 'class-transformer';
-import { SubscriptionOrm, WorkspacePlan } from '@statter/database';
+import { SubscriptionOrm, WorkspaceAlertingSettings, WorkspacePlan } from '@statter/database';
 import { getEffectivePlan } from '../../../billing/helpers/get-effective-plan';
 
 @Exclude()
@@ -32,6 +32,13 @@ export class WorkspaceResponseDto {
 
   @Expose()
   membersCount!: number;
+
+  /**
+   * Workspace-wide alerting policy. Null means every rule is left at its
+   * default — the dashboard explains what that default resolves to.
+   */
+  @Expose()
+  alertingSettings!: WorkspaceAlertingSettings | null;
 
   @Expose()
   createdAt!: Date;

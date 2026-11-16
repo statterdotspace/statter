@@ -8,6 +8,7 @@ export { MonitorUptimeReportCard } from './ui/monitor-uptime-report-card';
 export { MonitorLatencyChartCard } from './ui/monitor-latency-chart-card';
 export { MonitorIncidentsCard } from './ui/monitor-incidents-card';
 export { MonitorHeartbeatCard } from './ui/monitor-heartbeat-card';
+export { MonitorRegionsCard } from './ui/monitor-regions-card';
 export { RequestWaterfallCard } from './ui/request-waterfall-card';
 export { MonitorList } from './ui/monitor-list';
 export { useMonitorsDisplay } from './model/use-monitors-display';

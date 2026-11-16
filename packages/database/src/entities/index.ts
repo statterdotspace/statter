@@ -9,6 +9,7 @@ export * from './invitations.entity';
 export * from './tag.entity';
 export * from './monitor-tag.entity';
 export * from './monitor.entity';
+export * from './monitor-region-state.entity';
 export * from './notification.entity';
 export * from './subscription.entity';
 export * from './incident.entity';

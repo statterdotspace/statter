@@ -54,45 +54,67 @@ export class MonitorDispatchService implements OnModuleInit {
         .limit(batchSize)
         .getMany();
 
-      if (dueMonitors.length > 0) {
-        await Promise.all(
-          dueMonitors.map(async (monitor) => {
-            const job: CheckJobPayload = {
-              jobId: randomUUID(),
-              monitorId: monitor.id,
-              workspaceId: monitor.workspaceId,
-              url: monitor.url ?? null,
-              type: monitor.type,
-              region: monitor.region,
-              timeoutMs: monitor.timeoutMs,
-              expectedStatus: monitor.expectedStatus ?? null,
-              degradedThresholdMs: monitor.degradedThresholdMs ?? null,
-              // Only an armed budget travels with the job — the worker uses it
-              // to mark checks degraded against the same ceiling the API pages on.
-              latencyBudget:
-                monitor.latencyBudget?.enabled === true
-                  ? {
-                      percentile: monitor.latencyBudget.percentile,
-                      thresholdMs: monitor.latencyBudget.thresholdMs,
-                      forConsecutiveChecks: monitor.latencyBudget.forConsecutiveChecks,
-                    }
-                  : null,
-              config: monitor.config ?? null,
-              queuedAt: now.toISOString(),
-            };
+      // One job per monitor × region: the same check runs in every location the
+      // monitor names, each through that region's own queue.
+      const jobsByMonitor = dueMonitors.map((monitor) => ({
+        monitor,
+        regions: [...new Set(monitor.regions ?? [])],
+      }));
 
-            await this.rabbitMqPublisherService.publishCheckJob(job);
-          })
+      const dispatchable = jobsByMonitor.filter((entry) => entry.regions.length > 0);
+      const skipped = jobsByMonitor.length - dispatchable.length;
+
+      if (skipped > 0) {
+        this.logger.warn(`${skipped} due monitor(s) have no regions configured and were skipped`);
+      }
+
+      if (dispatchable.length > 0) {
+        await Promise.all(
+          dispatchable.flatMap(({ monitor, regions }) =>
+            regions.map(async (region) => {
+              const job: CheckJobPayload = {
+                jobId: randomUUID(),
+                monitorId: monitor.id,
+                workspaceId: monitor.workspaceId,
+                url: monitor.url ?? null,
+                type: monitor.type,
+                region,
+                timeoutMs: monitor.timeoutMs,
+                expectedStatus: monitor.expectedStatus ?? null,
+                degradedThresholdMs: monitor.degradedThresholdMs ?? null,
+                // Only an armed budget travels with the job — the worker uses it
+                // to mark checks degraded against the same ceiling the API pages on.
+                latencyBudget:
+                  monitor.latencyBudget?.enabled === true
+                    ? {
+                        percentile: monitor.latencyBudget.percentile,
+                        thresholdMs: monitor.latencyBudget.thresholdMs,
+                        forConsecutiveChecks: monitor.latencyBudget.forConsecutiveChecks,
+                      }
+                    : null,
+                config: monitor.config ?? null,
+                queuedAt: now.toISOString(),
+              };
+
+              await this.rabbitMqPublisherService.publishCheckJob(job);
+            })
+          )
         );
 
+        // `last_queued_at` is stamped once per monitor, not once per job: the
+        // interval belongs to the monitor, so N regions on one tick must not
+        // make the next tick come sooner or later than `interval_seconds`.
         await this.monitorRepo
           .createQueryBuilder()
           .update()
           .set({ lastQueuedAt: () => "DATE_TRUNC('second', NOW())" })
-          .whereInIds(dueMonitors.map((monitor) => monitor.id))
+          .whereInIds(dispatchable.map(({ monitor }) => monitor.id))
           .execute();
       }
-      this.logger.debug(`Dispatch tick completed: published=${dueMonitors.length}`);
+      const publishedJobs = dispatchable.reduce((total, entry) => total + entry.regions.length, 0);
+      this.logger.debug(
+        `Dispatch tick completed: monitors=${dispatchable.length} jobs=${publishedJobs}`
+      );
     } catch (error) {
       this.logger.error('Scheduler tick failed', error);
     } finally {

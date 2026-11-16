@@ -9,7 +9,13 @@ import {
 } from 'typeorm';
 import { MonitorOrm } from './monitor.entity';
 import { UserOrm } from './user.entity';
-import { CheckStatus, IncidentSeverity, IncidentStatus, IncidentTrigger } from './enums';
+import {
+  CheckStatus,
+  IncidentSeverity,
+  IncidentStatus,
+  IncidentTrigger,
+  MonitorRegion,
+} from './enums';
 
 @Entity('incidents')
 @Index(['monitorId', 'status'])
@@ -52,6 +58,20 @@ export class IncidentOrm {
   /** Human-readable one-liner, e.g. "Certificate expires in 7 day(s)". */
   @Column({ type: 'text', nullable: true })
   summary!: string | null;
+
+  /**
+   * The regions that had independently confirmed the failure when this incident
+   * opened. Empty for incidents that are not availability-driven (a latency
+   * budget breaks on the aggregate, not in one location).
+   */
+  @Column({
+    name: 'affected_regions',
+    type: 'enum',
+    enum: MonitorRegion,
+    array: true,
+    default: () => `'{}'`,
+  })
+  affectedRegions!: MonitorRegion[];
 
   @Column({ name: 'started_at', type: 'timestamptz' })
   startedAt!: Date;

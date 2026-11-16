@@ -40,8 +40,9 @@ export class MonitorResponseDto {
   @Expose()
   config?: Record<string, unknown> | null;
 
+  /** Every region this monitor is checked from. */
   @Expose()
-  region!: MonitorRegion;
+  regions!: MonitorRegion[];
 
   @Expose()
   intervalSeconds!: number;

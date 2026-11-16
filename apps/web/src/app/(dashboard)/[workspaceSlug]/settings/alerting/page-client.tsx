@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { AlertingBoard } from '@/features/alerting';
+import { AlertingBoard, ConfirmationPolicyCard } from '@/features/alerting';
 import { escalationPolicyApi, notificationsApi, onCallScheduleApi } from '@/shared/api';
 import { PageContainer, PageContent } from '@/shared/ui/page-wrapper';
 
@@ -40,6 +40,7 @@ const SettingsAlertingPageClient = () => {
           </p>
         </div>
         <AlertingBoard notifications={notifications} policies={policies} schedules={schedules} />
+        <ConfirmationPolicyCard />
       </PageContent>
     </PageContainer>
   );

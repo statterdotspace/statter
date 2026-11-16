@@ -12,7 +12,7 @@ export class MonitorParentGuard implements CanActivate {
     const monitorId = request.monitor?.id ?? null;
     const parentId = request.body?.parentId ?? null;
 
-    if (!workspaceId || (parentId === undefined || parentId === null)) {
+    if (!workspaceId || parentId === undefined || parentId === null) {
       return true;
     }
 

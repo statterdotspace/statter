@@ -64,3 +64,18 @@ export interface LatencyBudgetConfig {
   /** Consecutive breaching checks before an incident opens. */
   forConsecutiveChecks: number;
 }
+
+/**
+ * Workspace-wide alerting policy. Today it carries only the multi-region
+ * confirmation rule; further workspace-level alerting knobs belong here rather
+ * than as a new column each.
+ */
+export interface WorkspaceAlertingSettings {
+  /**
+   * How many regions must independently confirm a monitor is down before an
+   * incident opens. `null` means "decide from the monitor": a single-region
+   * monitor needs one confirmation, a monitor watched from two or more regions
+   * needs two. Always clamped to the monitor's own region count.
+   */
+  requiredRegionConfirmations: number | null;
+}

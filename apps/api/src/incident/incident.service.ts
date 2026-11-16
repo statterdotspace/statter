@@ -76,6 +76,7 @@ export class IncidentService {
       escalationPolicyId: details.escalationPolicyId ?? null,
       escalationTier: 0,
       escalationNextAt: details.escalationNextAt ?? null,
+      affectedRegions: details.affectedRegions ?? [],
     });
 
     await this.monitorRepo.update(monitor.id, {
@@ -282,6 +283,61 @@ export class IncidentService {
   }
 
   /**
+   * The window a monitor was actually being watched in, used by every uptime
+   * figure on the page. Without it an incident that never got resolved (because
+   * results simply stopped arriving) would be counted as downtime for every day
+   * since, painting the whole bar red for a monitor nobody was checking.
+   *
+   * A heartbeat has no checks of its own — the overdue runner is its observer —
+   * so it stays observed while it is active. Everything else is observed until
+   * a few intervals after its last result, so a late check does not punch a
+   * hole in the day.
+   */
+  private static readonly OBSERVED_BOUNDS_CTE = `
+      bounds AS (
+        SELECT
+          m.created_at AS observed_from,
+          (m.type = 'heartbeat') AS is_heartbeat,
+          CASE
+            WHEN m.type = 'heartbeat' AND m.status = 'active' THEN now()
+            ELSE LEAST(
+              now(),
+              COALESCE(m.last_check_at, m.created_at)
+                + make_interval(secs => GREATEST(COALESCE(m.interval_seconds, 60) * 3, 300))
+            )
+          END AS observed_to
+        FROM monitors m
+        WHERE m.id = $1
+      )`;
+
+  /**
+   * Incidents with an end we can actually defend. A resolved one ends when it
+   * was resolved; an open one ends at the newest failing result — never later
+   * than the observed window — so an incident nobody ever closed (because the
+   * checks simply stopped) does not keep accruing downtime forever. A heartbeat
+   * writes no failing checks, so its open incidents run to the observed end.
+   */
+  private static readonly OBSERVED_INCIDENTS_CTE = `
+      inc AS (
+        SELECT
+          i.started_at,
+          CASE
+            WHEN i.resolved_at IS NOT NULL THEN i.resolved_at
+            WHEN b.is_heartbeat THEN b.observed_to
+            ELSE LEAST(b.observed_to, COALESCE((
+              SELECT MAX(c.checked_at)
+              FROM checks c
+              WHERE c.monitor_id = i.monitor_id
+                AND c.checked_at >= i.started_at
+                AND c.status <> 'up'
+            ), i.started_at))
+          END AS ended_at
+        FROM incidents i
+        CROSS JOIN bounds b
+        WHERE i.monitor_id = $1
+      )`;
+
+  /**
    * Per-period uptime/downtime report for a single monitor, derived from
    * incidents — the single source of truth for downtime across the whole page.
    * Downtime/longest/avg use each incident's duration clamped to the period
@@ -290,7 +346,8 @@ export class IncidentService {
   async getMonitorPeriodStats(monitorId: string): Promise<MonitorPeriodStatRaw[]> {
     return this.incidentRepo.query<MonitorPeriodStatRaw[]>(
       `
-      WITH periods(label, ord, start_at) AS (
+      WITH ${IncidentService.OBSERVED_BOUNDS_CTE},
+      periods(label, ord, start_at) AS (
         VALUES
           ('Last 24 hours',  1, now() - interval '24 hours'),
           ('Last 7 days',    2, now() - interval '7 days'),
@@ -298,15 +355,14 @@ export class IncidentService {
           ('Last 90 days',   4, now() - interval '90 days'),
           ('Last 12 months', 5, now() - interval '12 months')
       ),
-      inc AS (
-        SELECT started_at, COALESCE(resolved_at, now()) AS ended_at
-        FROM incidents
-        WHERE monitor_id = $1
-      )
+${IncidentService.OBSERVED_INCIDENTS_CTE}
       SELECT
         p.label,
         p.ord,
-        EXTRACT(EPOCH FROM (now() - p.start_at))::bigint AS window_seconds,
+        -- Uptime is a share of the time we were watching, not of wall clock.
+        GREATEST(0, EXTRACT(EPOCH FROM (
+          LEAST(now(), b.observed_to) - GREATEST(p.start_at, b.observed_from)
+        )))::bigint AS window_seconds,
         COUNT(i.started_at)::bigint AS incidents,
         COALESCE(SUM(
           GREATEST(0, EXTRACT(EPOCH FROM (LEAST(i.ended_at, now()) - GREATEST(i.started_at, p.start_at))))
@@ -318,8 +374,9 @@ export class IncidentService {
           GREATEST(0, EXTRACT(EPOCH FROM (LEAST(i.ended_at, now()) - GREATEST(i.started_at, p.start_at))))
         ) FILTER (WHERE i.started_at IS NOT NULL)), 0)::bigint AS avg_seconds
       FROM periods p
-      LEFT JOIN inc i ON i.ended_at > p.start_at
-      GROUP BY p.label, p.ord, p.start_at
+      CROSS JOIN bounds b
+      LEFT JOIN inc i ON i.ended_at > GREATEST(p.start_at, b.observed_from)
+      GROUP BY p.label, p.ord, p.start_at, b.observed_from, b.observed_to
       ORDER BY p.ord
       `,
       [monitorId]
@@ -334,31 +391,56 @@ export class IncidentService {
   async getMonitorDailyUptime(monitorId: string): Promise<MonitorDailyUptimeRaw[]> {
     return this.incidentRepo.query<MonitorDailyUptimeRaw[]>(
       `
-      WITH days AS (
+      WITH ${IncidentService.OBSERVED_BOUNDS_CTE},
+      days AS (
         SELECT generate_series(
           date_trunc('day', now()) - interval '29 days',
           date_trunc('day', now()),
           interval '1 day'
         ) AS day
       ),
-      inc AS (
-        SELECT started_at, COALESCE(resolved_at, now()) AS ended_at
-        FROM incidents
+      day_checks AS (
+        SELECT date_trunc('day', checked_at) AS day, COUNT(*) AS checks
+        FROM checks
         WHERE monitor_id = $1
+          AND checked_at >= date_trunc('day', now()) - interval '29 days'
+        GROUP BY 1
+      ),
+${IncidentService.OBSERVED_INCIDENTS_CTE},
+      per_day AS (
+        SELECT
+          d.day,
+          GREATEST(0, EXTRACT(EPOCH FROM (
+            LEAST(d.day + interval '1 day', b.observed_to) - GREATEST(d.day, b.observed_from)
+          )))::bigint AS day_seconds,
+          COALESCE(SUM(
+            GREATEST(0, EXTRACT(EPOCH FROM (
+              LEAST(i.ended_at, d.day + interval '1 day', b.observed_to)
+                - GREATEST(i.started_at, d.day, b.observed_from)
+            )))
+          ) FILTER (WHERE i.started_at IS NOT NULL), 0)::bigint AS downtime_seconds,
+          COALESCE(MAX(dc.checks), 0)::bigint AS checks,
+          b.is_heartbeat
+        FROM days d
+        CROSS JOIN bounds b
+        LEFT JOIN day_checks dc ON dc.day = d.day
+        LEFT JOIN inc i
+          ON i.ended_at > d.day
+         AND i.started_at < LEAST(d.day + interval '1 day', b.observed_to)
+        GROUP BY d.day, b.observed_from, b.observed_to, b.is_heartbeat
       )
       SELECT
-        d.day,
-        EXTRACT(EPOCH FROM (LEAST(d.day + interval '1 day', now()) - d.day))::bigint AS day_seconds,
-        COALESCE(SUM(
-          GREATEST(0, EXTRACT(EPOCH FROM (
-            LEAST(i.ended_at, d.day + interval '1 day', now()) - GREATEST(i.started_at, d.day)
-          )))
-        ) FILTER (WHERE i.started_at IS NOT NULL), 0)::bigint AS downtime_seconds
-      FROM days d
-      LEFT JOIN inc i
-        ON i.ended_at > d.day AND i.started_at < LEAST(d.day + interval '1 day', now())
-      GROUP BY d.day
-      ORDER BY d.day ASC
+        day,
+        -- A failing check is still a check, so a day with no checks at all is a
+        -- day nobody was watching: it reports as "no data" (grey) instead of
+        -- carrying an unresolved incident across weeks of silence as downtime.
+        -- A heartbeat has no checks of its own and is judged by its runner, so
+        -- it keeps whatever its incidents say.
+        CASE WHEN checks = 0 AND NOT is_heartbeat THEN 0 ELSE day_seconds END AS day_seconds,
+        CASE WHEN checks = 0 AND NOT is_heartbeat THEN 0 ELSE downtime_seconds END
+          AS downtime_seconds
+      FROM per_day
+      ORDER BY day ASC
       `,
       [monitorId]
     );

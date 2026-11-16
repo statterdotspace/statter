@@ -95,7 +95,7 @@ const MonitorTable = ({
                 ) : null}
                 {has('region') ? (
                   <TableCell className="text-muted-foreground">
-                    {monitor.region.toUpperCase()}
+                    {(monitor.regions ?? []).map((region) => region.toUpperCase()).join(', ')}
                   </TableCell>
                 ) : null}
                 {has('status') ? (

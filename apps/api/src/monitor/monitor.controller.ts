@@ -18,8 +18,8 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { MonitorOrm, MonitorType, UserOrm, WorkspaceOrm } from '@statter/database';
-import { toDto, toPaginatedDto } from '@statter/utils';
+import { MonitorOrm, MonitorRegion, MonitorType, UserOrm, WorkspaceOrm } from '@statter/database';
+import { resolveRequiredRegionConfirmations, toDto, toPaginatedDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { CurrentWorkspace } from '../workspace/decorators/current-workspace.decorator';
@@ -32,6 +32,10 @@ import { CreateMonitorDto } from './dto/request/create-monitor.dto';
 import { ListMonitorsQueryDto } from './dto/request/list-monitors-query.dto';
 import { UpdateMonitorDto } from './dto/request/update-monitor.dto';
 import { MonitorResponseDto } from './dto/response/monitor-response.dto';
+import { MonitorRegionCapabilitiesResponseDto } from './dto/response/monitor-region-capabilities-response.dto';
+import { MonitorRegionsResponseDto } from './dto/response/monitor-regions-response.dto';
+import { getMultiRegionCapabilities } from '../billing/helpers/get-multi-region-capabilities';
+import { getWorkspacePlan } from '../workspace/helpers/workspace-entitlement';
 import { extractDomain } from './lib/extract-domain';
 import { CurrentMonitor } from './decorators/current-monitor.decorator';
 import { MonitorConfigGuard } from './guards/monitor-config.guard';
@@ -40,8 +44,10 @@ import { MonitorHeartbeatPlanGuard } from './guards/monitor-heartbeat-plan.guard
 import { MonitorIntervalGuard } from './guards/monitor-interval.guard';
 import { MonitorLimitGuard } from './guards/monitor-limit.guard';
 import { MonitorParentGuard } from './guards/monitor-parent.guard';
+import { MonitorRegionPlanGuard } from './guards/monitor-region-plan.guard';
 import { MonitorWriteGuard } from './guards/monitor-write.guard';
 import { MonitorService } from './monitor.service';
+import { MonitorRegionStateService } from './monitor-region-state.service';
 import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
 import { SuccessResponseDto } from '../core/swagger/success-response.dto';
 import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
@@ -55,6 +61,7 @@ import { ApiPaginatedResponse } from '../core/swagger/api-paginated-response.dec
 export class MonitorController {
   constructor(
     private readonly monitorService: MonitorService,
+    private readonly monitorRegionStateService: MonitorRegionStateService,
     private readonly tagService: TagService
   ) {}
 
@@ -63,6 +70,7 @@ export class MonitorController {
     WorkspaceWriteGuard,
     MonitorLimitGuard,
     MonitorHeartbeatPlanGuard,
+    MonitorRegionPlanGuard,
     MonitorIntervalGuard,
     MonitorConfigGuard,
     MonitorParentGuard
@@ -94,7 +102,7 @@ export class MonitorController {
       url: isHeartbeat ? null : (dto.url ?? null),
       domain: isHeartbeat ? null : extractDomain(dto.url ?? null),
       type: dto.type,
-      region: dto.region,
+      regions: [...new Set(dto.regions)],
       intervalSeconds: dto.intervalSeconds,
       failureThreshold: isHeartbeat ? 1 : dto.failureThreshold,
       recoveryThreshold: isHeartbeat ? 1 : dto.recoveryThreshold,
@@ -115,6 +123,27 @@ export class MonitorController {
       ...monitor,
       tags,
       lastCheck: null,
+    });
+  }
+
+  /**
+   * What this workspace's plan allows for regions. The dashboard renders the
+   * locked multi-select from this rather than duplicating the matrix.
+   */
+  @Get('regions/capabilities')
+  @ApiOperation({
+    summary: 'Monitor region capabilities',
+    description:
+      'How many regions one monitor may be checked from on the current plan, the regions available, and the workspace confirmation policy.',
+  })
+  @ApiOkResponse({ type: MonitorRegionCapabilitiesResponseDto })
+  getRegionCapabilities(@CurrentWorkspace() workspace: WorkspaceOrm) {
+    const { maxRegions } = getMultiRegionCapabilities(getWorkspacePlan(workspace));
+
+    return toDto(MonitorRegionCapabilitiesResponseDto, {
+      maxRegions,
+      availableRegions: Object.values(MonitorRegion),
+      requiredRegionConfirmations: workspace.alertingSettings?.requiredRegionConfirmations ?? null,
     });
   }
 
@@ -186,11 +215,60 @@ export class MonitorController {
     });
   }
 
+  /**
+   * What each region currently thinks of this monitor — which locations see it
+   * up, which are voting down, and how many votes an incident needs.
+   */
+  @Get(':monitorId/regions')
+  @UseGuards(MonitorExistsGuard)
+  @ApiParam({ name: 'monitorId', format: 'uuid', description: 'Monitor id.' })
+  @ApiOperation({
+    summary: 'Per-region state',
+    description:
+      'The streak each region keeps for this monitor, plus how many regions must agree before an incident opens.',
+  })
+  @ApiOkResponse({ type: MonitorRegionsResponseDto })
+  async getRegionStates(
+    @Param('monitorId', ParseUUIDPipe) _monitorId: string,
+    @CurrentWorkspace() workspace: WorkspaceOrm,
+    @CurrentMonitor() monitor: MonitorOrm
+  ) {
+    const regions = [...new Set(monitor.regions ?? [])];
+    const stored = await this.monitorRegionStateService.findByMonitorId(monitor.id);
+    const byRegion = new Map(stored.map((state) => [state.region, state]));
+
+    // A region that has not reported yet still belongs in the list, as unknown.
+    const states = regions.map((region) => {
+      const state = byRegion.get(region);
+
+      return {
+        region,
+        lastStatus: state?.lastStatus ?? null,
+        lastCheckedAt: state?.lastCheckedAt ?? null,
+        lastLatencyMs: state?.lastLatencyMs ?? null,
+        consecutiveFailures: state?.consecutiveFailures ?? 0,
+        consecutiveSuccesses: state?.consecutiveSuccesses ?? 0,
+        isDown: state?.isDown ?? false,
+        firstFailureAt: state?.firstFailureAt ?? null,
+      };
+    });
+
+    return toDto(MonitorRegionsResponseDto, {
+      states,
+      requiredConfirmations: resolveRequiredRegionConfirmations(
+        workspace.alertingSettings?.requiredRegionConfirmations ?? null,
+        regions.length
+      ),
+      downCount: states.filter((state) => state.isDown).length,
+    });
+  }
+
   @Patch(':monitorId')
   @UseGuards(
     MonitorExistsGuard,
     MonitorWriteGuard,
     MonitorHeartbeatPlanGuard,
+    MonitorRegionPlanGuard,
     MonitorIntervalGuard,
     MonitorConfigGuard,
     MonitorParentGuard
@@ -219,10 +297,20 @@ export class MonitorController {
     }
     // A new ceiling invalidates the streak counted against the old one.
     if (dto.latencyBudget !== undefined) patch.consecutiveLatencyBreaches = 0;
+    // Dropping a region drops its vote with it, so an incident can never be
+    // held open by a location the monitor is no longer checked from.
+    if (dto.regions !== undefined) {
+      patch.regions = [...new Set(dto.regions)];
+    }
+
     const updated = await this.monitorService.updateMonitorById(monitor.id, patch);
 
     if (!updated) {
       throw new NotFoundException('Monitor not found');
+    }
+
+    if (dto.regions !== undefined) {
+      await this.monitorRegionStateService.deleteRegionsNotIn(updated.id, updated.regions ?? []);
     }
 
     const tags =

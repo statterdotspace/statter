@@ -2,6 +2,9 @@ import { MonitorEnvironment, MonitorRegion, MonitorStatus, MonitorType } from '@
 import { Type } from 'class-transformer';
 import { LatencyBudgetDto } from './latency-budget.dto';
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsEnum,
   IsInt,
@@ -39,8 +42,16 @@ export class CreateMonitorDto {
   @IsEnum(MonitorType)
   type!: MonitorType;
 
-  @IsEnum(MonitorRegion)
-  region!: MonitorRegion;
+  /**
+   * Every region the monitor is checked from. One job per region goes out on
+   * each tick; more than one region is a Business-plan feature.
+   */
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(4)
+  @ArrayUnique()
+  @IsEnum(MonitorRegion, { each: true })
+  regions!: MonitorRegion[];
 
   @IsOptional()
   @IsInt()

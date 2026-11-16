@@ -23,6 +23,10 @@ export interface NotificationPayload {
   tags: string[];
 
   workspaceId: string;
+  /**
+   * Where the failure was seen: the regions that confirmed it, falling back to
+   * the regions the monitor is watched from. Rendered as a plain list.
+   */
   region: string;
   status: CheckStatus;
   statusCode: number | null;

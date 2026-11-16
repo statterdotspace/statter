@@ -91,6 +91,9 @@ export class WorkspaceController {
       name: dto.name,
       logoUrl: dto.logoUrl,
       slug: dto.slug ? slugify(dto.slug) : undefined,
+      alertingSettings: dto.alertingSettings
+        ? { requiredRegionConfirmations: dto.alertingSettings.requiredRegionConfirmations }
+        : undefined,
     });
 
     return toDto(WorkspaceResponseDto, updated);

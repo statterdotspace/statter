@@ -2,6 +2,8 @@ import type {
   CreateMonitorPayload,
   Monitor,
   MonitorListQuery,
+  MonitorRegionCapabilities,
+  MonitorRegionsState,
   MonitorUptimeSummary,
   UpdateMonitorPayload,
 } from '@/entities';
@@ -38,6 +40,20 @@ const monitorApi = {
 
   async remove(monitorId: string): Promise<SuccessResponse> {
     const response = await apiClient.delete<SuccessResponse>(`/monitors/${monitorId}`);
+    return response.data;
+  },
+
+  /** What each region currently thinks of the monitor. */
+  async regionStates(monitorId: string): Promise<MonitorRegionsState> {
+    const response = await apiClient.get<MonitorRegionsState>(`/monitors/${monitorId}/regions`);
+    return response.data;
+  },
+
+  /** What the workspace plan allows when picking regions. */
+  async regionCapabilities(): Promise<MonitorRegionCapabilities> {
+    const response = await apiClient.get<MonitorRegionCapabilities>(
+      '/monitors/regions/capabilities'
+    );
     return response.data;
   },
 

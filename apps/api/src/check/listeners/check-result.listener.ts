@@ -8,7 +8,9 @@ import {
   IncidentSeverity,
   IncidentTrigger,
   MonitorOrm,
+  MonitorRegion,
 } from '@statter/database';
+import { resolveRequiredRegionConfirmations } from '@statter/utils';
 import {
   EscalationPlan,
   EscalationPlannerService,
@@ -26,6 +28,13 @@ import {
   IncidentResolvedEvent,
 } from '../../incident/events/incident-lifecycle.events';
 import { MaintenanceWindowService } from '../../maintenance-window/maintenance-window.service';
+import { MonitorRegionStateService } from '../../monitor/monitor-region-state.service';
+import { WorkspaceService } from '../../workspace/workspace.service';
+import {
+  applyResultToRegionState,
+  evaluateRegionConsensus,
+  RegionConsensus,
+} from '../helpers/region-consensus';
 import { CheckGateway } from '../check.gateway';
 import {
   CHECK_RESULT_INGESTED_EVENT,
@@ -43,6 +52,8 @@ export class CheckResultListener {
     private readonly escalationPlanner: EscalationPlannerService,
     private readonly notificationRuleService: NotificationRuleService,
     private readonly maintenanceWindowService: MaintenanceWindowService,
+    private readonly regionStateService: MonitorRegionStateService,
+    private readonly workspaceService: WorkspaceService,
     private readonly eventEmitter: EventEmitter2,
     private readonly tagService: TagService
   ) {}
@@ -60,14 +71,25 @@ export class CheckResultListener {
     await this.evaluateLatencyBudget(event);
   }
 
-  /** The classic path: N failures in a row open an incident, N successes close it. */
+  /**
+   * Availability, decided by agreement between regions.
+   *
+   * A result updates the streak of the region it came from, and nothing else.
+   * An incident opens only once enough regions — each after its own
+   * `failure_threshold` — are voting "down", and closes symmetrically once too
+   * few are: a region stops voting down after its own `recovery_threshold`
+   * successes. With a single region that is exactly the old behaviour.
+   */
   private async evaluateAvailability(event: CheckResultIngestedEvent): Promise<void> {
     const { monitorEntity, check } = event;
     const isUp = check.status === CheckStatus.UP;
     const failureThreshold = monitorEntity.failureThreshold ?? 3;
-    const recoveryThreshold = monitorEntity.recoveryThreshold ?? 3;
 
-    const counters = await this.incidentService.updateConsecutiveCounters(monitorEntity.id, isUp);
+    // Monitor-level counters stay a record of the raw result stream; the
+    // decision below is made from the per-region streaks only.
+    await this.incidentService.updateConsecutiveCounters(monitorEntity.id, isUp);
+
+    const consensus = await this.updateRegionConsensus(event);
 
     if (await this.incidentService.hasActiveIncidentInParentChain(monitorEntity.id)) {
       this.logger.log(
@@ -81,7 +103,7 @@ export class CheckResultListener {
       // A degraded check is the latency path's business, not availability's.
       check.status !== CheckStatus.DEGRADED &&
       !monitorEntity.activeIncidentId &&
-      counters.consecutiveFailures >= failureThreshold;
+      consensus.isConfirmedDown;
 
     if (shouldOpen) {
       const activeWindow = await this.maintenanceWindowService.findActiveForMonitor(
@@ -95,13 +117,16 @@ export class CheckResultListener {
           `Incident suppressed for monitor=${monitorEntity.id} — maintenance window=${activeWindow.id} ("${activeWindow.name}")`
         );
       } else {
-        // The incident is only confirmed on the Nth failure, but downtime really
-        // began at the first failure — backdate the start by the threshold so the
-        // reported downtime isn't understated by ~(threshold-1) check intervals.
-        const backdatedStart = new Date(
-          check.checkedAt.getTime() -
-            (failureThreshold - 1) * (monitorEntity.intervalSeconds ?? 60) * 1000
-        );
+        // The incident is only confirmed once the regions agree, but downtime
+        // really began at the first failure — start from the earliest failure
+        // any confirming region recorded, falling back to the threshold-based
+        // estimate so the reported downtime is never understated.
+        const backdatedStart =
+          consensus.downSince ??
+          new Date(
+            check.checkedAt.getTime() -
+              (failureThreshold - 1) * (monitorEntity.intervalSeconds ?? 60) * 1000
+          );
 
         await this.openIncident({
           monitor: monitorEntity,
@@ -109,18 +134,69 @@ export class CheckResultListener {
           cause: check.status,
           trigger: IncidentTrigger.AVAILABILITY,
           startedAt: backdatedStart,
-          summary: check.errorMessage ?? `${monitorEntity.name} is ${check.status}`,
+          affectedRegions: consensus.downRegions,
+          summary: this.describeOutage(monitorEntity, check, consensus),
         });
       }
     }
 
-    if (
-      isUp &&
-      monitorEntity.activeIncidentId &&
-      counters.consecutiveSuccesses >= recoveryThreshold
-    ) {
+    if (isUp && monitorEntity.activeIncidentId && !consensus.isConfirmedDown) {
       await this.resolveIncident(monitorEntity, event.workspaceId, monitorEntity.activeIncidentId);
     }
+  }
+
+  /**
+   * Moves the reporting region's streak and re-counts the votes. Every result
+   * touches exactly one region's row, so results arriving from several regions
+   * at the same time simply update different rows.
+   */
+  private async updateRegionConsensus(event: CheckResultIngestedEvent): Promise<RegionConsensus> {
+    const { monitorEntity, check } = event;
+    const region = check.region;
+
+    const previous = await this.regionStateService.findOneByMonitorAndRegion(
+      monitorEntity.id,
+      region
+    );
+
+    await this.regionStateService.upsertState(
+      monitorEntity.id,
+      region,
+      applyResultToRegionState({
+        previous,
+        status: check.status,
+        checkedAt: check.checkedAt,
+        latencyMs: check.latencyMs ?? null,
+        failureThreshold: monitorEntity.failureThreshold ?? 3,
+        recoveryThreshold: monitorEntity.recoveryThreshold ?? 3,
+      })
+    );
+
+    const states = await this.regionStateService.findByMonitorId(monitorEntity.id);
+    const workspace = await this.workspaceService.findById(event.workspaceId);
+    const regionCount = new Set(monitorEntity.regions ?? []).size;
+
+    return evaluateRegionConsensus({
+      monitor: monitorEntity,
+      states,
+      required: resolveRequiredRegionConfirmations(
+        workspace?.alertingSettings?.requiredRegionConfirmations ?? null,
+        regionCount
+      ),
+    });
+  }
+
+  /** "api is down (confirmed by eu, us)" — the regions belong in the timeline. */
+  private describeOutage(
+    monitor: MonitorOrm,
+    check: CheckResultIngestedEvent['check'],
+    consensus: RegionConsensus
+  ): string {
+    const base = check.errorMessage ?? `${monitor.name} is ${check.status}`;
+
+    return consensus.downRegions.length > 0
+      ? `${base} (confirmed by ${consensus.downRegions.join(', ')})`
+      : base;
   }
 
   /**
@@ -180,6 +256,8 @@ export class CheckResultListener {
     trigger: IncidentTrigger;
     startedAt: Date;
     summary: string;
+    /** Regions that confirmed the failure — empty for non-availability triggers. */
+    affectedRegions?: MonitorRegion[];
   }): Promise<void> {
     const severity = classifyIncidentSeverity(params.monitor, params.trigger);
     const plan = await this.planEscalation(
@@ -199,6 +277,7 @@ export class CheckResultListener {
         summary: params.summary,
         escalationPolicyId: plan.policyId,
         escalationNextAt: plan.firstTierAt,
+        affectedRegions: params.affectedRegions ?? [],
       }
     );
 
@@ -211,6 +290,7 @@ export class CheckResultListener {
         severity,
         cause: params.cause,
         monitorId: params.monitor.id,
+        regions: params.affectedRegions ?? [],
       },
     });
 

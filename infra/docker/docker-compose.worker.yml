@@ -1,0 +1,27 @@
+# One regional probe. Copy this file to a VPS in the region you want to check
+# from, set WORKER_REGION to that region, and bring it up:
+#
+#   docker compose -f docker-compose.worker.yml up -d
+#
+# Each region is a separate VPS running a separate instance of this file. No
+# VPN, no proxy: the worker's own network location is the measurement.
+version: "3.9"
+
+services:
+  worker:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.worker
+    # ...or pull a prebuilt image instead of building on the VPS:
+    # image: ghcr.io/<owner>/statter-worker:latest
+    container_name: statter-worker-${WORKER_REGION}
+    restart: unless-stopped
+    environment:
+      # Must be one of the MonitorRegion enum values: eu | ua | us | asia.
+      # The scheduler routes jobs by this exact string, and results are stored
+      # under it — a typo means the queue is never drained.
+      WORKER_REGION: ${WORKER_REGION}
+      # The central RabbitMQ, reachable from this VPS (TLS: amqps://…).
+      RABBITMQ_URL: ${RABBITMQ_URL}
+      RABBITMQ_CHECKS_EXCHANGE: checks
+      RABBITMQ_CHECK_RESULTS_EXCHANGE: check_results

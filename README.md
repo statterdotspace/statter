@@ -63,6 +63,14 @@ yarn turbo run build --affected
 Internal libraries are consumed via the `@statter/*` alias, resolved through
 yarn-workspace `node_modules` symlinks to each package's built `dist/`.
 
+## Regional workers
+
+Each monitoring region is a separate worker instance deployed in that location
+— one VPS per region, no VPN. See
+[infra/docker/regional-workers.md](infra/docker/regional-workers.md) for the
+env vars, a ready compose file, and how cross-region confirmation decides when
+an incident opens.
+
 ## Database migrations
 
 ```bash
