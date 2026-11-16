@@ -8,6 +8,7 @@ export const SWAGGER_TAGS = {
   PREFERENCES: 'Preferences',
   INVITATIONS: 'Invitations',
   MONITORS: 'Monitors',
+  HEARTBEATS: 'Heartbeats',
   CHECKS: 'Checks',
   INCIDENTS: 'Incidents',
   ANALYTICS: 'Analytics',

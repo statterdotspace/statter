@@ -12,6 +12,7 @@ import {
   MonitorDetailsNotFoundState,
   MonitorDetailsPageHeader,
   MonitorDetailsSummaryCard,
+  MonitorHeartbeatCard,
   MonitorIncidentsCard,
   MonitorKpiGrid,
   MonitorLatencyChartCard,
@@ -91,6 +92,8 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
 
       <PageContent className="space-y-4">
         <MonitorDetailsSummaryCard monitor={monitor} />
+
+        {monitor.type === 'heartbeat' && <MonitorHeartbeatCard monitor={monitor} />}
 
         <MonitorKpiGrid
           isLoading={insights.isLoading}

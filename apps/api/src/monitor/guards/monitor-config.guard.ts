@@ -33,7 +33,9 @@ export class MonitorConfigGuard implements CanActivate {
     const nextConfig = body.config ?? current?.config ?? undefined;
     (body as { config?: Record<string, unknown> | null }).config = validateMonitorConfig(
       nextType,
-      nextConfig
+      nextConfig,
+      // Preserve the ping token across edits — it is the monitor's credential.
+      current?.pingToken
     );
     return true;
   }

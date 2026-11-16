@@ -1,12 +1,17 @@
 import { BadRequestException } from '@nestjs/common';
 import { MonitorType } from '@statter/database';
 import { DNS_RECORD_TYPES, KEYWORD_MODES, KeywordMode } from '@statter/utils';
+import { normalizeHeartbeatConfig } from '../../heartbeat/lib/heartbeat-schedule';
 
 export function validateMonitorConfig(
   type: MonitorType,
-  config: Record<string, unknown> | undefined
+  config: Record<string, unknown> | undefined,
+  existingToken?: string | null
 ): Record<string, unknown> | null {
   switch (type) {
+    case MonitorType.HEARTBEAT:
+      return { ...normalizeHeartbeatConfig(config, existingToken) };
+
     case MonitorType.HTTP:
     case MonitorType.HTTPS: {
       if (!config) return null;

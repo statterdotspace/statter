@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { MonitorOrm, MonitorStatus } from '@statter/database';
+import { MonitorOrm, MonitorStatus, MonitorType } from '@statter/database';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { CheckJobPayload } from '@statter/utils';
 import { Repository } from 'typeorm';
@@ -44,6 +44,9 @@ export class MonitorDispatchService implements OnModuleInit {
       const dueMonitors = await this.monitorRepo
         .createQueryBuilder('monitor')
         .where('monitor.status = :status', { status: MonitorStatus.ACTIVE })
+        // Heartbeat monitors are push-based (dead man's switch); the worker
+        // never checks them, the API's overdue detector opens their incidents.
+        .andWhere('monitor.type != :heartbeat', { heartbeat: MonitorType.HEARTBEAT })
         .andWhere(
           `EXTRACT(EPOCH FROM (NOW() - COALESCE(monitor.last_queued_at, monitor.last_check_at, monitor.created_at))) >= monitor.interval_seconds`
         )

@@ -45,6 +45,12 @@ export enum MonitorType {
   PING = 'ping',
   DNS = 'dns',
   SSL = 'ssl',
+  /**
+   * Dead man's switch. An external job pings Statter when it succeeds; an
+   * incident opens when the ping fails to arrive in time. The only push check
+   * — scheduler/worker never touch it.
+   */
+  HEARTBEAT = 'heartbeat',
 }
 
 export enum MonitorRegion {

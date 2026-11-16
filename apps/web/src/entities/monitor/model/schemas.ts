@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const MONITOR_TYPES = ['http', 'https', 'tcp', 'ping', 'dns', 'ssl'] as const;
+const MONITOR_TYPES = ['http', 'https', 'tcp', 'ping', 'dns', 'ssl', 'heartbeat'] as const;
 const DNS_RECORD_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS'] as const;
 
 const configSchema = z
@@ -11,6 +11,11 @@ const configSchema = z
     recordType: z.enum(DNS_RECORD_TYPES).optional(),
     expectedValue: z.string().optional(),
     warnDays: z.number().int().min(1).optional(),
+    // Heartbeat
+    expectedPeriodSeconds: z.number().int().min(10).max(2592000).optional(),
+    cronExpression: z.string().max(120).optional(),
+    gracePeriodSeconds: z.number().int().min(0).max(604800).optional(),
+    pingToken: z.string().optional(),
   })
   .passthrough()
   .optional();
@@ -87,6 +92,20 @@ const validatePerTypeFields = (
           code: z.ZodIssueCode.custom,
           path: ['config', 'host'],
           message: 'Host is required',
+        });
+      }
+      return;
+    }
+    case 'heartbeat': {
+      const period = data.config?.expectedPeriodSeconds;
+      const cron = data.config?.cronExpression;
+      const hasPeriod = typeof period === 'number';
+      const hasCron = typeof cron === 'string' && cron.trim().length > 0;
+      if (hasPeriod === hasCron) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['config', 'expectedPeriodSeconds'],
+          message: 'Set either an expected period or a cron expression',
         });
       }
       return;

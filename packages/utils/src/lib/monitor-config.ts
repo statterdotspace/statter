@@ -48,7 +48,54 @@ export interface SslConfig {
   [key: string]: unknown;
 }
 
-export type MonitorConfig = HttpConfig | TcpConfig | DnsConfig | SslConfig;
+/**
+ * A heartbeat monitor is a dead man's switch: an external job (a nightly
+ * backup, a cron task, a queue worker) pings Statter when it finishes, and an
+ * incident opens when the ping fails to arrive in time. There is nothing to
+ * poll, so the "schedule" is the shape of the expected ping instead.
+ */
+export interface HeartbeatConfig {
+  /**
+   * How often a ping is expected, in seconds. Mutually exclusive with
+   * `cronExpression` — exactly one of the two describes the schedule.
+   */
+  expectedPeriodSeconds?: number;
+  /**
+   * A 5-field cron expression describing when pings are expected, for jobs on
+   * an irregular schedule. Mutually exclusive with `expectedPeriodSeconds`.
+   */
+  cronExpression?: string;
+  /**
+   * Slack after the deadline before the monitor is considered down — absorbs
+   * a job that runs a little late without opening an incident.
+   */
+  gracePeriodSeconds: number;
+  /**
+   * The secret that authenticates a ping. Also mirrored into the searchable
+   * `monitors.ping_token` column; the URL carrying it is the credential.
+   */
+  pingToken: string;
+  [key: string]: unknown;
+}
+
+export type MonitorConfig = HttpConfig | TcpConfig | DnsConfig | SslConfig | HeartbeatConfig;
+
+/** Default slack after a heartbeat deadline before an incident opens. */
+export const DEFAULT_HEARTBEAT_GRACE_SECONDS = 60;
+
+/** Bounds for a heartbeat's expected period (10s … 30 days). */
+export const MIN_HEARTBEAT_PERIOD_SECONDS = 10;
+export const MAX_HEARTBEAT_PERIOD_SECONDS = 30 * 24 * 60 * 60;
+
+/** Bounds for a heartbeat's grace period (0 … 7 days). */
+export const MIN_HEARTBEAT_GRACE_SECONDS = 0;
+export const MAX_HEARTBEAT_GRACE_SECONDS = 7 * 24 * 60 * 60;
+
+/** True when the config describes a period-based (non-cron) heartbeat. */
+export const isPeriodHeartbeat = (
+  config: Pick<HeartbeatConfig, 'expectedPeriodSeconds' | 'cronExpression'>
+): boolean =>
+  typeof config.expectedPeriodSeconds === 'number' && !config.cronExpression;
 
 export const DEFAULT_SSL_PORT = 443;
 export const DEFAULT_SSL_WARN_DAYS = 30;

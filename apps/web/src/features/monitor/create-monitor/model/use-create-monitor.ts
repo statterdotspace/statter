@@ -2,11 +2,12 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { monitorApi } from '@/shared/api';
 import { createMonitorSchema } from '@/entities';
 import { createMonitorDefaults } from '@/entities/monitor';
-import type { CreateMonitorPayload } from '@/entities';
+import type { CreateMonitorPayload, Monitor } from '@/entities';
 import { toast } from 'sonner';
 
 interface UseCreateMonitorOptions {
@@ -16,6 +17,10 @@ interface UseCreateMonitorOptions {
 
 const useCreateMonitor = ({ onClose }: UseCreateMonitorOptions) => {
   const queryClient = useQueryClient();
+
+  // A freshly created heartbeat monitor stays on screen so its ping URL can be
+  // shown and copied before the dialog closes.
+  const [createdHeartbeat, setCreatedHeartbeat] = useState<Monitor | null>(null);
 
   const form = useForm<CreateMonitorPayload>({
     resolver: zodResolver(createMonitorSchema),
@@ -30,26 +35,39 @@ const useCreateMonitor = ({ onClose }: UseCreateMonitorOptions) => {
     },
   });
 
+  const resetAndClose = () => {
+    form.reset(createMonitorDefaults);
+    setCreatedHeartbeat(null);
+    onClose();
+  };
+
   const handleCancel = () => {
     if (
       form.formState.isDirty &&
+      !createdHeartbeat &&
       !window.confirm('Discard this monitor? Your changes will be lost.')
     ) {
       return;
     }
-    onClose();
+    resetAndClose();
   };
 
   const handleSubmit = form.handleSubmit(async (values) => {
-    await createMutation.mutateAsync(values);
-    form.reset(createMonitorDefaults);
-    onClose();
+    const monitor = await createMutation.mutateAsync(values);
+    // Heartbeat: reveal the ping URL instead of closing immediately.
+    if (monitor.type === 'heartbeat') {
+      setCreatedHeartbeat(monitor);
+      return;
+    }
+    resetAndClose();
   });
 
   return {
     form,
     handleSubmit,
     handleCancel,
+    createdHeartbeat,
+    finish: resetAndClose,
     isDirty: form.formState.isDirty,
     isSubmitting: createMutation.isPending,
   };
