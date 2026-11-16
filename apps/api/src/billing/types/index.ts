@@ -31,6 +31,14 @@ export interface StatusPageCapabilities {
   rssFeed: boolean;
 }
 
+/** Per-plan API key entitlements. See API_KEY_CAPABILITIES. */
+export interface ApiKeyCapabilities {
+  /** 0 means the plan cannot create API keys at all. */
+  maxKeys: number;
+  /** Upper bound for a key's requested lifetime, in days. */
+  maxExpiryDays: number;
+}
+
 export interface BillingPlan {
   plan: WorkspacePlan;
   name: string;

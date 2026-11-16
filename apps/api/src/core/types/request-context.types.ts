@@ -1,6 +1,7 @@
 import { Request } from 'express';
 import { EventEntity as PaddleEventEntity } from '@paddle/paddle-node-sdk';
 import {
+  ApiKeyOrm,
   IncidentOrm,
   InvitationOrm,
   MaintenanceWindowOrm,
@@ -43,5 +44,10 @@ export interface RequestContext extends Request {
   notificationRule?: NotificationRuleOrm;
   escalationPolicy?: EscalationPolicyOrm;
   onCallSchedule?: OnCallScheduleOrm;
+  /**
+   * Either the key being managed (dashboard routes) or the key the request
+   * authenticated with (`@ApiKeyAuth()` routes).
+   */
+  apiKey?: ApiKeyOrm;
   paddleEvent?: PaddleEventEntity;
 }

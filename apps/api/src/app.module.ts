@@ -25,6 +25,7 @@ import { MaintenanceWindowModule } from './maintenance-window/maintenance-window
 import { IncidentModule } from './incident/incident.module';
 import { StatusPageModule } from './status-page/status-page.module';
 import { SslModule } from './ssl/ssl.module';
+import { ApiKeyModule } from './api-key/api-key.module';
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { SslModule } from './ssl/ssl.module';
     IncidentModule,
     StatusPageModule,
     SslModule,
+    ApiKeyModule,
   ],
   controllers: [AppController],
 })

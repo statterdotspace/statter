@@ -9,6 +9,7 @@ export { billingApi } from './billing-api';
 export { notificationsApi } from './notifications-api';
 export { workspaceApi } from './workspace-api';
 export { tagApi } from './tag-api';
+export { apiKeyApi } from './api-key-api';
 export { monitorApi } from './monitor-api';
 export { checkApi } from './check-api';
 export { incidentApi } from './incident-api';

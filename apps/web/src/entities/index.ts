@@ -15,3 +15,4 @@ export * from './notification-rule';
 export * from './escalation-policy';
 export * from './on-call-schedule';
 export * from './ssl';
+export * from './api-key';

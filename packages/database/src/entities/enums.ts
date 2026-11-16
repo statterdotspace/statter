@@ -244,3 +244,26 @@ export enum StatusPageSubscriberStatus {
   CONFIRMED = 'confirmed',
   UNSUBSCRIBED = 'unsubscribed',
 }
+
+/**
+ * What an API key is allowed to do. Scopes are `<resource>:<action>` pairs so a
+ * key minted for one job (a heartbeat ping, a CI pipeline, an inbound webhook)
+ * carries only the access that job needs.
+ */
+export enum ApiKeyScope {
+  MONITORS_READ = 'monitors:read',
+  MONITORS_WRITE = 'monitors:write',
+  CHECKS_READ = 'checks:read',
+  INCIDENTS_READ = 'incidents:read',
+  INCIDENTS_WRITE = 'incidents:write',
+  ANALYTICS_READ = 'analytics:read',
+  STATUS_PAGES_READ = 'status_pages:read',
+  STATUS_PAGES_WRITE = 'status_pages:write',
+  NOTIFICATIONS_READ = 'notifications:read',
+  NOTIFICATIONS_WRITE = 'notifications:write',
+  /** Send heartbeat pings for the workspace's heartbeat monitors. */
+  HEARTBEATS_WRITE = 'heartbeats:write',
+}
+
+/** Every scope, for validation and for the dashboard's scope picker. */
+export const API_KEY_SCOPE_VALUES: ApiKeyScope[] = Object.values(ApiKeyScope);
