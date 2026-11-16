@@ -18,7 +18,7 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
-import { MonitorOrm, UserOrm, WorkspaceOrm } from '@statter/database';
+import { MonitorOrm, MonitorType, UserOrm, WorkspaceOrm } from '@statter/database';
 import { toDto, toPaginatedDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -36,6 +36,7 @@ import { extractDomain } from './lib/extract-domain';
 import { CurrentMonitor } from './decorators/current-monitor.decorator';
 import { MonitorConfigGuard } from './guards/monitor-config.guard';
 import { MonitorExistsGuard } from './guards/monitor-exists.guard';
+import { MonitorHeartbeatPlanGuard } from './guards/monitor-heartbeat-plan.guard';
 import { MonitorIntervalGuard } from './guards/monitor-interval.guard';
 import { MonitorLimitGuard } from './guards/monitor-limit.guard';
 import { MonitorParentGuard } from './guards/monitor-parent.guard';
@@ -61,6 +62,7 @@ export class MonitorController {
   @UseGuards(
     WorkspaceWriteGuard,
     MonitorLimitGuard,
+    MonitorHeartbeatPlanGuard,
     MonitorIntervalGuard,
     MonitorConfigGuard,
     MonitorParentGuard
@@ -76,26 +78,35 @@ export class MonitorController {
     @CurrentUser() user: UserOrm,
     @Body() dto: CreateMonitorDto
   ) {
+    const isHeartbeat = dto.type === MonitorType.HEARTBEAT;
+    // A heartbeat has no polling interval and no thresholds to tune: one missed
+    // deadline opens an incident, one ping recovers it. The ping token lives in
+    // its own searchable column, mirrored from the normalised config.
+    const pingToken = isHeartbeat
+      ? ((dto.config as { pingToken?: string } | null)?.pingToken ?? null)
+      : null;
+
     const monitor = await this.monitorService.createMonitor({
       workspaceId: workspace.id,
       createdById: user.id,
       name: dto.name,
       description: dto.description,
-      url: dto.url ?? null,
-      domain: extractDomain(dto.url ?? null),
+      url: isHeartbeat ? null : (dto.url ?? null),
+      domain: isHeartbeat ? null : extractDomain(dto.url ?? null),
       type: dto.type,
       region: dto.region,
       intervalSeconds: dto.intervalSeconds,
-      failureThreshold: dto.failureThreshold,
-      recoveryThreshold: dto.recoveryThreshold,
+      failureThreshold: isHeartbeat ? 1 : dto.failureThreshold,
+      recoveryThreshold: isHeartbeat ? 1 : dto.recoveryThreshold,
       timeoutMs: dto.timeoutMs,
-      expectedStatus: dto.expectedStatus ?? null,
+      expectedStatus: isHeartbeat ? null : (dto.expectedStatus ?? null),
       status: dto.status,
       sloTargetPct: dto.sloTargetPct,
       environment: dto.environment,
       parentId: dto.parentId ?? null,
-      latencyBudget: dto.latencyBudget ?? null,
+      latencyBudget: isHeartbeat ? null : (dto.latencyBudget ?? null),
       config: dto.config ?? null,
+      pingToken,
     });
 
     const tags = await this.syncTags(workspace.id, monitor.id, dto.tags);
@@ -179,6 +190,7 @@ export class MonitorController {
   @UseGuards(
     MonitorExistsGuard,
     MonitorWriteGuard,
+    MonitorHeartbeatPlanGuard,
     MonitorIntervalGuard,
     MonitorConfigGuard,
     MonitorParentGuard
@@ -199,6 +211,12 @@ export class MonitorController {
     const patch: Partial<MonitorOrm> = { ...rest };
     // Keep the derived domain in sync whenever the URL changes.
     if (dto.url !== undefined) patch.domain = extractDomain(dto.url ?? null);
+    // Mirror the ping token into its searchable column whenever a heartbeat's
+    // config is (re)written — including a monitor converted to the heartbeat type.
+    const effectiveType = dto.type ?? monitor.type;
+    if (effectiveType === MonitorType.HEARTBEAT && dto.config !== undefined) {
+      patch.pingToken = (dto.config as { pingToken?: string } | null)?.pingToken ?? null;
+    }
     // A new ceiling invalidates the streak counted against the old one.
     if (dto.latencyBudget !== undefined) patch.consecutiveLatencyBreaches = 0;
     const updated = await this.monitorService.updateMonitorById(monitor.id, patch);

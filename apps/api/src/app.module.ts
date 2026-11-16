@@ -26,6 +26,7 @@ import { IncidentModule } from './incident/incident.module';
 import { StatusPageModule } from './status-page/status-page.module';
 import { SslModule } from './ssl/ssl.module';
 import { ApiKeyModule } from './api-key/api-key.module';
+import { HeartbeatModule } from './heartbeat/heartbeat.module';
 
 @Module({
   imports: [
@@ -54,6 +55,7 @@ import { ApiKeyModule } from './api-key/api-key.module';
     StatusPageModule,
     SslModule,
     ApiKeyModule,
+    HeartbeatModule,
   ],
   controllers: [AppController],
 })

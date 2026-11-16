@@ -87,13 +87,19 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
     (monitor) => monitor.id !== excludeMonitorId
   );
 
-  const { isHttp, isTcp, isDns, isSsl, isPing } = {
+  const { isHttp, isTcp, isDns, isSsl, isPing, isHeartbeat } = {
     isHttp: ['http', 'https'].includes(typeValue),
     isTcp: typeValue === 'tcp',
     isDns: typeValue === 'dns',
     isSsl: typeValue === 'ssl',
     isPing: typeValue === 'ping',
+    isHeartbeat: typeValue === 'heartbeat',
   };
+
+  const scheduleMode: 'period' | 'cron' =
+    typeof config.cronExpression === 'string' && config.cronExpression.length > 0
+      ? 'cron'
+      : 'period';
 
   // Open "Advanced" by default when it already carries non-default settings.
   const advancedDefaultOpen =
@@ -105,11 +111,28 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
   const handleTypeChange = (nextType: MonitorType) => {
     setField('type', nextType);
     // reset per-type fields so зайві не летять на бек
-    setField('config', nextType === 'ssl' ? ({ port: 443, warnDays: 30 } as MonitorConfig) : {});
+    const nextConfig: MonitorConfig =
+      nextType === 'ssl'
+        ? ({ port: 443, warnDays: 30 } as MonitorConfig)
+        : nextType === 'heartbeat'
+          ? ({ expectedPeriodSeconds: 3600, gracePeriodSeconds: 60 } as MonitorConfig)
+          : ({} as MonitorConfig);
+    setField('config', nextConfig);
     if (!isHttpType(nextType)) {
       setField('url', '');
       setField('expectedStatus', undefined);
     }
+  };
+
+  const setScheduleMode = (mode: 'period' | 'cron') => {
+    // Period and cron are mutually exclusive — switching drops the other field.
+    const next: Record<string, unknown> = {
+      gracePeriodSeconds: (config.gracePeriodSeconds as number) ?? 60,
+      pingToken: config.pingToken,
+    };
+    if (mode === 'cron') next.cronExpression = (config.cronExpression as string) ?? '0 * * * *';
+    else next.expectedPeriodSeconds = (config.expectedPeriodSeconds as number) ?? 3600;
+    setField('config', next as MonitorConfig);
   };
 
   return (
@@ -253,6 +276,95 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
                   />
                 </Field>
               )}
+            </>
+          )}
+
+          {isHeartbeat && (
+            <>
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-heartbeat-mode`}
+                  hint="How the expected schedule is described: a fixed period, or a cron expression for irregular jobs."
+                >
+                  Schedule
+                </FieldLabel>
+                <Combobox
+                  id={`${idPrefix}-heartbeat-mode`}
+                  options={[
+                    { value: 'period', label: 'Every N seconds' },
+                    { value: 'cron', label: 'Cron expression' },
+                  ]}
+                  value={scheduleMode}
+                  onValueChange={(value) => setScheduleMode(value as 'period' | 'cron')}
+                />
+              </Field>
+
+              {scheduleMode === 'period' ? (
+                <Field>
+                  <FieldLabel
+                    htmlFor={`${idPrefix}-config-period`}
+                    hint="How often a ping is expected, in seconds. A ping that doesn't arrive within this period (plus grace) opens an incident."
+                  >
+                    Expected period (s)
+                  </FieldLabel>
+                  <Input
+                    id={`${idPrefix}-config-period`}
+                    type="number"
+                    min={10}
+                    max={2592000}
+                    placeholder="3600"
+                    aria-invalid={Boolean(getError('config.expectedPeriodSeconds'))}
+                    value={(config.expectedPeriodSeconds as number) ?? ''}
+                    onChange={(e) =>
+                      setConfigField(
+                        'expectedPeriodSeconds',
+                        e.target.value === '' ? undefined : e.target.valueAsNumber
+                      )
+                    }
+                  />
+                  <FieldError>{getError('config.expectedPeriodSeconds')}</FieldError>
+                </Field>
+              ) : (
+                <Field>
+                  <FieldLabel
+                    htmlFor={`${idPrefix}-config-cron`}
+                    hint="A 5-field cron expression describing when pings are expected (e.g. 0 2 * * * for daily at 02:00)."
+                  >
+                    Cron expression
+                  </FieldLabel>
+                  <Input
+                    id={`${idPrefix}-config-cron`}
+                    placeholder="0 2 * * *"
+                    aria-invalid={Boolean(getError('config.expectedPeriodSeconds'))}
+                    value={(config.cronExpression as string) ?? ''}
+                    onChange={(e) => setConfigField('cronExpression', e.target.value)}
+                  />
+                  <FieldError>{getError('config.expectedPeriodSeconds')}</FieldError>
+                </Field>
+              )}
+
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-config-grace`}
+                  hint="Slack after the deadline before an incident opens — absorbs a job that runs a little late."
+                >
+                  Grace period (s)
+                </FieldLabel>
+                <Input
+                  id={`${idPrefix}-config-grace`}
+                  type="number"
+                  min={0}
+                  max={604800}
+                  placeholder="60"
+                  value={(config.gracePeriodSeconds as number) ?? 60}
+                  onChange={(e) =>
+                    setConfigField(
+                      'gracePeriodSeconds',
+                      e.target.value === '' ? undefined : e.target.valueAsNumber
+                    )
+                  }
+                />
+              </Field>
             </>
           )}
 
@@ -448,43 +560,48 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
               />
             </Field>
 
-            <Field>
-              <FieldLabel
-                htmlFor={`${idPrefix}-interval`}
-                hint="How often we run the check, in seconds (10–86400)."
-              >
-                Interval (s)
-              </FieldLabel>
-              <Input
-                id={`${idPrefix}-interval`}
-                type="number"
-                min={10}
-                max={86400}
-                placeholder="60"
-                aria-invalid={Boolean(getError('intervalSeconds'))}
-                {...form.register('intervalSeconds', { valueAsNumber: true })}
-              />
-              <FieldError>{getError('intervalSeconds')}</FieldError>
-            </Field>
+            {/* Interval and timeout are polling concepts — a heartbeat is pushed. */}
+            {!isHeartbeat && (
+              <>
+                <Field>
+                  <FieldLabel
+                    htmlFor={`${idPrefix}-interval`}
+                    hint="How often we run the check, in seconds (10–86400)."
+                  >
+                    Interval (s)
+                  </FieldLabel>
+                  <Input
+                    id={`${idPrefix}-interval`}
+                    type="number"
+                    min={10}
+                    max={86400}
+                    placeholder="60"
+                    aria-invalid={Boolean(getError('intervalSeconds'))}
+                    {...form.register('intervalSeconds', { valueAsNumber: true })}
+                  />
+                  <FieldError>{getError('intervalSeconds')}</FieldError>
+                </Field>
 
-            <Field>
-              <FieldLabel
-                htmlFor={`${idPrefix}-timeout`}
-                hint="How long we wait for a response before marking the check as failed, in milliseconds (100–120000)."
-              >
-                Timeout (ms)
-              </FieldLabel>
-              <Input
-                id={`${idPrefix}-timeout`}
-                type="number"
-                min={100}
-                max={120000}
-                placeholder="10000"
-                aria-invalid={Boolean(getError('timeoutMs'))}
-                {...form.register('timeoutMs', { valueAsNumber: true })}
-              />
-              <FieldError>{getError('timeoutMs')}</FieldError>
-            </Field>
+                <Field>
+                  <FieldLabel
+                    htmlFor={`${idPrefix}-timeout`}
+                    hint="How long we wait for a response before marking the check as failed, in milliseconds (100–120000)."
+                  >
+                    Timeout (ms)
+                  </FieldLabel>
+                  <Input
+                    id={`${idPrefix}-timeout`}
+                    type="number"
+                    min={100}
+                    max={120000}
+                    placeholder="10000"
+                    aria-invalid={Boolean(getError('timeoutMs'))}
+                    {...form.register('timeoutMs', { valueAsNumber: true })}
+                  />
+                  <FieldError>{getError('timeoutMs')}</FieldError>
+                </Field>
+              </>
+            )}
           </div>
         </Section>
 
@@ -528,6 +645,8 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
               Advanced reliability
             </AccordionTrigger>
             <AccordionContent className="flex flex-col gap-3">
+              {/* A heartbeat opens on one missed deadline and recovers on one ping. */}
+              {!isHeartbeat && (
               <div className="grid grid-cols-2 gap-3">
                 <Field>
                   <FieldLabel
@@ -567,6 +686,7 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
                   <FieldError>{getError('recoveryThreshold')}</FieldError>
                 </Field>
               </div>
+              )}
 
               <Field>
                 <FieldLabel
@@ -589,6 +709,7 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
               </Field>
 
               {/* Slow is the new down: a broken budget opens an incident like an outage. */}
+              {!isHeartbeat && (
               <div className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-3">
                 <Label className="flex items-center justify-between gap-3 text-sm">
                   <FieldLabel hint="When the ceiling is broken this many checks in a row, an incident opens and notifies exactly as a hard failure would.">
@@ -665,6 +786,7 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
                   </div>
                 ) : null}
               </div>
+              )}
             </AccordionContent>
           </AccordionItem>
         </Accordion>

@@ -1,6 +1,6 @@
 import type { Check } from '@/entities/check';
 
-export type MonitorType = 'http' | 'https' | 'tcp' | 'ping' | 'dns' | 'ssl';
+export type MonitorType = 'http' | 'https' | 'tcp' | 'ping' | 'dns' | 'ssl' | 'heartbeat';
 export type MonitorRegion = 'eu' | 'ua' | 'us' | 'asia';
 export type MonitorStatus = 'active' | 'paused' | 'disabled';
 
@@ -53,11 +53,26 @@ export interface SslMonitorConfig {
   [key: string]: unknown;
 }
 
+/**
+ * A heartbeat monitor is a dead man's switch: an external job pings Statter on
+ * success, and an incident opens when the ping fails to arrive in time. The
+ * schedule is `expectedPeriodSeconds` XOR `cronExpression`.
+ */
+export interface HeartbeatMonitorConfig {
+  expectedPeriodSeconds?: number;
+  cronExpression?: string;
+  gracePeriodSeconds?: number;
+  /** The secret carried in the ping URL. Returned so the UI can show it. */
+  pingToken?: string;
+  [key: string]: unknown;
+}
+
 export type MonitorConfig =
   | HttpMonitorConfig
   | TcpMonitorConfig
   | DnsMonitorConfig
-  | SslMonitorConfig;
+  | SslMonitorConfig
+  | HeartbeatMonitorConfig;
 
 export interface Monitor {
   id: string;
@@ -86,6 +101,8 @@ export interface Monitor {
   lastStatus?: string;
   lastLatencyMs?: number;
   sslExpiresAt?: string;
+  /** Heartbeat monitors only: when the last successful ping arrived. */
+  lastPingAt?: string | null;
   createdAt: string;
   updatedAt: string;
   lastCheck: Check | null;

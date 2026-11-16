@@ -119,6 +119,23 @@ export class MonitorOrm {
   @Column({ name: 'last_queued_at', type: 'timestamptz', nullable: true })
   lastQueuedAt?: Date | null;
 
+  /**
+   * Heartbeat monitors only: the secret that authenticates an inbound ping,
+   * carried in the ping URL. Unique and indexed so a ping can be resolved to
+   * its monitor by token alone. Null for every pull-based monitor type.
+   */
+  @Index('IDX_monitors_ping_token', { unique: true, where: '"ping_token" IS NOT NULL' })
+  @Column({ name: 'ping_token', type: 'varchar', nullable: true })
+  pingToken?: string | null;
+
+  /**
+   * Heartbeat monitors only: when the last successful ping arrived. The
+   * overdue detector measures the deadline from here (or `created_at` when a
+   * monitor has never pinged).
+   */
+  @Column({ name: 'last_ping_at', type: 'timestamptz', nullable: true })
+  lastPingAt?: Date | null;
+
   @Column({ name: 'degraded_threshold_ms', type: 'int', nullable: true, default: null })
   degradedThresholdMs!: number | null;
 

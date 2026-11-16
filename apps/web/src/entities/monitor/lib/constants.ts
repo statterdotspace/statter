@@ -6,7 +6,15 @@ import type {
   MonitorType,
 } from '../model/types';
 
-export const monitorTypeOptions: MonitorType[] = ['https', 'http', 'tcp', 'dns', 'ssl', 'ping'];
+export const monitorTypeOptions: MonitorType[] = [
+  'https',
+  'http',
+  'tcp',
+  'dns',
+  'ssl',
+  'ping',
+  'heartbeat',
+];
 export const dnsRecordTypeOptions = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS'] as const;
 export const keywordModeOptions = [
   { value: 'contains', label: 'Must contain' },

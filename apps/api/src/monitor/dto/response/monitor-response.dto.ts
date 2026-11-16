@@ -85,6 +85,10 @@ export class MonitorResponseDto {
   @Expose()
   sslExpiresAt?: Date;
 
+  /** Heartbeat monitors only: when the last successful ping arrived. */
+  @Expose()
+  lastPingAt?: Date | null;
+
   @Expose()
   createdAt!: Date;
 

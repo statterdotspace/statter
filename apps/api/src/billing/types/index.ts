@@ -39,6 +39,12 @@ export interface ApiKeyCapabilities {
   maxExpiryDays: number;
 }
 
+/** Per-plan heartbeat entitlements. See HEARTBEAT_CAPABILITIES. */
+export interface HeartbeatCapabilities {
+  /** False means the plan cannot create heartbeat monitors at all. */
+  enabled: boolean;
+}
+
 export interface BillingPlan {
   plan: WorkspacePlan;
   name: string;
