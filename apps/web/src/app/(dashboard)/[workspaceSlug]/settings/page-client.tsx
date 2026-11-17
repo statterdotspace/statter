@@ -5,7 +5,13 @@ import { useSettings } from '@/entities/workspace';
 import { useWorkspaceLogoUpload, useWorkspaceSettingsForm } from '@/features/workspace';
 import { workspaceApi } from '@/shared/api';
 import { ROUTES, WORKSPACE_COOKIE_NAME } from '@/shared/config';
-import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
+import {
+  PageContainer,
+  PageContent,
+  PageDescription,
+  PageHeader,
+  PageTitle,
+} from '@/shared/ui/page-wrapper';
 import { WorkspaceGeneralSettings } from '@/widgets/settings';
 
 const SettingsPageClient = () => {
@@ -73,9 +79,9 @@ const SettingsPageClient = () => {
         <PageTitle>Settings</PageTitle>
       </PageHeader>
       <PageContent>
-        <p className="mb-6 text-sm text-neutral-500">
+        <PageDescription className="mb-6">
           Your workspace&apos;s name, URL slug and logo, plus the controls to delete it.
-        </p>
+        </PageDescription>
 
         <WorkspaceGeneralSettings
           workspaceName={workspaceSettings.workspaceName}

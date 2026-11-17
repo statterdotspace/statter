@@ -3,7 +3,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { AlertingBoard, ConfirmationPolicyCard } from '@/features/alerting';
 import { escalationPolicyApi, notificationsApi, onCallScheduleApi } from '@/shared/api';
-import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
+import { DOCS } from '@/shared/config';
+import {
+  DocLink,
+  PageContainer,
+  PageContent,
+  PageDescription,
+  PageHeader,
+  PageTitle,
+} from '@/shared/ui/page-wrapper';
 
 /**
  * Rules, ladders and rotations live on one page because they are read
@@ -35,10 +43,11 @@ const AlertingPageClient = () => {
         <PageTitle>Alerting</PageTitle>
       </PageHeader>
       <PageContent className="flex flex-col gap-8">
-        <p className="text-sm text-neutral-500">
-          Decide who hears about an incident, how far it climbs if nobody answers, and who is
+        <PageDescription>
+          Decide who hears about an incident,{' '}
+          <DocLink href={DOCS.ALERTING}>how far it climbs</DocLink> if nobody answers, and who is
           carrying the pager when it does.
-        </p>
+        </PageDescription>
         <AlertingBoard notifications={notifications} policies={policies} schedules={schedules} />
         <ConfirmationPolicyCard />
       </PageContent>

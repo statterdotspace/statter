@@ -3,7 +3,13 @@
 import { useParams } from 'next/navigation';
 import { useIncidents } from '@/entities/incident';
 import { ListFooterBar } from '@/shared/ui/list-footer-bar';
-import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
+import {
+  PageContainer,
+  PageContent,
+  PageDescription,
+  PageHeader,
+  PageTitle,
+} from '@/shared/ui/page-wrapper';
 import { IncidentFilters, IncidentList } from '@/widgets/incidents';
 
 const IncidentsPageClient = () => {
@@ -34,6 +40,10 @@ const IncidentsPageClient = () => {
         <PageTitle>Incidents</PageTitle>
       </PageHeader>
       <PageContent className="space-y-4">
+        <PageDescription>
+          Every outage Statter has opened, from the first failed check to the note that closed it.
+        </PageDescription>
+
         <IncidentFilters
           search={search}
           onSearchChange={setSearch}

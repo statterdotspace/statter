@@ -1,7 +1,13 @@
 'use client';
 
 import { useProfileSettings } from '@/features/user';
-import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
+import {
+  PageContainer,
+  PageContent,
+  PageDescription,
+  PageHeader,
+  PageTitle,
+} from '@/shared/ui/page-wrapper';
 import { AccountSettings } from '@/widgets/settings';
 
 const ProfilePageClient = () => {
@@ -13,9 +19,9 @@ const ProfilePageClient = () => {
         <PageTitle>Profile</PageTitle>
       </PageHeader>
       <PageContent>
-        <p className="mb-6 text-sm text-neutral-500">
+        <PageDescription className="mb-6">
           Your personal account — name, password, email and sign-in security.
-        </p>
+        </PageDescription>
 
         <AccountSettings
           user={hooks.userQuery.data}

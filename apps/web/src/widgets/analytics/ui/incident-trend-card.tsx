@@ -1,7 +1,6 @@
 'use client';
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
-import { Minus, TrendingDown, TrendingUp } from 'lucide-react';
 import {
   Card,
   CardAction,
@@ -51,7 +50,6 @@ export const IncidentTrendCard = ({ data, isLoading, isHourly }: IncidentTrendCa
   }
 
   const change = data.incidentCountChangePct;
-  const TrendIcon = change == null || change === 0 ? Minus : change > 0 ? TrendingUp : TrendingDown;
   const trendClass =
     change == null || change === 0
       ? 'text-muted-foreground'

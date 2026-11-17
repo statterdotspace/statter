@@ -275,6 +275,7 @@ export class AnalyticsController {
       label: r.label ?? 'n/a',
       count: Number(r.count),
       ...(r.down_count != null ? { downCount: Number(r.down_count) } : {}),
+      ...(r.p95_ms != null ? { p95Ms: Number(r.p95_ms) } : {}),
     }));
   }
 }

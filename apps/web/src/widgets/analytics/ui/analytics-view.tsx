@@ -1,16 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { Activity, AlertTriangle, CalendarClock, Gauge, Globe, Timer } from 'lucide-react';
 import {
   formatCheckStatusLabel,
-  formatCount,
   formatDuration,
   formatRegionLabel,
   type LatencyPercentile,
 } from '@/entities/analytics';
 import { DateRangePicker } from '@statter/ui/components/date-range-picker';
-import { useDateFormatter } from '@/shared/lib/date';
 import { useAnalytics } from '../model/use-analytics';
 import { useAnalyticsInsights } from '../model/use-analytics-insights';
 import { AnalyticsChartCard } from './analytics-chart-card';
@@ -41,31 +38,24 @@ export const AnalyticsView = () => {
     breakdownLoading,
   } = useAnalytics();
   const [percentile, setPercentile] = useState<LatencyPercentile>('p95');
-  const insights = useAnalyticsInsights(timeseries, breakdown, slo);
-  const formatter = useDateFormatter();
-
-  const formatBucketLabel = (iso: string): string =>
-    isHourly ? formatter.monthDayTime(iso, iso) : formatter.monthDay(iso, iso);
+  const insights = useAnalyticsInsights(timeseries, breakdown);
 
   const monitorTabs: BreakdownTab[] = [
     {
       value: 'least-reliable',
       label: 'Least reliable',
-      metricLabel: 'Downtime',
       items: breakdown?.leastReliable ?? [],
       formatValue: (item) => formatDuration(item.count),
     },
     {
       value: 'slowest',
       label: 'Slowest',
-      metricLabel: 'p95',
       items: breakdown?.slowest ?? [],
       formatValue: (item) => formatMs(item.count),
     },
     {
       value: 'most-incidents',
       label: 'Most incidents',
-      metricLabel: 'Incidents',
       items: insights.incidentsByMonitor,
     },
   ];
@@ -74,16 +64,20 @@ export const AnalyticsView = () => {
     {
       value: 'regions',
       label: 'Regions',
-      metricLabel: 'Checks',
       items: breakdown?.byRegion ?? [],
       renderLabel: (item) => formatRegionLabel(item.label),
     },
     {
       value: 'region-errors',
       label: 'Error rate',
-      metricLabel: 'Failed %',
       items: insights.errorRateByRegion,
       formatValue: (item) => `${item.count.toFixed(2)}%`,
+    },
+    {
+      value: 'region-latency',
+      label: 'Response time',
+      items: insights.latencyByRegion,
+      formatValue: (item) => formatMs(item.count),
     },
   ];
 
@@ -91,21 +85,13 @@ export const AnalyticsView = () => {
     {
       value: 'statuses',
       label: 'Statuses',
-      metricLabel: 'Checks',
       items: breakdown?.byCheckStatus ?? [],
       renderLabel: (item) => formatCheckStatusLabel(item.label),
     },
     {
       value: 'codes',
       label: 'HTTP codes',
-      metricLabel: 'Checks',
       items: breakdown?.byStatusCode ?? [],
-    },
-    {
-      value: 'code-classes',
-      label: 'Code classes',
-      metricLabel: 'Checks',
-      items: insights.statusClasses,
     },
   ];
 
@@ -113,52 +99,12 @@ export const AnalyticsView = () => {
     {
       value: 'failures',
       label: 'Failure reasons',
-      metricLabel: 'Failed checks',
       items: breakdown?.failureReasons ?? [],
     },
     {
       value: 'latency-dist',
       label: 'Response-time distribution',
-      metricLabel: 'Checks',
       items: breakdown?.latencyDistribution ?? [],
-    },
-  ];
-
-  const periodTabs: BreakdownTab[] = [
-    {
-      value: 'busiest',
-      label: 'Busiest periods',
-      metricLabel: 'Checks',
-      items: insights.busiestPeriods,
-      renderLabel: (item) => formatBucketLabel(item.label),
-    },
-    {
-      value: 'worst',
-      label: 'Worst periods',
-      metricLabel: 'Failed checks',
-      items: insights.worstPeriods,
-      renderLabel: (item) => formatBucketLabel(item.label),
-      formatValue: (item) =>
-        item.downCount
-          ? `${formatCount(item.count)} of ${formatCount(item.downCount)}`
-          : formatCount(item.count),
-    },
-  ];
-
-  const budgetTabs: BreakdownTab[] = [
-    {
-      value: 'burn',
-      label: 'Budget burn',
-      metricLabel: 'Burned',
-      items: insights.budgetBurnByMonitor,
-      formatValue: (item) => `${item.count.toFixed(0)}%`,
-    },
-    {
-      value: 'downtime',
-      label: 'Downtime',
-      metricLabel: 'Downtime',
-      items: insights.downtimeByMonitor,
-      formatValue: (item) => formatDuration(item.count),
     },
   ];
 
@@ -213,12 +159,10 @@ export const AnalyticsView = () => {
       <SloSummaryCard data={slo} isLoading={sloLoading} />
 
       <div className="grid gap-4 md:grid-cols-2">
-        <BreakdownCard tabs={monitorTabs} icon={Timer} isLoading={breakdownLoading} />
-        <BreakdownCard tabs={regionTabs} icon={Globe} isLoading={breakdownLoading} />
-        <BreakdownCard tabs={statusTabs} icon={Activity} isLoading={breakdownLoading} />
-        <BreakdownCard tabs={issuesTabs} icon={AlertTriangle} isLoading={breakdownLoading} />
-        <BreakdownCard tabs={periodTabs} icon={CalendarClock} isLoading={timeseriesLoading} />
-        <BreakdownCard tabs={budgetTabs} icon={Gauge} isLoading={sloLoading} />
+        <BreakdownCard tabs={monitorTabs} isLoading={breakdownLoading} />
+        <BreakdownCard tabs={regionTabs} isLoading={breakdownLoading} />
+        <BreakdownCard tabs={statusTabs} isLoading={breakdownLoading} />
+        <BreakdownCard tabs={issuesTabs} isLoading={breakdownLoading} />
       </div>
     </div>
   );

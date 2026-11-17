@@ -23,9 +23,15 @@ interface ApiKeyListProps {
 const ApiKeyList = ({ apiKeys, isLoading, onEdit, onRevoke, onDelete }: ApiKeyListProps) => {
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-2">
+      <div className="divide-y divide-border rounded-lg border border-border">
         {Array.from({ length: 3 }).map((_, index) => (
-          <Skeleton key={index} className="h-24 w-full rounded-lg" />
+          <div key={index} className="flex items-center justify-between gap-4 px-4 py-3">
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-48" />
+              <Skeleton className="h-3 w-64" />
+            </div>
+            <Skeleton className="size-8 rounded-xl" />
+          </div>
         ))}
       </div>
     );
@@ -49,7 +55,7 @@ const ApiKeyList = ({ apiKeys, isLoading, onEdit, onRevoke, onDelete }: ApiKeyLi
   }
 
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
       {apiKeys.map((apiKey) => (
         <ApiKeyItem
           key={apiKey.id}

@@ -23,7 +23,7 @@ const ApiKeyActionsMenu = ({ isActive, onEdit, onRevoke, onDelete }: ApiKeyActio
             size="icon-sm"
             variant="ghost"
             aria-label="API key actions"
-            className="rounded-xl border border-transparent text-neutral-600 hover:border-neutral-200"
+            className="text-neutral-500"
           />
         }
       >

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { cn } from '@/shared/lib/utils';
 
 export const PageContainer = ({ children }: { children: React.ReactNode }) => {
@@ -34,3 +35,29 @@ export const PageContent = ({
   children?: React.ReactNode;
   className?: string;
 }) => <div className={cn('flex-1 px-6 py-4 w-full max-w-5xl mx-auto', className)}>{children}</div>;
+
+/**
+ * The one-paragraph answer to "what is this page for". It runs the full width
+ * of the page content — the reading measure is already set by PageContent.
+ */
+export const PageDescription = ({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) => <p className={cn('text-sm text-neutral-500', className)}>{children}</p>;
+
+/**
+ * A handbook link woven into a sentence, wrapped around the term it explains.
+ * A trailing "<topic> docs" link on every page reads as chrome; a highlighted
+ * phrase reads as part of the text.
+ */
+export const DocLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
+  <Link
+    href={href}
+    className="font-medium text-foreground underline decoration-neutral-300 underline-offset-2 transition-colors hover:decoration-foreground"
+  >
+    {children}
+  </Link>
+);

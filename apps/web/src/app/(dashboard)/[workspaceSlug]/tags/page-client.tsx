@@ -12,7 +12,13 @@ import {
 } from '@/features/tag';
 import { useTags } from '@/entities/tag';
 import { Button } from '@statter/ui/components/button';
-import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
+import {
+  PageContainer,
+  PageContent,
+  PageDescription,
+  PageHeader,
+  PageTitle,
+} from '@/shared/ui/page-wrapper';
 import { TagList } from '@/widgets/tags';
 
 const TagsPageClient = () => {
@@ -32,6 +38,11 @@ const TagsPageClient = () => {
         </Button>
       </PageHeader>
       <PageContent className="flex flex-col gap-4">
+        <PageDescription>
+          Labels that group monitors across the workspace — filter by a tag anywhere a monitor list
+          appears.
+        </PageDescription>
+
         <TagList
           tags={tagsQuery.data ?? []}
           isLoading={tagsQuery.isLoading}

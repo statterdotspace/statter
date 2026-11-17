@@ -24,7 +24,15 @@ import {
   useEditApiKey,
   useRevokeApiKey,
 } from '@/features/api-key';
-import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
+import { DOCS } from '@/shared/config';
+import {
+  DocLink,
+  PageContainer,
+  PageContent,
+  PageDescription,
+  PageHeader,
+  PageTitle,
+} from '@/shared/ui/page-wrapper';
 import { ApiKeyList, ApiKeyTokenDialog } from '@/widgets/api-keys';
 
 const ApiKeysPageClient = () => {
@@ -67,10 +75,11 @@ const ApiKeysPageClient = () => {
         ) : null}
       </PageHeader>
       <PageContent className="flex flex-col gap-4">
-        <p className="max-w-3/4 text-sm text-neutral-500">
-          Tokens that authenticate the CLI, CI pipelines, inbound webhooks and heartbeat pings. Each
-          key is scoped, so it can do only the job it was minted for.
-        </p>
+        <PageDescription>
+          A key lets a script, a CI job or an{' '}
+          <DocLink href={DOCS.WEBHOOKS}>inbound webhook</DocLink> act on this workspace. It carries
+          only the scopes you grant it, and the token is shown once — right after you create it.
+        </PageDescription>
 
         {hasApiAccess ? (
           <ApiKeyList

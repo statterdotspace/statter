@@ -3,7 +3,15 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
+import { DOCS } from '@/shared/config';
+import {
+  DocLink,
+  PageContainer,
+  PageContent,
+  PageDescription,
+  PageHeader,
+  PageTitle,
+} from '@/shared/ui/page-wrapper';
 import { NotificationsList, useNotifications } from '@/features/notifications';
 
 const NotificationsPageClient = () => {
@@ -40,10 +48,11 @@ const NotificationsPageClient = () => {
         <PageTitle>Notifications</PageTitle>
       </PageHeader>
       <PageContent>
-        <p className="mb-6 text-sm text-neutral-500">
-          Where alerts can be delivered. Which of them an incident actually reaches is decided by
-          the routing rules under Alerting.
-        </p>
+        <PageDescription className="mb-6">
+          Where alerts can be delivered — email, Slack, Telegram or{' '}
+          <DocLink href={DOCS.WEBHOOKS}>a webhook of your own</DocLink>. Which of them an incident
+          actually reaches is decided by the routing rules under Alerting.
+        </PageDescription>
 
         <NotificationsList
           notifications={notifications}

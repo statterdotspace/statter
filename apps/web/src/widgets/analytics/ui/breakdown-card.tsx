@@ -11,7 +11,6 @@ import {
 import { ChartNoAxesCombined } from 'lucide-react';
 
 import { useState } from 'react';
-import type { LucideIcon } from 'lucide-react';
 import { formatCount, type BreakdownItem } from '@/entities/analytics';
 import { Card } from '@statter/ui/components/card';
 import { Skeleton } from '@statter/ui/components/skeleton';
@@ -20,7 +19,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@statter/ui/components
 export interface BreakdownTab {
   value: string;
   label: string;
-  metricLabel: string;
   items: BreakdownItem[];
   renderLabel?: (item: BreakdownItem) => string;
   formatValue?: (item: BreakdownItem) => string;
@@ -28,7 +26,6 @@ export interface BreakdownTab {
 
 interface BreakdownCardProps {
   tabs: BreakdownTab[];
-  icon: LucideIcon;
   isLoading?: boolean;
 }
 
@@ -92,9 +89,8 @@ const BreakdownList = ({ tab }: { tab: BreakdownTab }) => {
   );
 };
 
-export const BreakdownCard = ({ tabs, icon: Icon, isLoading }: BreakdownCardProps) => {
+export const BreakdownCard = ({ tabs, isLoading }: BreakdownCardProps) => {
   const [value, setValue] = useState(tabs[0]?.value ?? '');
-  const activeTab = tabs.find((tab) => tab.value === value) ?? tabs[0];
 
   return (
     <Card className="py-0">
@@ -107,10 +103,6 @@ export const BreakdownCard = ({ tabs, icon: Icon, isLoading }: BreakdownCardProp
               </TabsTrigger>
             ))}
           </TabsList>
-          {/* <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            <Icon className="size-3.5" />
-            {activeTab?.metricLabel}
-          </span> */}
         </div>
         <div className="min-h-[200px] p-3">
           {isLoading ? (

@@ -3,6 +3,8 @@ export class BreakdownItem {
   label!: string;
   count!: number;
   downCount?: number;
+  /** Set on region rows: p95 latency of successful checks, in ms. */
+  p95Ms?: number;
 }
 
 export class AnalyticsBreakdownResponseDto {

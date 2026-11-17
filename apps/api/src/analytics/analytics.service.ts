@@ -46,6 +46,7 @@ export interface BreakdownRaw {
   label: string | null;
   count: string | number;
   down_count?: string | number;
+  p95_ms?: string | number | null;
 }
 
 export interface BreakdownRawGroups {
@@ -341,7 +342,11 @@ export class AnalyticsService {
         `
         SELECT c.region AS key, c.region AS label,
           COUNT(*) AS count,
-          COUNT(*) FILTER (WHERE c.status IN ('down', 'timeout')) AS down_count
+          COUNT(*) FILTER (WHERE c.status IN ('down', 'timeout')) AS down_count,
+          ROUND(
+            percentile_cont(0.95) WITHIN GROUP (ORDER BY c.latency_ms)
+              FILTER (WHERE c.status IN ('up', 'degraded') AND c.latency_ms IS NOT NULL)
+          )::bigint AS p95_ms
         FROM checks c
         JOIN monitors m ON m.id = c.monitor_id
         WHERE m.workspace_id = $1

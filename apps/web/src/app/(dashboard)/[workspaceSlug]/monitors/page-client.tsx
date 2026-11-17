@@ -18,7 +18,13 @@ import type { MonitorListQuery } from '@/entities/monitor';
 import { tagApi } from '@/shared/api';
 import { Button } from '@statter/ui/components/button';
 import { ListFooterBar } from '@/shared/ui/list-footer-bar';
-import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
+import {
+  PageContainer,
+  PageContent,
+  PageDescription,
+  PageHeader,
+  PageTitle,
+} from '@/shared/ui/page-wrapper';
 import { MonitorFilters, MonitorList, useMonitorsDisplay } from '@/widgets/monitors';
 
 const MonitorsPageClient = () => {
@@ -73,6 +79,11 @@ const MonitorsPageClient = () => {
         </Button>
       </PageHeader>
       <PageContent className="flex flex-col gap-4">
+        <PageDescription>
+          The endpoints Statter checks on a schedule, from every region you enable, and the state
+          each one is in right now.
+        </PageDescription>
+
         <CreateMonitorDialog open={createOpen} onOpenChange={setCreateOpen} />
         <EditMonitorDialog
           monitorId={editMonitorId}

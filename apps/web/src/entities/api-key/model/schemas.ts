@@ -4,75 +4,64 @@ import type { ApiKeyScope } from './types';
 interface ScopeOption {
   value: ApiKeyScope;
   label: string;
-  group: string;
   hint: string;
 }
 
+/** Declaration order is the order the scope picker renders them in. */
 export const API_KEY_SCOPES: readonly ScopeOption[] = [
   {
     value: 'monitors:read',
     label: 'Read monitors',
-    group: 'Monitors',
     hint: 'List monitors and their state',
   },
   {
     value: 'monitors:write',
     label: 'Manage monitors',
-    group: 'Monitors',
     hint: 'Create, edit and delete monitors',
   },
   {
     value: 'checks:read',
     label: 'Read checks',
-    group: 'Monitors',
     hint: 'Raw check results and history',
   },
   {
     value: 'heartbeats:write',
     label: 'Send heartbeats',
-    group: 'Monitors',
     hint: 'Ping heartbeats from cron jobs',
   },
   {
     value: 'incidents:read',
     label: 'Read incidents',
-    group: 'Incidents',
     hint: 'Incidents and their timeline',
   },
   {
     value: 'incidents:write',
     label: 'Manage incidents',
-    group: 'Incidents',
     hint: 'Acknowledge and resolve incidents',
   },
   {
     value: 'analytics:read',
     label: 'Read analytics',
-    group: 'Insights',
     hint: 'SLO, latency and availability',
   },
   {
     value: 'status_pages:read',
     label: 'Read status pages',
-    group: 'Status pages',
     hint: 'Pages, components and subscribers',
   },
   {
     value: 'status_pages:write',
     label: 'Manage status pages',
-    group: 'Status pages',
     hint: 'Publish incidents, edit pages',
   },
   {
     value: 'notifications:read',
     label: 'Read notifications',
-    group: 'Alerting',
     hint: 'Channels, rules and rotations',
   },
   {
     value: 'notifications:write',
     label: 'Manage notifications',
-    group: 'Alerting',
     hint: 'Configure channels, rules, rotations',
   },
 ] as const;

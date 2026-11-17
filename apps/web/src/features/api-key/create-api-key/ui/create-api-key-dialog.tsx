@@ -49,7 +49,7 @@ const CreateApiKeyDialog = ({ open, onOpenChange, onCreated }: CreateApiKeyDialo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-3xl">
+      <DialogContent className="grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Create API key</DialogTitle>
           <DialogDescription>
@@ -60,7 +60,7 @@ const CreateApiKeyDialog = ({ open, onOpenChange, onCreated }: CreateApiKeyDialo
 
         <form
           id="create-api-key-form"
-          className="flex max-h-[70vh] flex-col gap-5 overflow-y-auto px-6 py-5 sm:max-h-[82vh]"
+          className="flex min-h-0 flex-col gap-5 overflow-y-auto px-6 py-5"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();

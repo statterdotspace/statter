@@ -3,14 +3,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage, workspaceApi } from '@/shared/api';
-import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
+import {
+  PageContainer,
+  PageContent,
+  PageDescription,
+  PageHeader,
+  PageTitle,
+} from '@/shared/ui/page-wrapper';
 import { CopyInviteLink, InviteMembersDialog, WorkspaceMembersSettings } from '@/widgets/settings';
 import { toast } from 'sonner';
 import type { WorkspaceMemberRow } from '@/entities';
 import { useMemberSelection } from '@/features/workspace/member-selection/member-selection';
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
 } from '@statter/ui/components/alert-dialog';
 
 const MEMBERS_PAGE_SIZE = 10;
@@ -89,9 +101,9 @@ const MembersPageClient = () => {
         </div>
       </PageHeader>
       <PageContent>
-        <p className="mb-6 text-sm text-neutral-500">
+        <PageDescription className="mb-6">
           People with access to this workspace, plus invitations still waiting to be accepted.
-        </p>
+        </PageDescription>
         <WorkspaceMembersSettings
           rows={membersQuery.data?.data ?? []}
           meta={membersQuery.data?.meta}
@@ -101,9 +113,12 @@ const MembersPageClient = () => {
           onRemove={openDeleteDialog}
           onPageChange={setPage}
         />
-        <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => {
-          if (!open && !deleting.current) setDeleteTarget(null);
-        }}>
+        <AlertDialog
+          open={Boolean(deleteTarget)}
+          onOpenChange={(open) => {
+            if (!open && !deleting.current) setDeleteTarget(null);
+          }}
+        >
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
@@ -117,14 +132,21 @@ const MembersPageClient = () => {
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogCancel disabled={processingRowId !== null}>Cancel</AlertDialogCancel>
-              <AlertDialogAction variant="destructive" disabled={processingRowId !== null}
+              <AlertDialogAction
+                variant="destructive"
+                disabled={processingRowId !== null}
                 onClick={(event) => {
                   event.preventDefault();
                   void handleConfirmDelete();
-                }}>
+                }}
+              >
                 {processingRowId !== null
-                  ? (deleteTarget?.status === 'invited' ? 'Revoking...' : 'Deleting...')
-                  : (deleteTarget?.status === 'invited' ? 'Revoke invitation' : 'Delete member')}
+                  ? deleteTarget?.status === 'invited'
+                    ? 'Revoking...'
+                    : 'Deleting...'
+                  : deleteTarget?.status === 'invited'
+                    ? 'Revoke invitation'
+                    : 'Delete member'}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -135,4 +157,3 @@ const MembersPageClient = () => {
 };
 
 export { MembersPageClient };
-
