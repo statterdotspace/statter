@@ -6,7 +6,7 @@ import { monitorApi, notificationsApi, statusPageApi } from '@/shared/api';
 
 export const onboardingSteps = [
   { id: 'monitor', label: 'Create your first monitor', path: 'monitors' },
-  { id: 'notification', label: 'Connect notifications', path: 'settings/notifications' },
+  { id: 'notification', label: 'Connect notifications', path: 'notifications' },
   { id: 'statusPage', label: 'Create a status page', path: 'status' },
 ] as const;
 

@@ -12,6 +12,7 @@ import {
   CircleAlert,
   CreditCard,
   GlobeCheck,
+  KeyRound,
   Tag as TagIcon,
   LogOut,
   Monitor,
@@ -21,6 +22,7 @@ import {
   Plus,
   Settings,
   ShieldCheck,
+  Siren,
   Sun,
   UserPlus2,
   UserRound,
@@ -96,7 +98,15 @@ const buildMainMenu = (workspaceSlug: string) => [
   },
   {
     title: 'System',
-    links: [{ name: 'Settings', path: `/${workspaceSlug}/settings`, icon: Settings }],
+    links: [
+      { name: 'Members', path: `/${workspaceSlug}/members`, icon: Users },
+      { name: 'Notifications', path: `/${workspaceSlug}/notifications`, icon: Bell },
+      { name: 'Alerting', path: `/${workspaceSlug}/alerting`, icon: Siren },
+      { name: 'API keys', path: `/${workspaceSlug}/api-keys`, icon: KeyRound },
+      { name: 'Billing', path: `/${workspaceSlug}/billing`, icon: CreditCard },
+      { name: 'Profile', path: `/${workspaceSlug}/profile`, icon: UserRound },
+      { name: 'Settings', path: `/${workspaceSlug}/settings`, icon: Settings },
+    ],
   },
 ];
 
@@ -109,15 +119,15 @@ const THEME_OPTIONS = [
 const buildAccountMenu = (workspaceSlug: string) => [
   {
     links: [
-      { name: 'Profile', path: `/${workspaceSlug}/settings/profile`, icon: UserRound },
-      { name: 'Notifications', path: `/${workspaceSlug}/settings/notifications`, icon: Bell },
-      { name: 'Billing', path: `/${workspaceSlug}/settings/billing`, icon: CreditCard },
+      { name: 'Profile', path: `/${workspaceSlug}/profile`, icon: UserRound },
+      { name: 'Notifications', path: `/${workspaceSlug}/notifications`, icon: Bell },
+      { name: 'Billing', path: `/${workspaceSlug}/billing`, icon: CreditCard },
     ],
   },
   {
     links: [
       { name: 'Workspace settings', path: `/${workspaceSlug}/settings`, icon: Settings },
-      { name: 'Members', path: `/${workspaceSlug}/settings/members`, icon: Users },
+      { name: 'Members', path: `/${workspaceSlug}/members`, icon: Users },
     ],
   },
 ];
@@ -244,7 +254,7 @@ const AppSidebar = ({
                   </Button>
                 </Link>
                 <Link
-                  href={`/${currentWorkspace?.slug ?? selectedWorkspaceSlug}/settings/members`}
+                  href={`/${currentWorkspace?.slug ?? selectedWorkspaceSlug}/members`}
                   className="flex-1"
                 >
                   <Button variant="outline" size="sm" className="w-full justify-start gap-2">

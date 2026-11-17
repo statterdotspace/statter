@@ -77,15 +77,6 @@ const ApiKeyTokenDialog = ({ apiKey, onOpenChange }: ApiKeyTokenDialogProps) => 
             Store it in your secret manager now. We keep only a hash, so a lost key has to be
             replaced.
           </p>
-
-          <div className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium tracking-wide text-neutral-500 uppercase">
-              Try it
-            </span>
-            <pre className="overflow-x-auto rounded-lg border border-border bg-muted/40 px-3 py-2 font-mono text-xs">
-              {`curl -H "Authorization: Bearer ${apiKey?.token ?? ''}" \\\n  ${ENV_CONFIG.API_URL}/api-keys/verify`}
-            </pre>
-          </div>
         </div>
 
         <DialogFooter>

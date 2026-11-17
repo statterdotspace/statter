@@ -87,9 +87,6 @@ export class MonitorController {
     @Body() dto: CreateMonitorDto
   ) {
     const isHeartbeat = dto.type === MonitorType.HEARTBEAT;
-    // A heartbeat has no polling interval and no thresholds to tune: one missed
-    // deadline opens an incident, one ping recovers it. The ping token lives in
-    // its own searchable column, mirrored from the normalised config.
     const pingToken = isHeartbeat
       ? ((dto.config as { pingToken?: string } | null)?.pingToken ?? null)
       : null;

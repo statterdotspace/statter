@@ -8,7 +8,6 @@ import type { ApiKeyScope } from '@/entities/api-key';
 interface ApiKeyScopePickerProps {
   value: ApiKeyScope[];
   onChange: (next: ApiKeyScope[]) => void;
-  /** Presets are a starting point; hidden when editing an existing key. */
   showPresets?: boolean;
   error?: string;
 }
@@ -21,11 +20,6 @@ const toggle = (scopes: ApiKeyScope[], scope: ApiKeyScope): ApiKeyScope[] =>
 const sameSet = (left: readonly ApiKeyScope[], right: readonly ApiKeyScope[]): boolean =>
   left.length === right.length && left.every((scope) => right.includes(scope));
 
-/**
- * The scope checkboxes, grouped by resource, with presets for the three jobs
- * keys are usually minted for. A key carries only what its job needs, so a
- * leaked heartbeat token cannot delete monitors.
- */
 const ApiKeyScopePicker = ({
   value,
   onChange,

@@ -8,7 +8,6 @@ import {
 } from '@statter/ui/components/dropdown-menu';
 
 interface ApiKeyActionsMenuProps {
-  /** Revoking and editing only make sense while the key still works. */
   isActive: boolean;
   onEdit: () => void;
   onRevoke: () => void;

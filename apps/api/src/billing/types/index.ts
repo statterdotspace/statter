@@ -31,23 +31,16 @@ export interface StatusPageCapabilities {
   rssFeed: boolean;
 }
 
-/** Per-plan API key entitlements. See API_KEY_CAPABILITIES. */
 export interface ApiKeyCapabilities {
-  /** 0 means the plan cannot create API keys at all. */
   maxKeys: number;
-  /** Upper bound for a key's requested lifetime, in days. */
   maxExpiryDays: number;
 }
 
-/** Per-plan multi-region entitlements. See MULTI_REGION_CAPABILITIES. */
 export interface MultiRegionCapabilities {
-  /** How many regions one monitor may be checked from. 1 = single region only. */
   maxRegions: number;
 }
 
-/** Per-plan heartbeat entitlements. See HEARTBEAT_CAPABILITIES. */
 export interface HeartbeatCapabilities {
-  /** False means the plan cannot create heartbeat monitors at all. */
   enabled: boolean;
 }
 

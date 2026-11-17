@@ -53,8 +53,7 @@ export class WorkspaceController {
       role: WorkspaceMemberRole.OWNER,
     });
 
-    // New workspaces are Free until a subscription says otherwise; seed the
-    // ceilings row so limit checks always find one.
+    // New workspaces are Free until a subscription says otherwise;
     const freeLimits = PLAN_LIMITS[WorkspacePlan.FREE];
     await this.workspaceService.upsertLimits(workspace.id, {
       maxMembers: freeLimits.maxMembers,
@@ -65,7 +64,10 @@ export class WorkspaceController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List my workspaces', description: 'Returns every workspace the caller belongs to.' })
+  @ApiOperation({
+    summary: 'List my workspaces',
+    description: 'Returns every workspace the caller belongs to.',
+  })
   @ApiOkResponse({ type: WorkspaceResponseDto, isArray: true })
   async list(@CurrentUser() user: UserOrm) {
     const workspaces = await this.workspaceService.findByUserId(user.id);
@@ -75,7 +77,10 @@ export class WorkspaceController {
   @Get('current')
   @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
   @ApiWorkspaceHeader()
-  @ApiOperation({ summary: 'Get the current workspace', description: 'Returns the workspace named by the `x-workspace-id` header.' })
+  @ApiOperation({
+    summary: 'Get the current workspace',
+    description: 'Returns the workspace named by the `x-workspace-id` header.',
+  })
   @ApiOkResponse({ type: WorkspaceResponseDto })
   getCurrent(@CurrentWorkspace() workspace: WorkspaceOrm) {
     return toDto(WorkspaceResponseDto, workspace);
@@ -84,7 +89,10 @@ export class WorkspaceController {
   @Patch('current')
   @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, WorkspaceWriteGuard)
   @ApiWorkspaceHeader()
-  @ApiOperation({ summary: 'Update the current workspace', description: 'Updates name, slug and/or logo. Requires write access.' })
+  @ApiOperation({
+    summary: 'Update the current workspace',
+    description: 'Updates name, slug and/or logo. Requires write access.',
+  })
   @ApiOkResponse({ type: WorkspaceResponseDto })
   async update(@CurrentWorkspace() workspace: WorkspaceOrm, @Body() dto: UpdateWorkspaceDto) {
     const updated = await this.workspaceService.update(workspace.id, {
@@ -108,7 +116,10 @@ export class WorkspaceController {
     WorkspaceLastRemainingGuard
   )
   @ApiWorkspaceHeader()
-  @ApiOperation({ summary: 'Delete the current workspace', description: 'Deletes the workspace. Blocked when it is the user last remaining workspace.' })
+  @ApiOperation({
+    summary: 'Delete the current workspace',
+    description: 'Deletes the workspace. Blocked when it is the user last remaining workspace.',
+  })
   @ApiOkResponse({ type: SuccessResponseDto })
   async remove(@CurrentWorkspace() workspace: WorkspaceOrm) {
     await this.workspaceService.delete(workspace.id);
@@ -118,7 +129,10 @@ export class WorkspaceController {
   @Post('current/logo/upload-url')
   @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, WorkspaceWriteGuard)
   @ApiWorkspaceHeader()
-  @ApiOperation({ summary: 'Get a workspace logo upload URL', description: 'Returns a presigned S3 URL for uploading the workspace logo.' })
+  @ApiOperation({
+    summary: 'Get a workspace logo upload URL',
+    description: 'Returns a presigned S3 URL for uploading the workspace logo.',
+  })
   @ApiOkResponse({ type: UploadUrlResponseDto })
   async generateWorkspaceLogoUploadUrl(
     @CurrentWorkspace() workspace: WorkspaceOrm,
@@ -136,7 +150,10 @@ export class WorkspaceController {
   @Post('current/invite-code/reset')
   @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, WorkspaceWriteGuard)
   @ApiWorkspaceHeader()
-  @ApiOperation({ summary: 'Reset the invite code', description: 'Regenerates the workspace shared invite code.' })
+  @ApiOperation({
+    summary: 'Reset the invite code',
+    description: 'Regenerates the workspace shared invite code.',
+  })
   @ApiOkResponse({ type: WorkspaceResponseDto })
   async resetInviteCode(@CurrentWorkspace() workspace: WorkspaceOrm) {
     const updated = await this.workspaceService.update(workspace.id, {

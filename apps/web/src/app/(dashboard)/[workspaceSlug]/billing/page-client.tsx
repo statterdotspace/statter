@@ -1,19 +1,19 @@
 'use client';
 
-import { PageContainer, PageContent } from '@/shared/ui/page-wrapper';
+import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
 import { BillingSummaryCard, PlanComparison } from '@/widgets/billing';
 
-const SettingsBillingPageClient = () => {
+const BillingPageClient = () => {
   return (
     <PageContainer>
+      <PageHeader>
+        <PageTitle>Billing</PageTitle>
+      </PageHeader>
       <PageContent>
         <section className="mb-6">
-          <div className="mb-4">
-            <h3 className="font-heading text-base font-semibold">Billing</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Manage your workspace subscription and payment details.
-            </p>
-          </div>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Manage your workspace subscription and payment details.
+          </p>
 
           <BillingSummaryCard />
         </section>
@@ -33,4 +33,4 @@ const SettingsBillingPageClient = () => {
   );
 };
 
-export { SettingsBillingPageClient };
+export { BillingPageClient };

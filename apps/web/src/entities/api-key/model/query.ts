@@ -15,10 +15,6 @@ export const useApiKeys = () =>
     queryFn: () => apiKeyApi.list(),
   });
 
-/**
- * The workspace's API key entitlements. Read from the API rather than a local
- * copy of the plan matrix, so the page and the server agree on what is locked.
- */
 export const useApiKeyCapabilities = () =>
   useQuery({
     queryKey: apiKeyKeys.capabilities(),

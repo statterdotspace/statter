@@ -5,19 +5,17 @@ import { RequestContext } from '../../core/types/request-context.types';
 import { API_KEY_SCOPES_METADATA_KEY } from '../constants/metadata.constants';
 
 /**
- * Checks the key carries every scope the route declared via `@ApiKeyAuth()`.
- * Runs after {@link ApiKeyAuthGuard}, which resolves the key; with no key on
- * the request there is nothing to judge yet, so it passes.
+ * Runs after {@link ApiKeyAuthGuard}
  */
 @Injectable()
 export class ApiKeyScopesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(context: ExecutionContext): boolean {
-    const required = this.reflector.getAllAndOverride<ApiKeyScope[]>(
-      API_KEY_SCOPES_METADATA_KEY,
-      [context.getHandler(), context.getClass()]
-    );
+    const required = this.reflector.getAllAndOverride<ApiKeyScope[]>(API_KEY_SCOPES_METADATA_KEY, [
+      context.getHandler(),
+      context.getClass(),
+    ]);
 
     if (!required || required.length === 0) return true;
 

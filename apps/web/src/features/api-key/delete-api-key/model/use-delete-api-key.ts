@@ -22,12 +22,8 @@ export const useDeleteApiKey = () => {
 
   const handleConfirm = async () => {
     if (!apiKey) return;
-    try {
-      await mutation.mutateAsync(apiKey.id);
-      setApiKey(null);
-    } catch {
-      // toast handled
-    }
+    await mutation.mutateAsync(apiKey.id);
+    setApiKey(null);
   };
 
   return {

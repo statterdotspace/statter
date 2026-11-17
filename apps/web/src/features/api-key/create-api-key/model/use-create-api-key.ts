@@ -9,7 +9,6 @@ import type { CreateApiKeyForm, CreatedApiKey } from '@/entities/api-key';
 import { apiKeyApi, getErrorMessage } from '@/shared/api';
 
 interface UseCreateApiKeyOptions {
-  /** Hands the plaintext token to the caller — its only chance to show it. */
   onCreated?: (apiKey: CreatedApiKey) => void;
 }
 

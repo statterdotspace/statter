@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage, workspaceApi } from '@/shared/api';
-import { PageContainer, PageContent } from '@/shared/ui/page-wrapper';
+import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
 import { CopyInviteLink, InviteMembersDialog, WorkspaceMembersSettings } from '@/widgets/settings';
 import { toast } from 'sonner';
 import type { WorkspaceMemberRow } from '@/entities';
@@ -15,7 +15,7 @@ import {
 
 const MEMBERS_PAGE_SIZE = 10;
 
-const SettingsMembersPageClient = () => {
+const MembersPageClient = () => {
   const queryClient = useQueryClient();
   const selection = useMemberSelection();
   const [deleteTarget, setDeleteTarget] = useState<WorkspaceMemberRow | null>(null);
@@ -81,20 +81,17 @@ const SettingsMembersPageClient = () => {
 
   return (
     <PageContainer>
-      <PageContent>
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h3 className="font-semibold">Members</h3>
-            <p className="mt-1 text-sm text-neutral-500">
-              People with access to this workspace, plus invitations still waiting to be
-              accepted.
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <InviteMembersDialog onInvited={refreshMembers} />
-            <CopyInviteLink />
-          </div>
+      <PageHeader>
+        <PageTitle>Members</PageTitle>
+        <div className="flex flex-wrap items-center gap-2">
+          <InviteMembersDialog onInvited={refreshMembers} />
+          <CopyInviteLink />
         </div>
+      </PageHeader>
+      <PageContent>
+        <p className="mb-6 text-sm text-neutral-500">
+          People with access to this workspace, plus invitations still waiting to be accepted.
+        </p>
         <WorkspaceMembersSettings
           rows={membersQuery.data?.data ?? []}
           meta={membersQuery.data?.meta}
@@ -137,5 +134,5 @@ const SettingsMembersPageClient = () => {
   );
 };
 
-export { SettingsMembersPageClient };
+export { MembersPageClient };
 

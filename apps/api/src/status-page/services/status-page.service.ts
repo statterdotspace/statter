@@ -45,13 +45,10 @@ export class StatusPageService {
     return this.repo.count({ where: { workspaceId } });
   }
 
-  /** Public lookup by the shared-host slug. Unpublished pages are included so
-   *  the caller can decide between 404 and a preview. */
   findBySlug(slug: string) {
     return this.repo.findOne({ where: { slug } });
   }
 
-  /** Public lookup by a verified custom domain (Host header resolution). */
   findByCustomDomain(customDomain: string) {
     return this.repo.findOne({ where: { customDomain } });
   }

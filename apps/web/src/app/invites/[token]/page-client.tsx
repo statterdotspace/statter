@@ -32,7 +32,7 @@ const InviteTokenPageClient = ({ token }: InviteTokenPageClientProps) => {
         document.cookie = `${WORKSPACE_COOKIE_NAME}=${encodeURIComponent(response.workspaceId)};path=/;max-age=31536000;samesite=lax`;
 
         toast.success(`Welcome to ${response.workspaceName}.`);
-        router.replace(`/${response.workspaceSlug}/settings/members`);
+        router.replace(`/${response.workspaceSlug}/members`);
         router.refresh();
       } catch (error) {
         if (error instanceof AxiosError && error.response?.status === 401) {

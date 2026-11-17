@@ -56,7 +56,7 @@ const buildSettingsMenu = (workspaceSlug: string): ISection[] => [
     title: 'Settings',
     links: [
       { name: 'General', path: `/${workspaceSlug}/settings` },
-      { name: 'Members', path: `/${workspaceSlug}/settings/members` },
+      { name: 'Members', path: `/${workspaceSlug}/members` },
     ],
   },
 ];

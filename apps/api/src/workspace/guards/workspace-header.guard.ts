@@ -1,8 +1,6 @@
 import { BadRequestException, CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { RequestContext } from '../../core/types/request-context.types';
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+import { isUUID } from 'class-validator';
 
 @Injectable()
 export class WorkspaceHeaderGuard implements CanActivate {
@@ -20,7 +18,7 @@ export class WorkspaceHeaderGuard implements CanActivate {
       throw new BadRequestException('x-workspace-id header is required');
     }
 
-    if (!UUID_REGEX.test(workspaceId)) {
+    if (!isUUID(workspaceId)) {
       throw new BadRequestException('x-workspace-id must be a valid UUID');
     }
 

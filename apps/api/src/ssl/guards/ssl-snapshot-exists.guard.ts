@@ -2,11 +2,6 @@ import { CanActivate, ExecutionContext, Injectable, NotFoundException } from '@n
 import { RequestContext } from '../../core/types/request-context.types';
 import { SslSnapshotService } from '../ssl-snapshot.service';
 
-/**
- * Resolves the TLS inspection for the current monitor (set by
- * MonitorExistsGuard). A monitor that has never been probed for TLS has no
- * snapshot yet, which is a 404 rather than an empty body.
- */
 @Injectable()
 export class SslSnapshotExistsGuard implements CanActivate {
   constructor(private readonly sslSnapshotService: SslSnapshotService) {}

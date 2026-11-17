@@ -3,10 +3,10 @@
 import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
-import { PageContainer, PageContent } from '@/shared/ui/page-wrapper';
+import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
 import { NotificationsList, useNotifications } from '@/features/notifications';
 
-const SettingsNotificationsPageClient = () => {
+const NotificationsPageClient = () => {
   const searchParams = useSearchParams();
 
   const {
@@ -36,14 +36,14 @@ const SettingsNotificationsPageClient = () => {
 
   return (
     <PageContainer>
+      <PageHeader>
+        <PageTitle>Notifications</PageTitle>
+      </PageHeader>
       <PageContent>
-        <div className="mb-6">
-          <h3 className="font-semibold">Notification channels</h3>
-          <p className="mt-1 text-sm text-neutral-500">
-            Where alerts can be delivered. Which of them an incident actually reaches is decided by
-            the routing rules under Alerting.
-          </p>
-        </div>
+        <p className="mb-6 text-sm text-neutral-500">
+          Where alerts can be delivered. Which of them an incident actually reaches is decided by
+          the routing rules under Alerting.
+        </p>
 
         <NotificationsList
           notifications={notifications}
@@ -62,4 +62,4 @@ const SettingsNotificationsPageClient = () => {
   );
 };
 
-export { SettingsNotificationsPageClient };
+export { NotificationsPageClient };

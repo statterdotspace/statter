@@ -49,35 +49,14 @@ export class SslInspectionListener {
     const snapshot = event.sslSnapshot;
     if (!snapshot) return;
 
-    const stored = await this.persist(event.monitorEntity.id, snapshot);
-    await this.evaluateExpiryWarning(event.monitorEntity, snapshot, stored);
-  }
-
-  private persist(monitorId: string, snapshot: SslSnapshotPayload): Promise<SslSnapshotOrm> {
-    return this.sslSnapshotService.upsertByMonitorId(monitorId, {
-      host: snapshot.host,
-      port: snapshot.port,
+    const stored = await this.sslSnapshotService.upsertByMonitorId(event.monitorEntity.id, {
+      ...snapshot,
       expiresAt: snapshot.expiresAt ? new Date(snapshot.expiresAt) : null,
-      daysRemaining: snapshot.daysRemaining,
-      subject: snapshot.subject,
-      issuer: snapshot.issuer,
-      fingerprint256: snapshot.fingerprint256,
-      sans: snapshot.sans,
-      chain: snapshot.chain,
-      protocol: snapshot.protocol,
-      cipherName: snapshot.cipherName,
-      cipherBits: snapshot.cipherBits,
-      forwardSecrecy: snapshot.forwardSecrecy,
-      hsts: snapshot.hsts,
-      hstsMaxAgeSeconds: snapshot.hstsMaxAgeSeconds,
-      ocspStapled: snapshot.ocspStapled,
-      selfSigned: snapshot.selfSigned,
-      hostnameMatch: snapshot.hostnameMatch,
       grade: toGrade(snapshot.grade),
-      gradeScore: snapshot.gradeScore,
-      gradeNotes: snapshot.gradeNotes,
       checkedAt: new Date(),
     });
+
+    await this.evaluateExpiryWarning(event.monitorEntity, snapshot, stored);
   }
 
   /**

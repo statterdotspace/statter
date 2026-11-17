@@ -13,7 +13,13 @@ import { ApiKeyScopesGuard } from './guards/api-key-scopes.guard';
 @Module({
   imports: [TypeOrmModule.forFeature([ApiKeyOrm]), WorkspaceModule],
   controllers: [ApiKeyController, ApiKeyIdentityController],
-  providers: [ApiKeyService, ApiKeyAuthGuard, ApiKeyExistsGuard, ApiKeyLimitGuard, ApiKeyScopesGuard],
+  providers: [
+    ApiKeyService,
+    ApiKeyAuthGuard,
+    ApiKeyExistsGuard,
+    ApiKeyLimitGuard,
+    ApiKeyScopesGuard,
+  ],
   exports: [ApiKeyService],
 })
 export class ApiKeyModule {}

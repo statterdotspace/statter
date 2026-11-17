@@ -21,11 +21,6 @@ export class ApiKeyService {
     return this.apiKeyRepo.findOne({ where: { id, workspaceId } });
   }
 
-  /**
-   * Resolves a presented token by its hash, loading the workspace with the
-   * relations entitlement checks need (same shape WorkspaceService.findById
-   * returns, so downstream plan helpers behave identically).
-   */
   findByTokenHash(tokenHash: string) {
     return this.apiKeyRepo.findOne({
       where: { tokenHash },
@@ -33,7 +28,6 @@ export class ApiKeyService {
     });
   }
 
-  /** Keys that currently work — used for the plan's allowance. */
   countActiveByWorkspaceId(workspaceId: string) {
     return this.apiKeyRepo.count({ where: { workspaceId, revokedAt: IsNull() } });
   }

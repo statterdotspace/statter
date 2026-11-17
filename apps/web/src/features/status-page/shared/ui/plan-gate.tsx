@@ -41,7 +41,7 @@ const PlanGate = ({ plan, title, description, children, preview, className }: Pl
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
           <p className="text-sm font-normal text-muted-foreground">{description}</p>
           <Link
-            href={workspaceSlug ? `/${workspaceSlug}/settings/billing` : '/settings/billing'}
+            href={workspaceSlug ? `/${workspaceSlug}/billing` : '/billing'}
             className={cn(buttonVariants({ variant: 'default' }), 'mt-1')}
           >
             Upgrade to {plan}

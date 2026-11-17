@@ -24,10 +24,10 @@ import {
   useEditApiKey,
   useRevokeApiKey,
 } from '@/features/api-key';
-import { PageContainer, PageContent } from '@/shared/ui/page-wrapper';
+import { PageContainer, PageContent, PageHeader, PageTitle } from '@/shared/ui/page-wrapper';
 import { ApiKeyList, ApiKeyTokenDialog } from '@/widgets/api-keys';
 
-const SettingsApiKeysPageClient = () => {
+const ApiKeysPageClient = () => {
   const params = useParams<{ workspaceSlug: string }>();
   const apiKeysQuery = useApiKeys();
   const capabilitiesQuery = useApiKeyCapabilities();
@@ -45,35 +45,32 @@ const SettingsApiKeysPageClient = () => {
 
   return (
     <PageContainer>
-      <PageContent className="flex flex-col gap-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="max-w-3/4">
-            <h3 className="font-semibold">API keys</h3>
-            <p className="mt-1 text-sm text-neutral-500">
-              Tokens that authenticate the CLI, CI pipelines, inbound webhooks and heartbeat pings.
-              Each key is scoped, so it can do only the job it was minted for.
-            </p>
+      <PageHeader>
+        <PageTitle>API keys</PageTitle>
+        {hasApiAccess ? (
+          <div className="flex items-center gap-3">
+            {capabilities ? (
+              <p className="text-xs text-neutral-500">
+                {capabilities.used} of {capabilities.maxKeys} keys used
+              </p>
+            ) : null}
+            <Button
+              size="lg"
+              className="gap-2"
+              disabled={isQuotaReached}
+              onClick={() => setIsCreateOpen(true)}
+            >
+              <Plus className="size-4" />
+              Create key
+            </Button>
           </div>
-
-          {hasApiAccess ? (
-            <div className="flex flex-col items-end">
-              <Button
-                size="lg"
-                className="gap-2"
-                disabled={isQuotaReached}
-                onClick={() => setIsCreateOpen(true)}
-              >
-                <Plus className="size-4" />
-                Create key
-              </Button>
-              {capabilities ? (
-                <p className="mt-1 px-2 text-xs text-neutral-500">
-                  {capabilities.used} of {capabilities.maxKeys} keys used
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
+        ) : null}
+      </PageHeader>
+      <PageContent className="flex flex-col gap-4">
+        <p className="max-w-3/4 text-sm text-neutral-500">
+          Tokens that authenticate the CLI, CI pipelines, inbound webhooks and heartbeat pings. Each
+          key is scoped, so it can do only the job it was minted for.
+        </p>
 
         {hasApiAccess ? (
           <ApiKeyList
@@ -97,7 +94,7 @@ const SettingsApiKeysPageClient = () => {
             </EmptyHeader>
             <EmptyContent>
               <Link
-                href={`/${params.workspaceSlug}/settings/billing`}
+                href={`/${params.workspaceSlug}/billing`}
                 className={buttonVariants({ size: 'lg' })}
               >
                 View plans
@@ -143,4 +140,4 @@ const SettingsApiKeysPageClient = () => {
   );
 };
 
-export { SettingsApiKeysPageClient };
+export { ApiKeysPageClient };

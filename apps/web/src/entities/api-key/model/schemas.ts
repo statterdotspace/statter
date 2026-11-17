@@ -4,12 +4,10 @@ import type { ApiKeyScope } from './types';
 interface ScopeOption {
   value: ApiKeyScope;
   label: string;
-  /** Section the scope is listed under in the picker. */
   group: string;
   hint: string;
 }
 
-/** Every scope a key can carry, grouped the way the picker renders them. */
 export const API_KEY_SCOPES: readonly ScopeOption[] = [
   {
     value: 'monitors:read',
@@ -88,10 +86,6 @@ const READ_SCOPES = API_KEY_SCOPES.filter((scope) => scope.value.endsWith(':read
   (scope) => scope.value
 );
 
-/**
- * Starting points for the three jobs keys are actually minted for, so nobody
- * has to reason about eleven checkboxes to wire up a cron ping.
- */
 export const API_KEY_SCOPE_PRESETS = [
   {
     id: 'cli',
@@ -119,7 +113,6 @@ export const API_KEY_SCOPE_PRESETS = [
   },
 ] as const;
 
-/** Lifetime choices offered in the create dialog. */
 export const API_KEY_EXPIRY_OPTIONS = [
   { value: 'never', label: 'No expiry', days: null },
   { value: '30', label: '30 days', days: 30 },
@@ -148,11 +141,9 @@ export const updateApiKeySchema = z.object({
 export type CreateApiKeyForm = z.infer<typeof createApiKeySchema>;
 export type UpdateApiKeyForm = z.infer<typeof updateApiKeySchema>;
 
-/** Days for an expiry choice, or null when the key should never expire. */
 export const expiryDays = (value: ApiKeyExpiryValue): number | null =>
   API_KEY_EXPIRY_OPTIONS.find((option) => option.value === value)?.days ?? null;
 
-/** `stt_ab12cd34…wxyz` — how a key is identified once the secret is gone. */
 export const maskApiKey = (prefix: string, last4: string): string => `${prefix}…${last4}`;
 
 const SCOPE_LABELS = new Map(API_KEY_SCOPES.map((scope) => [scope.value, scope.label]));

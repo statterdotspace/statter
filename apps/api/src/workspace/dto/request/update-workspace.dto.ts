@@ -19,7 +19,6 @@ export class UpdateWorkspaceDto {
   @MaxLength(1024)
   logoUrl?: string;
 
-  /** Workspace-wide alerting policy — currently the confirmation rule. */
   @IsOptional()
   @ValidateNested()
   @Type(() => WorkspaceAlertingSettingsDto)

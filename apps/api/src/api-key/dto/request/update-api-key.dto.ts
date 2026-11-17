@@ -1,5 +1,13 @@
 import { API_KEY_SCOPE_VALUES, ApiKeyScope } from '@statter/database';
-import { ArrayMinSize, ArrayUnique, IsEnum, IsOptional, IsString, MaxLength, MinLength } from 'class-validator';
+import {
+  ArrayMinSize,
+  ArrayUnique,
+  IsEnum,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 
 export class UpdateApiKeyDto {
   @IsOptional()
@@ -9,7 +17,10 @@ export class UpdateApiKeyDto {
   name?: string;
 
   @IsOptional()
-  @IsEnum(ApiKeyScope, { each: true, message: `Each scope must be one of: ${API_KEY_SCOPE_VALUES.join(', ')}` })
+  @IsEnum(ApiKeyScope, {
+    each: true,
+    message: `Each scope must be one of: ${API_KEY_SCOPE_VALUES.join(', ')}`,
+  })
   @ArrayUnique()
   @ArrayMinSize(1)
   scopes?: ApiKeyScope[];

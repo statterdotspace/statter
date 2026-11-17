@@ -3,16 +3,8 @@ import { RequestContext } from '../../core/types/request-context.types';
 import { extractApiKeyToken, hashApiKeyToken } from '../helpers/api-key-token';
 import { ApiKeyService } from '../api-key.service';
 
-/** How stale `lastUsedAt` may get before a request pays for a write. */
 const LAST_USED_THROTTLE_MS = 60_000;
 
-/**
- * Authenticates a request with a workspace API key and resolves the key's
- * workspace onto the request, so handlers behave as they do on cookie-
- * authenticated routes. Unlike the dashboard guards this one throws on a
- * missing credential: a route reaches it only because it opted in via
- * `@ApiKeyAuth()`, where an anonymous caller is always an error.
- */
 @Injectable()
 export class ApiKeyAuthGuard implements CanActivate {
   constructor(private readonly apiKeyService: ApiKeyService) {}
@@ -46,7 +38,7 @@ export class ApiKeyAuthGuard implements CanActivate {
       !apiKey.lastUsedAt || Date.now() - apiKey.lastUsedAt.getTime() > LAST_USED_THROTTLE_MS;
 
     if (isStale) {
-      void this.apiKeyService.touchLastUsedAt(apiKey.id, new Date()).catch(() => undefined);
+      this.apiKeyService.touchLastUsedAt(apiKey.id, new Date()).catch(() => undefined);
     }
 
     return true;

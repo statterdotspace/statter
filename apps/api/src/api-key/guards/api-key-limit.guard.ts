@@ -4,10 +4,6 @@ import { getApiKeyCapabilities } from '../../billing/helpers/get-api-key-capabil
 import { getWorkspacePlan } from '../../workspace/helpers/workspace-entitlement';
 import { ApiKeyService } from '../api-key.service';
 
-/**
- * Enforces the plan's API key allowance. Free and Premium get `maxKeys: 0`, so
- * this is also what keeps programmatic access behind the Business plan.
- */
 @Injectable()
 export class ApiKeyLimitGuard implements CanActivate {
   constructor(private readonly apiKeyService: ApiKeyService) {}

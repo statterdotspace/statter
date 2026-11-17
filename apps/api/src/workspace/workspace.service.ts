@@ -20,7 +20,6 @@ export class WorkspaceService {
     private readonly workspaceLimitRepo: Repository<WorkspaceLimitOrm>
   ) {}
 
-  /** Creates or updates the workspace's ceilings row. */
   async upsertLimits(workspaceId: string, ceilings: WorkspaceCeilings) {
     const existing = await this.workspaceLimitRepo.findOne({ where: { workspaceId } });
 
@@ -33,8 +32,8 @@ export class WorkspaceService {
   }
 
   async findById(id: string) {
-    // subscription + limits are eager-loaded because entitlement checks run on
-    // almost every request via WorkspaceExistsGuard, and both are one-row joins.
+    // subscription + limits are eager-loaded because entitlement checks
+    // run on almost every request via WorkspaceExistsGuard.
     return await this.workspaceRepo.findOne({
       where: { id },
       relations: { subscription: true, limits: true },

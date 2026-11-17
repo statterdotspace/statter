@@ -6,14 +6,6 @@ import { API_KEY_SCOPES_METADATA_KEY } from '../constants/metadata.constants';
 import { ApiKeyAuthGuard } from '../guards/api-key-auth.guard';
 import { ApiKeyScopesGuard } from '../guards/api-key-scopes.guard';
 
-/**
- * Authenticates a route with a workspace API key instead of a session cookie:
- * what the CLI, a CI pipeline, an inbound webhook or a heartbeat ping uses.
- *
- * The guard resolves the key's workspace onto the request, so a handler reads
- * `@CurrentWorkspace()` exactly as it would on a dashboard route. Every scope
- * listed here must be present on the key.
- */
 export const ApiKeyAuth = (...scopes: ApiKeyScope[]): MethodDecorator & ClassDecorator =>
   applyDecorators(
     UseGuards(ApiKeyAuthGuard, ApiKeyScopesGuard),

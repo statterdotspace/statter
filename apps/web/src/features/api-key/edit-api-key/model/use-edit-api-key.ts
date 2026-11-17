@@ -18,10 +18,8 @@ export const useEditApiKey = () => {
     defaultValues: { name: '', scopes: [] },
   });
 
-  // Prefill each time a different key is opened for editing.
   useEffect(() => {
     if (apiKey) form.reset({ name: apiKey.name, scopes: apiKey.scopes });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiKey]);
 
   const mutation = useMutation({
@@ -34,7 +32,6 @@ export const useEditApiKey = () => {
       await queryClient.invalidateQueries({ queryKey: apiKeyKeys.all });
       setApiKey(null);
     },
-    onError: (error) => toast.error(getErrorMessage(error)),
   });
 
   const submit = form.handleSubmit(async (values) => {

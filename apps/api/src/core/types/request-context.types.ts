@@ -44,10 +44,6 @@ export interface RequestContext extends Request {
   notificationRule?: NotificationRuleOrm;
   escalationPolicy?: EscalationPolicyOrm;
   onCallSchedule?: OnCallScheduleOrm;
-  /**
-   * Either the key being managed (dashboard routes) or the key the request
-   * authenticated with (`@ApiKeyAuth()` routes).
-   */
   apiKey?: ApiKeyOrm;
   paddleEvent?: PaddleEventEntity;
 }

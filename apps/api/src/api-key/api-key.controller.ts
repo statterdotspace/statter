@@ -79,10 +79,6 @@ export class ApiKeyController {
     return apiKeys.map((apiKey) => toDto(ApiKeyResponseDto, apiKey));
   }
 
-  /**
-   * Mints a key. The plaintext token is in this response and nowhere else —
-   * only its SHA-256 is stored, so it cannot be shown again.
-   */
   @Post()
   @UseGuards(WorkspaceWriteGuard, ApiKeyLimitGuard)
   @ApiOperation({
@@ -114,9 +110,7 @@ export class ApiKeyController {
       tokenHash: generated.tokenHash,
       last4: generated.last4,
       scopes: dto.scopes,
-      expiresAt: dto.expiresInDays
-        ? new Date(Date.now() + dto.expiresInDays * MS_PER_DAY)
-        : null,
+      expiresAt: dto.expiresInDays ? new Date(Date.now() + dto.expiresInDays * MS_PER_DAY) : null,
     });
 
     return toDto(CreatedApiKeyResponseDto, { ...apiKey, token: generated.token });
@@ -146,10 +140,6 @@ export class ApiKeyController {
     return toDto(ApiKeyResponseDto, updated);
   }
 
-  /**
-   * Stops the key working while keeping the row, so the list still shows that
-   * the key existed and when it was turned off.
-   */
   @Post(':apiKeyId/revoke')
   @UseGuards(ApiKeyExistsGuard, WorkspaceWriteGuard)
   @ApiOperation({

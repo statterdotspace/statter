@@ -14,33 +14,22 @@ export class SslSnapshotService {
     return this.repo.findOne({ where: { monitorId } });
   }
 
-  /**
-   * One row per monitor: the daily check overwrites the previous inspection
-   * rather than accumulating history nobody reads.
-   */
   async upsertByMonitorId(
     monitorId: string,
     params: Partial<SslSnapshotOrm>
   ): Promise<SslSnapshotOrm> {
-    const existing = await this.findByMonitorId(monitorId);
+    const { raw } = await this.repo.upsert(
+      { ...params, monitorId },
+      { conflictPaths: ['monitorId'], returning: ['*'] }
+    );
 
-    if (existing) {
-      await this.repo.update(existing.id, params);
-      return this.repo.findOneOrFail({ where: { id: existing.id } });
-    }
-
-    return this.repo.save({ ...params, monitorId });
+    return raw[0] as SslSnapshotOrm;
   }
 
   setLastWarnedThreshold(id: string, days: number | null) {
     return this.repo.update(id, { lastWarnedThresholdDays: days });
   }
 
-  /**
-   * Every certificate in the workspace with days remaining, soonest first —
-   * the watchlist that turns the TLS section of a questionnaire into a
-   * screenshot.
-   */
   findWatchlistByWorkspaceId(workspaceId: string): Promise<SslSnapshotOrm[]> {
     return this.repo
       .createQueryBuilder('snapshot')
