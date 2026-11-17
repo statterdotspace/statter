@@ -24,7 +24,6 @@ export interface AnalyticsChartModel {
 
 const REGION_ORDER = ['eu', 'ua', 'us', 'asia'] as const;
 
-// Кольори через ті самі CSS-змінні, що й на сторінці монітора.
 const REGION_COLORS: Record<string, string> = {
   eu: 'var(--primary)',
   ua: 'var(--chart-2)',
@@ -40,35 +39,37 @@ export const useAnalyticsChart = (
   return useMemo(() => {
     const buckets = timeseries?.chart ?? [];
 
-    // Групуємо сирі (bucket, region) рядки по мітці часу.
     const byBucket = new Map<string, typeof buckets>();
+
     for (const row of buckets) {
       const list = byBucket.get(row.bucket) ?? [];
       list.push(row);
       byBucket.set(row.bucket, list);
     }
+
     const sortedBuckets = [...byBucket.entries()].sort(([a], [b]) => a.localeCompare(b));
 
     if (metric === 'latency') {
       const presentRegions = REGION_ORDER.filter((region) =>
         buckets.some((row) => row.region === region)
       );
+
       const series: ChartSeries[] = presentRegions.map((region) => ({
         key: region,
         label: formatRegionLabel(region),
       }));
+
       const config: ChartConfig = Object.fromEntries(
         presentRegions.map((region) => [
           region,
           { label: formatRegionLabel(region), color: REGION_COLORS[region] ?? 'var(--primary)' },
         ])
       );
+
       const data = sortedBuckets.map(([bucket, rows]) => {
         const point: Record<string, string | number | null> = { date: bucket };
         for (const region of presentRegions) {
           const row = rows.find((r) => r.region === region);
-          // Fall back to the average when a bucket has no value at that
-          // percentile — a thin bucket should not punch a hole in the line.
           point[region] = row ? (readLatencyPercentile(row, percentile) ?? row.avgMs) : null;
         }
         return point;
@@ -88,20 +89,22 @@ export const useAnalyticsChart = (
       return { data, series, config, unit: '%' };
     }
 
-    // volume
     const series: ChartSeries[] = [
       { key: 'up', label: 'Up' },
       { key: 'down', label: 'Down' },
     ];
+
     const config: ChartConfig = {
       up: { label: 'Up', color: 'var(--primary)' },
       down: { label: 'Down', color: 'var(--chart-2)' },
     };
+
     const data = sortedBuckets.map(([bucket, rows]) => ({
       date: bucket,
       up: rows.reduce((acc, r) => acc + r.upChecks, 0),
       down: rows.reduce((acc, r) => acc + r.downChecks, 0),
     }));
+
     return { data, series, config, unit: '' };
   }, [timeseries, metric, percentile]);
 };

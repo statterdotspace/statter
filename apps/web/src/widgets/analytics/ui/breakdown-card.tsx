@@ -23,7 +23,6 @@ export interface BreakdownTab {
   metricLabel: string;
   items: BreakdownItem[];
   renderLabel?: (item: BreakdownItem) => string;
-  /** Format the trailing value; defaults to a plain count. */
   formatValue?: (item: BreakdownItem) => string;
 }
 
@@ -76,6 +75,7 @@ const BreakdownList = ({ tab }: { tab: BreakdownTab }) => {
       </Empty>
     );
   }
+
   const max = Math.max(...tab.items.map((item) => item.count));
   return (
     <div className="flex flex-col gap-1">
@@ -97,7 +97,7 @@ export const BreakdownCard = ({ tabs, icon: Icon, isLoading }: BreakdownCardProp
   const activeTab = tabs.find((tab) => tab.value === value) ?? tabs[0];
 
   return (
-    <Card>
+    <Card className="py-0">
       <Tabs value={value} onValueChange={setValue}>
         <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
           <TabsList variant="line">
@@ -107,10 +107,10 @@ export const BreakdownCard = ({ tabs, icon: Icon, isLoading }: BreakdownCardProp
               </TabsTrigger>
             ))}
           </TabsList>
-          <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          {/* <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
             <Icon className="size-3.5" />
             {activeTab?.metricLabel}
-          </span>
+          </span> */}
         </div>
         <div className="min-h-[200px] p-3">
           {isLoading ? (

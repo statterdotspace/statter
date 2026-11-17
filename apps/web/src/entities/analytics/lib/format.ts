@@ -1,21 +1,10 @@
-import type {
-  AnalyticsChartMetric,
-  AnalyticsPeriod,
-  LatencyPercentile,
-  TimeseriesBucket,
-} from '../model/types';
+import type { AnalyticsPeriod, LatencyPercentile, TimeseriesBucket } from '../model/types';
 
 export const analyticsPeriodOptions: { value: AnalyticsPeriod; label: string }[] = [
   { value: '1d', label: 'Last 24 hours' },
   { value: '7d', label: 'Last 7 days' },
   { value: '30d', label: 'Last 30 days' },
   { value: '90d', label: 'Last 90 days' },
-];
-
-export const analyticsChartMetricOptions: { value: AnalyticsChartMetric; label: string }[] = [
-  { value: 'latency', label: 'Latency' },
-  { value: 'uptime', label: 'Uptime' },
-  { value: 'volume', label: 'Checks' },
 ];
 
 const regionLabels: Record<string, string> = {
@@ -54,12 +43,11 @@ export const formatDuration = (seconds: number | null | undefined): string => {
 export const formatUptime = (pct: number): string => `${pct.toFixed(3)}%`;
 
 export const formatSignedChange = (pct: number | null): string => {
-  if (pct == null) return '—';
+  if (pct == null) return '–';
   const sign = pct > 0 ? '+' : '';
   return `${sign}${pct.toFixed(1)}%`;
 };
 
-/** Latency options offered by the latency chart. */
 export const latencyPercentileOptions: {
   value: LatencyPercentile;
   label: string;
@@ -70,7 +58,6 @@ export const latencyPercentileOptions: {
   { value: 'p95', label: 'Maximum', hint: 'The slowest 5% boundary.' },
 ];
 
-/** Reads the selected percentile off a timeseries bucket. */
 export const readLatencyPercentile = (
   bucket: Pick<TimeseriesBucket, 'minMs' | 'avgMs' | 'maxMs'>,
   percentile: LatencyPercentile

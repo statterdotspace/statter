@@ -1,5 +1,7 @@
 'use client';
 
+import type { MouseEvent } from 'react';
+import { Activity } from 'lucide-react';
 import {
   Empty,
   EmptyHeader,
@@ -7,14 +9,36 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from '@statter/ui/components/empty';
-
-import { Activity } from 'lucide-react';
-
-import { Card, CardContent, CardHeader, CardTitle } from '@statter/ui/components/card';
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@statter/ui/components/card';
 import { Badge } from '@statter/ui/components/badge';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from '@statter/ui/components/pagination';
 import { Skeleton } from '@statter/ui/components/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@statter/ui/components/table';
 import { formatDuration, formatUptime } from '@/entities/analytics';
 import type { SloSummaryResponse } from '@/entities/analytics';
+import { useSloTable } from '../model/use-slo-table';
 
 interface SloSummaryCardProps {
   data?: SloSummaryResponse;
@@ -22,11 +46,14 @@ interface SloSummaryCardProps {
 }
 
 export const SloSummaryCard = ({ data, isLoading }: SloSummaryCardProps) => {
+  const table = useSloTable(data?.monitors);
+
   if (isLoading || !data) {
     return (
       <Card>
         <CardHeader>
           <CardTitle>SLO / Error budget</CardTitle>
+          <CardDescription>Uptime against the target of each monitor</CardDescription>
         </CardHeader>
         <CardContent className="space-y-2">
           <Skeleton className="h-8 w-full" />
@@ -37,93 +64,147 @@ export const SloSummaryCard = ({ data, isLoading }: SloSummaryCardProps) => {
     );
   }
 
-  const sorted = [...data.monitors].sort((a, b) => b.errorBudgetBurnPct - a.errorBudgetBurnPct);
+  const onPage = (event: MouseEvent<HTMLAnchorElement>, page: number) => {
+    event.preventDefault();
+    table.setPage(page);
+  };
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
+      <CardHeader className="border-b pb-4">
         <CardTitle>SLO / Error budget</CardTitle>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <span>
-            Avg uptime: <b className="text-foreground">{formatUptime(data.averageUptimePct)}</b>
-          </span>
-          <span>·</span>
-          <span>
-            Breaching:{' '}
-            <b className={data.breachingCount > 0 ? 'text-red-600' : 'text-emerald-600'}>
-              {data.breachingCount}
-            </b>
-          </span>
-        </div>
+        <CardDescription>Uptime against the target of each monitor</CardDescription>
+        <CardAction>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span>
+              Avg uptime: <b className="text-foreground">{formatUptime(data.averageUptimePct)}</b>
+            </span>
+            <span>·</span>
+            <span>
+              Breaching:{' '}
+              <b className={data.breachingCount > 0 ? 'text-red-600' : 'text-emerald-600'}>
+                {data.breachingCount}
+              </b>
+            </span>
+          </div>
+        </CardAction>
       </CardHeader>
-      <CardContent className="p-0">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="border-b bg-muted/40">
-              <tr>
-                <th className="px-4 py-2 text-left font-medium">Monitor</th>
-                <th className="px-4 py-2 text-right font-medium">Target</th>
-                <th className="px-4 py-2 text-right font-medium">Actual</th>
-                <th className="px-4 py-2 text-right font-medium">Downtime</th>
-                <th className="px-4 py-2 text-right font-medium">Budget left</th>
-                <th className="px-4 py-2 text-right font-medium">Burn</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.length === 0 && (
-                <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
-                    <Empty>
-                      <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                          <Activity className="size-5" />
-                        </EmptyMedia>
-                        <EmptyTitle>No monitors yet</EmptyTitle>
-                        <EmptyDescription>
-                          Add a monitor to track uptime and error budgets.
-                        </EmptyDescription>
-                      </EmptyHeader>
-                    </Empty>
-                  </td>
-                </tr>
-              )}
-              {sorted.map((m) => (
-                <tr key={m.monitorId} className="border-b last:border-0">
-                  <td className="px-4 py-2">
-                    <div className="flex items-center gap-2">
-                      <span className="font-medium">{m.monitorName}</span>
-                      {m.isBreaching && (
-                        <Badge variant="destructive" className="text-xs">
-                          Breaching
-                        </Badge>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-2 text-right font-mono text-xs">
-                    {formatUptime(m.sloTargetPct)}
-                  </td>
-                  <td
-                    className={`px-4 py-2 text-right font-mono text-xs ${
-                      m.isBreaching ? 'text-red-600' : 'text-emerald-600'
-                    }`}
-                  >
-                    {formatUptime(m.actualUptimePct)}
-                  </td>
-                  <td className="px-4 py-2 text-right font-mono text-xs text-muted-foreground">
-                    {formatDuration(m.downSeconds)}
-                  </td>
-                  <td className="px-4 py-2 text-right font-mono text-xs">
-                    {formatDuration(m.errorBudgetRemainingSeconds)}
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    <BurnBar pct={m.errorBudgetBurnPct} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+      <CardContent className="px-0">
+        <Table>
+          <TableHeader className="bg-muted/40">
+            <TableRow>
+              <TableHead className="px-4">Monitor</TableHead>
+              <TableHead className="px-4 text-right">Target</TableHead>
+              <TableHead className="px-4 text-right">Actual</TableHead>
+              <TableHead className="px-4 text-right">Downtime</TableHead>
+              <TableHead className="px-4 text-right">Budget left</TableHead>
+              <TableHead className="px-4 text-right">Burn</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {table.totalRows === 0 && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
+                  <Empty>
+                    <EmptyHeader>
+                      <EmptyMedia variant="icon">
+                        <Activity className="size-5" />
+                      </EmptyMedia>
+                      <EmptyTitle>No monitors yet</EmptyTitle>
+                      <EmptyDescription>
+                        Add a monitor to track uptime and error budgets.
+                      </EmptyDescription>
+                    </EmptyHeader>
+                  </Empty>
+                </TableCell>
+              </TableRow>
+            )}
+            {table.rows.map((monitor) => (
+              <TableRow key={monitor.monitorId}>
+                <TableCell className="px-4">
+                  <div className="flex items-center gap-2">
+                    <span className="font-medium">{monitor.monitorName}</span>
+                    {monitor.isBreaching && (
+                      <Badge variant="destructive" className="text-xs">
+                        Breaching
+                      </Badge>
+                    )}
+                  </div>
+                </TableCell>
+                <TableCell className="px-4 text-right font-mono text-xs">
+                  {formatUptime(monitor.sloTargetPct)}
+                </TableCell>
+                <TableCell
+                  className={`px-4 text-right font-mono text-xs ${
+                    monitor.isBreaching ? 'text-red-600' : 'text-emerald-600'
+                  }`}
+                >
+                  {formatUptime(monitor.actualUptimePct)}
+                </TableCell>
+                <TableCell className="px-4 text-right font-mono text-xs text-muted-foreground">
+                  {formatDuration(monitor.downSeconds)}
+                </TableCell>
+                <TableCell className="px-4 text-right font-mono text-xs">
+                  {formatDuration(monitor.errorBudgetRemainingSeconds)}
+                </TableCell>
+                <TableCell className="px-4 text-right">
+                  <BurnBar pct={monitor.errorBudgetBurnPct} />
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </CardContent>
+      {table.totalRows > 0 && (
+        <CardFooter className="flex-wrap justify-between gap-2">
+          <span className="text-xs text-muted-foreground">
+            {table.rangeStart}–{table.rangeEnd} of {table.totalRows} monitors
+          </span>
+          {table.totalPages > 1 && (
+            <Pagination className="mx-0 w-auto justify-end">
+              <PaginationContent>
+                <PaginationItem>
+                  <PaginationPrevious
+                    href="#"
+                    aria-disabled={table.page === 1}
+                    className={table.page === 1 ? 'pointer-events-none opacity-50' : undefined}
+                    onClick={(event: MouseEvent<HTMLAnchorElement>) =>
+                      onPage(event, table.page - 1)
+                    }
+                  />
+                </PaginationItem>
+
+                {table.visiblePages.map((pageNumber) => (
+                  <PaginationItem key={pageNumber}>
+                    <PaginationLink
+                      href="#"
+                      isActive={pageNumber === table.page}
+                      onClick={(event: MouseEvent<HTMLAnchorElement>) => onPage(event, pageNumber)}
+                    >
+                      {pageNumber}
+                    </PaginationLink>
+                  </PaginationItem>
+                ))}
+
+                <PaginationItem>
+                  <PaginationNext
+                    href="#"
+                    aria-disabled={table.page === table.totalPages}
+                    className={
+                      table.page === table.totalPages
+                        ? 'pointer-events-none opacity-50'
+                        : undefined
+                    }
+                    onClick={(event: MouseEvent<HTMLAnchorElement>) =>
+                      onPage(event, table.page + 1)
+                    }
+                  />
+                </PaginationItem>
+              </PaginationContent>
+            </Pagination>
+          )}
+        </CardFooter>
+      )}
     </Card>
   );
 };
