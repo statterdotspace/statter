@@ -5,7 +5,13 @@ import { Combobox as ComboboxPrimitive } from '@base-ui/react';
 import { ChevronDownIcon, PlusIcon, SearchIcon, XIcon } from 'lucide-react';
 
 import { cn } from '../lib/utils';
-import { ComboboxContent, ComboboxEmpty, ComboboxItem, ComboboxList, ComboboxRoot } from './combobox';
+import {
+  ComboboxContent,
+  ComboboxEmpty,
+  ComboboxItem,
+  ComboboxList,
+  ComboboxRoot,
+} from './combobox';
 import { InputGroup, InputGroupAddon, InputGroupInput } from './input-group';
 
 export interface ComboboxOption {
@@ -62,6 +68,8 @@ interface ComboboxMultipleProps extends ComboboxBaseProps {
 }
 
 export type ComboboxProps = ComboboxSingleProps | ComboboxMultipleProps;
+
+const TYPED_INPUT_REASONS = new Set(['input-change', 'input-clear', 'input-paste']);
 
 // The Base UI Combobox root is generic over single/multiple selection. This
 // wrapper picks the mode at runtime, so it drives the root through a relaxed
@@ -141,7 +149,7 @@ function Combobox(props: ComboboxProps) {
   };
 
   React.useEffect(() => {
-    if (!open) setQuery('');
+    setQuery('');
   }, [open]);
 
   const defaultTrigger = (
@@ -216,22 +224,22 @@ function Combobox(props: ComboboxProps) {
       onValueChange={(next: unknown) => commit(next as string | string[] | null)}
       open={open}
       onOpenChange={(next: boolean) => setOpen(next)}
-      onInputValueChange={(next: string) => {
+      inputValue={query}
+      onInputValueChange={(next: string, details?: { reason?: string }) => {
+        if (!TYPED_INPUT_REASONS.has(details?.reason ?? '')) return;
         setQuery(next);
         onSearchChange?.(next);
       }}
       disabled={disabled}
-      filter={(item: unknown, itemQuery: string) =>
-        searchText(item as string).includes(itemQuery.toLowerCase())
+      filter={
+        hideSearch
+          ? null
+          : (item: unknown, itemQuery: string) =>
+              searchText(item as string).includes(itemQuery.toLowerCase())
       }
     >
       {trigger ? (
-        <ComboboxPrimitive.Trigger
-          ref={triggerRef}
-          id={id}
-          disabled={disabled}
-          render={trigger}
-        />
+        <ComboboxPrimitive.Trigger ref={triggerRef} id={id} disabled={disabled} render={trigger} />
       ) : (
         defaultTrigger
       )}

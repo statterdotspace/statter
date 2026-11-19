@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronRight } from 'lucide-react';
 import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
@@ -9,8 +10,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@statter/ui/components/dialog';
+import { monitorTypeLabel } from '@/entities/monitor';
 import type { HeartbeatMonitorConfig } from '@/entities';
-import { MonitorFormFields } from '../../shared/ui/monitor-form-fields';
+import { MonitorForm } from '../../shared/ui/monitor-form';
+import { MonitorTypeIcon } from '../../shared/ui/monitor-type-icon';
 import { HeartbeatPingPanel } from '../../shared/ui/heartbeat-ping-panel';
 import { useCreateMonitor } from '../model/use-create-monitor';
 
@@ -22,15 +25,19 @@ interface CreateMonitorDialogProps {
 const CreateMonitorDialog = ({ open, onOpenChange }: CreateMonitorDialogProps) => {
   const createMonitor = useCreateMonitor({ onClose: () => onOpenChange(false) });
   const created = createMonitor.createdHeartbeat;
+  const type = createMonitor.form.watch('type');
 
   const handleOpenChange = (next: boolean) => {
-    if (!next) createMonitor.form.reset();
-    onOpenChange(next);
+    if (next) {
+      onOpenChange(true);
+      return;
+    }
+    createMonitor.handleCancel();
   };
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
         {created ? (
           <>
             <DialogHeader>
@@ -52,30 +59,27 @@ const CreateMonitorDialog = ({ open, onOpenChange }: CreateMonitorDialogProps) =
           </>
         ) : (
           <>
-            <DialogHeader>
-              <DialogTitle>Create monitor</DialogTitle>
+            <DialogHeader className="pb-4">
+              <DialogTitle className="flex items-center gap-2 text-base">
+                <span className="font-normal text-muted-foreground">Monitors</span>
+                <ChevronRight className="size-4 text-muted-foreground/60" aria-hidden />
+                <span className="inline-flex items-center gap-1.5">
+                  <MonitorTypeIcon type={type} className="text-muted-foreground" />
+                  New {monitorTypeLabel[type]} monitor
+                </span>
+              </DialogTitle>
             </DialogHeader>
 
-            <form
-              id="create-monitor-form"
-              className="px-6 py-5"
+            <MonitorForm
+              form={createMonitor.form}
+              idPrefix="create-monitor"
+              formId="create-monitor-form"
               onSubmit={createMonitor.handleSubmit}
-            >
-              <MonitorFormFields form={createMonitor.form} idPrefix="create-monitor" />
-            </form>
-
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={createMonitor.handleCancel}>
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                form="create-monitor-form"
-                disabled={createMonitor.isSubmitting}
-              >
-                {createMonitor.isSubmitting ? 'Adding...' : 'Add monitor'}
-              </Button>
-            </DialogFooter>
+              onCancel={createMonitor.handleCancel}
+              submitLabel="Add monitor"
+              submittingLabel="Adding..."
+              isSubmitting={createMonitor.isSubmitting}
+            />
           </>
         )}
       </DialogContent>

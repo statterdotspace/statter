@@ -1,5 +1,6 @@
 'use client';
 
+import { ChevronRight } from 'lucide-react';
 import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
@@ -8,11 +9,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@statter/ui/components/dialog';
-import { MonitorFormFields } from '../../shared/ui/monitor-form-fields';
+import { monitorTypeLabel } from '@/entities/monitor';
+import { MonitorForm } from '../../shared/ui/monitor-form';
+import { MonitorTypeIcon } from '../../shared/ui/monitor-type-icon';
 import { useEditMonitor } from '../model/use-edit-monitor';
 
 interface EditMonitorDialogProps {
-  /** The monitor being edited; `null` keeps the dialog closed. */
   monitorId: string | null;
   onOpenChange: (open: boolean) => void;
 }
@@ -23,40 +25,48 @@ const EditMonitorDialog = ({ monitorId, onOpenChange }: EditMonitorDialogProps) 
     monitorId: monitorId ?? '',
     onClose: () => onOpenChange(false),
   });
+  const type = editMonitor.form.watch('type');
+  const isReady = !editMonitor.isLoading && !editMonitor.isNotFound && Boolean(editMonitor.monitor);
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onOpenChange(false)}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>Edit monitor</DialogTitle>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+        <DialogHeader className="pb-4">
+          <DialogTitle className="flex items-center gap-2 text-base">
+            <span className="font-normal text-muted-foreground">Monitors</span>
+            <ChevronRight className="size-4 text-muted-foreground/60" aria-hidden />
+            <span className="inline-flex items-center gap-1.5">
+              <MonitorTypeIcon type={type} className="text-muted-foreground" />
+              {editMonitor.monitor?.name ?? `Edit ${monitorTypeLabel[type]} monitor`}
+            </span>
+          </DialogTitle>
         </DialogHeader>
 
-        {editMonitor.isLoading ? (
-          <p className="px-6 py-5 text-sm text-muted-foreground">Loading monitor...</p>
-        ) : editMonitor.isNotFound || !editMonitor.monitor ? (
-          <p className="px-6 py-5 text-sm text-muted-foreground">Monitor not found.</p>
+        {isReady ? (
+          <MonitorForm
+            form={editMonitor.form}
+            idPrefix="edit-monitor"
+            formId="edit-monitor-form"
+            onSubmit={editMonitor.handleSubmit}
+            onCancel={editMonitor.handleCancel}
+            submitLabel="Save changes"
+            submittingLabel="Saving..."
+            isSubmitting={editMonitor.isSubmitting}
+            excludeMonitorId={monitorId ?? undefined}
+          />
         ) : (
-          <form id="edit-monitor-form" className="px-6 py-5" onSubmit={editMonitor.handleSubmit}>
-            <MonitorFormFields
-              form={editMonitor.form}
-              idPrefix="edit-monitor"
-              excludeMonitorId={monitorId ?? undefined}
-            />
-          </form>
-        )}
+          <>
+            <p className="px-6 py-5 text-sm text-muted-foreground">
+              {editMonitor.isLoading ? 'Loading monitor...' : 'Monitor not found.'}
+            </p>
 
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={editMonitor.handleCancel}>
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="edit-monitor-form"
-            disabled={editMonitor.isSubmitting || !editMonitor.monitor}
-          >
-            {editMonitor.isSubmitting ? 'Saving...' : 'Save changes'}
-          </Button>
-        </DialogFooter>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={editMonitor.handleCancel}>
+                Cancel
+              </Button>
+            </DialogFooter>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

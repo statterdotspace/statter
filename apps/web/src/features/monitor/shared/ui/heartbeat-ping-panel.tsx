@@ -12,10 +12,6 @@ interface HeartbeatPingPanelProps {
   config: HeartbeatMonitorConfig | null | undefined;
 }
 
-/**
- * Shows a heartbeat's ping URL and a ready-to-paste curl. The URL carries the
- * secret token, so it is treated like a credential — copyable, read-only.
- */
 const HeartbeatPingPanel = ({ config }: HeartbeatPingPanelProps) => {
   const [isCopied, setIsCopied] = useState(false);
   const pingUrl = getHeartbeatPingUrl(config);

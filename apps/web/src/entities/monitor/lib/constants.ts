@@ -15,6 +15,27 @@ export const monitorTypeOptions: MonitorType[] = [
   'ping',
   'heartbeat',
 ];
+export const monitorTypeLabel: Record<MonitorType, string> = {
+  https: 'HTTPS',
+  http: 'HTTP',
+  tcp: 'TCP',
+  dns: 'DNS',
+  ssl: 'SSL',
+  ping: 'Ping',
+  heartbeat: 'Heartbeat',
+};
+
+/** One-line explanation of what each monitor type actually checks. */
+export const monitorTypeDescription: Record<MonitorType, string> = {
+  https: 'Request a URL over HTTPS and validate the response',
+  http: 'Request a URL over plain HTTP and validate the response',
+  tcp: 'Open a TCP connection to a host and port',
+  dns: 'Resolve a DNS record and optionally match its value',
+  ssl: 'Inspect a TLS certificate and warn before it expires',
+  ping: 'Send ICMP echo requests and measure packet loss',
+  heartbeat: 'Wait for your job to ping us on a schedule',
+};
+
 export const dnsRecordTypeOptions = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS'] as const;
 export const keywordModeOptions = [
   { value: 'contains', label: 'Must contain' },

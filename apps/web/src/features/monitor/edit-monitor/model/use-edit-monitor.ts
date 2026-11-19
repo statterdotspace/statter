@@ -86,9 +86,6 @@ const useEditMonitor = ({ monitorId, onClose }: UseEditMonitorOptions) => {
   });
 
   const handleCancel = () => {
-    if (form.formState.isDirty && !window.confirm('Discard unsaved changes to this monitor?')) {
-      return;
-    }
     onClose();
   };
 
@@ -108,7 +105,6 @@ const useEditMonitor = ({ monitorId, onClose }: UseEditMonitorOptions) => {
     isNotFound: monitorQuery.isError,
     handleSubmit,
     handleCancel,
-    isDirty: form.formState.isDirty,
     isSubmitting: updateMutation.isPending,
   };
 };
