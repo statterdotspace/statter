@@ -11,6 +11,9 @@ const configSchema = z
     recordType: z.enum(DNS_RECORD_TYPES).optional(),
     expectedValue: z.string().optional(),
     warnDays: z.number().int().min(1).optional(),
+    // Ping
+    packets: z.number().int().min(1).max(10).optional(),
+    packetLossThresholdPct: z.number().int().min(0).max(99).optional(),
     // Heartbeat
     expectedPeriodSeconds: z.number().int().min(10).max(2592000).optional(),
     cronExpression: z.string().max(120).optional(),

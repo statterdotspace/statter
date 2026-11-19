@@ -4,13 +4,8 @@ export type MonitorType = 'http' | 'https' | 'tcp' | 'ping' | 'dns' | 'ssl' | 'h
 export type MonitorRegion = 'eu' | 'ua' | 'us' | 'asia';
 export type MonitorStatus = 'active' | 'paused' | 'disabled';
 
-/** Deployment stage a monitor watches — one of the routing conditions. */
 export type MonitorEnvironment = 'production' | 'staging' | 'development';
 
-/**
- * A ceiling on a response-time percentile, enforced like an outage: broken for
- * `forConsecutiveChecks` in a row and an incident opens.
- */
 export interface LatencyBudget {
   enabled: boolean;
   percentile: 50 | 75 | 90 | 95 | 99;
@@ -44,25 +39,22 @@ export interface DnsMonitorConfig {
 export interface SslMonitorConfig {
   host: string;
   port: number;
-  /** Legacy single threshold; `warnThresholds` supersedes it. */
   warnDays?: number;
-  /** Escalating expiry warnings, in days remaining. */
   warnThresholds?: number[];
-  /** Expected SHA-256 for self-signed or internal certificates. */
   pinnedFingerprint?: string;
   [key: string]: unknown;
 }
 
-/**
- * A heartbeat monitor is a dead man's switch: an external job pings Statter on
- * success, and an incident opens when the ping fails to arrive in time. The
- * schedule is `expectedPeriodSeconds` XOR `cronExpression`.
- */
+export interface PingMonitorConfig {
+  host: string;
+  packets?: number;
+  packetLossThresholdPct?: number;
+  [key: string]: unknown;
+}
 export interface HeartbeatMonitorConfig {
   expectedPeriodSeconds?: number;
   cronExpression?: string;
   gracePeriodSeconds?: number;
-  /** The secret carried in the ping URL. Returned so the UI can show it. */
   pingToken?: string;
   [key: string]: unknown;
 }
@@ -72,6 +64,7 @@ export type MonitorConfig =
   | TcpMonitorConfig
   | DnsMonitorConfig
   | SslMonitorConfig
+  | PingMonitorConfig
   | HeartbeatMonitorConfig;
 
 export interface Monitor {
@@ -84,7 +77,6 @@ export interface Monitor {
   domain?: string | null;
   parentId?: string | null;
   type: MonitorType;
-  /** Every region this monitor is checked from, in parallel. */
   regions: MonitorRegion[];
   intervalSeconds: number;
   failureThreshold: number;
@@ -94,7 +86,6 @@ export interface Monitor {
   status: MonitorStatus;
   sloTargetPct: number;
   environment: MonitorEnvironment;
-  /** Free-form labels used by notification routing rules. */
   tags: string[];
   latencyBudget: LatencyBudget | null;
   config?: MonitorConfig | null;
@@ -102,7 +93,6 @@ export interface Monitor {
   lastStatus?: string;
   lastLatencyMs?: number;
   sslExpiresAt?: string;
-  /** Heartbeat monitors only: when the last successful ping arrived. */
   lastPingAt?: string | null;
   createdAt: string;
   updatedAt: string;
@@ -190,10 +180,8 @@ export interface UpdateMonitorPayload {
   config?: MonitorConfig;
 }
 
-/** Check status as the API reports it on a region's last check. */
 export type RegionCheckStatus = 'up' | 'down' | 'degraded' | 'timeout';
 
-/** What one region currently thinks of a monitor. */
 export interface MonitorRegionState {
   region: MonitorRegion;
   lastStatus: RegionCheckStatus | null;
@@ -201,23 +189,18 @@ export interface MonitorRegionState {
   lastLatencyMs: number | null;
   consecutiveFailures: number;
   consecutiveSuccesses: number;
-  /** True when this region has met its own failure threshold — it votes "down". */
   isDown: boolean;
   firstFailureAt: string | null;
 }
 
 export interface MonitorRegionsState {
   states: MonitorRegionState[];
-  /** How many regions must agree before an incident opens. */
   requiredConfirmations: number;
   downCount: number;
 }
 
-/** What the workspace's plan allows when picking regions. */
 export interface MonitorRegionCapabilities {
-  /** How many regions one monitor may be checked from. 1 = single region only. */
   maxRegions: number;
   availableRegions: MonitorRegion[];
-  /** The workspace policy, or null when it is left at the default. */
   requiredRegionConfirmations: number | null;
 }

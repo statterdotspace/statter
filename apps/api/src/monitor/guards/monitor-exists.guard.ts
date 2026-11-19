@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, NotFoundException } from '@nestjs/common';
 import { RequestContext } from '../../core/types/request-context.types';
 import { MonitorService } from '../monitor.service';
+import { isString } from '@statter/utils';
 
 @Injectable()
 export class MonitorExistsGuard implements CanActivate {
@@ -16,7 +17,7 @@ export class MonitorExistsGuard implements CanActivate {
     const monitorId = request.params?.['monitorId'];
     const workspaceId = request.workspace?.id ?? request.workspaceId;
 
-    if (!monitorId || typeof monitorId !== 'string' || !workspaceId) {
+    if (!monitorId || !isString(monitorId) || !workspaceId) {
       return true;
     }
 

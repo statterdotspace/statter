@@ -5,7 +5,7 @@ const enum APP_NAME {
   FULL = 'Statter App',
 }
 
-export const APP_URL = process.env.APP_URL || 'http://localhost:3330';
+export const APP_URL = process.env.APP_URL || 'http://localhost:3333';
 
 export const NO_INDEX_PAGE = { robots: { index: false, follow: false } };
 

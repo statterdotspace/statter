@@ -19,3 +19,5 @@ export const isNull = (value: unknown): value is null => value === null;
 export const isSymbol = (value: unknown): value is symbol => typeof value === 'symbol';
 
 export const isBigInt = (value: unknown): value is bigint => typeof value === 'bigint';
+
+export const isEmpty = (value: unknown): boolean => value === null || value === undefined;

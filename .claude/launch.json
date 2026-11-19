@@ -5,7 +5,7 @@
       "name": "web",
       "runtimeExecutable": "yarn",
       "runtimeArgs": ["start:web"],
-      "port": 3330
+      "port": 3333
     }
   ]
 }

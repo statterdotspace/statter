@@ -3,7 +3,11 @@ import type { FieldPath, FieldPathValue, UseFormReturn } from 'react-hook-form';
 import { useQuery } from '@tanstack/react-query';
 import { Input } from '@statter/ui/components/input';
 import { FieldLabel } from '@statter/ui/components/field-label';
-import { isString } from '@statter/utils';
+import {
+  DEFAULT_PING_PACKET_LOSS_THRESHOLD_PCT,
+  DEFAULT_PING_PACKETS,
+  isString,
+} from '@statter/utils';
 import {
   Accordion,
   AccordionContent,
@@ -126,7 +130,12 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
         ? ({ port: 443, warnDays: 30 } as MonitorConfig)
         : nextType === 'heartbeat'
           ? ({ expectedPeriodSeconds: 3600, gracePeriodSeconds: 60 } as MonitorConfig)
-          : ({} as MonitorConfig);
+          : nextType === 'ping'
+            ? ({
+                packets: DEFAULT_PING_PACKETS,
+                packetLossThresholdPct: DEFAULT_PING_PACKET_LOSS_THRESHOLD_PCT,
+              } as MonitorConfig)
+            : ({} as MonitorConfig);
     setField('config', nextConfig);
     if (!isHttpType(nextType)) {
       setField('url', '');
@@ -395,6 +404,62 @@ const MonitorFormFields = ({ form, idPrefix, excludeMonitorId }: MonitorFormFiel
               />
               <FieldError>{getError('config.host')}</FieldError>
             </Field>
+          )}
+
+          {isPing && (
+            <>
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-config-packets`}
+                  hint="How many ICMP echo requests each check sends (1-10). More packets make packet loss visible, at the cost of a slightly longer check."
+                >
+                  Packets
+                </FieldLabel>
+                <Input
+                  id={`${idPrefix}-config-packets`}
+                  type="number"
+                  min={1}
+                  max={10}
+                  placeholder={String(DEFAULT_PING_PACKETS)}
+                  aria-invalid={Boolean(getError('config.packets'))}
+                  value={(config.packets as number) ?? DEFAULT_PING_PACKETS}
+                  onChange={(e) =>
+                    setConfigField(
+                      'packets',
+                      e.target.value === '' ? undefined : e.target.valueAsNumber
+                    )
+                  }
+                />
+                <FieldError>{getError('config.packets')}</FieldError>
+              </Field>
+              <Field>
+                <FieldLabel
+                  htmlFor={`${idPrefix}-config-packet-loss`}
+                  hint="Packet loss above this percentage marks the check degraded; at or below it the check stays up. Losing every packet is always down. The default tolerates one lost packet out of four, because ICMP is best-effort."
+                >
+                  Packet loss tolerance (%)
+                </FieldLabel>
+                <Input
+                  id={`${idPrefix}-config-packet-loss`}
+                  type="number"
+                  min={0}
+                  max={99}
+                  placeholder={String(DEFAULT_PING_PACKET_LOSS_THRESHOLD_PCT)}
+                  aria-invalid={Boolean(getError('config.packetLossThresholdPct'))}
+                  value={
+                    (config.packetLossThresholdPct as number) ??
+                    DEFAULT_PING_PACKET_LOSS_THRESHOLD_PCT
+                  }
+                  onChange={(e) =>
+                    setConfigField(
+                      'packetLossThresholdPct',
+                      e.target.value === '' ? undefined : e.target.valueAsNumber
+                    )
+                  }
+                />
+                <FieldError>{getError('config.packetLossThresholdPct')}</FieldError>
+              </Field>
+            </>
           )}
 
           {isTcp && (

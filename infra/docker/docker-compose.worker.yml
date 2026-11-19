@@ -16,6 +16,13 @@ services:
     # image: ghcr.io/<owner>/statter-worker:latest
     container_name: statter-worker-${WORKER_REGION}
     restart: unless-stopped
+    # ICMP ping monitors need a raw/ICMP socket. Docker grants NET_RAW by
+    # default; it is spelled out here so a hardened daemon default, or a
+    # cap_drop added later, does not silently break ping checks. On a host
+    # that refuses the capability, `sysctls: net.ipv4.ping_group_range` is the
+    # unprivileged alternative — see regional-workers.md.
+    cap_add:
+      - NET_RAW
     environment:
       # Must be one of the MonitorRegion enum values: eu | ua | us | asia.
       # The scheduler routes jobs by this exact string, and results are stored

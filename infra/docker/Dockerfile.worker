@@ -23,6 +23,15 @@ RUN yarn turbo run build --filter=worker
 FROM base AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+
+# ICMP ping monitors shell out to ping(8) — Node has no ICMP of its own. The
+# Debian binary carries cap_net_raw=ep, so it works for the unprivileged
+# `node` user as long as the container keeps NET_RAW (Docker's default). Drop
+# that capability and ping checks fail loudly instead of silently degrading.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends iputils-ping \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY --from=installer --chown=node:node /app ./
 USER node
 CMD ["node", "apps/worker/dist/main.js"]

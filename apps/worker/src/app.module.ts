@@ -8,6 +8,7 @@ import { HttpsCheckerService } from './checkers/https-checker.service';
 import { TcpCheckerService } from './checkers/tcp-checker.service';
 import { DnsCheckerService } from './checkers/dns-checker.service';
 import { SslCheckerService } from './checkers/ssl-checker.service';
+import { PingCheckerService } from './checkers/ping-checker.service';
 import { CheckerRegistryService } from './checkers/checker-registry.service';
 import { WorkerConsumerService } from './worker-consumer.service';
 
@@ -21,6 +22,7 @@ import { WorkerConsumerService } from './worker-consumer.service';
     TcpCheckerService,
     DnsCheckerService,
     SslCheckerService,
+    PingCheckerService,
     CheckerRegistryService,
   ],
 })

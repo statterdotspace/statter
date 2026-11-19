@@ -1,6 +1,17 @@
-import { BadRequestException } from '@nestjs/common';
 import { MonitorType } from '@statter/database';
-import { DNS_RECORD_TYPES, KEYWORD_MODES, KeywordMode } from '@statter/utils';
+import {
+  DEFAULT_PING_PACKET_LOSS_THRESHOLD_PCT,
+  DEFAULT_PING_PACKETS,
+  DNS_RECORD_TYPES,
+  isEmpty,
+  isNumber,
+  isString,
+  isUndefined,
+  KEYWORD_MODES,
+  KeywordMode,
+  MAX_PING_PACKETS,
+  MIN_PING_PACKETS,
+} from '@statter/utils';
 import { normalizeHeartbeatConfig } from '../../heartbeat/lib/heartbeat-schedule';
 
 export function validateMonitorConfig(
@@ -16,13 +27,11 @@ export function validateMonitorConfig(
     case MonitorType.HTTPS: {
       if (!config) return null;
       const result: Record<string, unknown> = {};
-      if (config.keyword !== undefined && config.keyword !== null && config.keyword !== '') {
-        result.keyword = assertString(config.keyword, 'config.keyword');
+      if (!isEmpty(config.keyword) && config.keyword !== '') {
+        result.keyword = parseString(config.keyword, 'config.keyword');
         const mode = config.keywordMode ?? 'contains';
-        if (typeof mode !== 'string' || !KEYWORD_MODES.includes(mode as KeywordMode)) {
-          throw new BadRequestException(
-            `config.keywordMode must be one of: ${KEYWORD_MODES.join(', ')}`
-          );
+        if (isString(mode) || !KEYWORD_MODES.includes(mode as KeywordMode)) {
+          throw new Error(`config.keywordMode must be one of: ${KEYWORD_MODES.join(', ')}`);
         }
         result.keywordMode = mode;
       }
@@ -30,37 +39,42 @@ export function validateMonitorConfig(
     }
 
     case MonitorType.TCP: {
-      const host = assertString(config?.host, 'config.host');
-      const port = assertPort(config?.port, 'config.port');
+      const host = parseString(config?.host, 'config.host');
+      const port = parsePort(config?.port, 'config.port');
       return { host, port };
     }
 
     case MonitorType.DNS: {
-      const hostname = assertString(config?.hostname, 'config.hostname');
+      const hostname = parseString(config?.hostname, 'config.hostname');
       const recordType = config?.recordType;
-      if (typeof recordType !== 'string' || !DNS_RECORD_TYPES.includes(recordType as never)) {
-        throw new BadRequestException(
-          `config.recordType must be one of: ${DNS_RECORD_TYPES.join(', ')}`
-        );
+      if (isString(recordType) || !DNS_RECORD_TYPES.includes(recordType as never)) {
+        throw new Error(`config.recordType must be one of: ${DNS_RECORD_TYPES.join(', ')}`);
       }
       const result: Record<string, unknown> = { hostname, recordType };
-      if (config?.expectedValue !== undefined && config?.expectedValue !== null) {
-        result.expectedValue = assertString(config.expectedValue, 'config.expectedValue');
+      if (!isEmpty(config?.expectedValue)) {
+        result.expectedValue = parseString(config.expectedValue, 'config.expectedValue');
       }
       return result;
     }
 
     case MonitorType.SSL: {
-      const host = assertString(config?.host, 'config.host');
-      const port = config?.port === undefined ? 443 : assertPort(config.port, 'config.port');
-      const warnDays =
-        config?.warnDays === undefined ? 30 : assertPositiveInt(config.warnDays, 'config.warnDays');
+      const host = parseString(config?.host, 'config.host');
+      const port = isUndefined(config?.port) ? 443 : parsePort(config.port, 'config.port');
+      const warnDays = isUndefined(config?.warnDays)
+        ? 30
+        : parsePositiveInt(config.warnDays, 'config.warnDays');
       return { host, port, warnDays };
     }
 
     case MonitorType.PING: {
-      const host = assertString(config?.host, 'config.host');
-      return { host };
+      const host = parseString(config?.host, 'config.host');
+      const packets = isEmpty(config?.packets)
+        ? DEFAULT_PING_PACKETS
+        : parseIntInRange(config.packets, 'config.packets', MIN_PING_PACKETS, MAX_PING_PACKETS);
+      const packetLossThresholdPct = isEmpty(config?.packetLossThresholdPct)
+        ? DEFAULT_PING_PACKET_LOSS_THRESHOLD_PCT
+        : parseIntInRange(config.packetLossThresholdPct, 'config.packetLossThresholdPct', 0, 99);
+      return { host, packets, packetLossThresholdPct };
     }
 
     default:
@@ -68,25 +82,33 @@ export function validateMonitorConfig(
   }
 }
 
-function assertString(value: unknown, field: string): string {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new BadRequestException(`${field} is required and must be a non-empty string`);
+function parseString(value: unknown, field: string): string {
+  if (!isString(value) || value.trim().length === 0) {
+    throw new Error(`${field} is required and must be a non-empty string`);
   }
   return value.trim();
 }
 
-function assertPort(value: unknown, field: string): number {
-  const port = typeof value === 'number' ? value : Number(value);
+function parsePort(value: unknown, field: string): number {
+  const port = isNumber(value) ? value : Number(value);
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new BadRequestException(`${field} must be an integer between 1 and 65535`);
+    throw new Error(`${field} must be an integer between 1 and 65535`);
   }
   return port;
 }
 
-function assertPositiveInt(value: unknown, field: string): number {
-  const n = typeof value === 'number' ? value : Number(value);
-  if (!Number.isInteger(n) || n < 1) {
-    throw new BadRequestException(`${field} must be a positive integer`);
+function parseIntInRange(value: unknown, field: string, min: number, max: number): number {
+  const num = isNumber(value) ? value : Number(value);
+  if (!Number.isInteger(num) || num < min || num > max) {
+    throw new Error(`${field} must be an integer between ${min} and ${max}`);
   }
-  return n;
+  return num;
+}
+
+function parsePositiveInt(value: unknown, field: string): number {
+  const num = isNumber(value) ? value : Number(value);
+  if (!Number.isInteger(num) || num < 1) {
+    throw new Error(`${field} must be a positive integer`);
+  }
+  return num;
 }
