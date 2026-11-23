@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MonitorOrm, MonitorStatus, MonitorType } from '@statter/database';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -17,7 +17,7 @@ const DISPATCH_BATCH_SIZE = 200;
 const TICK_BUDGET_MS = 50_000;
 
 @Injectable()
-export class MonitorDispatchService implements OnModuleInit {
+export class MonitorDispatchService {
   private readonly logger = new Logger(MonitorDispatchService.name);
   private isDispatching = false;
 
@@ -26,11 +26,6 @@ export class MonitorDispatchService implements OnModuleInit {
     private readonly monitorRepo: Repository<MonitorOrm>,
     private readonly rabbitMqPublisherService: RabbitMqPublisherService
   ) {}
-
-  async onModuleInit(): Promise<void> {
-    this.logger.log(`${LOG}: started (cron-based), interval=1m`);
-    void this.dispatchDueMonitors();
-  }
 
   @Cron(CronExpression.EVERY_MINUTE, {
     name: 'monitor-dispatch',
