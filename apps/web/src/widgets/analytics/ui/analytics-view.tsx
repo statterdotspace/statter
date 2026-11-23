@@ -7,6 +7,7 @@ import {
   formatRegionLabel,
   type LatencyPercentile,
 } from '@/entities/analytics';
+import { ExportSlaReportButton } from '@/features/analytics';
 import { DateRangePicker } from '@statter/ui/components/date-range-picker';
 import { useAnalytics } from '../model/use-analytics';
 import { useAnalyticsInsights } from '../model/use-analytics-insights';
@@ -112,7 +113,14 @@ export const AnalyticsView = () => {
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <AnalyticsFiltersBar value={filters} onChange={setFilters} />
-        <DateRangePicker value={range} onChange={setRange} />
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportSlaReportButton
+            range={range}
+            monitorId={filters.monitorId}
+            domain={filters.domain}
+          />
+          <DateRangePicker value={range} onChange={setRange} />
+        </div>
       </div>
 
       <AnalyticsSummaryCards
@@ -121,7 +129,6 @@ export const AnalyticsView = () => {
         isLoading={timeseriesLoading || sloLoading}
       />
 
-      {/* One card per metric — latency keeps the full width it needs. */}
       <AnalyticsChartCard
         timeseries={timeseries}
         isLoading={timeseriesLoading}

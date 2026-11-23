@@ -12,4 +12,4 @@ async function bootstrap() {
   Logger.log('Scheduler service is running');
 }
 
-bootstrap();
+void bootstrap();

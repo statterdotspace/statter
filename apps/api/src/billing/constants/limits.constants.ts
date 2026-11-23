@@ -1,29 +1,34 @@
 import { WorkspacePlan } from '@statter/database';
+import { PLAN_HISTORY_DAYS } from '@statter/utils';
 import { PlanLimits } from '../types';
 
+/**
+ * Still the one place limits are read from (`getWorkspaceLimits`); `historyDays`
+ * lives in `@statter/utils` because the scheduler enforces the same window.
+ */
 export const PLAN_LIMITS: Record<WorkspacePlan, PlanLimits> = {
   [WorkspacePlan.FREE]: {
     maxMembers: 1,
     maxMonitors: 5,
     minIntervalSeconds: 300,
-    historyDays: 30,
+    historyDays: PLAN_HISTORY_DAYS.free,
   },
   [WorkspacePlan.PREMIUM]: {
     maxMembers: 5,
     maxMonitors: 50,
     minIntervalSeconds: 60,
-    historyDays: 90,
+    historyDays: PLAN_HISTORY_DAYS.premium,
   },
   [WorkspacePlan.BUSINESS]: {
     maxMembers: 100,
     maxMonitors: 200,
     minIntervalSeconds: 30,
-    historyDays: 365,
+    historyDays: PLAN_HISTORY_DAYS.business,
   },
   [WorkspacePlan.ENTERPRISE]: {
     maxMembers: 1000,
     maxMonitors: 100000,
     minIntervalSeconds: 30,
-    historyDays: 3650,
+    historyDays: PLAN_HISTORY_DAYS.enterprise,
   },
 };

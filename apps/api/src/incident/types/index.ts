@@ -18,6 +18,8 @@ export interface MonitorDailyUptimeRaw {
 
 export interface MonitorsDailyUptimeRaw extends MonitorDailyUptimeRaw {
   monitor_id: string;
+  /** Checks seen that day, raw rows and rolled-up days together. 0 = unmonitored. */
+  observed_checks: string | number;
 }
 
 export type ListIncidentsParams = {

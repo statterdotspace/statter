@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import {
+  buildDailyObservationCountsSql,
   CheckStatus,
   IncidentOrm,
   IncidentSeverity,
@@ -99,10 +100,7 @@ export class IncidentService {
     });
   }
 
-  /**
-   * An acknowledgement is what stops the ladder: `escalationNextAt` is cleared
-   * in the same write, so no later tier can fire.
-   */
+  /** Ack stops the ladder: `escalationNextAt` is cleared, so no later tier fires. */
   async acknowledge(incidentId: string, userId: string): Promise<void> {
     await this.incidentRepo.update(incidentId, {
       acknowledgedAt: new Date(),
@@ -130,11 +128,7 @@ export class IncidentService {
     });
   }
 
-  /**
-   * Open, unacknowledged incidents whose next escalation tier is due. The
-   * runner polls this once a minute — an acknowledgement or a resolution has
-   * already nulled `escalationNextAt`, so neither can be picked up here.
-   */
+  /** Open, unacked incidents whose next tier is due — ack/resolve null `escalationNextAt`. */
   async findDueForEscalation(now: Date, limit: number): Promise<IncidentOrm[]> {
     return this.incidentRepo
       .createQueryBuilder('incident')
@@ -263,11 +257,7 @@ export class IncidentService {
     };
   }
 
-  /**
-   * Counts consecutive checks that broke the latency budget. Reset on the
-   * first check that comes back inside it, so a single slow response never
-   * accumulates into an incident.
-   */
+  /** Consecutive latency-budget breaches; reset by the first check back inside it. */
   async updateLatencyBreachCounter(monitorId: string, isBreaching: boolean): Promise<number> {
     await this.monitorRepo
       .createQueryBuilder()
@@ -282,16 +272,13 @@ export class IncidentService {
     return monitor.consecutiveLatencyBreaches;
   }
 
+  /** Midnight UTC today: the day grid must not follow the session's zone. */
+  private static readonly UTC_TODAY_SQL = `(date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')`;
+
   /**
-   * The window a monitor was actually being watched in, used by every uptime
-   * figure on the page. Without it an incident that never got resolved (because
-   * results simply stopped arriving) would be counted as downtime for every day
-   * since, painting the whole bar red for a monitor nobody was checking.
-   *
-   * A heartbeat has no checks of its own — the overdue runner is its observer —
-   * so it stays observed while it is active. Everything else is observed until
-   * a few intervals after its last result, so a late check does not punch a
-   * hole in the day.
+   * The window a monitor was actually watched in — without it an unresolved
+   * incident paints every later day red. A heartbeat is observed while active;
+   * everything else until a few intervals after its last result.
    */
   private static readonly OBSERVED_BOUNDS_CTE = `
       bounds AS (
@@ -311,11 +298,8 @@ export class IncidentService {
       )`;
 
   /**
-   * Incidents with an end we can actually defend. A resolved one ends when it
-   * was resolved; an open one ends at the newest failing result — never later
-   * than the observed window — so an incident nobody ever closed (because the
-   * checks simply stopped) does not keep accruing downtime forever. A heartbeat
-   * writes no failing checks, so its open incidents run to the observed end.
+   * Each incident's defensible end: resolved → resolved_at; open → newest failing
+   * result, capped at the observed window, so a never-closed one stops accruing.
    */
   private static readonly OBSERVED_INCIDENTS_CTE = `
       inc AS (
@@ -324,13 +308,25 @@ export class IncidentService {
           CASE
             WHEN i.resolved_at IS NOT NULL THEN i.resolved_at
             WHEN b.is_heartbeat THEN b.observed_to
-            ELSE LEAST(b.observed_to, COALESCE((
-              SELECT MAX(c.checked_at)
-              FROM checks c
-              WHERE c.monitor_id = i.monitor_id
-                AND c.checked_at >= i.started_at
-                AND c.status <> 'up'
-            ), i.started_at))
+            -- An unresolved incident ends at the last failing check; once those
+            -- are pruned, the newest rolled-up day with a failure stands in.
+            ELSE LEAST(b.observed_to, COALESCE(
+              (
+                SELECT MAX(c.checked_at)
+                FROM checks c
+                WHERE c.monitor_id = i.monitor_id
+                  AND c.checked_at >= i.started_at
+                  AND c.status <> 'up'
+              ),
+              (
+                SELECT MAX(((r.day + 1)::timestamp) AT TIME ZONE 'UTC')
+                FROM check_rollups_daily r
+                WHERE r.monitor_id = i.monitor_id
+                  AND r.day >= (i.started_at AT TIME ZONE 'UTC')::date
+                  AND (r.down_checks + r.timeout_checks + r.degraded_checks) > 0
+              ),
+              i.started_at
+            ))
           END AS ended_at
         FROM incidents i
         CROSS JOIN bounds b
@@ -338,10 +334,8 @@ export class IncidentService {
       )`;
 
   /**
-   * Per-period uptime/downtime report for a single monitor, derived from
-   * incidents — the single source of truth for downtime across the whole page.
-   * Downtime/longest/avg use each incident's duration clamped to the period
-   * window (open incidents run up to now), so downtime = avg × count.
+   * Per-period uptime/downtime for one monitor, from incidents — the page's one
+   * downtime source. Durations clamped to the period, so downtime = avg × count.
    */
   async getMonitorPeriodStats(monitorId: string): Promise<MonitorPeriodStatRaw[]> {
     return this.incidentRepo.query<MonitorPeriodStatRaw[]>(
@@ -384,9 +378,8 @@ ${IncidentService.OBSERVED_INCIDENTS_CTE}
   }
 
   /**
-   * Incident-based downtime for each of the last 30 days (same source as the
-   * period report), used to render the 30-day uptime bar. The current day is
-   * clamped to now() so an in-progress day isn't treated as a full 24h.
+   * Incident-based downtime per day for the 30-day bar; the current day is
+   * clamped to now() so it is not treated as a full 24h.
    */
   async getMonitorDailyUptime(monitorId: string): Promise<MonitorDailyUptimeRaw[]> {
     return this.incidentRepo.query<MonitorDailyUptimeRaw[]>(
@@ -394,17 +387,19 @@ ${IncidentService.OBSERVED_INCIDENTS_CTE}
       WITH ${IncidentService.OBSERVED_BOUNDS_CTE},
       days AS (
         SELECT generate_series(
-          date_trunc('day', now()) - interval '29 days',
-          date_trunc('day', now()),
+          ${IncidentService.UTC_TODAY_SQL} - interval '29 days',
+          ${IncidentService.UTC_TODAY_SQL},
           interval '1 day'
         ) AS day
       ),
       day_checks AS (
-        SELECT date_trunc('day', checked_at) AS day, COUNT(*) AS checks
-        FROM checks
-        WHERE monitor_id = $1
-          AND checked_at >= date_trunc('day', now()) - interval '29 days'
-        GROUP BY 1
+        -- "Was anybody watching?" — raw and rolled-up days together, so a
+        -- pruned day is not mistaken for an unmonitored one.
+        ${buildDailyObservationCountsSql({
+          scope: 'src.monitor_id = $1::uuid',
+          from: `${IncidentService.UTC_TODAY_SQL} - interval '29 days'`,
+          to: 'now()',
+        })}
       ),
 ${IncidentService.OBSERVED_INCIDENTS_CTE},
       per_day AS (
@@ -419,11 +414,11 @@ ${IncidentService.OBSERVED_INCIDENTS_CTE},
                 - GREATEST(i.started_at, d.day, b.observed_from)
             )))
           ) FILTER (WHERE i.started_at IS NOT NULL), 0)::bigint AS downtime_seconds,
-          COALESCE(MAX(dc.checks), 0)::bigint AS checks,
+          COALESCE(MAX(dc.observed_checks), 0)::bigint AS checks,
           b.is_heartbeat
         FROM days d
         CROSS JOIN bounds b
-        LEFT JOIN day_checks dc ON dc.day = d.day
+        LEFT JOIN day_checks dc ON dc.day = (d.day AT TIME ZONE 'UTC')::date
         LEFT JOIN inc i
           ON i.ended_at > d.day
          AND i.started_at < LEAST(d.day + interval '1 day', b.observed_to)
@@ -431,11 +426,8 @@ ${IncidentService.OBSERVED_INCIDENTS_CTE},
       )
       SELECT
         day,
-        -- A failing check is still a check, so a day with no checks at all is a
-        -- day nobody was watching: it reports as "no data" (grey) instead of
-        -- carrying an unresolved incident across weeks of silence as downtime.
-        -- A heartbeat has no checks of its own and is judged by its runner, so
-        -- it keeps whatever its incidents say.
+        -- A day with no checks at all is "no data" (grey), not downtime carried
+        -- across silence. Heartbeats have no checks, so they keep their incidents.
         CASE WHEN checks = 0 AND NOT is_heartbeat THEN 0 ELSE day_seconds END AS day_seconds,
         CASE WHEN checks = 0 AND NOT is_heartbeat THEN 0 ELSE downtime_seconds END
           AS downtime_seconds
@@ -447,10 +439,8 @@ ${IncidentService.OBSERVED_INCIDENTS_CTE},
   }
 
   /**
-   * Daily incident-derived downtime for several monitors at once, over an
-   * arbitrary window. Status pages render a bar per component, so asking per
-   * monitor would mean one query per row; this keeps it to a single round trip
-   * while using the same incident source of truth as the rest of the app.
+   * Daily incident-derived downtime for several monitors in one query — a status
+   * page renders a bar per component, so per-monitor would be a query per row.
    */
   async getDailyUptimeForMonitors(
     monitorIds: string[],
@@ -465,8 +455,8 @@ ${IncidentService.OBSERVED_INCIDENTS_CTE},
       ),
       days AS (
         SELECT generate_series(
-          date_trunc('day', now()) - make_interval(days => $2::int - 1),
-          date_trunc('day', now()),
+          ${IncidentService.UTC_TODAY_SQL} - make_interval(days => $2::int - 1),
+          ${IncidentService.UTC_TODAY_SQL},
           interval '1 day'
         ) AS day
       ),
@@ -477,6 +467,14 @@ ${IncidentService.OBSERVED_INCIDENTS_CTE},
         SELECT monitor_id, started_at, COALESCE(resolved_at, now()) AS ended_at
         FROM incidents
         WHERE monitor_id = ANY($1::uuid[])
+      ),
+      observations AS (
+        -- Monitored at all? A status page reaches back further than raw rows.
+        ${buildDailyObservationCountsSql({
+          scope: 'src.monitor_id = ANY($1::uuid[])',
+          from: `${IncidentService.UTC_TODAY_SQL} - make_interval(days => $2::int - 1)`,
+          to: 'now()',
+        })}
       )
       SELECT
         g.monitor_id,
@@ -486,12 +484,16 @@ ${IncidentService.OBSERVED_INCIDENTS_CTE},
           GREATEST(0, EXTRACT(EPOCH FROM (
             LEAST(i.ended_at, g.day + interval '1 day', now()) - GREATEST(i.started_at, g.day)
           )))
-        ) FILTER (WHERE i.started_at IS NOT NULL), 0)::bigint AS downtime_seconds
+        ) FILTER (WHERE i.started_at IS NOT NULL), 0)::bigint AS downtime_seconds,
+        COALESCE(MAX(o.observed_checks), 0)::bigint AS observed_checks
       FROM grid g
       LEFT JOIN inc i
         ON i.monitor_id = g.monitor_id
        AND i.ended_at > g.day
        AND i.started_at < LEAST(g.day + interval '1 day', now())
+      LEFT JOIN observations o
+        ON o.monitor_id = g.monitor_id
+       AND o.day = (g.day AT TIME ZONE 'UTC')::date
       GROUP BY g.monitor_id, g.day
       ORDER BY g.monitor_id, g.day ASC
       `,
@@ -500,9 +502,8 @@ ${IncidentService.OBSERVED_INCIDENTS_CTE},
   }
 
   /**
-   * Current state of the monitor and when it started, so the page can show
-   * "Up for 4d 3h" / "Down for 12m". Down since = the active incident's start;
-   * Up since = the last resolved incident's resolution (or monitor creation).
+   * Current status and since-when, for "Up for 4d 3h" / "Down for 12m". Down
+   * since = active incident's start; up since = last resolution or creation.
    */
   async getCurrentStatus(monitor: MonitorOrm): Promise<{ status: 'up' | 'down'; since: Date }> {
     if (monitor.activeIncidentId) {

@@ -6,3 +6,4 @@ export * from './queue';
 export * from './region-consensus';
 export * from './monitor-config';
 export * from './type-guards';
+export * from './plan-retention';

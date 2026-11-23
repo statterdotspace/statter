@@ -4,6 +4,7 @@ import { TypeOrmModule, type TypeOrmModuleAsyncOptions } from '@nestjs/typeorm';
 import { ConfigService } from '@nestjs/config';
 import {
   CheckOrm,
+  CheckRollupDailyOrm,
   InvitationOrm,
   MonitorOrm,
   TagOrm,
@@ -49,6 +50,7 @@ import {
           MonitorTagOrm,
           MonitorOrm,
           CheckOrm,
+          CheckRollupDailyOrm,
           SubscriptionOrm,
           IncidentOrm,
           IncidentEventOrm,

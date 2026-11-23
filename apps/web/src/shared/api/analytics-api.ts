@@ -42,6 +42,14 @@ const analyticsApi = {
     });
     return response.data;
   },
+  async slaReportCsv(query: AnalyticsQuery = {}): Promise<Blob> {
+    const response = await apiClient.get<Blob>('/analytics/sla-report.csv', {
+      params: query,
+      responseType: 'blob',
+    });
+
+    return response.data;
+  },
 };
 
 export { analyticsApi };

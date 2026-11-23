@@ -71,6 +71,33 @@ Each monitoring region is a separate worker instance deployed in that location
 env vars, a ready compose file, and how cross-region confirmation decides when
 an incident opens.
 
+## Check retention
+
+Raw check rows are kept for a short window and everything older is read from
+daily aggregates, so history does not grow without bound and a year-long report
+still works. The scheduler runs two cron jobs once a night (UTC):
+
+```
+01:00  roll closed UTC days up into check_rollups_daily
+03:00  delete raw checks past the raw window, aggregates past the plan
+```
+
+Order matters: the prune job never deletes raw rows past the day a monitor has
+been rolled up through, so aggregation always comes first. Both jobs page
+through every monitor they have work for; the windows and batch sizes live in
+`apps/scheduler/src/retention.constants.ts`. Windows:
+
+| Data                              | Kept for                                                        |
+| --------------------------------- | --------------------------------------------------------------- |
+| raw `checks` rows                 | `RETENTION.rawCheckRetentionDays` (35), capped by the plan       |
+| daily aggregates                  | the workspace plan's `historyDays` (Free 30 → Enterprise 3650)   |
+
+Reports longer than two days read aggregates and raw rows together, so the
+numbers do not change when raw rows are pruned; shorter ranges stay raw, which
+is what keeps per-hour charts exact. An SLA report for any range inside the
+plan's window is exported from the analytics page, or from
+`GET /api/analytics/sla-report.csv`.
+
 ## Database migrations
 
 ```bash

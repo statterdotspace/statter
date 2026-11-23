@@ -1,4 +1,5 @@
 export * from './check.entity';
+export * from './check-rollup-daily.entity';
 export * from './types';
 export * from './user.entity';
 export * from './workspace-member.entity';

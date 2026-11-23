@@ -1,7 +1,15 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { CheckOrm, MonitorOrm, MonitorRegion, MonitorStatus, MonitorType } from '@statter/database';
+import {
+  buildDailySourceSql,
+  CheckOrm,
+  MonitorOrm,
+  MonitorRegion,
+  MonitorStatus,
+  MonitorType,
+} from '@statter/database';
 import { Repository } from 'typeorm';
+import { uptimeWindowParams } from '../core/lib/check-history-window';
 
 type ListMonitorsParams = {
   page: number;
@@ -241,30 +249,23 @@ export class MonitorService {
 
     const rows = await this.checkRepo.query<Array<{ monitor_id: string; uptime_pct: string }>>(
       `
-      WITH period_checks AS (
-        SELECT
-          monitor_id,
-          status,
-          checked_at,
-          LEAD(checked_at) OVER (PARTITION BY monitor_id ORDER BY checked_at) AS next_checked_at
-        FROM checks
-        WHERE monitor_id = ANY($1::uuid[])
-          AND checked_at > NOW() - INTERVAL '30 days'
-      )
+      WITH ${buildDailySourceSql({
+        scope: 'src.monitor_id = ANY($1::uuid[])',
+        from: '$2',
+        to: '$3',
+        source: 'hybrid',
+      })}
       SELECT
         monitor_id,
-        ROUND(
-          COALESCE(
-            SUM(EXTRACT(EPOCH FROM (next_checked_at - checked_at))) FILTER (WHERE status = 'up')::numeric
-              / NULLIF(SUM(EXTRACT(EPOCH FROM (next_checked_at - checked_at)))::numeric, 0) * 100,
-            100
-          ), 2
-        ) AS uptime_pct
-      FROM period_checks
-      WHERE next_checked_at IS NOT NULL
+        ROUND(COALESCE(
+          (SUM(observed_seconds) - SUM(down_seconds) - SUM(degraded_seconds))
+            / NULLIF(SUM(observed_seconds), 0) * 100,
+          100
+        ), 2) AS uptime_pct
+      FROM daily
       GROUP BY monitor_id
       `,
-      [monitorIds]
+      [monitorIds, ...uptimeWindowParams()]
     );
 
     return new Map(rows.map((r) => [r.monitor_id, Number(r.uptime_pct)]));

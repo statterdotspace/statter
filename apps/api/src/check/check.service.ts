@@ -1,8 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectRepository } from '@nestjs/typeorm';
-import { CheckOrm, MonitorOrm } from '@statter/database';
+import { buildDailySourceSql, CheckOrm, MonitorOrm, weightedLatencySql } from '@statter/database';
 import { MoreThan, Repository } from 'typeorm';
+import {
+  alignRangeToUtcDays,
+  checkHistorySource,
+  isSubDayRange,
+  uptimeWindowParams,
+} from '../core/lib/check-history-window';
 import { CreateCheckResultDto } from './dto/request/create-check-result.dto';
 import {
   CHECK_RESULT_INGESTED_EVENT,
@@ -14,7 +20,16 @@ import type {
   MonitorStatsResponse,
 } from './dto/response/monitor-stats-response.dto';
 
-/** Raw phase aggregation row, straight out of Postgres. */
+interface ChartRow {
+  bucket: Date;
+  region: string;
+  min_ms: string | null;
+  avg_ms: string | null;
+  max_ms: string | null;
+  total_checks: string;
+  up_checks: string;
+}
+
 export interface PhaseStatsRaw {
   phase: string;
   avg_ms: string | null;
@@ -76,132 +91,126 @@ export class CheckService {
     });
   }
 
+  /**
+   * Monitor page data from hybrid daily aggregates; hourly buckets use raw checks.
+   */
   async getStats(monitorId: string, from: Date, to: Date): Promise<MonitorStatsResponse> {
-    const spanMs = to.getTime() - from.getTime();
-    const bucketTrunc = spanMs <= 2 * 24 * 60 * 60 * 1000 ? 'hour' : 'day';
-    const fromIso = from.toISOString();
-    const toIso = to.toISOString();
+    const range = alignRangeToUtcDays({ from, to });
+    const bucketTrunc = isSubDayRange(range.from, range.to) ? 'hour' : 'day';
+    const fromIso = range.from.toISOString();
+    const toIso = range.to.toISOString();
+    const dailySql = buildDailySourceSql({
+      scope: 'src.monitor_id = $1::uuid',
+      from: '$2',
+      to: '$3',
+      source: checkHistorySource(range.from, range.to),
+    });
 
     const [aggregateRow] = await this.checkRepo.query<
       Array<{
         min_ms: string | null;
         avg_ms: string | null;
         max_ms: string | null;
-        total_checks: string;
-        up_checks: string;
-        down_checks: string;
-        timeout_checks: string;
-        degraded_checks: string;
+        total_checks: string | null;
+        up_checks: string | null;
+        down_checks: string | null;
+        timeout_checks: string | null;
+        degraded_checks: string | null;
         uptime_pct: string | null;
         downtime_minutes: string | null;
       }>
     >(
       `
-      WITH period_checks AS (
-        SELECT
-          status,
-          latency_ms,
-          checked_at,
-          LEAD(checked_at) OVER (ORDER BY checked_at) AS next_checked_at
-        FROM checks
-        WHERE monitor_id = $1
-          AND checked_at >= $2
-          AND checked_at <= $3
-      ),
-      latency_stats AS (
-        SELECT
-          -- Response-time metrics only over successful responses; error/timeout
-          -- latencies would otherwise skew (or, for null-latency timeouts, be dropped).
-          ROUND(MIN(latency_ms) FILTER (WHERE status IN ('up', 'degraded')))::bigint                AS min_ms,
-          ROUND(AVG(latency_ms) FILTER (WHERE status IN ('up', 'degraded')))::bigint                  AS avg_ms,
-          ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms)
-            FILTER (WHERE status IN ('up', 'degraded')))::bigint                                       AS max_ms,
-          COUNT(*)                                                                                     AS total_checks,
-          COUNT(*) FILTER (WHERE status = 'up')                                                       AS up_checks,
-          COUNT(*) FILTER (WHERE status = 'down')                                                     AS down_checks,
-          COUNT(*) FILTER (WHERE status = 'timeout')                                                  AS timeout_checks,
-          COUNT(*) FILTER (WHERE status = 'degraded')                                                 AS degraded_checks
-        FROM period_checks
-      ),
-      uptime_calc AS (
-        SELECT
-          ROUND(
-            COALESCE(
-              SUM(EXTRACT(EPOCH FROM (next_checked_at - checked_at))) FILTER (WHERE status = 'up')::numeric
-                / NULLIF(SUM(EXTRACT(EPOCH FROM (next_checked_at - checked_at)))::numeric, 0) * 100,
-              100
-            ), 2
-          ) AS uptime_pct,
-          ROUND(
-            COALESCE(
-              SUM(EXTRACT(EPOCH FROM (next_checked_at - checked_at))) FILTER (WHERE status != 'up')::numeric / 60,
-              0
-            ), 1
-          ) AS downtime_minutes
-        FROM period_checks
-        WHERE next_checked_at IS NOT NULL
-      )
-      SELECT ls.*, uc.uptime_pct, uc.downtime_minutes
-      FROM latency_stats ls, uptime_calc uc
+      WITH ${dailySql}
+      SELECT
+        -- Only successful responses: error latencies would skew this.
+        MIN(latency_min_ms)::bigint                                                    AS min_ms,
+        ROUND(SUM(latency_sum_ms)::numeric / NULLIF(SUM(latency_samples), 0))::bigint   AS avg_ms,
+        ${weightedLatencySql('latency_p95_ms')}                                         AS max_ms,
+        SUM(total_checks)                                                               AS total_checks,
+        SUM(up_checks)                                                                  AS up_checks,
+        SUM(down_checks)                                                                AS down_checks,
+        SUM(timeout_checks)                                                             AS timeout_checks,
+        SUM(degraded_checks)                                                            AS degraded_checks,
+        -- Time-weighted, and "not up" counts as down here (SLO counts degraded apart).
+        ROUND(COALESCE(
+          (SUM(observed_seconds) - SUM(down_seconds) - SUM(degraded_seconds))
+            / NULLIF(SUM(observed_seconds), 0) * 100,
+          100
+        ), 2) AS uptime_pct,
+        ROUND(COALESCE((SUM(down_seconds) + SUM(degraded_seconds)) / 60, 0), 1) AS downtime_minutes
+      FROM daily
       `,
       [monitorId, fromIso, toIso]
     );
 
-    const chartRows = await this.checkRepo.query<
-      Array<{
-        bucket: string;
-        region: string;
-        min_ms: string | null;
-        avg_ms: string | null;
-        max_ms: string | null;
-        total_checks: string;
-        up_checks: string;
-      }>
-    >(
-      `
+    const chartRows =
+      bucketTrunc === 'day'
+        ? await this.checkRepo.query<ChartRow[]>(
+            `
+      WITH ${dailySql}
       SELECT
-        DATE_TRUNC($4, checked_at)                                                      AS bucket,
+        (day::timestamp AT TIME ZONE 'UTC')                                            AS bucket,
         region,
-        ROUND(MIN(latency_ms))::bigint                                                  AS min_ms,
-        ROUND(AVG(latency_ms))::bigint                                                  AS avg_ms,
-        ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms))::bigint         AS max_ms,
+        MIN(latency_min_ms)::bigint                                                    AS min_ms,
+        ROUND(SUM(latency_sum_ms)::numeric / NULLIF(SUM(latency_samples), 0))::bigint   AS avg_ms,
+        ${weightedLatencySql('latency_p95_ms')}                                         AS max_ms,
+        SUM(total_checks)                                                               AS total_checks,
+        SUM(up_checks)                                                                  AS up_checks
+      FROM daily
+      GROUP BY day, region
+      ORDER BY day ASC
+      `,
+            [monitorId, fromIso, toIso]
+          )
+        : await this.checkRepo.query<ChartRow[]>(
+            `
+      SELECT
+        DATE_TRUNC('hour', checked_at)                                                  AS bucket,
+        region,
+        ROUND(MIN(latency_ms) FILTER (WHERE status IN ('up', 'degraded')))::bigint       AS min_ms,
+        ROUND(AVG(latency_ms) FILTER (WHERE status IN ('up', 'degraded')))::bigint       AS avg_ms,
+        ROUND(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms)
+          FILTER (WHERE status IN ('up', 'degraded') AND latency_ms IS NOT NULL))::bigint AS max_ms,
         COUNT(*)                                                                         AS total_checks,
         COUNT(*) FILTER (WHERE status = 'up')                                           AS up_checks
       FROM checks
-      WHERE monitor_id = $1
-        AND checked_at >= $2
-        AND checked_at <= $3
-        AND latency_ms IS NOT NULL
-        AND status IN ('up', 'degraded')
+      WHERE monitor_id = $1::uuid
+        AND checked_at >= $2::timestamptz
+        AND checked_at < $3::timestamptz
       GROUP BY bucket, region
       ORDER BY bucket ASC
       `,
-      [monitorId, fromIso, toIso, bucketTrunc]
-    );
+            [monitorId, fromIso, toIso]
+          );
 
+    // The 30-day bar has its own window, independent of the chart range.
     const dailyRows = await this.checkRepo.query<
-      Array<{ day: string; uptime_pct: string; total_checks: string }>
+      Array<{ day: Date; uptime_pct: string | null; total_checks: string }>
     >(
       `
+      WITH ${buildDailySourceSql({
+        scope: 'src.monitor_id = $1::uuid',
+        from: '$2',
+        to: '$3',
+        source: 'hybrid',
+      })}
       SELECT
-        DATE_TRUNC('day', checked_at) AS day,
+        (day::timestamp AT TIME ZONE 'UTC') AS day,
         ROUND(
-          COUNT(*) FILTER (WHERE status = 'up')::numeric
-            / NULLIF(COUNT(*)::numeric, 0) * 100,
+          SUM(up_checks)::numeric / NULLIF(SUM(total_checks)::numeric, 0) * 100,
           2
         ) AS uptime_pct,
-        COUNT(*) AS total_checks
-      FROM checks
-      WHERE monitor_id = $1
-        AND checked_at > NOW() - INTERVAL '30 days'
+        SUM(total_checks) AS total_checks
+      FROM daily
       GROUP BY day
       ORDER BY day ASC
       `,
-      [monitorId]
+      [monitorId, ...uptimeWindowParams()]
     );
 
     const chart: ChartBucket[] = chartRows.map((r) => ({
-      bucket: new Date(r.bucket).toISOString(),
+      bucket: r.bucket.toISOString(),
       region: r.region,
       minMs: r.min_ms !== null ? Number(r.min_ms) : null,
       avgMs: r.avg_ms !== null ? Number(r.avg_ms) : null,
@@ -211,8 +220,8 @@ export class CheckService {
     }));
 
     const dailyUptime: DailyUptimeBar[] = dailyRows.map((r) => ({
-      day: new Date(r.day).toISOString(),
-      uptimePct: Number(r.uptime_pct),
+      day: r.day.toISOString(),
+      uptimePct: r.uptime_pct !== null ? Number(r.uptime_pct) : 100,
       totalChecks: Number(r.total_checks),
     }));
 
@@ -223,19 +232,18 @@ export class CheckService {
       minMs: aggregateRow.min_ms !== null ? Number(aggregateRow.min_ms) : null,
       avgMs: aggregateRow.avg_ms !== null ? Number(aggregateRow.avg_ms) : null,
       maxMs: aggregateRow.max_ms !== null ? Number(aggregateRow.max_ms) : null,
-      totalChecks: Number(aggregateRow.total_checks),
-      upChecks: Number(aggregateRow.up_checks),
-      downChecks: Number(aggregateRow.down_checks),
-      timeoutChecks: Number(aggregateRow.timeout_checks),
-      degradedChecks: Number(aggregateRow.degraded_checks),
+      totalChecks: Number(aggregateRow.total_checks ?? 0),
+      upChecks: Number(aggregateRow.up_checks ?? 0),
+      downChecks: Number(aggregateRow.down_checks ?? 0),
+      timeoutChecks: Number(aggregateRow.timeout_checks ?? 0),
+      degradedChecks: Number(aggregateRow.degraded_checks ?? 0),
       chart,
       dailyUptime,
     };
   }
 
   /**
-   * Per-phase latency for one monitor. Every phase gets average and p95
-   * latency, so a slow TLS handshake is distinguishable from a slow application.
+   * Per-phase latency stats from raw checks (not aggregated).
    */
   async getPhaseStats(monitorId: string, from: Date, to: Date): Promise<PhaseStatsRaw[]> {
     return this.checkRepo.query<PhaseStatsRaw[]>(
@@ -264,40 +272,6 @@ export class CheckService {
       `,
       [monitorId, from.toISOString(), to.toISOString()]
     );
-  }
-
-  async getUptime30dBatch(monitorIds: string[]): Promise<Map<string, number>> {
-    if (monitorIds.length === 0) return new Map();
-
-    const rows = await this.checkRepo.query<Array<{ monitor_id: string; uptime_pct: string }>>(
-      `
-      WITH period_checks AS (
-        SELECT
-          monitor_id,
-          status,
-          checked_at,
-          LEAD(checked_at) OVER (PARTITION BY monitor_id ORDER BY checked_at) AS next_checked_at
-        FROM checks
-        WHERE monitor_id = ANY($1::uuid[])
-          AND checked_at > NOW() - INTERVAL '30 days'
-      )
-      SELECT
-        monitor_id,
-        ROUND(
-          COALESCE(
-            SUM(EXTRACT(EPOCH FROM (next_checked_at - checked_at))) FILTER (WHERE status = 'up')::numeric
-              / NULLIF(SUM(EXTRACT(EPOCH FROM (next_checked_at - checked_at)))::numeric, 0) * 100,
-            100
-          ), 2
-        ) AS uptime_pct
-      FROM period_checks
-      WHERE next_checked_at IS NOT NULL
-      GROUP BY monitor_id
-      `,
-      [monitorIds]
-    );
-
-    return new Map(rows.map((r) => [r.monitor_id, Number(r.uptime_pct)]));
   }
 
   async ingestCheckResult(payload: CreateCheckResultDto, monitor: MonitorOrm) {

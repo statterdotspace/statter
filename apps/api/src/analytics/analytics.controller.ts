@@ -1,5 +1,6 @@
-import { Controller, Get, Query, UseGuards } from '@nestjs/common';
-import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, Header, Query, Res, UseGuards } from '@nestjs/common';
+import { ApiOkResponse, ApiOperation, ApiProduces, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { WorkspaceOrm } from '@statter/database';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentWorkspace } from '../workspace/decorators/current-workspace.decorator';
@@ -24,6 +25,14 @@ import {
 import type { AnalyticsFilters, BreakdownRaw } from './analytics.service';
 import { AnalyticsService } from './analytics.service';
 import { ANALYTICS_PERIOD, AnalyticsPeriod } from './constants/analytics-period.constant';
+import { clampRangeToHistory } from './helpers/retention-range';
+import { alignRangeToUtcDays, isSubDayRange } from '../core/lib/check-history-window';
+import {
+  buildSlaReportCsv,
+  buildSlaReportFileName,
+  type SlaReportRow,
+} from './helpers/sla-csv';
+import { getWorkspaceLimits } from '../workspace/helpers/workspace-entitlement';
 import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
 import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
 
@@ -59,6 +68,21 @@ export class AnalyticsController {
     return { from, to };
   }
 
+  /**
+   * The requested range, cut to the plan's retained history and (for multi-day
+   * ranges) widened to whole UTC days. Every response echoes what it returned.
+   */
+  private resolveRange(
+    workspace: WorkspaceOrm,
+    query: { from?: string; to?: string; period?: AnalyticsPeriod }
+  ): { from: Date; to: Date } {
+    const { historyDays } = getWorkspaceLimits(workspace);
+    const { from, to } = clampRangeToHistory(this.getRange(query), historyDays);
+
+    // Past the raw window a day is the finest thing left to report on.
+    return alignRangeToUtcDays({ from, to });
+  }
+
   private filtersFrom(query: AnalyticsQueryDto): AnalyticsFilters {
     return { tagId: query.tagId, monitorId: query.monitorId, domain: query.domain };
   }
@@ -74,7 +98,7 @@ export class AnalyticsController {
     @Query() query: SloQueryDto
   ): Promise<SloSummaryResponseDto> {
     const period = query.period ?? ANALYTICS_PERIOD.THIRTY_DAYS;
-    const { from, to } = this.getRange(query);
+    const { from, to } = this.resolveRange(workspace, query);
     const limit = query.limit ?? 50;
 
     const rawRows = await this.analyticsService.getSloRows(
@@ -148,10 +172,10 @@ export class AnalyticsController {
     @Query() query: AnalyticsQueryDto
   ): Promise<IncidentKpiResponseDto> {
     const period = query.period ?? ANALYTICS_PERIOD.THIRTY_DAYS;
-    const { from, to } = this.getRange(query);
+    const { from, to } = this.resolveRange(workspace, query);
     const spanMs = to.getTime() - from.getTime();
 
-    const bucketInterval: '1 hour' | '1 day' = spanMs <= 2 * DAY_IN_MS ? '1 hour' : '1 day';
+    const bucketInterval: '1 hour' | '1 day' = isSubDayRange(from, to) ? '1 hour' : '1 day';
 
     const [aggregate, trendRaw, prevPeriodCount] = await Promise.all([
       this.analyticsService.getIncidentAggregate(workspace.id, from, to, this.filtersFrom(query)),
@@ -171,7 +195,7 @@ export class AnalyticsController {
     const mtbfSeconds = aggregate?.mtbf_seconds == null ? null : Number(aggregate.mtbf_seconds);
 
     const trend: IncidentKpiTrendPoint[] = trendRaw.map((row) => ({
-      bucket: new Date(row.bucket).toISOString(),
+      bucket: row.bucket.toISOString(),
       incidentCount: Number(row.incident_count),
     }));
 
@@ -208,10 +232,10 @@ export class AnalyticsController {
     @Query() query: AnalyticsQueryDto
   ): Promise<AnalyticsTimeseriesResponseDto> {
     const period = query.period ?? ANALYTICS_PERIOD.THIRTY_DAYS;
-    const { from, to } = this.getRange(query);
-    const spanMs = to.getTime() - from.getTime();
+    const { from, to } = this.resolveRange(workspace, query);
 
-    const bucketTrunc: 'hour' | 'day' = spanMs <= 2 * DAY_IN_MS ? 'hour' : 'day';
+    // Same threshold as the history source, so hourly charts stay raw.
+    const bucketTrunc: 'hour' | 'day' = isSubDayRange(from, to) ? 'hour' : 'day';
 
     const rows = await this.analyticsService.getTimeseries(
       workspace.id,
@@ -222,7 +246,7 @@ export class AnalyticsController {
     );
 
     const chart: TimeseriesBucket[] = rows.map((r) => ({
-      bucket: new Date(r.bucket).toISOString(),
+      bucket: r.bucket.toISOString(),
       region: r.region,
       minMs: r.min_ms != null ? Number(r.min_ms) : null,
       avgMs: r.avg_ms != null ? Number(r.avg_ms) : null,
@@ -246,7 +270,7 @@ export class AnalyticsController {
     @Query() query: AnalyticsQueryDto
   ): Promise<AnalyticsBreakdownResponseDto> {
     const period = query.period ?? ANALYTICS_PERIOD.THIRTY_DAYS;
-    const { from, to } = this.getRange(query);
+    const { from, to } = this.resolveRange(workspace, query);
 
     const groups = await this.analyticsService.getBreakdowns(
       workspace.id,
@@ -267,6 +291,62 @@ export class AnalyticsController {
       failureReasons: this.mapBreakdown(groups.failureReasons),
       latencyDistribution: this.mapBreakdown(groups.latencyDistribution),
     };
+  }
+
+  @Get('sla-report.csv')
+  @Header('Content-Type', 'text/csv; charset=utf-8')
+  @ApiOperation({
+    summary: 'SLA report (CSV)',
+    description:
+      "Per-monitor availability against its SLO target for the selected range, with the incidents behind it. The range is clamped to the plan's retained history.",
+  })
+  @ApiProduces('text/csv')
+  @ApiOkResponse({ description: 'CSV document.', schema: { type: 'string' } })
+  async slaReportCsv(
+    @CurrentWorkspace() workspace: WorkspaceOrm,
+    @Query() query: AnalyticsQueryDto,
+    @Res({ passthrough: true }) response: Response
+  ): Promise<string> {
+    const { from, to } = this.resolveRange(workspace, query);
+
+    const rawRows = await this.analyticsService.getSlaReportRows(
+      workspace.id,
+      from,
+      to,
+      this.filtersFrom(query)
+    );
+
+    const rows: SlaReportRow[] = rawRows.map((row) => {
+      const sloTargetPct = Number(row.slo_target_pct);
+      const observedSeconds = Number(row.total_seconds);
+      const downtimeSeconds = Number(row.down_seconds);
+      // No observed time reads as 100%, like the SLO summary — not a breach.
+      const uptimePct =
+        observedSeconds > 0 ? (1 - downtimeSeconds / observedSeconds) * 100 : 100;
+      const mttrSeconds = row.mttr_seconds == null ? null : Number(row.mttr_seconds);
+
+      return {
+        monitorName: row.monitor_name,
+        monitorUrl: row.monitor_url,
+        sloTargetPct,
+        uptimePct: Number(uptimePct.toFixed(3)),
+        sloMet: uptimePct >= sloTargetPct,
+        observedSeconds: Math.round(observedSeconds),
+        downtimeSeconds: Math.round(downtimeSeconds),
+        incidents: Number(row.incident_count),
+        longestIncidentSeconds: Math.round(Number(row.longest_incident_seconds)),
+        mttrSeconds: mttrSeconds != null ? Math.round(mttrSeconds) : null,
+      };
+    });
+
+    const meta = { from, to };
+
+    response.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${buildSlaReportFileName(meta)}"`
+    );
+
+    return buildSlaReportCsv(meta, rows);
   }
 
   private mapBreakdown(rows: BreakdownRaw[]): BreakdownItem[] {

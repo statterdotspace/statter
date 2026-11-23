@@ -51,19 +51,18 @@ export class StatusPageSnapshotService {
     const now = new Date();
     const historyStart = new Date(now.getTime() - statusPage.historyDays * 86_400_000);
 
-    const [groups, allComponents, activeIncidents, historyIncidents, workspace] =
-      await Promise.all([
+    const [groups, allComponents, activeIncidents, historyIncidents, workspace] = await Promise.all(
+      [
         this.componentService.findGroupsByPageId(statusPage.id),
         this.componentService.findComponentsByPageId(statusPage.id),
         this.incidentService.findUnresolvedByPageId(statusPage.id),
         this.incidentService.findByPageIdSince(statusPage.id, historyStart),
         this.workspaceService.findById(statusPage.workspaceId),
-      ]);
+      ]
+    );
 
     const components = allComponents.filter((component) => component.isVisible);
-    const monitorIds = [
-      ...new Set(components.map((c) => c.monitorId).filter(Boolean) as string[]),
-    ];
+    const monitorIds = [...new Set(components.map((c) => c.monitorId).filter(Boolean) as string[])];
 
     const [dailyUptime, maintenanceWindows] = await Promise.all([
       this.buildUptimeIndex(monitorIds, statusPage.historyDays),
@@ -160,6 +159,8 @@ export class StatusPageSnapshotService {
     for (const row of rows) {
       const daySeconds = Number(row.day_seconds);
       const downtimeSeconds = Number(row.downtime_seconds);
+
+      const hasData = daySeconds > 0 && Number(row.observed_checks) > 0;
       const uptimePct =
         daySeconds > 0
           ? Math.max(0, Math.min(100, ((daySeconds - downtimeSeconds) / daySeconds) * 100))
@@ -169,7 +170,7 @@ export class StatusPageSnapshotService {
         day: new Date(row.day).toISOString(),
         uptimePct: Number(uptimePct.toFixed(4)),
         downtimeSeconds,
-        hasData: daySeconds > 0,
+        hasData,
       };
 
       const existing = index.get(row.monitor_id);
@@ -226,9 +227,7 @@ export class StatusPageSnapshotService {
       showUptimePct: boolean;
     }
   ): PublicComponent {
-    const history = component.monitorId
-      ? (context.dailyUptime.get(component.monitorId) ?? [])
-      : [];
+    const history = component.monitorId ? (context.dailyUptime.get(component.monitorId) ?? []) : [];
 
     const isUnderMaintenance =
       context.maintenanceByMonitor.get(null) === true ||
@@ -268,9 +267,7 @@ export class StatusPageSnapshotService {
       description: group.description,
       position: group.position,
       collapsedByDefault: group.collapsedByDefault,
-      status: rollUpStatus(
-        components.filter((c) => c.groupId === group.id).map((c) => c.status)
-      ),
+      status: rollUpStatus(components.filter((c) => c.groupId === group.id).map((c) => c.status)),
     }));
   }
 }
