@@ -7,7 +7,7 @@ import { buildOpenApiConfig } from '../core/swagger/setup-swagger';
 
 /**
  * Emits the OpenAPI document to a JSON file without starting the HTTP server or
- * touching any infrastructure (DB, Redis, RabbitMQ). The app is created in
+ * touching any infrastructure (DB, Redis). The app is created in
  * Nest's preview mode, which wires up the module graph and its metadata — all
  * the Swagger plugin needs — but does not instantiate providers or run
  * lifecycle hooks, so no external connection is opened.

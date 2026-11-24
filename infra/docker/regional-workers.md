@@ -1,56 +1,98 @@
 # Regional workers
 
 A "region" is simply a worker process running somewhere. One VPS per region,
-each consuming only its own queue — there is no VPN, no proxy and no routing
-trickery: where the worker runs is where the check is made from.
+each an HTTP service the scheduler pushes jobs to — there is no VPN, no proxy
+and no routing trickery: where the worker runs is where the check is made from.
 
 ```
-scheduler ──► exchange "checks" (direct) ──┬─► checks_eu   ──► worker (VPS in the EU)
-   one job per monitor × region            ├─► checks_us   ──► worker (VPS in the US)
-                                           └─► checks_asia ──► worker (VPS in Asia)
+scheduler ──► POST /internal/checks ──┬─► worker (VPS in the EU)    region "eu"
+   one job per monitor × region,      ├─► worker (VPS in the US)    region "us"
+   batched per region                 └─► worker (VPS in Asia)      region "asia"
                                                                   │
-                                 each result is tagged with its own region and
-                                 POSTed back to the API, which keeps a separate
-                                 streak per monitor × region and only opens an
-                                 incident once enough regions agree.
+                                 each worker runs the check, tags the result
+                                 with its own region and POSTs it to the API's
+                                 /checks/internal endpoint, which keeps a
+                                 separate streak per monitor × region and only
+                                 opens an incident once enough regions agree.
 ```
+
+Both hops are plain REST behind the shared `INTERNAL_API_KEY` header
+(`x-internal-api-key`). There is no message broker: delivery is **at-most-once**.
+A worker that is down or unreachable loses that minute's jobs for its region —
+the scheduler logs how many and dispatches the monitor again as soon as its
+interval elapses. A dispatch that timed out is retried once, and the worker
+drops the repeat by `jobId` so the monitor is not checked twice. A result, by
+contrast, is retried six times over about half a minute, because the check
+behind it has already been performed and an API restart should not throw it
+away.
 
 ## Bringing a new region up
 
 1. **Pick the region key.** It must be one of the `MonitorRegion` enum values in
    `packages/database/src/entities/enums.ts` — today `eu`, `ua`, `us`, `asia`.
-   The value is the RabbitMQ routing key (`checks_<region>`), the `region`
-   column on every check, and what the dashboard shows. A value outside the
-   enum is never routed anything and is rejected when a result comes back.
+   The value is the key in the scheduler's `WORKER_ENDPOINTS` map, the `region`
+   column on every check, and what the dashboard shows. A worker refuses a job
+   whose region is not its own, and a result outside the enum is rejected.
    Adding a brand-new region means extending that enum plus a migration for the
    `monitors_regions_enum`, `monitor_region_states_region_enum`,
    `incidents_affected_regions_enum` and `checks_region_enum` types.
 2. **Provision a VPS in that location** and install Docker.
-3. **Point it at the central RabbitMQ.** The worker needs no database access —
-   it only consumes jobs and publishes results.
+3. **Give it a reachable address.** The worker needs no database and no broker:
+   it listens on `WORKER_PORT` for the scheduler and calls the API back over
+   HTTPS. Keep that port off the public internet — a private network, a
+   firewall rule for the scheduler's address, or a TLS-terminating proxy in
+   front of it.
 4. **Run it:**
 
    ```bash
    scp -r infra/docker/docker-compose.worker.yml user@vps:~/
    ssh user@vps
-   WORKER_REGION=us RABBITMQ_URL=amqps://user:pass@rabbit.example.com:5671 \
+   WORKER_REGION=us WORKER_PORT=4100 \
+     WORKER_API_BASE_URL=https://api.statter.space/api \
+     INTERNAL_API_KEY=<same value as the API's> \
      docker compose -f docker-compose.worker.yml up -d
    ```
 
    Or without Docker: `WORKER_REGION=us yarn start:worker` on a checkout.
 
+5. **Point the scheduler at it.** Add the region to `WORKER_ENDPOINTS` and
+   restart the scheduler:
+
+   ```
+   WORKER_ENDPOINTS=eu=http://10.0.0.4:4100,us=https://us-probe.statter.space
+   ```
+
+   A region missing from that list is never dispatched to; the scheduler warns
+   once per region and counts the dropped jobs in its tick log.
+
 ### Environment
 
-| Variable                          | Example                                | Notes                                                              |
-| --------------------------------- | -------------------------------------- | ------------------------------------------------------------------ |
-| `WORKER_REGION`                   | `us`                                   | **Must** match a `MonitorRegion` enum value exactly (lower case).   |
-| `RABBITMQ_URL`                    | `amqps://user:pass@host:5671`          | The central broker, reachable from the VPS.                        |
-| `RABBITMQ_CHECKS_EXCHANGE`        | `checks`                               | Same value as the scheduler's.                                     |
-| `RABBITMQ_CHECK_RESULTS_EXCHANGE` | `check_results`                        | Same value as the API's.                                           |
+#### Worker (one per region)
 
-The worker asserts its own queue (`checks_<region>`) and dead-letter queue on
-startup, so nothing needs to be created in RabbitMQ by hand. A job published
-for a region with no worker simply sits in its durable queue until one appears.
+| Variable                   | Example                           | Notes                                                             |
+| -------------------------- | --------------------------------- | ----------------------------------------------------------------- |
+| `WORKER_REGION`            | `us`                              | **Must** match a `MonitorRegion` enum value exactly (lower case).  |
+| `WORKER_PORT`              | `4100`                            | Port the scheduler dispatches to. Defaults to `4100`.              |
+| `WORKER_API_BASE_URL`      | `https://api.statter.space/api`   | API root **including** the `/api` prefix.                          |
+| `INTERNAL_API_KEY`         | `…`                               | Shared secret; the same value the API and scheduler use.           |
+| `WORKER_CONCURRENCY`       | `10`                              | Checks run in parallel. Defaults to `10`.                          |
+
+#### Scheduler
+
+| Variable           | Example                                           | Notes                                        |
+| ------------------ | ------------------------------------------------- | -------------------------------------------- |
+| `WORKER_ENDPOINTS` | `eu=http://10.0.0.4:4100,us=https://us-probe:443` | Comma-separated `region=baseUrl` pairs.      |
+| `INTERNAL_API_KEY` | `…`                                               | Sent as `x-internal-api-key` to each worker. |
+
+Timeouts, retry counts and the backlog ceiling are constants next to the code
+that uses them (`check-dispatch.service.ts`, `check-runner.service.ts`,
+`result-reporter.service.ts`), not environment variables: they decide what the
+product does rather than how one deployment is tuned. The only per-deployment
+knob is `WORKER_CONCURRENCY`, which depends on the VPS.
+
+Nothing has to be created by hand anywhere: the worker exposes
+`POST /internal/checks` on boot and the scheduler starts using it as soon as
+`WORKER_ENDPOINTS` lists it.
 
 ## ICMP ping monitors
 
@@ -100,10 +142,14 @@ Also worth knowing:
 
 ## Checking that it works
 
-- The worker logs `Worker started for region="us" queue="checks_us"` on boot.
+- The worker logs `Worker for region="us" is listening on :4100` on boot.
+- `curl http://<vps>:4100/health` answers
+  `{"status":"ok","region":"us"}` — liveness and the region it answers for,
+  nothing else.
 - `docker compose -f docker-compose.worker.yml exec worker ping -c 2 1.1.1.1`
   answers from inside the container — the quickest proof that ICMP works there.
-- RabbitMQ's management UI (`:15672`) shows `checks_us` with a consumer.
+- The scheduler logs `Dispatching over HTTP to N region(s): …` on boot and a
+  per-tick line with `accepted` / `rejected` / `dropped` counts.
 - In the dashboard, add the region to a monitor and watch the **Regions** card
   on its page: each region reports its own last check and its own streak.
 

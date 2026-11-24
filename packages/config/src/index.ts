@@ -5,7 +5,7 @@ import authConfig from './server/auth.config';
 import appConfig from './server/app.config';
 import storageConfig from './server/storage.config';
 import mailConfig from './server/mail.config';
-import rabbitmqConfig from './server/rabbitmq.config';
+import workerConfig from './server/worker.config';
 import telegramConfig from './server/telegram.config';
 import slackConfig from './server/slack.config';
 import paddleConfig from './server/paddle.config';
@@ -19,7 +19,7 @@ export const serverConfig = [
   appConfig,
   storageConfig,
   mailConfig,
-  rabbitmqConfig,
+  workerConfig,
   telegramConfig,
   slackConfig,
   paddleConfig,
@@ -34,7 +34,7 @@ export {
   appConfig,
   storageConfig,
   mailConfig,
-  rabbitmqConfig,
+  workerConfig,
   telegramConfig,
   slackConfig,
   paddleConfig,

@@ -2,10 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MonitorOrm, MonitorStatus, MonitorType } from '@statter/database';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { CheckJobPayload } from '@statter/utils';
 import { Repository } from 'typeorm';
-import { randomUUID } from 'crypto';
-import { RabbitMqPublisherService } from './rabbitmq-publisher.service';
+import { CheckDispatchService } from './check-dispatch.service';
+import { groupJobsByRegion, toDueMonitors } from './lib/check-job';
 
 /** Prefix for this job's logs: `[DISPATCH]: …`. */
 const LOG = '[DISPATCH]';
@@ -24,7 +23,7 @@ export class MonitorDispatchService {
   constructor(
     @InjectRepository(MonitorOrm)
     private readonly monitorRepo: Repository<MonitorOrm>,
-    private readonly rabbitMqPublisherService: RabbitMqPublisherService
+    private readonly checkDispatchService: CheckDispatchService
   ) {}
 
   @Cron(CronExpression.EVERY_MINUTE, {
@@ -51,7 +50,9 @@ export class MonitorDispatchService {
     const batchSize = DISPATCH_BATCH_SIZE;
 
     let monitors = 0;
-    let publishedJobs = 0;
+    let acceptedJobs = 0;
+    let rejectedJobs = 0;
+    let droppedJobs = 0;
     let skippedWithoutRegions = 0;
     let ranOutOfTime = false;
 
@@ -79,51 +80,28 @@ export class MonitorDispatchService {
 
         if (!dueMonitors.length) break;
 
-        // One job per monitor × region, each through that region's own queue.
-        const jobsByMonitor = dueMonitors.map((monitor) => ({
-          monitor,
-          regions: [...new Set(monitor.regions ?? [])],
-        }));
-
+        const jobsByMonitor = toDueMonitors(dueMonitors);
         const dispatchable = jobsByMonitor.filter((entry) => entry.regions.length > 0);
         const queuedAt = new Date();
 
         skippedWithoutRegions += jobsByMonitor.length - dispatchable.length;
 
-        await Promise.all(
-          dispatchable.flatMap(({ monitor, regions }) =>
-            regions.map(async (region) => {
-              const job: CheckJobPayload = {
-                jobId: randomUUID(),
-                monitorId: monitor.id,
-                workspaceId: monitor.workspaceId,
-                url: monitor.url ?? null,
-                type: monitor.type,
-                region,
-                timeoutMs: monitor.timeoutMs,
-                expectedStatus: monitor.expectedStatus ?? null,
-                degradedThresholdMs: monitor.degradedThresholdMs ?? null,
-                // Only an armed budget travels: the worker marks degraded
-                // against the same ceiling the API pages on.
-                latencyBudget:
-                  monitor.latencyBudget?.enabled === true
-                    ? {
-                        percentile: monitor.latencyBudget.percentile,
-                        thresholdMs: monitor.latencyBudget.thresholdMs,
-                        forConsecutiveChecks: monitor.latencyBudget.forConsecutiveChecks,
-                      }
-                    : null,
-                config: monitor.config ?? null,
-                queuedAt: queuedAt.toISOString(),
-              };
+        const jobsByRegion = groupJobsByRegion(dispatchable, queuedAt);
 
-              await this.rabbitMqPublisherService.publishCheckJob(job);
-            })
+        const results = await Promise.all(
+          [...jobsByRegion].map(([region, jobs]) =>
+            this.checkDispatchService.dispatchRegion(region, jobs)
           )
         );
 
-        // Once per monitor, not per job — the interval belongs to the monitor.
-        // Region-less monitors are stamped too, or the loop would refetch them.
+        for (const result of results) {
+          acceptedJobs += result.accepted;
+          rejectedJobs += result.rejected;
+          droppedJobs += result.dropped;
+        }
+
+        // Once per monitor, not per job. Region-less and unreachable ones are
+        // stamped too, or the loop would refetch them inside the same tick.
         await this.monitorRepo
           .createQueryBuilder()
           .update()
@@ -132,7 +110,6 @@ export class MonitorDispatchService {
           .execute();
 
         monitors += dispatchable.length;
-        publishedJobs += dispatchable.reduce((total, entry) => total + entry.regions.length, 0);
 
         // A short batch means everything due has been served.
         if (dueMonitors.length < batchSize) break;
@@ -144,17 +121,23 @@ export class MonitorDispatchService {
         );
       }
 
+      if (rejectedJobs > 0 || droppedJobs > 0) {
+        this.logger.warn(
+          `${LOG}: ${rejectedJobs} job(s) refused by a worker (queue full) and ${droppedJobs} never ` +
+            `reached one (unreachable or unconfigured region); they are dispatched again next interval`
+        );
+      }
+
       if (ranOutOfTime) {
         this.logger.warn(
-          `${LOG}: ran out of time with monitors still due (monitors=${monitors} jobs=${publishedJobs}); ` +
+          `${LOG}: ran out of time with monitors still due (monitors=${monitors} jobs=${acceptedJobs}); ` +
             `the next tick continues with the oldest, but intervals are stretching — raise DISPATCH_BATCH_SIZE or add capacity`
         );
       }
 
       this.logger.debug(
-        `${LOG}: tick completed monitors=${monitors} jobs=${publishedJobs} in ${
-          Date.now() - startedAt
-        }ms`
+        `${LOG}: tick completed monitors=${monitors} accepted=${acceptedJobs} rejected=${rejectedJobs} ` +
+          `dropped=${droppedJobs} in ${Date.now() - startedAt}ms`
       );
     } catch (error) {
       this.logger.error(`${LOG}: tick failed`, error);

@@ -21,21 +21,6 @@ services:
     networks:
       - app-network
 
-  # RABBITMQ
-  rabbitmq:
-    image: rabbitmq:3-management-alpine
-    container_name: statter-rabbitmq
-    environment:
-      RABBITMQ_DEFAULT_USER: admin
-      RABBITMQ_DEFAULT_PASS: admin
-    ports:
-      - 5672:5672
-      - 15672:15672
-    volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
-    networks:
-      - app-network
-
   # REDIS
   redis:
     image: redis:7.0-alpine
@@ -53,7 +38,6 @@ services:
       retries: 3
 volumes:
   postgres_data:
-  rabbitmq_data:
   redis_data:
 
 networks:

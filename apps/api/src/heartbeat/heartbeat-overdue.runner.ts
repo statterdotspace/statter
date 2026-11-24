@@ -16,8 +16,8 @@ import { computeHeartbeatDeadline } from './lib/heartbeat-schedule';
  * This lives in the API rather than the scheduler on purpose: the whole
  * incident pipeline (ingest → listener → incidents, escalation, notifications,
  * status pages) runs in-process here, so a direct call reuses it exactly. The
- * scheduler has no access to those services and would need a RabbitMQ round-trip
- * to achieve the same thing.
+ * scheduler has no access to those services and would need an extra HTTP
+ * round-trip through the internal ingest endpoint to achieve the same thing.
  */
 @Injectable()
 export class HeartbeatOverdueRunner {

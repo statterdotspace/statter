@@ -18,7 +18,6 @@ const config: Config = {
     '^@statter/database$': '<rootDir>/../../packages/database/src/index.ts',
     '^@statter/config$': '<rootDir>/../../packages/config/src/index.ts',
     '^@statter/utils$': '<rootDir>/../../packages/utils/src/index.ts',
-    '^@statter/rabbitmq$': '<rootDir>/../../packages/rabbitmq/src/index.ts',
   },
   moduleFileExtensions: ['ts', 'js', 'json'],
 };

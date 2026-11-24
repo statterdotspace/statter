@@ -5,6 +5,9 @@
 #
 # Each region is a separate VPS running a separate instance of this file. No
 # VPN, no proxy: the worker's own network location is the measurement.
+#
+# The scheduler pushes jobs to this port and the worker POSTs results to the API.
+# Both hops carry INTERNAL_API_KEY, so only the scheduler may reach the port.
 version: "3.9"
 
 services:
@@ -23,12 +26,23 @@ services:
     # unprivileged alternative — see regional-workers.md.
     cap_add:
       - NET_RAW
+    ports:
+      # Bind to a private interface (e.g. "10.0.0.5:4100:4100") unless a proxy fronts it.
+      - "${WORKER_PORT:-4100}:${WORKER_PORT:-4100}"
     environment:
-      # Must be one of the MonitorRegion enum values: eu | ua | us | asia.
-      # The scheduler routes jobs by this exact string, and results are stored
-      # under it — a typo means the queue is never drained.
+      # One of the MonitorRegion values: eu | ua | us | asia. The scheduler dispatches
+      # by this exact string; a typo means every job is refused as "foreign region".
       WORKER_REGION: ${WORKER_REGION}
-      # The central RabbitMQ, reachable from this VPS (TLS: amqps://…).
-      RABBITMQ_URL: ${RABBITMQ_URL}
-      RABBITMQ_CHECKS_EXCHANGE: checks
-      RABBITMQ_CHECK_RESULTS_EXCHANGE: check_results
+      WORKER_PORT: ${WORKER_PORT:-4100}
+      # API root including the global prefix; results go to {it}/checks/internal.
+      WORKER_API_BASE_URL: ${WORKER_API_BASE_URL}
+      # Shared secret for scheduler → worker and worker → API.
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      # Checks run in parallel on this worker.
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}
+    healthcheck:
+      test:
+        ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:'+(process.env.WORKER_PORT||4100)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3

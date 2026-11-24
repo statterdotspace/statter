@@ -4961,11 +4961,6 @@ ajv@^8.0.0, ajv@^8.11.0, ajv@^8.17.1, ajv@^8.20.0, ajv@^8.6.3:
     json-schema-traverse "^1.0.0"
     require-from-string "^2.0.2"
 
-amqplib@2.0.1, amqplib@^2.0.1:
-  version "2.0.1"
-  resolved "https://registry.npmjs.org/amqplib/-/amqplib-2.0.1.tgz"
-  integrity sha512-a3P2MgfCf9nzVis12VxWEn0dS6hcqve7dlEAhXDtIWR27BlhtMkILOc+H9aeHjDi6i6r94dYKc2Kx2OFe3avvg==
-
 ansi-align@^3.0.1:
   version "3.0.1"
   resolved "https://registry.yarnpkg.com/ansi-align/-/ansi-align-3.0.1.tgz#0cdf12e111ace773a86e9a1fad1225c43cb19a59"

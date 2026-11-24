@@ -7,7 +7,7 @@ with **NestJS** and **Next.js**, managed with **yarn (classic) workspaces**.
 
 - Node.js 20+
 - yarn 1.x
-- Docker (PostgreSQL, RabbitMQ, Redis)
+- Docker (PostgreSQL, Redis)
 
 ## Getting started
 
@@ -50,14 +50,13 @@ yarn turbo run build --affected
 | ---------------------- | ----------------------------------------------------- |
 | `apps/api`             | NestJS REST API (auth, workspaces, monitors, billing) |
 | `apps/web`             | Next.js frontend (Feature-Sliced Design)              |
-| `apps/scheduler`       | Publishes check jobs to RabbitMQ on a cron            |
-| `apps/worker`          | Consumes check jobs, performs HTTP/SSL checks         |
+| `apps/scheduler`       | POSTs check jobs to the regional workers on a cron    |
+| `apps/worker`          | HTTP service: runs check jobs, reports results to the API |
 | `apps/slack-bot`       | Slack OAuth / notification service                    |
 | `apps/telegram-bot`    | Telegram bot service                                  |
 | `packages/database`    | TypeORM entities, `DatabaseModule`, migrations        |
 | `packages/config`      | NestJS config factories                               |
 | `packages/utils`       | Shared types & helpers                                |
-| `packages/rabbitmq`    | Shared RabbitMQ module & base publisher/consumer      |
 | `packages/core`        | `@statter/core` — shared TypeScript / ESLint / Jest presets (subpath exports) |
 
 Internal libraries are consumed via the `@statter/*` alias, resolved through

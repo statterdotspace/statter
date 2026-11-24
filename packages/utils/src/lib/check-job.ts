@@ -1,5 +1,3 @@
-export const CHECKS_EXCHANGE_DEFAULT = 'checks';
-
 /**
  * Latency budget carried on the job so the worker can mark a check `degraded`
  * against the same threshold the API opens latency incidents on.
@@ -105,13 +103,21 @@ export interface CheckResultPayload extends Partial<CheckTimingPhases> {
   sslSnapshot?: SslSnapshotPayload | null;
 }
 
-export const getChecksQueueName = (region: string): string => `checks_${region}`;
+/** One POST per region per batch, not per job. */
+export interface CheckJobBatchPayload {
+  /** The region every job belongs to; the worker refuses the others. */
+  region: string;
+  jobs: CheckJobPayload[];
+}
 
-export const CHECK_RESULTS_EXCHANGE_DEFAULT = 'check_results';
-export const getCheckResultsQueueName = (region: string): string => `check_results_${region}`;
+/** What the worker answers a dispatch with. */
+export interface CheckJobBatchAck {
+  accepted: number;
+  rejected: number;
+}
 
-export const getChecksDlxName = (): string => 'checks.dlx';
-export const getChecksDlqName = (region: string): string => `checks_${region}.dlq`;
+/** Header both hops authenticate with (scheduler → worker → api). */
+export const INTERNAL_API_KEY_HEADER = 'x-internal-api-key';
 
-export const getCheckResultsDlxName = (): string => 'check_results.dlx';
-export const getCheckResultsDlqName = (region: string): string => `check_results_${region}.dlq`;
+export const WORKER_CHECKS_PATH = '/internal/checks';
+export const API_CHECK_RESULTS_PATH = '/checks/internal';

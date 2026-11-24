@@ -6,7 +6,6 @@ import { CheckOrm, MonitorOrm } from '@statter/database';
 import { WorkspaceModule } from '../workspace/workspace.module';
 import { TagModule } from '../tag/tag.module';
 import { MonitorModule } from '../monitor/monitor.module';
-import { RabbitMqModule } from '@statter/rabbitmq';
 import { CheckGateway } from './check.gateway';
 import { UsersModule } from '../users/users.module';
 import { JwtModule } from '@nestjs/jwt';
@@ -14,7 +13,9 @@ import { ConfigService } from '@nestjs/config';
 import { WsJwtAuthGuard } from './guards/ws-jwt-auth.guard';
 import { WsExceptionFilter } from '../core/filters/ws-exception.filter';
 import { CheckResultListener } from './listeners/check-result.listener';
-import { CheckResultConsumerService } from './check-result-consumer.service';
+import { CheckInternalController } from './check-internal.controller';
+import { CheckResultMonitorGuard } from './guards/check-result-monitor.guard';
+import { InternalApiKeyGuard } from '../notifications/guards/internal-api-key.guard';
 import { IncidentModule } from '../incident/incident.module';
 import { MaintenanceWindowModule } from '../maintenance-window/maintenance-window.module';
 import { NotificationsModule } from '../notifications/notifications.module';
@@ -26,7 +27,6 @@ import { NotificationsModule } from '../notifications/notifications.module';
     TagModule,
     MonitorModule,
     UsersModule,
-    RabbitMqModule,
     IncidentModule,
     MaintenanceWindowModule,
     NotificationsModule,
@@ -37,10 +37,11 @@ import { NotificationsModule } from '../notifications/notifications.module';
       }),
     }),
   ],
-  controllers: [CheckController],
+  controllers: [CheckController, CheckInternalController],
   providers: [
     CheckService,
-    CheckResultConsumerService,
+    CheckResultMonitorGuard,
+    InternalApiKeyGuard,
     WsJwtAuthGuard,
     WsExceptionFilter,
     CheckGateway,
