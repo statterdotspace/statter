@@ -21,13 +21,15 @@ const NotificationsPageClient = () => {
     notifications,
     isLoading,
     connect,
+    update,
     openTelegramConnect,
     openSlackConnect,
     disconnect,
-    test,
+    saveEmails,
     isConnecting,
+    isUpdating,
     isDisconnecting,
-    testingId,
+    isSavingEmails,
   } = useNotifications();
 
   useEffect(() => {
@@ -60,11 +62,13 @@ const NotificationsPageClient = () => {
           onConnect={connect}
           onConnectTelegram={openTelegramConnect}
           onConnectSlack={openSlackConnect}
+          onUpdate={update}
           onDisconnect={disconnect}
-          onTest={test}
+          onSaveEmails={saveEmails}
           isConnecting={isConnecting}
+          isUpdating={isUpdating}
           isDisconnecting={isDisconnecting}
-          testingId={testingId}
+          isSavingEmails={isSavingEmails}
         />
       </PageContent>
     </PageContainer>

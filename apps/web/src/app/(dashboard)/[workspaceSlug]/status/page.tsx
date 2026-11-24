@@ -1,4 +1,9 @@
 import { StatusPageClient } from './page-client';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Status pages',
+};
 
 interface StatusPageProps {
   params: Promise<{ workspaceSlug: string }>;

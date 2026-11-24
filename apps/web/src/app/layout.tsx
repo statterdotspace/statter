@@ -1,9 +1,9 @@
 import './global.css';
-import type { Metadata } from 'next';
 import { QueryProvider } from './providers/query-provider';
 import { Geist_Mono, Inter } from 'next/font/google';
 import { cn } from '@/shared/lib/utils';
 import { ThemeProvider } from './providers/theme-provider';
+import { APP_METADATA } from '@/shared/config';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 
@@ -12,10 +12,7 @@ const fontMono = Geist_Mono({
   variable: '--font-mono',
 });
 
-export const metadata: Metadata = {
-  title: 'Statter',
-  description: 'Uptime monitoring dashboard',
-};
+export const metadata = APP_METADATA;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

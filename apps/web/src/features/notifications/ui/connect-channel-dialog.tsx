@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import {
   incidentSeverityLabel,
   incidentSeverityOptions,
@@ -9,7 +10,9 @@ import {
 import type {
   CreateNotificationPayload,
   NotificationChannelDef,
+  NotificationConfig,
   QuietHours,
+  UpdateNotificationPayload,
 } from '@/entities/notification';
 import { useTimezone } from '@/shared/lib/date';
 import { Button } from '@statter/ui/components/button';
@@ -33,8 +36,13 @@ interface ConnectChannelDialogProps {
   onOpenChange: (open: boolean) => void;
   /** Null while no channel is being configured. */
   channelDef: NotificationChannelDef | null;
+  /** When set, the dialog edits this destination instead of creating one. */
+  notification?: NotificationConfig | null;
   onConnect: (payload: CreateNotificationPayload) => Promise<unknown>;
+  onUpdate?: (id: string, payload: UpdateNotificationPayload) => Promise<unknown>;
+  onDelete?: (id: string) => Promise<unknown>;
   isLoading: boolean;
+  isDeleting?: boolean;
 }
 
 const defaultQuietHours = (timezone: string): QuietHours => ({
@@ -47,36 +55,82 @@ const defaultQuietHours = (timezone: string): QuietHours => ({
   minSeverity: 'sev1',
 });
 
+/** Pulls the string-valued config fields back out for an edit form prefill. */
+const configToValues = (
+  channelDef: NotificationChannelDef,
+  config: Record<string, unknown>
+): Record<string, string> =>
+  Object.fromEntries(
+    channelDef.fields.map((field) => {
+      const value = config[field.key];
+      return [field.key, typeof value === 'string' ? value : ''];
+    })
+  );
+
 const ConnectChannelDialog = ({
   open,
   onOpenChange,
   channelDef,
+  notification,
   onConnect,
+  onUpdate,
+  onDelete,
   isLoading,
+  isDeleting = false,
 }: ConnectChannelDialogProps) => {
   const timezone = useTimezone();
+  const isEdit = Boolean(notification);
   const [name, setName] = useState('');
   const [values, setValues] = useState<Record<string, string>>({});
+  const [enabled, setEnabled] = useState(true);
   const [quietHours, setQuietHours] = useState<QuietHours>(() => defaultQuietHours(timezone));
 
   useEffect(() => {
-    if (!open) return;
-    setName('');
-    setValues({});
-    setQuietHours(defaultQuietHours(timezone));
-  }, [open, channelDef, timezone]);
+    if (!open || !channelDef) return;
+    if (notification) {
+      setName(notification.name ?? '');
+      setValues(configToValues(channelDef, notification.config));
+      setEnabled(notification.enabled);
+      setQuietHours(notification.quietHours ?? defaultQuietHours(timezone));
+    } else {
+      setName('');
+      setValues({});
+      setEnabled(true);
+      setQuietHours(defaultQuietHours(timezone));
+    }
+  }, [open, channelDef, notification, timezone]);
 
   if (!channelDef) return null;
 
+  const trimmedConfig = () =>
+    Object.fromEntries(
+      Object.entries(values)
+        .map(([key, value]) => [key, value.trim()])
+        .filter(([, value]) => value.length > 0)
+    );
+
   const handleSubmit = async () => {
-    await onConnect({
-      channel: channelDef.channel,
-      name: name.trim() || undefined,
-      config: Object.fromEntries(
-        Object.entries(values).filter(([, value]) => value.trim().length > 0)
-      ),
-      quietHours: quietHours.enabled ? quietHours : undefined,
-    });
+    if (isEdit && notification && onUpdate) {
+      await onUpdate(notification.id, {
+        name: name.trim() || undefined,
+        config: trimmedConfig(),
+        enabled,
+        quietHours: quietHours.enabled ? quietHours : null,
+      });
+    } else {
+      await onConnect({
+        channel: channelDef.channel,
+        name: name.trim() || undefined,
+        config: trimmedConfig(),
+        quietHours: quietHours.enabled ? quietHours : undefined,
+      });
+    }
+    onOpenChange(false);
+  };
+
+  const handleDelete = async () => {
+    if (!notification || !onDelete) return;
+    await onDelete(notification.id);
     onOpenChange(false);
   };
 
@@ -88,7 +142,9 @@ const ConnectChannelDialog = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Connect {channelDef.label}</DialogTitle>
+          <DialogTitle>
+            {isEdit ? 'Edit' : 'Connect'} {channelDef.label}
+          </DialogTitle>
           <DialogDescription>{channelDef.description}</DialogDescription>
         </DialogHeader>
 
@@ -130,6 +186,18 @@ const ConnectChannelDialog = ({
               />
             </div>
           ))}
+
+          {isEdit ? (
+            <label className="flex items-center justify-between gap-3 rounded-lg border border-neutral-200 p-3 text-sm">
+              <span>
+                <span className="block font-medium">Enabled</span>
+                <span className="block text-xs text-neutral-500">
+                  Turn delivery to this destination on or off.
+                </span>
+              </span>
+              <Switch checked={enabled} onCheckedChange={setEnabled} />
+            </label>
+          ) : null}
 
           <div className="space-y-3 rounded-lg border border-neutral-200 p-3">
             <label className="flex items-center justify-between gap-3 text-sm">
@@ -220,12 +288,24 @@ const ConnectChannelDialog = ({
           </div>
         </div>
 
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
+        <DialogFooter className={isEdit ? 'sm:justify-between' : undefined}>
+          {isEdit ? (
+            <Button
+              variant="outline"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+              onClick={handleDelete}
+              disabled={isDeleting}
+            >
+              <Trash2 className="size-4" />
+              {isDeleting ? 'Deleting…' : 'Delete'}
+            </Button>
+          ) : (
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+          )}
           <Button onClick={handleSubmit} disabled={!requiredFilled || isLoading}>
-            {isLoading ? 'Connecting…' : 'Connect'}
+            {isLoading ? 'Saving…' : isEdit ? 'Save changes' : 'Connect'}
           </Button>
         </DialogFooter>
       </DialogContent>

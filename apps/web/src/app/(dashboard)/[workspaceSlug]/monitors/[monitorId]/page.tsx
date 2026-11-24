@@ -1,4 +1,9 @@
 import { MonitorDetailsPageClient } from './page-client';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Monitor details',
+};
 
 interface MonitorDetailsPageProps {
   params: Promise<{ workspaceSlug: string; monitorId: string }>;

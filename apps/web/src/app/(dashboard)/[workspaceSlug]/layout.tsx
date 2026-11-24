@@ -2,9 +2,11 @@ import { notFound, redirect } from 'next/navigation';
 import { WorkspaceContextInit } from '@/features/workspace';
 import { AppSidebar } from '@/widgets/navigation';
 import { userApi, workspaceApi } from '@/shared/api';
-import { ROUTES } from '@/shared/config';
+import { NO_INDEX_PAGE, ROUTES } from '@/shared/config';
 import { TimezoneProvider } from '@/shared/lib/date';
 import { OnboardingGuide } from '@/widgets/onboarding/ui/onboarding-guide';
+
+export const metadata = NO_INDEX_PAGE;
 
 interface AppLayoutProps {
   children: React.ReactNode;
