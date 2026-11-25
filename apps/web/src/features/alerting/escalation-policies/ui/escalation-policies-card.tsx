@@ -40,13 +40,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@statter/ui/components/dropdown-menu';
+import { cn } from '@/shared/lib/utils';
+import { ALERTING_ROW_FOCUS_CLASS, alertingRowId } from '../../flow/model/row-id';
 import { useEscalationPolicies } from '../model/use-escalation-policies';
 import { EscalationPolicyDialog } from './escalation-policy-dialog';
 
 interface EscalationPoliciesCardProps {
   notifications: NotificationConfig[];
   schedules: OnCallSchedule[];
-  /** Hide the section title when the surrounding tab already names it. */
   hideTitle?: boolean;
 }
 
@@ -70,7 +71,6 @@ const EscalationPoliciesCard = ({
     setDialogOpen(true);
   };
 
-  /** "Slack #payments" / "On-call: Weekday rotation" / "Everyone". */
   const describeTarget = (target: EscalationTarget): string => {
     if (target.variant === 'notification') {
       const found = notifications.find((entry) => entry.id === target.notificationId);
@@ -129,7 +129,11 @@ const EscalationPoliciesCard = ({
           policies.map((policy) => (
             <article
               key={policy.id}
-              className="group flex items-start gap-3 rounded-2xl border border-border px-4 py-3 transition-colors hover:border-border hover:bg-muted/50"
+              id={alertingRowId('policy', policy.id)}
+              className={cn(
+                'group flex items-start gap-3 rounded-2xl border border-border px-4 py-3 transition-all hover:border-border hover:bg-muted/50',
+                ALERTING_ROW_FOCUS_CLASS
+              )}
             >
               <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
                 <BellRing className="size-5" />
@@ -164,7 +168,9 @@ const EscalationPoliciesCard = ({
                     .sort((left, right) => left.order - right.order)
                     .map((tier, index) => (
                       <span key={tier.order} className="inline-flex items-center gap-1.5">
-                        {index > 0 ? <ChevronRight className="size-3 text-muted-foreground" /> : null}
+                        {index > 0 ? (
+                          <ChevronRight className="size-3 text-muted-foreground" />
+                        ) : null}
                         <Badge variant="outline" className="border-border text-muted-foreground">
                           +{tier.delayMinutes}m · {tier.targets.map(describeTarget).join(', ')}
                         </Badge>

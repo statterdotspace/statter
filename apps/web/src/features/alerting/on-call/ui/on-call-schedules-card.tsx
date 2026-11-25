@@ -28,13 +28,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@statter/ui/components/dropdown-menu';
+import { cn } from '@/shared/lib/utils';
+import { ALERTING_ROW_FOCUS_CLASS, alertingRowId } from '../../flow/model/row-id';
 import { useOnCallSchedules } from '../model/use-on-call-schedules';
 import { OnCallScheduleDialog } from './on-call-schedule-dialog';
 
-/**
- * Shows who is carrying the pager right now — the same answer the escalation
- * runner resolves when a tier points at this rotation.
- */
 const CurrentOnCallBadge = ({
   scheduleId,
   emailFor,
@@ -52,7 +50,10 @@ const CurrentOnCallBadge = ({
   if (!participant) return null;
 
   return (
-    <Badge variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+    <Badge
+      variant="outline"
+      className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+    >
       <UserRound className="mr-1 size-3" />
       {emailFor(participant.userId)}
     </Badge>
@@ -60,7 +61,6 @@ const CurrentOnCallBadge = ({
 };
 
 interface OnCallSchedulesCardProps {
-  /** Hide the section title when the surrounding tab already names it. */
   hideTitle?: boolean;
 }
 
@@ -134,7 +134,11 @@ const OnCallSchedulesCard = ({ hideTitle = false }: OnCallSchedulesCardProps = {
           schedules.map((schedule) => (
             <article
               key={schedule.id}
-              className="group flex items-start gap-3 rounded-2xl border border-border px-4 py-3 transition-colors hover:border-border hover:bg-muted/50"
+              id={alertingRowId('rotation', schedule.id)}
+              className={cn(
+                'group flex items-start gap-3 rounded-2xl border border-border px-4 py-3 transition-all hover:border-border hover:bg-muted/50',
+                ALERTING_ROW_FOCUS_CLASS
+              )}
             >
               <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
                 <CalendarClock className="size-5" />

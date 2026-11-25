@@ -141,7 +141,7 @@ export const AnalyticsChartCard = ({
               value={percentile}
               onValueChange={(value) => value && onPercentileChange(value as LatencyPercentile)}
             >
-              <SelectTrigger size="sm">
+              <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

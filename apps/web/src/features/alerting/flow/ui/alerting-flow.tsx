@@ -10,6 +10,7 @@ import {
   ReactFlowProvider,
   useEdgesState,
   useNodesState,
+  useReactFlow,
   type Edge,
   type Node,
   type NodeMouseHandler,
@@ -19,6 +20,7 @@ import type { EscalationPolicy } from '@/entities/escalation-policy';
 import type { NotificationConfig } from '@/entities/notification';
 import type { NotificationRule } from '@/entities/notification-rule';
 import type { OnCallSchedule } from '@/entities/on-call-schedule';
+import { cn } from '@/shared/lib/utils';
 import { buildAlertingGraph } from '../model/build-graph';
 import { TriggerNode } from './nodes/trigger-node';
 import { RuleNode } from './nodes/rule-node';
@@ -30,6 +32,9 @@ interface AlertingFlowProps {
   policies: EscalationPolicy[];
   notifications: NotificationConfig[];
   schedules: OnCallSchedule[];
+  className?: string;
+  fitSignal?: number;
+  onNodeSelect?: (nodeId: string) => void;
 }
 
 const nodeTypes = {
@@ -39,7 +44,8 @@ const nodeTypes = {
   policy: PolicyNode,
 };
 
-/** Per-variant edge colour and dash, matched to the node accents. */
+const FIT_OPTIONS = { padding: 0.16, duration: 320 } as const;
+
 const edgeStyleFor = (edge: Edge): React.CSSProperties => {
   switch (edge.data?.variant) {
     case 'fall':
@@ -54,10 +60,20 @@ const edgeStyleFor = (edge: Edge): React.CSSProperties => {
 };
 
 const LegendDot = ({ className }: { className: string }) => (
-  <span className={`inline-block h-0.5 w-4 rounded-full ${className}`} />
+  <span className={cn('inline-block h-0.5 w-4 rounded-full', className)} />
 );
 
-const AlertingFlowInner = ({ rules, policies, notifications, schedules }: AlertingFlowProps) => {
+const AlertingFlowInner = ({
+  rules,
+  policies,
+  notifications,
+  schedules,
+  className,
+  fitSignal = 0,
+  onNodeSelect,
+}: AlertingFlowProps) => {
+  const { fitView } = useReactFlow();
+
   const { nodes: baseNodes, edges: baseEdges } = useMemo(
     () => buildAlertingGraph({ rules, policies, notifications, schedules }),
     [rules, policies, notifications, schedules]
@@ -67,13 +83,23 @@ const AlertingFlowInner = ({ rules, policies, notifications, schedules }: Alerti
   const [edges, setEdges, onEdgesChange] = useEdgesState(baseEdges);
   const [hovered, setHovered] = useState<string | null>(null);
 
-  // Re-seed the canvas when the underlying configuration changes.
   useEffect(() => {
     setNodes(baseNodes);
     setEdges(baseEdges);
   }, [baseNodes, baseEdges, setNodes, setEdges]);
 
-  // Everything one hop from the hovered node stays lit; the rest fades.
+  const shape = useMemo(
+    () => `${baseNodes.map((node) => node.id).join('|')}#${baseEdges.length}`,
+    [baseNodes, baseEdges]
+  );
+
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => {
+      void fitView(FIT_OPTIONS);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [shape, fitSignal, fitView]);
+
   const active = useMemo(() => {
     if (!hovered) return null;
     const nodeIds = new Set<string>([hovered]);
@@ -92,9 +118,10 @@ const AlertingFlowInner = ({ rules, policies, notifications, schedules }: Alerti
     () =>
       nodes.map((node) => ({
         ...node,
+        className: cn(node.className, onNodeSelect && node.type !== 'trigger' && 'cursor-pointer'),
         data: { ...node.data, dimmed: active ? !active.nodeIds.has(node.id) : false },
       })),
-    [nodes, active]
+    [nodes, active, onNodeSelect]
   );
 
   const displayEdges = useMemo<Edge[]>(
@@ -114,8 +141,13 @@ const AlertingFlowInner = ({ rules, policies, notifications, schedules }: Alerti
   const onNodeMouseEnter: NodeMouseHandler = (_event, node) => setHovered(node.id);
   const onNodeMouseLeave = () => setHovered(null);
 
+  const onNodeClick: NodeMouseHandler = (_event, node) => {
+    if (node.type === 'trigger') return;
+    onNodeSelect?.(node.id);
+  };
+
   return (
-    <div className="h-[640px] w-full overflow-hidden rounded-xl border border-border bg-background">
+    <div className={cn('h-full w-full overflow-hidden bg-muted/20', className)}>
       <ReactFlow
         nodes={displayNodes}
         edges={displayEdges}
@@ -124,34 +156,38 @@ const AlertingFlowInner = ({ rules, policies, notifications, schedules }: Alerti
         onEdgesChange={onEdgesChange}
         onNodeMouseEnter={onNodeMouseEnter}
         onNodeMouseLeave={onNodeMouseLeave}
+        onNodeClick={onNodeClick}
         nodesConnectable={false}
         edgesFocusable={false}
-        fitViewOptions={{ padding: 0.18 }}
-        minZoom={0.3}
+        fitView
+        fitViewOptions={FIT_OPTIONS}
+        minZoom={0.25}
         maxZoom={1.5}
         proOptions={{ hideAttribution: false }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1.5} color="var(--border)" />
         <Controls
+          position="top-left"
+          orientation="horizontal"
           showInteractive={false}
-          className="!overflow-hidden !rounded-xl !border !border-border !bg-card !shadow-sm"
+          className="!overflow-hidden !rounded-lg !border !border-border !bg-card !shadow-sm"
         />
 
-        <Panel position="top-left">
-          <div className="rounded-md border border-border bg-card/90 p-2 backdrop-blur">
-            <div className="flex gap-2.5 text-[11px] text-muted-foreground">
-              <div className="flex items-center gap-2">
-                <LegendDot className="bg-neutral-400" />
+        <Panel position="bottom-right" className="!mb-6">
+          <div className="rounded-lg border border-border bg-card/90 px-2 py-1.5 backdrop-blur">
+            <div className="flex flex-col gap-1 text-[11px] text-muted-foreground">
+              <span className="flex items-center gap-1.5">
+                <LegendDot className="bg-muted-foreground" />
                 notifies channel
-              </div>
-              <div className="flex items-center gap-2">
+              </span>
+              <span className="flex items-center gap-1.5">
                 <LegendDot className="bg-amber-500" />
                 escalates via policy
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="inline-block h-0 w-4 border-t border-dashed border-border" />
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="inline-block h-0 w-4 shrink-0 border-t border-dashed border-muted-foreground" />
                 no match → next rule
-              </div>
+              </span>
             </div>
           </div>
         </Panel>
@@ -160,7 +196,6 @@ const AlertingFlowInner = ({ rules, policies, notifications, schedules }: Alerti
   );
 };
 
-/** Zapier-style canvas of the routing rules and escalation policies. */
 export const AlertingFlow = (props: AlertingFlowProps) => (
   <ReactFlowProvider>
     <AlertingFlowInner {...props} />

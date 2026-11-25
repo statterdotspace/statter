@@ -46,6 +46,7 @@ import {
 } from '@/shared/ui/icons/notifications';
 import type { EscalationPolicy } from '@/entities/escalation-policy';
 import type { NotificationRule } from '@/entities/notification-rule';
+import { cn } from '@/shared/lib/utils';
 import { Badge } from '@statter/ui/components/badge';
 import { Button } from '@statter/ui/components/button';
 import {
@@ -61,17 +62,16 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@statter/ui/components/dropdown-menu';
+import { ALERTING_ROW_FOCUS_CLASS, alertingRowId } from '../../flow/model/row-id';
 import { useNotificationRules } from '../model/use-notification-rules';
 import { NotificationRuleDialog } from './notification-rule-dialog';
 
 interface NotificationRulesCardProps {
   notifications: NotificationConfig[];
   policies: EscalationPolicy[];
-  /** Hide the section title when the surrounding tab already names it. */
   hideTitle?: boolean;
 }
 
-/** The brand mark for each destination channel, shown next to its name. */
 const channelIcon: Record<NotificationChannel, React.ComponentType<{ className?: string }>> = {
   email: MailIcon,
   telegram: TelegramIcon,
@@ -84,10 +84,6 @@ const channelIcon: Record<NotificationChannel, React.ComponentType<{ className?:
   opsgenie: OpsGenieIcon,
 };
 
-/**
- * A condition badge carries its own colour so severity reads loud, environment
- * sits as a quiet solid badge, and everything else stays a neutral outline.
- */
 interface ConditionChip {
   label: string;
   className: string;
@@ -96,7 +92,6 @@ interface ConditionChip {
 const NEUTRAL_CHIP = 'border-transparent bg-neutral-100 text-neutral-700';
 const OUTLINE_CHIP = 'border-neutral-200 text-neutral-600';
 
-/** Renders a rule's conditions as chips; no chips at all means catch-all. */
 const conditionChips = (rule: NotificationRule): ConditionChip[] => {
   const chips: ConditionChip[] = [];
 
@@ -198,7 +193,11 @@ const NotificationRulesCard = ({
             return (
               <article
                 key={rule.id}
-                className="group flex items-start gap-3 rounded-2xl border border-border px-4 py-3 transition-colors hover:border-border hover:bg-muted/50 data-disabled:opacity-60"
+                id={alertingRowId('rule', rule.id)}
+                className={cn(
+                  'group flex items-start gap-3 rounded-2xl border border-border px-4 py-3 transition-all hover:border-border hover:bg-muted/50 data-disabled:opacity-60',
+                  ALERTING_ROW_FOCUS_CLASS
+                )}
                 data-disabled={!rule.enabled ? '' : undefined}
               >
                 <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
@@ -217,7 +216,10 @@ const NotificationRulesCard = ({
                       </Badge>
                     ) : null}
                     {rule.continueEvaluating ? (
-                      <Badge variant="outline" className="border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950/50 dark:text-sky-300">
+                      <Badge
+                        variant="outline"
+                        className="border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950/50 dark:text-sky-300"
+                      >
                         <ArrowDown className="mr-1 size-3" />
                         Keeps evaluating
                       </Badge>
