@@ -17,8 +17,8 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from './input-group';
 export interface MultiSelectOption {
   value: string;
   label: string;
-  /** Optional leading element (e.g. a coloured icon) shown in chips and the list. */
   icon?: React.ReactNode;
+  badgeClassName?: string;
 }
 
 export interface MultiSelectProps {
@@ -32,20 +32,10 @@ export interface MultiSelectProps {
   id?: string;
   className?: string;
   contentClassName?: string;
-  /**
-   * When provided, a "create" action is rendered at the bottom of the popup.
-   * It receives the current search query (may be empty).
-   */
   onCreateOption?: (query: string) => void;
-  /** Label for the create action. Receives the current search query. */
   createOptionLabel?: (query: string) => React.ReactNode;
 }
 
-/**
- * A searchable multi-select built on the Combobox primitive. Selected options
- * appear as removable chips in the trigger; the popup holds a search field and
- * a checkable list, with an optional "create" action at the bottom.
- */
 function MultiSelect({
   options,
   value,
@@ -61,8 +51,6 @@ function MultiSelect({
   createOptionLabel,
 }: MultiSelectProps) {
   const [query, setQuery] = React.useState('');
-  // The popup must anchor to the trigger. base-ui otherwise anchors to the
-  // combobox input — which here lives inside the popup — drifting it off-screen.
   const triggerRef = React.useRef<HTMLButtonElement | null>(null);
 
   const optionByValue = React.useMemo(
@@ -71,14 +59,14 @@ function MultiSelect({
   );
   const labelFor = (v: string) => optionByValue.get(v)?.label ?? v;
   const iconFor = (v: string) => optionByValue.get(v)?.icon ?? null;
-  // base-ui treats a plain array of items as the selection values, so items are
-  // the value strings and labels are resolved for display and filtering.
-  const itemValues = React.useMemo(() => options.map((option) => option.value), [options]);
-  const selected = value.map((v) => ({ value: v, label: labelFor(v), icon: iconFor(v) }));
+  const badgeClassNameFor = (v: string) => optionByValue.get(v)?.badgeClassName;
 
-  const remove = (optionValue: string) => {
-    onValueChange(value.filter((v) => v !== optionValue));
-  };
+  const itemValues = React.useMemo(() => options.map((option) => option.value), [options]);
+  const selected = value.map((v) => ({
+    value: v,
+    label: labelFor(v),
+    badgeClassName: badgeClassNameFor(v),
+  }));
 
   return (
     <ComboboxRoot
@@ -99,7 +87,7 @@ function MultiSelect({
         disabled={disabled}
         data-slot="multi-select-trigger"
         className={cn(
-          'flex min-h-9 w-full items-center justify-between gap-2 rounded-lg border border-input bg-transparent px-3 py-1.5 text-sm shadow-xs transition-colors outline-none data-[popup-open]:border-ring data-[popup-open]:ring-3 data-[popup-open]:ring-ring/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30',
+          'flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors outline-none data-[popup-open]:border-ring data-[popup-open]:ring-3 data-[popup-open]:ring-ring/50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-input/30',
           className
         )}
       >
@@ -110,28 +98,12 @@ function MultiSelect({
             selected.map((option) => (
               <span
                 key={option.value}
-                className="flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground"
+                className={cn(
+                  'flex items-center gap-1 rounded-sm border px-1.5 py-1 text-xs font-medium',
+                  option.badgeClassName ?? 'bg-muted text-foreground'
+                )}
               >
-                {option.icon ? (
-                  <span className="flex shrink-0 items-center [&_svg]:size-3">{option.icon}</span>
-                ) : null}
                 {option.label}
-                <span
-                  role="button"
-                  tabIndex={-1}
-                  aria-label={`Remove ${option.label}`}
-                  className="-mr-0.5 flex size-3.5 items-center justify-center rounded-sm opacity-60 hover:opacity-100"
-                  onPointerDown={(event) => {
-                    event.stopPropagation();
-                    event.preventDefault();
-                  }}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    remove(option.value);
-                  }}
-                >
-                  <XIcon className="size-3" />
-                </span>
               </span>
             ))
           )}

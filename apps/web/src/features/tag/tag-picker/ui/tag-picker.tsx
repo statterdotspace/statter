@@ -6,6 +6,7 @@ import { MultiSelect } from '@statter/ui/components/multi-select';
 import type { MultiSelectOption } from '@statter/ui/components/multi-select';
 import { useTags } from '@/entities/tag';
 import type { Tag } from '@/entities/tag';
+import { TAG_COLOR_CLASSES } from '@/entities/tag/model/schemas';
 import { CreateTagDialog } from '../../create-tag/ui/create-tag-dialog';
 
 interface TagPickerProps {
@@ -17,15 +18,20 @@ interface TagPickerProps {
   className?: string;
 }
 
-/**
- * Multi-select for tag names. Options come from the workspace's tags; the
- * "Create tag" action opens the create dialog (prefilled with the search
- * query) and selects the new tag once it is created.
- */
-const TagPicker = ({ value, onChange, id, placeholder = 'Select tags...', disabled, className }: TagPickerProps) => {
+const TagPicker = ({
+  value,
+  onChange,
+  id,
+  placeholder = 'Select tags...',
+  disabled,
+  className,
+}: TagPickerProps) => {
   const tagsQuery = useTags();
   const [createOpen, setCreateOpen] = useState(false);
   const [draftName, setDraftName] = useState('');
+
+  const badgeClassNameFor = (color?: string | null) =>
+    color ? TAG_COLOR_CLASSES[color as keyof typeof TAG_COLOR_CLASSES] : undefined;
 
   const tagIcon = (color?: string | null) => (
     <TagIcon className={color ? `text-${color}-600` : 'text-muted-foreground'} />
@@ -36,8 +42,9 @@ const TagPicker = ({ value, onChange, id, placeholder = 'Select tags...', disabl
       value: tag.name,
       label: tag.name,
       icon: tagIcon(tag.color),
+      badgeClassName: badgeClassNameFor(tag.color),
     }));
-    // Include any already-selected names that are not (yet) in the fetched list.
+
     const known = new Set(fromApi.map((option) => option.value));
     const extras = value
       .filter((name) => !known.has(name))
