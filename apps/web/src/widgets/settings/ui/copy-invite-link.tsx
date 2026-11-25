@@ -1,6 +1,6 @@
 'use client';
 
-import { Copy, Loader2 } from 'lucide-react';
+import { Copy, Link, Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { getErrorMessage, workspaceApi } from '@/shared/api';
 import { Button } from '@statter/ui/components/button';
@@ -98,7 +98,8 @@ const CopyInviteLink = () => {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={<Button variant="outline" size="lg" />}>
+      <DialogTrigger render={<Button variant="outline" />}>
+        <Link />
         Copy invite link
       </DialogTrigger>
 

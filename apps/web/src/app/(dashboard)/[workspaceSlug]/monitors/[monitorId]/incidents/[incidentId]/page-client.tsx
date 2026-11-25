@@ -48,7 +48,11 @@ const IncidentDetailsPageClient = ({
   return (
     <PageContainer>
       <PageHeader>
-        <IncidentDetailsPageHeader workspaceSlug={workspaceSlug} />
+        <IncidentDetailsPageHeader
+          workspaceSlug={workspaceSlug}
+          incidentId={incident.id}
+          monitorId={incident.monitorId}
+        />
       </PageHeader>
       <PageContent className="space-y-5">
         <IncidentDetailsSummaryCard

@@ -1,6 +1,10 @@
 'use client';
 
-import { useStatusPageIncidents, useStatusPageLayout } from '@/features/status-page';
+import {
+  useIncidentPublishHandoff,
+  useStatusPageIncidents,
+  useStatusPageLayout,
+} from '@/features/status-page';
 import { Button } from '@statter/ui/components/button';
 import {
   Empty,
@@ -29,6 +33,14 @@ const IncidentsTab = ({ statusPageId }: IncidentsTabProps) => {
   const incidents = useStatusPageIncidents(statusPageId, filters.query);
 
   const components = [...layout.componentsById.values()];
+
+  // Opens the composer when an incident was sent here to be published.
+  useIncidentPublishHandoff({
+    statusPageId,
+    components,
+    incidents,
+    isReady: !layout.isLoading,
+  });
 
   return (
     <div className="flex flex-col max-w-3xl mx-auto gap-4">

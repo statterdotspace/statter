@@ -8,7 +8,7 @@ import {
 } from '@/entities/status-page';
 import { Badge } from '@statter/ui/components/badge';
 import { Button } from '@statter/ui/components/button';
-import { ChevronDown, Clock3, MessageSquare, Plus, Trash2 } from 'lucide-react';
+import { ChevronDown, Clock3, MessageSquare, Plus, Radar, Trash2 } from 'lucide-react';
 import { useDateFormatter } from '@/shared/lib/date';
 import { cn } from '@/shared/lib/utils';
 
@@ -44,6 +44,12 @@ const IncidentCard = ({ incident, onAddUpdate, onDelete }: IncidentCardProps) =>
               <Badge className={cn('border-transparent', INCIDENT_IMPACT_CLASS[incident.impact])}>
                 {INCIDENT_IMPACT_LABEL[incident.impact]} impact
               </Badge>
+              {incident.sourceIncidentId ? (
+                <Badge variant="outline" className="gap-1.5" title="Published from a detected incident">
+                  <Radar className="size-3" />
+                  Detected
+                </Badge>
+              ) : null}
             </div>
             <h5 className="break-words text-base font-semibold tracking-tight">{incident.title}</h5>
             <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">

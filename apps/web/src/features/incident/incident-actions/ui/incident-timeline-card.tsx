@@ -32,6 +32,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@statter/ui/components
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
@@ -155,12 +156,14 @@ const IncidentTimelineCard = ({ incident }: IncidentTimelineCardProps) => {
           value={newestFirst ? 'newest' : 'oldest'}
           onValueChange={(value) => setNewestFirst(value === 'newest')}
         >
-          <SelectTrigger size="sm" className="w-[140px]" aria-label="Sort order">
+          <SelectTrigger className="w-[140px]" aria-label="Sort order">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="newest">Newest first</SelectItem>
-            <SelectItem value="oldest">Oldest first</SelectItem>
+            <SelectGroup>
+              <SelectItem value="newest">Newest first</SelectItem>
+              <SelectItem value="oldest">Oldest first</SelectItem>
+            </SelectGroup>
           </SelectContent>
         </Select>
       </CardHeader>

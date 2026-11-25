@@ -1,12 +1,13 @@
 'use client';
 
 import React from 'react';
-import NavItem from './nav-item';
+import NavItem, { type SubLink } from './nav-item';
 
 type LinkItem = {
   name: string;
   path: string;
   icon?: React.ComponentType<React.SVGProps<SVGSVGElement>>;
+  subLinks?: SubLink[];
 };
 
 type Props = {
@@ -20,25 +21,30 @@ const NavSection = React.memo(
   function NavSection({ title, links, activePath, matchExact = false }: Props) {
     return (
       <div>
-        {title ? (
+        {title && (
           <h6 className="mb-2 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
             {title}
           </h6>
-        ) : null}
+        )}
         <ul className="flex flex-col gap-1">
-          {links.map((link) => (
-            <NavItem
-              key={link.path}
-              name={link.name}
-              path={link.path}
-              Icon={link.icon}
-              isActive={
-                matchExact
-                  ? activePath === link.path
-                  : activePath === link.path || activePath.startsWith(link.path + '/')
-              }
-            />
-          ))}
+          {links.map((link) => {
+            const isActive = matchExact
+              ? activePath === link.path
+              : activePath === link.path || activePath.startsWith(link.path + '/');
+
+            return (
+              <NavItem
+                key={link.path}
+                name={link.name}
+                path={link.path}
+                Icon={link.icon}
+                isActive={isActive}
+                subLinks={link.subLinks}
+                defaultOpen={isActive}
+                activePath={activePath}
+              />
+            );
+          })}
         </ul>
       </div>
     );

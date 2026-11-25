@@ -37,7 +37,7 @@ const CreateStatusPageDialog = ({
   return (
     <Dialog open={create.isOpen} onOpenChange={create.handleOpenChange}>
       <DialogTrigger
-        render={<Button size="lg" className="gap-2" disabled={disabled} title={disabledReason} />}
+        render={<Button size="lg" variant="outline" disabled={disabled} title={disabledReason} />}
       >
         <Plus className="size-4" />
         New status page
@@ -47,7 +47,11 @@ const CreateStatusPageDialog = ({
           <DialogTitle>Create a status page</DialogTitle>
         </DialogHeader>
 
-        <form id="create-status-page-form" className="space-y-3 px-6 py-5" onSubmit={create.handleSubmit}>
+        <form
+          id="create-status-page-form"
+          className="space-y-3 px-6 py-5"
+          onSubmit={create.handleSubmit}
+        >
           <div className="flex flex-col gap-1">
             <FieldLabel
               htmlFor="create-sp-name"
@@ -60,9 +64,7 @@ const CreateStatusPageDialog = ({
               placeholder="Acme Platform"
               {...create.form.register('name')}
             />
-            {errors.name ? (
-              <p className="text-destructive text-xs">{errors.name.message}</p>
-            ) : null}
+            {errors.name ? <p className="text-destructive text-xs">{errors.name.message}</p> : null}
           </div>
 
           <div className="flex flex-col gap-1">
@@ -72,13 +74,15 @@ const CreateStatusPageDialog = ({
             >
               Address
             </FieldLabel>
-            <Input id="create-sp-slug" placeholder="acme-platform" {...create.form.register('slug')} />
+            <Input
+              id="create-sp-slug"
+              placeholder="acme-platform"
+              {...create.form.register('slug')}
+            />
             <p className="text-muted-foreground text-xs">
               Leave empty to generate one from the name. Used as /status/&lt;address&gt;.
             </p>
-            {errors.slug ? (
-              <p className="text-destructive text-xs">{errors.slug.message}</p>
-            ) : null}
+            {errors.slug ? <p className="text-destructive text-xs">{errors.slug.message}</p> : null}
           </div>
 
           <div className="flex flex-col gap-1">

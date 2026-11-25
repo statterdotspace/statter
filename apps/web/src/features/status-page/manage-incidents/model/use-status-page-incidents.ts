@@ -27,9 +27,18 @@ const createDefaults: StatusPageIncidentForm = {
   notifySubscribers: true,
 };
 
-export const useStatusPageIncidents = (statusPageId: string, query: StatusPageIncidentsListQuery = {}) => {
+export interface StatusPageIncidentSource {
+  incidentId: string;
+  monitorName: string;
+}
+
+export const useStatusPageIncidents = (
+  statusPageId: string,
+  query: StatusPageIncidentsListQuery = {}
+) => {
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [source, setSource] = useState<StatusPageIncidentSource | null>(null);
   const [activeIncident, setActiveIncident] = useState<StatusPageIncident | null>(null);
 
   const listQuery = useQuery({
@@ -59,6 +68,7 @@ export const useStatusPageIncidents = (statusPageId: string, query: StatusPageIn
         componentIds: values.componentIds,
         body: values.body,
         notifySubscribers: values.notifySubscribers,
+        sourceIncidentId: source?.incidentId,
       }),
     onSuccess: async () => {
       toast.success('Incident published');
@@ -71,9 +81,7 @@ export const useStatusPageIncidents = (statusPageId: string, query: StatusPageIn
     mutationFn: ({ incidentId, values }: { incidentId: string; values: IncidentUpdateForm }) =>
       statusPageApi.addIncidentUpdate(statusPageId, incidentId, values),
     onSuccess: async (incident) => {
-      toast.success(
-        incident.status === 'resolved' ? 'Incident resolved' : 'Update published'
-      );
+      toast.success(incident.status === 'resolved' ? 'Incident resolved' : 'Update published');
       await invalidate();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -89,8 +97,20 @@ export const useStatusPageIncidents = (statusPageId: string, query: StatusPageIn
   });
 
   const handleCreateOpenChange = (open: boolean) => {
-    if (!open) createForm.reset(createDefaults);
+    if (!open) {
+      createForm.reset(createDefaults);
+      setSource(null);
+    }
     setIsCreateOpen(open);
+  };
+
+  const openCreateWithSource = (
+    draft: StatusPageIncidentForm,
+    nextSource: StatusPageIncidentSource
+  ) => {
+    createForm.reset(draft);
+    setSource(nextSource);
+    setIsCreateOpen(true);
   };
 
   const handleCreate = createForm.handleSubmit(async (values) => {
@@ -102,7 +122,6 @@ export const useStatusPageIncidents = (statusPageId: string, query: StatusPageIn
     }
   });
 
-  /** Opens the update composer pre-set to the next stage in the flow. */
   const openUpdate = (incident: StatusPageIncident) => {
     setActiveIncident(incident);
     updateForm.reset({
@@ -137,6 +156,8 @@ export const useStatusPageIncidents = (statusPageId: string, query: StatusPageIn
     createForm,
     isCreateOpen,
     handleCreateOpenChange,
+    openCreateWithSource,
+    source,
     handleCreate,
     isCreating: createMutation.isPending,
 

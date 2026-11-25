@@ -23,7 +23,7 @@
     "start:scheduler": "turbo run dev --filter=scheduler",
     "start:slack-bot": "turbo run dev --filter=slack-bot",
     "start:telegram-bot": "turbo run dev --filter=telegram-bot",
-    "docker:up": "docker compose -f ./infra/docker/docker-compose.yml up -w --build",
+    "docker:up": "docker compose -f ./infra/docker/docker-compose.yml up -d --build",
     "docker:down": "docker compose -f ./infra/docker/docker-compose.yml down -v",
     "build:migrations": "tsc -p packages/database/tsconfig.migrations.json",
     "typeorm": "TS_NODE_PROJECT=packages/database/tsconfig.datasource.json typeorm-ts-node-commonjs -d packages/database/src/data-source.ts",

@@ -61,6 +61,7 @@ import { ROUTES, WORKSPACE_COOKIE_NAME } from '@/shared/config';
 import { IncidentIcon, ServerIcon } from '@/shared/ui/icons';
 import NavSection from '../main-navbar/nav-section';
 import type { User, Workspace } from '@/entities';
+import Image from 'next/image';
 
 interface AppSidebarProps {
   workspaces: Workspace[];
@@ -78,7 +79,29 @@ const PLAN_LABEL: Record<Workspace['plan'], string> = {
 
 const toPlanLabel = (plan: Workspace['plan']) => PLAN_LABEL[plan] ?? 'Free';
 
-const buildMainMenu = (workspaceSlug: string) => [
+const STATUS_PAGE_SECTIONS = [
+  { name: 'Components', segment: '' },
+  { name: 'Incidents', segment: '/incidents' },
+  { name: 'Branding', segment: '/branding' },
+  { name: 'Domain', segment: '/domain' },
+  { name: 'Access', segment: '/access' },
+  { name: 'Subscribers', segment: '/subscribers' },
+  { name: 'General', segment: '/general' },
+];
+
+const buildStatusPageSubLinks = (workspaceSlug: string, statusPageId: string | null) => {
+  if (!statusPageId) return;
+
+  const base = `/${workspaceSlug}/status/${statusPageId}`;
+
+  return STATUS_PAGE_SECTIONS.map(({ name, segment }) => ({
+    name,
+    path: `${base}${segment}`,
+    exact: !segment,
+  }));
+};
+
+const buildMainMenu = (workspaceSlug: string, statusPageId: string | null) => [
   {
     title: '',
     links: [
@@ -93,7 +116,12 @@ const buildMainMenu = (workspaceSlug: string) => [
     links: [
       { name: 'Analytics', path: `/${workspaceSlug}/analytics`, icon: ChartNoAxesColumn },
       { name: 'Certificates', path: `/${workspaceSlug}/ssl`, icon: ShieldCheck },
-      { name: 'Status pages', path: `/${workspaceSlug}/status`, icon: GlobeCheck },
+      {
+        name: 'Status pages',
+        path: `/${workspaceSlug}/status`,
+        icon: GlobeCheck,
+        subLinks: buildStatusPageSubLinks(workspaceSlug, statusPageId),
+      },
     ],
   },
   {
@@ -175,7 +203,14 @@ const AppSidebar = ({
     router.push(`/${next.slug}/monitors`);
   };
 
-  const mainMenu = buildMainMenu(selectedWorkspaceSlug);
+  const statusPageId = useMemo(() => {
+    const prefix = `/${selectedWorkspaceSlug}/status/`;
+    if (!pathname?.startsWith(prefix)) return null;
+
+    return pathname.slice(prefix.length).split('/')[0] || null;
+  }, [pathname, selectedWorkspaceSlug]);
+
+  const mainMenu = buildMainMenu(selectedWorkspaceSlug, statusPageId);
   const accountMenu = buildAccountMenu(selectedWorkspaceSlug);
 
   const handleSignOut = async () => {
@@ -203,7 +238,7 @@ const AppSidebar = ({
         <DropdownMenu>
           <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-neutral-100">
             {currentWorkspace?.logoUrl ? (
-              <img
+              <Image
                 src={currentWorkspace.logoUrl}
                 alt={`${currentWorkspace.name} logo`}
                 className="size-5 shrink-0 rounded-sm object-cover"
@@ -223,7 +258,7 @@ const AppSidebar = ({
             <div>
               <div className="flex items-center gap-3 px-4 pt-4">
                 {currentWorkspace?.logoUrl ? (
-                  <img
+                  <Image
                     src={currentWorkspace.logoUrl}
                     alt={`${currentWorkspace.name} logo`}
                     className="size-12 rounded-lg border border-neutral-200 object-cover"
@@ -288,9 +323,11 @@ const AppSidebar = ({
                         <SelectItem key={workspace.id} value={workspace.id} className="px-3 py-2">
                           <div className="flex min-w-0 items-center gap-2">
                             {workspace.logoUrl ? (
-                              <img
+                              <Image
                                 src={workspace.logoUrl}
                                 alt={`${workspace.name} logo`}
+                                width={20}
+                                height={20}
                                 className="size-5 rounded-sm object-cover"
                               />
                             ) : (
@@ -338,10 +375,12 @@ const AppSidebar = ({
           <DropdownMenu>
             <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-neutral-100">
               {currentUser.avatarUrl ? (
-                <img
+                <Image
                   src={currentUser.avatarUrl}
                   alt={userDisplayName ?? 'Avatar'}
                   className="size-7 shrink-0 rounded-full object-cover"
+                  width={28}
+                  height={28}
                 />
               ) : (
                 <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-[11px] font-semibold text-neutral-600 uppercase">
@@ -421,7 +460,7 @@ const AppSidebar = ({
       )}
 
       <Dialog open={isCreateWorkspaceModalOpen} onOpenChange={setIsCreateWorkspaceModalOpen}>
-        <DialogContent className="z-[5010] max-h-[90vh] overflow-y-auto sm:max-w-md">
+        <DialogContent className="z-5010 max-h-[90vh] overflow-y-auto sm:max-w-md">
           <CreateWorkspaceForm
             variant="modal"
             onSuccess={() => setIsCreateWorkspaceModalOpen(false)}

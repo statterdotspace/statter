@@ -10,6 +10,7 @@ import {
   Link2,
   ShieldCheck,
 } from 'lucide-react';
+import { PublishToStatusPageButton } from '@/features/incident';
 import {
   incidentCauseClass,
   incidentSeverityClass,
@@ -118,6 +119,17 @@ const IncidentListItem = ({ incident, workspaceSlug }: IncidentListItemProps) =>
           </span>
         </div>
       </Link>
+
+      <div className="flex items-center justify-end px-2 py-1.5">
+        <PublishToStatusPageButton
+          incidentId={incident.id}
+          monitorId={incident.monitorId}
+          workspaceSlug={workspaceSlug}
+          variant="ghost"
+          size="sm"
+          label="Publish to status page"
+        />
+      </div>
     </div>
   );
 };

@@ -14,11 +14,7 @@ export type ComponentStatus =
   | 'major_outage'
   | 'unknown';
 
-export type StatusPageIncidentStatus =
-  | 'investigating'
-  | 'identified'
-  | 'monitoring'
-  | 'resolved';
+export type StatusPageIncidentStatus = 'investigating' | 'identified' | 'monitoring' | 'resolved';
 
 export type StatusPageIncidentImpact = 'none' | 'minor' | 'major' | 'critical';
 
@@ -376,4 +372,5 @@ export interface StatusPageIncidentsListQuery {
   impact?: StatusPageIncidentImpact;
   sortBy?: 'startedAt' | 'updatedAt' | 'title';
   sortOrder?: 'ASC' | 'DESC';
+  sourceIncidentId?: string;
 }

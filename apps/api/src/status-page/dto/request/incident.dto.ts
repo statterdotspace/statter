@@ -132,4 +132,8 @@ export class ListStatusPageIncidentsQueryDto {
   @IsOptional()
   @IsIn(['ASC', 'DESC'])
   sortOrder?: 'ASC' | 'DESC';
+
+  @IsOptional()
+  @IsUUID('4')
+  sourceIncidentId?: string;
 }

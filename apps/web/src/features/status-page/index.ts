@@ -13,4 +13,6 @@ export { useStatusPageAccess } from './edit-status-page/model/use-status-page-ac
 export { useCustomDomain } from './manage-custom-domain/model/use-custom-domain';
 export { useStatusPageLayout, UNGROUPED } from './manage-components/model/use-status-page-layout';
 export { useStatusPageIncidents } from './manage-incidents/model/use-status-page-incidents';
+export type { StatusPageIncidentSource } from './manage-incidents/model/use-status-page-incidents';
+export { useIncidentPublishHandoff } from './manage-incidents/model/use-incident-publish-handoff';
 export { useStatusPageSubscribers } from './manage-subscribers/model/use-status-page-subscribers';

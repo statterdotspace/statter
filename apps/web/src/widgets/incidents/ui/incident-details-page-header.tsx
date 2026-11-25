@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowLeft, MoreHorizontal, Share2 } from 'lucide-react';
+import { PublishToStatusPageButton } from '@/features/incident';
 import { Button } from '@statter/ui/components/button';
 import {
   DropdownMenu,
@@ -10,9 +11,15 @@ import {
 
 interface IncidentDetailsPageHeaderProps {
   workspaceSlug: string;
+  incidentId?: string;
+  monitorId?: string;
 }
 
-const IncidentDetailsPageHeader = ({ workspaceSlug }: IncidentDetailsPageHeaderProps) => {
+const IncidentDetailsPageHeader = ({
+  workspaceSlug,
+  incidentId,
+  monitorId,
+}: IncidentDetailsPageHeaderProps) => {
   return (
     <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
       <Button
@@ -26,6 +33,16 @@ const IncidentDetailsPageHeader = ({ workspaceSlug }: IncidentDetailsPageHeaderP
       </Button>
 
       <div className="flex items-center gap-2">
+        {incidentId && monitorId ? (
+          <PublishToStatusPageButton
+            incidentId={incidentId}
+            monitorId={monitorId}
+            workspaceSlug={workspaceSlug}
+            variant="default"
+            size="sm"
+            className="gap-1.5"
+          />
+        ) : null}
         <Button variant="outline" size="sm" className="gap-1.5">
           <Share2 className="size-4" />
           Share

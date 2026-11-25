@@ -25,6 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@statter/ui/components/select';
+import { Megaphone } from 'lucide-react';
 import { Switch } from '@statter/ui/components/switch';
 import { Textarea } from '@statter/ui/components/textarea';
 import type { StatusPageComponent } from '@/entities/status-page';
@@ -32,7 +33,12 @@ import type { StatusPageComponent } from '@/entities/status-page';
 interface CreateIncidentDialogProps {
   incidents: Pick<
     ReturnType<typeof useStatusPageIncidents>,
-    'isCreateOpen' | 'handleCreateOpenChange' | 'handleCreate' | 'createForm' | 'isCreating'
+    | 'isCreateOpen'
+    | 'handleCreateOpenChange'
+    | 'handleCreate'
+    | 'createForm'
+    | 'isCreating'
+    | 'source'
   >;
   components: StatusPageComponent[];
 }
@@ -50,6 +56,19 @@ const CreateIncidentDialog = ({ incidents, components }: CreateIncidentDialogPro
           className="space-y-3 px-6 py-5"
           onSubmit={incidents.handleCreate}
         >
+          {incidents.source ? (
+            <div className="bg-muted/40 text-muted-foreground flex items-start gap-2 rounded-lg border p-3 text-xs">
+              <Megaphone className="text-foreground mt-0.5 size-3.5 shrink-0" />
+              <span>
+                Drafted from the incident Statter detected on{' '}
+                <span className="text-foreground font-medium">
+                  {incidents.source.monitorName}
+                </span>
+                . Edit anything before it goes out — the two stay linked.
+              </span>
+            </div>
+          ) : null}
+
           <div className="flex flex-col gap-1">
             <Label htmlFor="incident-title">Title</Label>
             <Input

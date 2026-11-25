@@ -4,18 +4,33 @@ export const ROUTES = {
   CREATE_WORKSPACE: '/create-workspace',
 } as const;
 
-/**
- * Handbook entries worth linking from a page description — the few terms the
- * UI cannot explain on its own. The docs site is not live yet, so every entry
- * points at `#` until it ships.
- */
 export const DOCS = {
-  /** Escalation ladders and on-call rotations. */
   ALERTING: '#',
-  /** SLO and error-budget burn. */
   ANALYTICS: '#',
-  /** Pointing your own domain at a status page. */
   STATUS_PAGES: '#',
-  /** Payload and signature of inbound and outbound webhooks. */
   WEBHOOKS: '#',
 } as const;
+
+export const PUBLISH_INCIDENT_PARAM = 'publish';
+export const PUBLISH_MONITOR_PARAM = 'publishMonitor';
+
+interface StatusPagePublishHrefParams {
+  workspaceSlug: string;
+  statusPageId: string;
+  incidentId: string;
+  monitorId: string;
+}
+
+export const statusPagePublishHref = ({
+  workspaceSlug,
+  statusPageId,
+  incidentId,
+  monitorId,
+}: StatusPagePublishHrefParams) => {
+  const params = new URLSearchParams({
+    [PUBLISH_INCIDENT_PARAM]: incidentId,
+    [PUBLISH_MONITOR_PARAM]: monitorId,
+  });
+
+  return `/${workspaceSlug}/status/${statusPageId}/incidents?${params.toString()}`;
+};

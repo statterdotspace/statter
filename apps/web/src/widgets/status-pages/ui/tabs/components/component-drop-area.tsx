@@ -1,15 +1,5 @@
 'use client';
 
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-} from '@statter/ui/components/empty';
-
-import { Boxes } from 'lucide-react';
-
 import type { StatusPageComponent } from '@/entities/status-page';
 import { SortableComponentRow } from './sortable-component-row';
 
@@ -28,16 +18,8 @@ const ComponentDropArea = ({
 }: ComponentDropAreaProps) => (
   <ul className="flex min-h-14 flex-col gap-1 p-2">
     {componentIds.length === 0 ? (
-      <li>
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Boxes className="size-5" />
-            </EmptyMedia>
-            <EmptyTitle>No components yet</EmptyTitle>
-            <EmptyDescription>Drop components here to add them to this group.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+      <li className="text-muted-foreground flex min-h-[3.375rem] items-center justify-center rounded-lg border border-dashed px-3 py-2 text-xs">
+        Drop components here to add them to this group.
       </li>
     ) : (
       componentIds.map((componentId, index) => {

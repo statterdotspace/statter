@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, User2, UserPlus } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import { useState } from 'react';
 import { workspaceApi, getErrorMessage } from '@/shared/api';
@@ -81,24 +81,24 @@ const InviteMembersDialog = ({ onInvited }: InviteMembersDialogProps) => {
     );
   };
 
-  const getNormalizedPayload = () => {
-    const normalizedRows = rows.map((row) => ({
+  const getFormattedPayload = () => {
+    const formatted = rows.map((row) => ({
       email: row.email.trim().toLowerCase(),
       role: row.role,
     }));
 
-    if (normalizedRows.some((row) => !row.email)) {
+    if (formatted.some((row) => !row.email)) {
       toast.error('Please fill all email fields.');
       return null;
     }
 
-    if (normalizedRows.some((row) => !EMAIL_REGEX.test(row.email))) {
+    if (formatted.some((row) => !EMAIL_REGEX.test(row.email))) {
       toast.error('Please enter valid email addresses.');
       return null;
     }
 
     const uniqueEmails = new Set<string>();
-    for (const row of normalizedRows) {
+    for (const row of formatted) {
       if (uniqueEmails.has(row.email)) {
         toast.error('Please remove duplicate emails.');
         return null;
@@ -106,11 +106,11 @@ const InviteMembersDialog = ({ onInvited }: InviteMembersDialogProps) => {
       uniqueEmails.add(row.email);
     }
 
-    return normalizedRows;
+    return formatted;
   };
 
   const handleSendInvites = async () => {
-    const invitations = getNormalizedPayload();
+    const invitations = getFormattedPayload();
     if (!invitations) {
       return;
     }
@@ -145,7 +145,10 @@ const InviteMembersDialog = ({ onInvited }: InviteMembersDialogProps) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogTrigger render={<Button variant="outline" size="lg" />}>Invite members</DialogTrigger>
+      <DialogTrigger render={<Button />}>
+        <UserPlus />
+        Invite members
+      </DialogTrigger>
 
       <DialogContent className="max-w-2xl sm:max-w-md">
         <DialogHeader>

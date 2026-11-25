@@ -16,6 +16,7 @@ interface ListParams {
   search?: string;
   sortBy?: 'startedAt' | 'updatedAt' | 'title';
   sortOrder?: 'ASC' | 'DESC';
+  sourceIncidentId?: string;
 }
 
 @Injectable()
@@ -89,6 +90,7 @@ export class StatusPageIncidentService {
         statusPageId,
         ...(params.status ? { status: params.status === 'open' ? Not(StatusPageIncidentStatus.RESOLVED) : params.status } : {}),
         ...(params.impact ? { impact: params.impact } : {}),
+        ...(params.sourceIncidentId ? { sourceIncidentId: params.sourceIncidentId } : {}),
         ...(params.search?.trim() ? { title: ILike(`%${params.search.trim().replace(/[\\%_]/g, '\\$&')}%`) } : {}),
       },
       relations: ['components', 'updates'],
