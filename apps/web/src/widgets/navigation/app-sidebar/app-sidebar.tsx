@@ -6,7 +6,6 @@ import {
   Bell,
   Building2,
   ChartNoAxesColumn,
-  ChartNoAxesCombined,
   Check,
   ChevronsUpDown,
   CircleAlert,
@@ -58,10 +57,8 @@ import {
 import { Separator } from '@statter/ui/components/separator';
 import { authApi } from '@/shared/api';
 import { ROUTES, WORKSPACE_COOKIE_NAME } from '@/shared/config';
-import { IncidentIcon, ServerIcon } from '@/shared/ui/icons';
 import NavSection from '../main-navbar/nav-section';
 import type { User, Workspace } from '@/entities';
-import Image from 'next/image';
 
 interface AppSidebarProps {
   workspaces: Workspace[];
@@ -238,7 +235,7 @@ const AppSidebar = ({
         <DropdownMenu>
           <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-neutral-100">
             {currentWorkspace?.logoUrl ? (
-              <Image
+              <img
                 src={currentWorkspace.logoUrl}
                 alt={`${currentWorkspace.name} logo`}
                 className="size-5 shrink-0 rounded-sm object-cover"
@@ -258,7 +255,7 @@ const AppSidebar = ({
             <div>
               <div className="flex items-center gap-3 px-4 pt-4">
                 {currentWorkspace?.logoUrl ? (
-                  <Image
+                  <img
                     src={currentWorkspace.logoUrl}
                     alt={`${currentWorkspace.name} logo`}
                     className="size-12 rounded-lg border border-neutral-200 object-cover"
@@ -323,11 +320,9 @@ const AppSidebar = ({
                         <SelectItem key={workspace.id} value={workspace.id} className="px-3 py-2">
                           <div className="flex min-w-0 items-center gap-2">
                             {workspace.logoUrl ? (
-                              <Image
+                              <img
                                 src={workspace.logoUrl}
                                 alt={`${workspace.name} logo`}
-                                width={20}
-                                height={20}
                                 className="size-5 rounded-sm object-cover"
                               />
                             ) : (
@@ -375,12 +370,10 @@ const AppSidebar = ({
           <DropdownMenu>
             <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-neutral-100">
               {currentUser.avatarUrl ? (
-                <Image
+                <img
                   src={currentUser.avatarUrl}
                   alt={userDisplayName ?? 'Avatar'}
                   className="size-7 shrink-0 rounded-full object-cover"
-                  width={28}
-                  height={28}
                 />
               ) : (
                 <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-[11px] font-semibold text-neutral-600 uppercase">
