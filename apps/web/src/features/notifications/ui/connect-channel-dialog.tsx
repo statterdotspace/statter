@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Trash2 } from 'lucide-react';
+import { Send, Trash2 } from 'lucide-react';
 import {
   incidentSeverityLabel,
   incidentSeverityOptions,
@@ -27,7 +27,13 @@ import {
 import { Input } from '@statter/ui/components/input';
 import { Label } from '@statter/ui/components/label';
 import { FieldLabel } from '@statter/ui/components/field-label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@statter/ui/components/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@statter/ui/components/select';
 import { Switch } from '@statter/ui/components/switch';
 import { SelectGroup } from '@statter/ui/components';
 
@@ -41,8 +47,11 @@ interface ConnectChannelDialogProps {
   onConnect: (payload: CreateNotificationPayload) => Promise<unknown>;
   onUpdate?: (id: string, payload: UpdateNotificationPayload) => Promise<unknown>;
   onDelete?: (id: string) => Promise<unknown>;
+  /** Sends a clearly-labelled sample through this destination. */
+  onTest?: (id: string) => Promise<unknown>;
   isLoading: boolean;
   isDeleting?: boolean;
+  isTesting?: boolean;
 }
 
 const defaultQuietHours = (timezone: string): QuietHours => ({
@@ -75,8 +84,10 @@ const ConnectChannelDialog = ({
   onConnect,
   onUpdate,
   onDelete,
+  onTest,
   isLoading,
   isDeleting = false,
+  isTesting = false,
 }: ConnectChannelDialogProps) => {
   const timezone = useTimezone();
   const isEdit = Boolean(notification);
@@ -132,6 +143,13 @@ const ConnectChannelDialog = ({
     if (!notification || !onDelete) return;
     await onDelete(notification.id);
     onOpenChange(false);
+  };
+
+  // The dialog stays open: the point of a test is to read the result and, if it
+  // failed, fix the config right here.
+  const handleTest = async () => {
+    if (!notification || !onTest) return;
+    await onTest(notification.id);
   };
 
   const requiredFilled = channelDef.fields
@@ -290,15 +308,23 @@ const ConnectChannelDialog = ({
 
         <DialogFooter className={isEdit ? 'sm:justify-between' : undefined}>
           {isEdit ? (
-            <Button
-              variant="outline"
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              onClick={handleDelete}
-              disabled={isDeleting}
-            >
-              <Trash2 className="size-4" />
-              {isDeleting ? 'Deleting…' : 'Delete'}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={handleDelete}
+                disabled={isDeleting}
+              >
+                <Trash2 className="size-4" />
+                {isDeleting ? 'Deleting…' : 'Delete'}
+              </Button>
+              {onTest ? (
+                <Button variant="outline" onClick={handleTest} disabled={isTesting}>
+                  <Send className="size-4" />
+                  {isTesting ? 'Sending…' : 'Send test'}
+                </Button>
+              ) : null}
+            </div>
           ) : (
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               Cancel

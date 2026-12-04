@@ -44,6 +44,12 @@ export interface HeartbeatCapabilities {
   enabled: boolean;
 }
 
+/** Per-plan notification channel entitlements. See NOTIFICATION_CHANNEL_CAPABILITIES. */
+export interface NotificationChannelCapabilities {
+  /** Whether team-chat destinations (Google Chat, Mattermost, …) may be connected. */
+  chatChannels: boolean;
+}
+
 export interface BillingPlan {
   plan: WorkspacePlan;
   name: string;

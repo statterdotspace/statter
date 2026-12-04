@@ -1,6 +1,7 @@
 import { axiosWithToken } from './api-client';
 import type {
   CreateNotificationPayload,
+  NotificationChannelCapabilities,
   UpdateNotificationPayload,
   NotificationConfig,
   NotificationDeliveryResult,
@@ -26,6 +27,11 @@ export const notificationsApi = {
   /** Sends a clearly-labelled sample through this one destination. */
   test(id: string): Promise<NotificationDeliveryResult> {
     return axiosWithToken.post(`/notifications/${id}/test`).then((r) => r.data);
+  },
+
+  /** What the workspace's plan allows when picking a channel. */
+  channelCapabilities(): Promise<NotificationChannelCapabilities> {
+    return axiosWithToken.get('/notifications/channels/capabilities').then((r) => r.data);
   },
 
   getTelegramConnectLink(): Promise<{ url: string }> {

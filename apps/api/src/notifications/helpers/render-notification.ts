@@ -53,6 +53,15 @@ export const notificationFacts = (payload: NotificationPayload): [string, string
   return facts;
 };
 
+/**
+ * The same facts as one plain-text block, for destinations whose body is a
+ * description field rather than a structured list — the on-call tools.
+ */
+export const notificationDetailsText = (payload: NotificationPayload): string =>
+  notificationFacts(payload)
+    .map(([label, value]) => `${label}: ${value}`)
+    .join('\n');
+
 /** "6m 12s" reads better than "372 seconds" on a status line. */
 export const formatDuration = (seconds: number): string => {
   if (seconds < 60) return `${seconds}s`;

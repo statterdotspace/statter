@@ -58,7 +58,71 @@ export const notificationChannelDefs: NotificationChannelDef[] = [
     description: 'Post into a Teams channel via incoming webhook.',
     setup: 'form',
     fields: [
-      { key: 'webhookUrl', label: 'Webhook URL', placeholder: 'https://outlook.office.com/webhook/…' },
+      {
+        key: 'webhookUrl',
+        label: 'Webhook URL',
+        placeholder: 'https://outlook.office.com/webhook/…',
+      },
+    ],
+  },
+  {
+    channel: 'google_chat',
+    label: 'Google Chat',
+    description: 'Post an incident card into a Google Chat space.',
+    setup: 'form',
+    fields: [
+      {
+        key: 'webhookUrl',
+        label: 'Webhook URL',
+        placeholder: 'https://chat.googleapis.com/v1/spaces/…',
+      },
+    ],
+  },
+  {
+    channel: 'mattermost',
+    label: 'Mattermost',
+    description: 'Post into a Mattermost channel via incoming webhook.',
+    setup: 'form',
+    fields: [
+      { key: 'webhookUrl', label: 'Webhook URL', placeholder: 'https://chat.example.com/hooks/…' },
+      {
+        key: 'channel',
+        label: 'Channel',
+        placeholder: 'town-square — blank uses the webhook default',
+        optional: true,
+      },
+    ],
+  },
+  {
+    channel: 'rocketchat',
+    label: 'Rocket.Chat',
+    description: 'Post into a Rocket.Chat channel via incoming webhook.',
+    setup: 'form',
+    fields: [
+      {
+        key: 'webhookUrl',
+        label: 'Webhook URL',
+        placeholder: 'https://chat.example.com/hooks/ID/TOKEN',
+      },
+      {
+        key: 'channel',
+        label: 'Channel',
+        placeholder: '#alerts — blank uses the integration default',
+        optional: true,
+      },
+    ],
+  },
+  {
+    channel: 'zulip',
+    label: 'Zulip',
+    description: 'Post into a Zulip channel as a bot.',
+    setup: 'form',
+    fields: [
+      { key: 'realmUrl', label: 'Realm URL', placeholder: 'https://example.zulipchat.com' },
+      { key: 'botEmail', label: 'Bot email', placeholder: 'statter-bot@example.zulipchat.com' },
+      { key: 'apiKey', label: 'Bot API key', placeholder: "The bot's API key", secret: true },
+      { key: 'channel', label: 'Channel', placeholder: 'incidents' },
+      { key: 'topic', label: 'Topic', placeholder: 'Statter alerts', optional: true },
     ],
   },
   {
@@ -96,6 +160,54 @@ export const notificationChannelDefs: NotificationChannelDef[] = [
       { key: 'region', label: 'Region', placeholder: 'eu (leave blank for US)', optional: true },
     ],
   },
+  {
+    channel: 'splunk_oncall',
+    label: 'Splunk On-Call',
+    description: 'Page the rotation, and recover the same incident.',
+    setup: 'form',
+    fields: [
+      {
+        key: 'restUrl',
+        label: 'REST endpoint URL',
+        placeholder: 'https://alert.victorops.com/integrations/generic/…/alert/KEY/ROUTING_KEY',
+        secret: true,
+      },
+    ],
+  },
+  {
+    channel: 'squadcast',
+    label: 'Squadcast',
+    description: 'Open and resolve Squadcast incidents automatically.',
+    setup: 'form',
+    fields: [
+      {
+        key: 'webhookUrl',
+        label: 'Incident webhook URL',
+        placeholder: 'https://api.squadcast.com/v2/incidents/api/…',
+        secret: true,
+      },
+    ],
+  },
+  {
+    channel: 'rootly',
+    label: 'Rootly',
+    description: 'Raise and resolve Rootly alerts via a webhook source.',
+    setup: 'form',
+    fields: [
+      {
+        key: 'webhookUrl',
+        label: 'Webhook alert source URL',
+        placeholder: 'https://webhooks.rootly.com/webhooks/incoming/generic_webhooks',
+      },
+      {
+        key: 'authToken',
+        label: 'Bearer secret',
+        placeholder: 'Leave blank if the URL already carries ?secret=',
+        secret: true,
+        optional: true,
+      },
+    ],
+  },
 ];
 
 export const notificationChannelLabel = (channel: NotificationChannel): string =>
@@ -120,15 +232,34 @@ export const notificationTargetSummary = (
       return read('chatId') ? `chat ${read('chatId')}` : 'Connected';
     case 'pagerduty':
     case 'opsgenie':
+    case 'splunk_oncall':
+    case 'squadcast':
       return 'Credentials stored';
+    case 'zulip': {
+      const realm = read('realmUrl');
+      const channelName = read('channel');
+      if (!realm) return channelName ?? '—';
+      try {
+        return channelName ? `${new URL(realm).host} · ${channelName}` : new URL(realm).host;
+      } catch {
+        return channelName ? `${realm} · ${channelName}` : realm;
+      }
+    }
     default: {
       const url = read('webhookUrl') ?? read('url');
       if (!url) return '—';
+
+      let host = url;
       try {
-        return new URL(url).host;
+        host = new URL(url).host;
       } catch {
-        return url;
+        host = url;
       }
+
+      // Mattermost and Rocket.Chat may override the webhook's own room.
+      const room = read('channel');
+
+      return room ? `${host} · ${room}` : host;
     }
   }
 };

@@ -78,6 +78,37 @@ export interface TeamsNotificationConfig {
   webhookUrl: string;
 }
 
+export interface GoogleChatNotificationConfig {
+  /** Space webhook URL — it already carries its own `key` and `token` params. */
+  webhookUrl: string;
+}
+
+export interface MattermostNotificationConfig {
+  /** Incoming webhook URL, e.g. https://chat.example.com/hooks/xxx. */
+  webhookUrl: string;
+  /** Overrides the channel the webhook was created against, by name. */
+  channel?: string;
+}
+
+export interface RocketChatNotificationConfig {
+  /** Incoming webhook URL, e.g. https://chat.example.com/hooks/<id>/<token>. */
+  webhookUrl: string;
+  /** Overrides the integration's channel — `#channel` or `@user`. */
+  channel?: string;
+}
+
+export interface ZulipNotificationConfig {
+  /** Realm base URL, e.g. https://example.zulipchat.com. */
+  realmUrl: string;
+  /** Bot email — the username half of the HTTP Basic credentials. */
+  botEmail: string;
+  apiKey: string;
+  /** Channel (stream) name messages are posted to. */
+  channel: string;
+  /** Topic within the channel; defaults to `Statter alerts`. */
+  topic?: string;
+}
+
 export interface WebhookNotificationConfig {
   url: string;
   /** Shared secret for the X-Statter-Signature HMAC over the raw body. */
@@ -95,6 +126,26 @@ export interface SmsNotificationConfig {
 export interface PagerDutyNotificationConfig {
   /** Events API v2 routing key. */
   routingKey: string;
+}
+
+export interface SplunkOnCallNotificationConfig {
+  /**
+   * The REST endpoint's destination URL, routing key included — Splunk On-Call
+   * hands it out with the key as the last path segment.
+   */
+  restUrl: string;
+}
+
+export interface SquadcastNotificationConfig {
+  /** Incident Webhook URL for one Squadcast service. */
+  webhookUrl: string;
+}
+
+export interface RootlyNotificationConfig {
+  /** Generic webhook alert source URL. */
+  webhookUrl: string;
+  /** Bearer secret, unless the URL already carries `?secret=`. */
+  authToken?: string;
 }
 
 export interface OpsgenieNotificationConfig {

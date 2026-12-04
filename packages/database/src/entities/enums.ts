@@ -124,10 +124,17 @@ export enum NotificationChannel {
   SLACK = 'slack',
   DISCORD = 'discord',
   TEAMS = 'teams',
+  GOOGLE_CHAT = 'google_chat',
+  MATTERMOST = 'mattermost',
+  ROCKETCHAT = 'rocketchat',
+  ZULIP = 'zulip',
   WEBHOOK = 'webhook',
   SMS = 'sms',
   PAGERDUTY = 'pagerduty',
   OPSGENIE = 'opsgenie',
+  SPLUNK_ONCALL = 'splunk_oncall',
+  SQUADCAST = 'squadcast',
+  ROOTLY = 'rootly',
 }
 
 /** Who an escalation tier reaches out to. */
