@@ -109,9 +109,8 @@ const PlanComparison = () => {
   const currentPlan = subscriptionQuery.data?.plan ?? 'free';
 
   return (
-    <Card className="overflow-x-auto">
+    <Card className="overflow-x-auto py-0">
       <div className="min-w-[52rem]">
-        {/* Plan header row — sticky so CTAs stay visible while scrolling features. */}
         <div
           className={cn(
             GRID_COLS,

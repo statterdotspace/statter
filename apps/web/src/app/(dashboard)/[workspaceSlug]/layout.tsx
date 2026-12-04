@@ -5,6 +5,7 @@ import { userApi, workspaceApi } from '@/shared/api';
 import { NO_INDEX_PAGE, ROUTES } from '@/shared/config';
 import { TimezoneProvider } from '@/shared/lib/date';
 import { OnboardingGuide } from '@/widgets/onboarding/ui/onboarding-guide';
+import { GridBackground } from '@/shared/ui/grid-background';
 
 export const metadata = NO_INDEX_PAGE;
 
@@ -44,7 +45,8 @@ export default async function AppLayout({ children, params }: AppLayoutProps) {
           selectedWorkspaceSlug={selectedWorkspaceSlug}
           currentUser={currentUser}
         />
-        <div className="flex flex-1 flex-col overflow-hidden rounded-xl bg-background">
+        <div className="relative isolate flex flex-1 flex-col overflow-hidden rounded-xl bg-background">
+          <GridBackground />
           {children}
         </div>
         <OnboardingGuide
