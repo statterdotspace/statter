@@ -1,5 +1,6 @@
 export type {
   NotificationChannel,
+  NotificationChannelCapabilities,
   NotificationConfig,
   NotificationDeliveryResult,
   QuietHours,

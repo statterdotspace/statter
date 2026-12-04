@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { PlusIcon, Settings2 } from 'lucide-react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { PlusIcon, Settings2, Sparkles } from 'lucide-react';
 import {
   notificationChannelDefs,
   type CreateNotificationPayload,
@@ -10,17 +12,24 @@ import {
   type NotificationConfig,
   type UpdateNotificationPayload,
 } from '@/entities';
-import { Button } from '@statter/ui/components/button';
+import { Button, buttonVariants } from '@statter/ui/components/button';
 import { cn } from '@statter/ui/lib/utils';
 import {
   DiscordIcon,
+  GoogleChatIcon,
   MailIcon,
+  MattermostIcon,
   MicrosoftTeamsIcon,
   OpsGenieIcon,
   PagerDutyIcon,
+  RocketChatIcon,
+  RootlyIcon,
   SlackIcon,
+  SplunkOnCallIcon,
+  SquadcastIcon,
   TelegramIcon,
   WebhookIcon,
+  ZulipIcon,
 } from '@/shared/ui/icons';
 import { ConnectChannelDialog } from './connect-channel-dialog';
 import { EmailDestinationsDialog } from './email-destinations-dialog';
@@ -35,20 +44,31 @@ const channelIcons: Partial<Record<NotificationChannel, ChannelIcon>> = {
   slack: SlackIcon,
   discord: DiscordIcon,
   teams: MicrosoftTeamsIcon,
+  google_chat: GoogleChatIcon,
+  mattermost: MattermostIcon,
+  rocketchat: RocketChatIcon,
+  zulip: ZulipIcon,
   webhook: WebhookIcon,
   pagerduty: PagerDutyIcon,
   opsgenie: OpsGenieIcon,
+  splunk_oncall: SplunkOnCallIcon,
+  squadcast: SquadcastIcon,
+  rootly: RootlyIcon,
 };
 
 interface NotificationsListProps {
   notifications: NotificationConfig[];
   isLoading: boolean;
+  /** Channels the workspace's plan does not include — shown behind an upgrade. */
+  lockedChannels: NotificationChannel[];
   onConnect: (payload: CreateNotificationPayload) => Promise<unknown>;
   onConnectTelegram: () => Promise<void>;
   onConnectSlack: () => Promise<void>;
   onUpdate: (id: string, payload: UpdateNotificationPayload) => Promise<unknown>;
   onDisconnect: (id: string) => Promise<unknown>;
   onSaveEmails: (diff: EmailDestinationsDiff) => Promise<unknown>;
+  onTest: (id: string) => Promise<unknown>;
+  isTesting: boolean;
   isConnecting: boolean;
   isUpdating: boolean;
   isDisconnecting: boolean;
@@ -64,17 +84,21 @@ interface NotificationsListProps {
 export const NotificationsList = ({
   notifications,
   isLoading,
+  lockedChannels,
   onConnect,
   onConnectTelegram,
   onConnectSlack,
   onUpdate,
   onDisconnect,
   onSaveEmails,
+  onTest,
+  isTesting,
   isConnecting,
   isUpdating,
   isDisconnecting,
   isSavingEmails,
 }: NotificationsListProps) => {
+  const { workspaceSlug } = useParams<{ workspaceSlug: string }>();
   // The non-email channel whose connect/edit form is open, and the destination
   // being edited (null while connecting a fresh one).
   const [activeDef, setActiveDef] = useState<NotificationChannelDef | null>(null);
@@ -143,6 +167,9 @@ export const NotificationsList = ({
           const Icon = channelIcons[def.channel];
           const destinations = destinationsByChannel[def.channel] ?? [];
           const isConnected = destinations.length > 0;
+          // A locked channel stays visible — the point is that it exists and
+          // what it costs — but it cannot be connected on this plan.
+          const isLocked = !isConnected && lockedChannels.includes(def.channel);
 
           return (
             <Card
@@ -174,24 +201,37 @@ export const NotificationsList = ({
                 </div>
               </div>
 
-              <Button
-                variant={'secondary'}
-                size="sm"
-                className="mt-4 w-full"
-                onClick={() => handlePrimary(def, destinations)}
-              >
-                {isConnected ? (
-                  <>
-                    <Settings2 className="size-3.5" />
-                    Edit
-                  </>
-                ) : (
-                  <>
-                    <PlusIcon className="size-3.5" />
-                    Connect
-                  </>
-                )}
-              </Button>
+              {isLocked ? (
+                <Link
+                  href={workspaceSlug ? `/${workspaceSlug}/billing` : '/billing'}
+                  className={cn(
+                    buttonVariants({ variant: 'secondary', size: 'sm' }),
+                    'mt-4 w-full'
+                  )}
+                >
+                  <Sparkles className="size-3.5" />
+                  Upgrade to Premium
+                </Link>
+              ) : (
+                <Button
+                  variant={'secondary'}
+                  size="sm"
+                  className="mt-4 w-full"
+                  onClick={() => handlePrimary(def, destinations)}
+                >
+                  {isConnected ? (
+                    <>
+                      <Settings2 className="size-3.5" />
+                      Edit
+                    </>
+                  ) : (
+                    <>
+                      <PlusIcon className="size-3.5" />
+                      Connect
+                    </>
+                  )}
+                </Button>
+              )}
             </Card>
           );
         })}
@@ -205,8 +245,10 @@ export const NotificationsList = ({
         onConnect={onConnect}
         onUpdate={onUpdate}
         onDelete={onDisconnect}
+        onTest={onTest}
         isLoading={editing ? isUpdating : isConnecting}
         isDeleting={isDisconnecting}
+        isTesting={isTesting}
       />
 
       <EmailDestinationsDialog

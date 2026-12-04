@@ -36,13 +36,20 @@ import {
 } from '@/entities/notification';
 import {
   DiscordIcon,
+  GoogleChatIcon,
   MailIcon,
+  MattermostIcon,
   MicrosoftTeamsIcon,
   OpsGenieIcon,
   PagerDutyIcon,
+  RocketChatIcon,
+  RootlyIcon,
   SlackIcon,
+  SplunkOnCallIcon,
+  SquadcastIcon,
   TelegramIcon,
   WebhookIcon,
+  ZulipIcon,
 } from '@/shared/ui/icons/notifications';
 import type { EscalationPolicy } from '@/entities/escalation-policy';
 import type { NotificationRule } from '@/entities/notification-rule';
@@ -78,10 +85,17 @@ const channelIcon: Record<NotificationChannel, React.ComponentType<{ className?:
   slack: SlackIcon,
   discord: DiscordIcon,
   teams: MicrosoftTeamsIcon,
+  google_chat: GoogleChatIcon,
+  mattermost: MattermostIcon,
+  rocketchat: RocketChatIcon,
+  zulip: ZulipIcon,
   webhook: WebhookIcon,
   sms: Smartphone,
   pagerduty: PagerDutyIcon,
   opsgenie: OpsGenieIcon,
+  splunk_oncall: SplunkOnCallIcon,
+  squadcast: SquadcastIcon,
+  rootly: RootlyIcon,
 };
 
 interface ConditionChip {

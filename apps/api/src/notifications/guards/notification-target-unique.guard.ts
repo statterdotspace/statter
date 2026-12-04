@@ -52,8 +52,21 @@ export class NotificationTargetUniqueGuard implements CanActivate {
       config['url'] ??
       config['to'] ??
       config['routingKey'] ??
+      config['realmUrl'] ??
       config['apiKey'];
 
-    return typeof identity === 'string' ? identity.trim().toLowerCase() : JSON.stringify(config);
+    if (typeof identity !== 'string') return JSON.stringify(config);
+
+    // Mattermost, Rocket.Chat and Zulip can aim one webhook — or one bot — at
+    // several rooms, so the room is part of where the delivery lands. No other
+    // channel stores either field, so their identity is unchanged.
+    const room = [config['channel'], config['topic']]
+      .filter((part): part is string => typeof part === 'string' && part.trim().length > 0)
+      .map((part) => part.trim().toLowerCase())
+      .join('/');
+
+    const base = identity.trim().toLowerCase();
+
+    return room ? `${base}#${room}` : base;
   }
 }

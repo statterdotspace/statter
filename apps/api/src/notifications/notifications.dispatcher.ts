@@ -13,10 +13,17 @@ import { TelegramNotificationProvider } from './providers/telegram.notification-
 import { SlackNotificationProvider } from './providers/slack.notification-provider';
 import { DiscordNotificationProvider } from './providers/discord.notification-provider';
 import { TeamsNotificationProvider } from './providers/teams.notification-provider';
+import { GoogleChatNotificationProvider } from './providers/google-chat.notification-provider';
+import { MattermostNotificationProvider } from './providers/mattermost.notification-provider';
+import { RocketChatNotificationProvider } from './providers/rocketchat.notification-provider';
+import { ZulipNotificationProvider } from './providers/zulip.notification-provider';
 import { WebhookNotificationProvider } from './providers/webhook.notification-provider';
 import { SmsNotificationProvider } from './providers/sms.notification-provider';
 import { PagerDutyNotificationProvider } from './providers/pagerduty.notification-provider';
 import { OpsgenieNotificationProvider } from './providers/opsgenie.notification-provider';
+import { SplunkOnCallNotificationProvider } from './providers/splunk-oncall.notification-provider';
+import { SquadcastNotificationProvider } from './providers/squadcast.notification-provider';
+import { RootlyNotificationProvider } from './providers/rootly.notification-provider';
 import { NotificationsService } from './services/notifications.service';
 import { NotificationRuleService } from './services/notification-rule.service';
 import { isSilencedByQuietHours } from './helpers/quiet-hours';
@@ -37,10 +44,17 @@ export class NotificationsDispatcher {
     slackProvider: SlackNotificationProvider,
     discordProvider: DiscordNotificationProvider,
     teamsProvider: TeamsNotificationProvider,
+    googleChatProvider: GoogleChatNotificationProvider,
+    mattermostProvider: MattermostNotificationProvider,
+    rocketChatProvider: RocketChatNotificationProvider,
+    zulipProvider: ZulipNotificationProvider,
     webhookProvider: WebhookNotificationProvider,
     smsProvider: SmsNotificationProvider,
     pagerDutyProvider: PagerDutyNotificationProvider,
-    opsgenieProvider: OpsgenieNotificationProvider
+    opsgenieProvider: OpsgenieNotificationProvider,
+    splunkOnCallProvider: SplunkOnCallNotificationProvider,
+    squadcastProvider: SquadcastNotificationProvider,
+    rootlyProvider: RootlyNotificationProvider
   ) {
     this.providers = new Map<NotificationChannel, INotificationProvider>([
       [NotificationChannel.EMAIL, emailProvider],
@@ -48,10 +62,17 @@ export class NotificationsDispatcher {
       [NotificationChannel.SLACK, slackProvider],
       [NotificationChannel.DISCORD, discordProvider],
       [NotificationChannel.TEAMS, teamsProvider],
+      [NotificationChannel.GOOGLE_CHAT, googleChatProvider],
+      [NotificationChannel.MATTERMOST, mattermostProvider],
+      [NotificationChannel.ROCKETCHAT, rocketChatProvider],
+      [NotificationChannel.ZULIP, zulipProvider],
       [NotificationChannel.WEBHOOK, webhookProvider],
       [NotificationChannel.SMS, smsProvider],
       [NotificationChannel.PAGERDUTY, pagerDutyProvider],
       [NotificationChannel.OPSGENIE, opsgenieProvider],
+      [NotificationChannel.SPLUNK_ONCALL, splunkOnCallProvider],
+      [NotificationChannel.SQUADCAST, squadcastProvider],
+      [NotificationChannel.ROOTLY, rootlyProvider],
     ]);
   }
 

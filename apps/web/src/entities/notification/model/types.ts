@@ -6,10 +6,25 @@ export type NotificationChannel =
   | 'slack'
   | 'discord'
   | 'teams'
+  | 'google_chat'
+  | 'mattermost'
+  | 'rocketchat'
+  | 'zulip'
   | 'webhook'
   | 'sms'
   | 'pagerduty'
-  | 'opsgenie';
+  | 'opsgenie'
+  | 'splunk_oncall'
+  | 'squadcast'
+  | 'rootly';
+
+/** What the workspace's plan allows when picking a channel. */
+export interface NotificationChannelCapabilities {
+  /** Whether team-chat destinations may be connected on the current plan. */
+  chatChannels: boolean;
+  /** The channels `chatChannels` governs. */
+  gatedChannels: NotificationChannel[];
+}
 
 /**
  * When a destination is allowed to stay silent. The window may wrap past

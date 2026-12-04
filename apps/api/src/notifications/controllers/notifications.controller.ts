@@ -24,12 +24,17 @@ import { WorkspaceWriteGuard } from '../../workspace/guards/workspace-write.guar
 import { CurrentNotification } from '../decorators/current-notification.decorator';
 import { CreateNotificationDto } from '../dto/request/create-notification.dto';
 import { UpdateNotificationDto } from '../dto/request/update-notification.dto';
+import { NotificationChannelCapabilitiesResponseDto } from '../dto/response/notification-channel-capabilities-response.dto';
 import { NotificationResponseDto } from '../dto/response/notification-response.dto';
+import { NotificationChannelPlanGuard } from '../guards/notification-channel-plan.guard';
 import { NotificationTargetUniqueGuard } from '../guards/notification-target-unique.guard';
 import { NotificationExistsGuard } from '../guards/notification-exists.guard';
 import { NotificationsService } from '../services/notifications.service';
 import { NotificationsDispatcher } from '../notifications.dispatcher';
 import { buildSampleNotificationPayload } from '../helpers/build-sample-payload';
+import { CHAT_NOTIFICATION_CHANNELS } from '../../billing/constants/notification-channel-capabilities.constant';
+import { getNotificationChannelCapabilities } from '../../billing/helpers/get-notification-channel-capabilities';
+import { getWorkspacePlan } from '../../workspace/helpers/workspace-entitlement';
 import { SWAGGER_TAGS } from '../../core/swagger/swagger.tags';
 import { SuccessResponseDto } from '../../core/swagger/success-response.dto';
 import { ApiWorkspaceScoped } from '../../core/swagger/swagger.decorators';
@@ -52,7 +57,7 @@ export class NotificationsController {
   // ─── Notifications CRUD ───────────────────────────────────────────────────
 
   @Post()
-  @UseGuards(WorkspaceWriteGuard, NotificationTargetUniqueGuard)
+  @UseGuards(WorkspaceWriteGuard, NotificationChannelPlanGuard, NotificationTargetUniqueGuard)
   @ApiOperation({ summary: 'Create a notification channel', description: 'Adds a notification destination (email, Slack, Telegram, …). Requires write access.' })
   @ApiOkResponse({ type: NotificationResponseDto })
   async create(@CurrentWorkspace() workspace: WorkspaceOrm, @Body() dto: CreateNotificationDto) {
@@ -136,6 +141,22 @@ export class NotificationsController {
     @CurrentNotification() notification: NotificationOrm
   ) {
     return this.dispatcher.sendTest(notification, buildSampleNotificationPayload(workspace.id));
+  }
+
+  /**
+   * What the workspace's plan allows when picking a channel. The dashboard
+   * renders its locked cards from this rather than duplicating the matrix.
+   */
+  @Get('channels/capabilities')
+  @ApiOperation({ summary: 'Notification channel capabilities', description: 'Whether team-chat destinations may be connected on the current plan, and which channels that governs.' })
+  @ApiOkResponse({ type: NotificationChannelCapabilitiesResponseDto })
+  getChannelCapabilities(@CurrentWorkspace() workspace: WorkspaceOrm) {
+    const { chatChannels } = getNotificationChannelCapabilities(getWorkspacePlan(workspace));
+
+    return toDto(NotificationChannelCapabilitiesResponseDto, {
+      chatChannels,
+      gatedChannels: CHAT_NOTIFICATION_CHANNELS,
+    });
   }
 
   // ─── Connection links ─────────────────────────────────────────────────────

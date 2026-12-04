@@ -30,7 +30,7 @@ export const getBillingPlans = (): BillingPlan[] => [
       '50 monitors',
       'Checks every minute',
       '90 days of history',
-      'Email, Slack & Telegram notifications',
+      'Email, Slack, Telegram & team chat notifications',
       'Status page with component groups and email subscribers',
       'Up to 5 team members',
     ],

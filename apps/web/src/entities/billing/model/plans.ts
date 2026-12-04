@@ -108,7 +108,7 @@ export const PLAN_FEATURE_GROUPS: FeatureGroup[] = [
     name: 'Notifications',
     rows: [
       { label: 'Email notifications', values: { free: true, premium: true, business: true, enterprise: true } },
-      { label: 'Slack, Discord, Telegram & webhooks', values: { free: false, premium: true, business: true, enterprise: true } },
+      { label: 'Team chat (Slack, Teams, Google Chat, Mattermost & more) & webhooks', values: { free: false, premium: true, business: true, enterprise: true } },
       { label: 'SMS & phone call alerts', values: { free: false, premium: false, business: true, enterprise: true } },
     ],
   },

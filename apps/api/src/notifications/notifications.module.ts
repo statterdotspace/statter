@@ -33,11 +33,19 @@ import { TelegramNotificationProvider } from './providers/telegram.notification-
 import { SlackNotificationProvider } from './providers/slack.notification-provider';
 import { DiscordNotificationProvider } from './providers/discord.notification-provider';
 import { TeamsNotificationProvider } from './providers/teams.notification-provider';
+import { GoogleChatNotificationProvider } from './providers/google-chat.notification-provider';
+import { MattermostNotificationProvider } from './providers/mattermost.notification-provider';
+import { RocketChatNotificationProvider } from './providers/rocketchat.notification-provider';
+import { ZulipNotificationProvider } from './providers/zulip.notification-provider';
 import { WebhookNotificationProvider } from './providers/webhook.notification-provider';
 import { SmsNotificationProvider } from './providers/sms.notification-provider';
 import { PagerDutyNotificationProvider } from './providers/pagerduty.notification-provider';
 import { OpsgenieNotificationProvider } from './providers/opsgenie.notification-provider';
+import { SplunkOnCallNotificationProvider } from './providers/splunk-oncall.notification-provider';
+import { SquadcastNotificationProvider } from './providers/squadcast.notification-provider';
+import { RootlyNotificationProvider } from './providers/rootly.notification-provider';
 import { InternalApiKeyGuard } from './guards/internal-api-key.guard';
+import { NotificationChannelPlanGuard } from './guards/notification-channel-plan.guard';
 import { NotificationExistsGuard } from './guards/notification-exists.guard';
 import { NotificationTargetUniqueGuard } from './guards/notification-target-unique.guard';
 import { NotificationRuleExistsGuard } from './guards/notification-rule-exists.guard';
@@ -87,11 +95,19 @@ import { ParticipantsAreMembersGuard } from './guards/participants-are-members.g
     SlackNotificationProvider,
     DiscordNotificationProvider,
     TeamsNotificationProvider,
+    GoogleChatNotificationProvider,
+    MattermostNotificationProvider,
+    RocketChatNotificationProvider,
+    ZulipNotificationProvider,
     WebhookNotificationProvider,
     SmsNotificationProvider,
     PagerDutyNotificationProvider,
     OpsgenieNotificationProvider,
+    SplunkOnCallNotificationProvider,
+    SquadcastNotificationProvider,
+    RootlyNotificationProvider,
     InternalApiKeyGuard,
+    NotificationChannelPlanGuard,
     NotificationExistsGuard,
     NotificationTargetUniqueGuard,
     NotificationRuleExistsGuard,

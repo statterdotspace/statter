@@ -20,12 +20,15 @@ const NotificationsPageClient = () => {
   const {
     notifications,
     isLoading,
+    lockedChannels,
     connect,
     update,
     openTelegramConnect,
     openSlackConnect,
     disconnect,
     saveEmails,
+    sendTest,
+    isTesting,
     isConnecting,
     isUpdating,
     isDisconnecting,
@@ -59,12 +62,15 @@ const NotificationsPageClient = () => {
         <NotificationsList
           notifications={notifications}
           isLoading={isLoading}
+          lockedChannels={lockedChannels}
           onConnect={connect}
           onConnectTelegram={openTelegramConnect}
           onConnectSlack={openSlackConnect}
           onUpdate={update}
           onDisconnect={disconnect}
           onSaveEmails={saveEmails}
+          onTest={sendTest}
+          isTesting={isTesting}
           isConnecting={isConnecting}
           isUpdating={isUpdating}
           isDisconnecting={isDisconnecting}
