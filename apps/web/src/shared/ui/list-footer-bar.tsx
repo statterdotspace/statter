@@ -32,7 +32,7 @@ const ListFooterBar = ({
   const transition = { duration: 0.1, ease: 'easeInOut' } as const;
 
   return (
-    <div className="mt-4 absolute bottom-8 left-[calc(50%-125px)] w-[500px] flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3">
+    <div className="mt-4 absolute bottom-8 left-[calc(50%-250px)] w-[500px] flex min-h-16 items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3">
       <AnimatePresence mode="wait" initial={false}>
         {selectedCount > 0 ? (
           <motion.div
@@ -58,7 +58,6 @@ const ListFooterBar = ({
             <Button
               type="button"
               variant="destructive"
-              size="sm"
               className="gap-2"
               onClick={onDeleteSelected}
               disabled={isDeletingSelection}

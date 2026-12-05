@@ -175,7 +175,7 @@ export const NotificationsList = ({
             <Card
               key={def.channel}
               className={cn(
-                'flex h-full flex-col rounded-xl border bg-card p-4 transition-colors',
+                'flex h-full flex-col rounded-xl border bg-card p-4 transition-colors justify-between',
                 isConnected
                   ? 'border-primary/50 dark:border-primary/40'
                   : 'border-dashed border-border hover:border-foreground/30'
