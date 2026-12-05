@@ -106,5 +106,5 @@ yarn migration:revert       # roll back
 yarn migration:generate ./packages/database/src/migrations/<Name>
 ```
 
-See [CLAUDE.md](CLAUDE.md) for the full architecture overview and coding
+See [AGENTS.md](AGENTS.md) for the full architecture overview and coding
 conventions.
