@@ -33,7 +33,7 @@ const EXPORT_LIMIT = 10000;
 
 @ApiTags(SWAGGER_TAGS.AUDIT_LOG)
 @ApiWorkspaceScoped()
-@ApiExtraModels(AuditLogListMetaDto)
+@ApiExtraModels(AuditLogListMetaDto, AuditLogResponseDto)
 @Controller('audit-logs')
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
