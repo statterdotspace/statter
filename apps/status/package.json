@@ -14,7 +14,7 @@
     "@hookform/resolvers": "^5.2.2",
     "@statter/ui": "*",
     "@tanstack/react-query": "^5.100.10",
-    "axios": "^1.16.1",
+    "axios": "1.22.0",
     "date-fns": "^4.2.1",
     "lucide-react": "^1.16.0",
     "next": "16.5.1",
