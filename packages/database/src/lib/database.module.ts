@@ -28,6 +28,7 @@ import {
   StatusPageIncidentUpdateOrm,
   StatusPageSubscriberOrm,
   WorkspaceLimitOrm,
+  AuditLogOrm,
 } from '../entities';
 
 @Module({
@@ -67,6 +68,7 @@ import {
           StatusPageIncidentUpdateOrm,
           StatusPageSubscriberOrm,
           WorkspaceLimitOrm,
+          AuditLogOrm,
         ],
         autoLoadEntities: true,
         migrations: [join(__dirname, '..', 'migrations', '*.js')],

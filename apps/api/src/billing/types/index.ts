@@ -50,6 +50,12 @@ export interface NotificationChannelCapabilities {
   chatChannels: boolean;
 }
 
+export interface AuditLogCapabilities {
+  enabled: boolean;
+  retentionDays: number;
+  export: boolean;
+}
+
 export interface BillingPlan {
   plan: WorkspacePlan;
   name: string;

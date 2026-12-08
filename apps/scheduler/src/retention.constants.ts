@@ -23,4 +23,6 @@ export const RETENTION = {
 
   /** Rows per DELETE — the table must not be locked wholesale. */
   pruneBatchSize: 5000,
+
+  auditLogRetentionDays: 365,
 } as const;

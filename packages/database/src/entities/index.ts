@@ -27,3 +27,4 @@ export * from './status-page-incident.entity';
 export * from './status-page-incident-update.entity';
 export * from './status-page-subscriber.entity';
 export * from './api-key.entity';
+export * from './audit-log.entity';

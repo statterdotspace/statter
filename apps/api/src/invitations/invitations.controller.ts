@@ -7,6 +7,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -27,8 +28,12 @@ import {
   WorkspaceOrm,
 } from '@statter/database';
 import { toDto } from '@statter/utils';
+import type { Request } from 'express';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AuditLogAction } from '../audit-log/constants/audit-log-actions.constant';
+import { AUDIT_RECORD_EVENT } from '../audit-log/events/audit-record.event';
+import { buildAuditEvent } from '../audit-log/helpers/build-audit-event';
 import { AcceptInvitationResponseDto } from './dto/response/accept-invitation-response.dto';
 import { InvitationsService } from './invitations.service';
 import { MembersService } from '../members/members.service';
@@ -105,7 +110,8 @@ export class InvitationsController {
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentUser() user: UserOrm,
     @Member('role') memberRole: WorkspaceMemberRole,
-    @Body() dto: CreateWorkspaceInvitationsDto
+    @Body() dto: CreateWorkspaceInvitationsDto,
+    @Req() request: Request
   ) {
     const now = new Date();
     const expiresAt = new Date(now.getTime() + INVITATION_EMAIL_TTL_DAYS * 24 * 60 * 60 * 1000);
@@ -256,6 +262,22 @@ export class InvitationsController {
       });
     }
 
+    for (const invitation of processedInvitations) {
+      this.eventEmitter.emit(
+        AUDIT_RECORD_EVENT,
+        buildAuditEvent(request, {
+          workspaceId: workspace.id,
+          userId: user.id,
+          userEmail: user.email,
+          action: AuditLogAction.MEMBER_INVITED,
+          targetType: 'invitation',
+          targetId: invitation.id,
+          targetLabel: invitation.email,
+          metadata: { role: invitation.role },
+        })
+      );
+    }
+
     return {
       data: invitedRows,
       meta: {
@@ -310,7 +332,8 @@ export class InvitationsController {
   async acceptInvitation(
     @Param('token') _token: string,
     @CurrentUser() user: UserOrm,
-    @CurrentInvitation() invitation: InvitationOrm
+    @CurrentInvitation() invitation: InvitationOrm,
+    @Req() request: Request
   ) {
     const workspace = invitation.workspace;
     const existingMembership = await this.membersService.findByUserId(workspace.id, user.id);
@@ -342,6 +365,20 @@ export class InvitationsController {
       respondedAt: now,
       invitedUserId: user.id,
     });
+
+    this.eventEmitter.emit(
+      AUDIT_RECORD_EVENT,
+      buildAuditEvent(request, {
+        workspaceId: workspace.id,
+        userId: user.id,
+        userEmail: user.email,
+        action: AuditLogAction.MEMBER_JOINED,
+        targetType: 'member',
+        targetId: user.id,
+        targetLabel: user.email,
+        metadata: { role: invitation.role },
+      })
+    );
 
     return toDto(AcceptInvitationResponseDto, {
       workspaceId: workspace.id,

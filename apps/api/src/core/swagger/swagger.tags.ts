@@ -18,5 +18,6 @@ export const SWAGGER_TAGS = {
   STATUS_PAGES: 'Status Pages',
   BILLING: 'Billing',
   API_KEYS: 'API Keys',
+  AUDIT_LOG: 'Audit Log',
   INTERNAL: 'Internal',
 } as const;
