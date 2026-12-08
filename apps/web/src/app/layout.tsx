@@ -16,7 +16,11 @@ export const metadata = APP_METADATA;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={cn('antialiased', fontMono.variable, 'font-sans', inter.variable)}>
+    <html
+      lang="en"
+      className={cn('antialiased', fontMono.variable, 'font-sans', inter.variable)}
+      suppressHydrationWarning
+    >
       <body>
         <QueryProvider>
           <ThemeProvider>{children}</ThemeProvider>

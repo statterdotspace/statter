@@ -22,7 +22,7 @@ const redirectTo = (request: NextRequest, path: string): NextResponse =>
  * component cannot set cookies itself, so the axios response interceptor can
  * only refresh in the browser.
  */
-export async function middleware(request: NextRequest): Promise<NextResponse> {
+export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
   const hasAccessToken = request.cookies.has(AUTH_COOKIE_NAME.ACCESS_TOKEN);
