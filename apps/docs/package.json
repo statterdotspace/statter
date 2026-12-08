@@ -18,9 +18,9 @@
     "fumadocs-openapi": "^12.0.0",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.15.12",
     "lucide-react": "^1.47.0",
-    "next": "16.3.5",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
+    "next": "16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "shiki": "^4.4.3"
   },
   "devDependencies": {
@@ -29,7 +29,7 @@
     "@tailwindcss/postcss": "^4.3.3",
     "@types/mdx": "^2.0.14",
     "@types/node": "20.19.9",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9.39.2",
     "json-schema-typed": "^8.0.1",
