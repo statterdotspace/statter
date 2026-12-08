@@ -1,7 +1,7 @@
 ---
 description: Writes and runs tests, reproduces bugs with a minimal failing case
 mode: subagent
-model: anthropic/claude-sonnet-5-5
+model: claude-agent/sonnet
 color: "#b180d7"
 ---
 

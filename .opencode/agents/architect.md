@@ -1,7 +1,7 @@
 ---
 description: Designs changes spanning several apps or the DB schema. Returns a plan, edits nothing.
 mode: subagent
-model: anthropic/claude-sonnet-5-5#high
+model: claude-agent/sonnet#high
 color: "#7c9cff"
 permissions:
   - action: edit
