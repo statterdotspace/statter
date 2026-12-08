@@ -3,11 +3,11 @@
 import type { UseFormReturn } from 'react-hook-form';
 import { Input } from '@statter/ui/components/input';
 import { FieldLabel } from '@statter/ui/components/field-label';
-import { Field, FieldError } from '@statter/ui/components';
+import { Field, FieldError, Switch } from '@statter/ui/components';
 import { Combobox } from '@statter/ui/components/combobox-select';
 import { DEFAULT_PING_PACKET_LOSS_THRESHOLD_PCT, DEFAULT_PING_PACKETS } from '@statter/utils';
-import { keywordModeOptions } from '@/entities/monitor';
-import type { KeywordMode } from '@/entities';
+import { isDatabaseMonitor, keywordModeOptions } from '@/entities/monitor';
+import type { KeywordMode, MonitorConfig } from '@/entities';
 import type { MonitorFormValues } from '../../model/types';
 import { useMonitorFieldHelpers } from '../../model/use-monitor-field-helpers';
 
@@ -17,7 +17,8 @@ interface MonitorCheckPanelProps {
 }
 
 const MonitorCheckPanel = ({ form, idPrefix }: MonitorCheckPanelProps) => {
-  const { config, getError, setConfigField, numberOrUndefined } = useMonitorFieldHelpers(form);
+  const { config, getError, setField, setConfigField, numberOrUndefined } =
+    useMonitorFieldHelpers(form);
   const type = form.watch('type');
   const keyword = (config.keyword as string) ?? '';
 
@@ -183,6 +184,89 @@ const MonitorCheckPanel = ({ form, idPrefix }: MonitorCheckPanelProps) => {
           />
           <FieldError>{getError('config.packetLossThresholdPct')}</FieldError>
         </Field>
+      </>
+    );
+  }
+
+  if (isDatabaseMonitor(type)) {
+    const tls = config.tls === true;
+
+    return (
+      <>
+        {type === 'mongodb' ? (
+          <Field>
+            <FieldLabel
+              htmlFor={`${idPrefix}-auth-source`}
+              hint="The database the user is defined in. Usually admin."
+            >
+              Auth source
+            </FieldLabel>
+            <Input
+              id={`${idPrefix}-auth-source`}
+              placeholder="admin"
+              value={(config.authSource as string) ?? ''}
+              onChange={(event) => setConfigField('authSource', event.target.value)}
+            />
+          </Field>
+        ) : null}
+
+        {type === 'redis' ? (
+          <Field>
+            <FieldLabel
+              htmlFor={`${idPrefix}-redis-db`}
+              hint="The logical database index (0-15) selected after connecting."
+            >
+              Database index
+            </FieldLabel>
+            <Input
+              id={`${idPrefix}-redis-db`}
+              type="number"
+              min={0}
+              max={15}
+              placeholder="0"
+              aria-invalid={Boolean(getError('config.db'))}
+              value={(config.db as number) ?? ''}
+              onChange={(event) => setConfigField('db', numberOrUndefined(event.target))}
+            />
+            <FieldError>{getError('config.db')}</FieldError>
+          </Field>
+        ) : null}
+
+        <div className="flex items-center justify-between gap-4 rounded-lg border border-input px-3 py-2.5">
+          <FieldLabel
+            htmlFor={`${idPrefix}-tls`}
+            hint="Connect over TLS. Required by most managed cloud databases."
+          >
+            Use TLS
+          </FieldLabel>
+          <Switch
+            id={`${idPrefix}-tls`}
+            checked={tls}
+            onCheckedChange={(checked) =>
+              setField('config', {
+                ...config,
+                tls: checked,
+                tlsSkipVerify: checked ? config.tlsSkipVerify : false,
+              } as MonitorConfig)
+            }
+          />
+        </div>
+
+        {tls ? (
+          <div className="flex items-center justify-between gap-4 rounded-lg border border-input px-3 py-2.5">
+            <FieldLabel
+              htmlFor={`${idPrefix}-tls-skip-verify`}
+              hint="Accept self-signed or private-CA certificates (e.g. AWS RDS). The connection is still encrypted, but the server's identity is not verified."
+            >
+              Skip certificate verification
+            </FieldLabel>
+            <Switch
+              id={`${idPrefix}-tls-skip-verify`}
+              checked={config.tlsSkipVerify === true}
+              onCheckedChange={(checked) => setConfigField('tlsSkipVerify', checked)}
+            />
+          </div>
+        ) : null}
       </>
     );
   }

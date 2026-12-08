@@ -14,6 +14,10 @@ export const monitorTypeOptions: MonitorType[] = [
   'ssl',
   'ping',
   'heartbeat',
+  'postgres',
+  'mysql',
+  'mongodb',
+  'redis',
 ];
 export const monitorTypeLabel: Record<MonitorType, string> = {
   https: 'HTTPS',
@@ -23,6 +27,10 @@ export const monitorTypeLabel: Record<MonitorType, string> = {
   ssl: 'SSL',
   ping: 'Ping',
   heartbeat: 'Heartbeat',
+  postgres: 'PostgreSQL',
+  mysql: 'MySQL',
+  mongodb: 'MongoDB',
+  redis: 'Redis',
 };
 
 /** One-line explanation of what each monitor type actually checks. */
@@ -34,7 +42,16 @@ export const monitorTypeDescription: Record<MonitorType, string> = {
   ssl: 'Inspect a TLS certificate and warn before it expires',
   ping: 'Send ICMP echo requests and measure packet loss',
   heartbeat: 'Wait for your job to ping us on a schedule',
+  postgres: 'Connect, authenticate and run SELECT 1',
+  mysql: 'Connect, authenticate and run SELECT 1',
+  mongodb: 'Connect, authenticate and run a ping command',
+  redis: 'Connect, authenticate and send PING',
 };
+
+export const databaseMonitorTypes: MonitorType[] = ['postgres', 'mysql', 'mongodb', 'redis'];
+
+export const isDatabaseMonitor = (type: MonitorType): boolean =>
+  databaseMonitorTypes.includes(type);
 
 export const dnsRecordTypeOptions = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS'] as const;
 export const keywordModeOptions = [

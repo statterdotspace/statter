@@ -76,6 +76,7 @@ away.
 | `WORKER_API_BASE_URL`      | `https://api.statter.space/api`   | API root **including** the `/api` prefix.                          |
 | `INTERNAL_API_KEY`         | `…`                               | Shared secret; the same value the API and scheduler use.           |
 | `WORKER_CONCURRENCY`       | `10`                              | Checks run in parallel. Defaults to `10`.                          |
+| `WORKER_ALLOW_PRIVATE_TARGETS` | `false`                       | Lets database checks reach private/loopback IPs. Keep `false` on public workers (SSRF). |
 
 #### Scheduler
 
@@ -83,6 +84,7 @@ away.
 | ------------------ | ------------------------------------------------- | -------------------------------------------- |
 | `WORKER_ENDPOINTS` | `eu=http://10.0.0.4:4100,us=https://us-probe:443` | Comma-separated `region=baseUrl` pairs.      |
 | `INTERNAL_API_KEY` | `…`                                               | Sent as `x-internal-api-key` to each worker. |
+| `MONITOR_SECRETS_KEY` | `…` (`openssl rand -base64 32`)                | Same value as the API's; opens database monitor passwords before dispatch. |
 
 Timeouts, retry counts and the backlog ceiling are constants next to the code
 that uses them (`check-dispatch.service.ts`, `check-runner.service.ts`,

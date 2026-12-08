@@ -12,7 +12,11 @@ import { Field, FieldError } from '@statter/ui/components';
 import { Combobox } from '@statter/ui/components/combobox-select';
 import { MultiSelect } from '@statter/ui/components/multi-select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@statter/ui/components/tooltip';
-import { DEFAULT_PING_PACKET_LOSS_THRESHOLD_PCT, DEFAULT_PING_PACKETS } from '@statter/utils';
+import {
+  DEFAULT_DATABASE_PORTS,
+  DEFAULT_PING_PACKET_LOSS_THRESHOLD_PCT,
+  DEFAULT_PING_PACKETS,
+} from '@statter/utils';
 import {
   monitorEnvironmentLabel,
   monitorEnvironmentOptions,
@@ -66,6 +70,11 @@ const configForType = (type: MonitorType): MonitorConfig => {
         packets: DEFAULT_PING_PACKETS,
         packetLossThresholdPct: DEFAULT_PING_PACKET_LOSS_THRESHOLD_PCT,
       } as MonitorConfig;
+    case 'postgres':
+    case 'mysql':
+    case 'mongodb':
+    case 'redis':
+      return { port: DEFAULT_DATABASE_PORTS[type] } as MonitorConfig;
     default:
       return {} as MonitorConfig;
   }
@@ -149,7 +158,7 @@ const MonitorForm = ({
           <Field>
             <FieldLabel
               htmlFor={`${idPrefix}-type`}
-              hint="What we check: HTTP(S) request, TCP port, DNS record, SSL certificate expiry, ICMP ping, or a heartbeat your job pings."
+              hint="What we check: HTTP(S) request, TCP port, DNS record, SSL certificate expiry, ICMP ping, a database connection, or a heartbeat your job pings."
             >
               Monitor type
             </FieldLabel>

@@ -27,6 +27,11 @@ export const getMonitorTarget = (monitor: Pick<Monitor, 'type' | 'url' | 'config
         : '';
     case 'ping':
       return config?.host ?? '';
+    case 'postgres':
+    case 'mysql':
+    case 'mongodb':
+    case 'redis':
+      return config?.host && config?.port ? `${config.host}:${config.port}` : '';
     case 'heartbeat':
       return getHeartbeatScheduleLabel(monitor.config as HeartbeatMonitorConfig | null | undefined);
     default:

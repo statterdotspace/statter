@@ -1,4 +1,4 @@
-import { Globe, HeartPulse, Lock, Network, Radio, Route } from 'lucide-react';
+import { Database, Globe, HeartPulse, Lock, Network, Radio, Route, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@statter/ui/lib/utils';
 import type { MonitorType } from '@/entities';
@@ -11,6 +11,10 @@ const iconByType: Record<MonitorType, LucideIcon> = {
   ssl: Lock,
   ping: Radio,
   heartbeat: HeartPulse,
+  postgres: Database,
+  mysql: Database,
+  mongodb: Database,
+  redis: Zap,
 };
 
 interface MonitorTypeIconProps {

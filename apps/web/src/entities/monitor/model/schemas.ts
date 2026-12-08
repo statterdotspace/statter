@@ -1,6 +1,18 @@
 import { z } from 'zod';
 
-const MONITOR_TYPES = ['http', 'https', 'tcp', 'ping', 'dns', 'ssl', 'heartbeat'] as const;
+const MONITOR_TYPES = [
+  'http',
+  'https',
+  'tcp',
+  'ping',
+  'dns',
+  'ssl',
+  'heartbeat',
+  'postgres',
+  'mysql',
+  'mongodb',
+  'redis',
+] as const;
 const DNS_RECORD_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'TXT', 'NS'] as const;
 
 const configSchema = z
@@ -19,6 +31,13 @@ const configSchema = z
     cronExpression: z.string().max(120).optional(),
     gracePeriodSeconds: z.number().int().min(0).max(604800).optional(),
     pingToken: z.string().optional(),
+    username: z.string().max(255).optional(),
+    password: z.string().max(1024).nullable().optional(),
+    database: z.string().max(255).optional(),
+    authSource: z.string().max(255).optional(),
+    db: z.number().int().min(0).max(15).optional(),
+    tls: z.boolean().optional(),
+    tlsSkipVerify: z.boolean().optional(),
   })
   .passthrough()
   .optional();
@@ -58,6 +77,33 @@ const validatePerTypeFields = (
           code: z.ZodIssueCode.custom,
           path: ['config', 'port'],
           message: 'Port is required',
+        });
+      }
+      return;
+    }
+    case 'postgres':
+    case 'mysql':
+    case 'mongodb':
+    case 'redis': {
+      if (!data.config?.host) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['config', 'host'],
+          message: 'Host is required',
+        });
+      }
+      if (!data.config?.port) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['config', 'port'],
+          message: 'Port is required',
+        });
+      }
+      if (data.type === 'postgres' && !data.config?.database) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['config', 'database'],
+          message: 'Database is required',
         });
       }
       return;

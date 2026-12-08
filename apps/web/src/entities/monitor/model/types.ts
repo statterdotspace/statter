@@ -1,6 +1,8 @@
 import type { Check } from '@/entities/check';
 
-export type MonitorType = 'http' | 'https' | 'tcp' | 'ping' | 'dns' | 'ssl' | 'heartbeat';
+export type DatabaseMonitorType = 'postgres' | 'mysql' | 'mongodb' | 'redis';
+export type MonitorType =
+  'http' | 'https' | 'tcp' | 'ping' | 'dns' | 'ssl' | 'heartbeat' | DatabaseMonitorType;
 export type MonitorRegion = 'eu' | 'ua' | 'us' | 'asia';
 export type MonitorStatus = 'active' | 'paused' | 'disabled';
 
@@ -59,7 +61,22 @@ export interface HeartbeatMonitorConfig {
   [key: string]: unknown;
 }
 
+export interface DatabaseMonitorConfig {
+  host: string;
+  port: number;
+  username?: string;
+  password?: string | null;
+  database?: string;
+  authSource?: string;
+  db?: number;
+  tls?: boolean;
+  tlsSkipVerify?: boolean;
+  hasPassword?: boolean;
+  [key: string]: unknown;
+}
+
 export type MonitorConfig =
+  | DatabaseMonitorConfig
   | HttpMonitorConfig
   | TcpMonitorConfig
   | DnsMonitorConfig

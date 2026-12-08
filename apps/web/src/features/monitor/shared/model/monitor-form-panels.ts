@@ -20,6 +20,10 @@ export const monitorCheckPanelTitle: Record<MonitorType, string | null> = {
   ping: 'Packets',
   heartbeat: 'Grace period',
   tcp: null,
+  postgres: 'Connection',
+  mysql: 'Connection',
+  mongodb: 'Connection',
+  redis: 'Connection',
 };
 
 export const monitorCheckPanelDescription: Record<MonitorType, string> = {
@@ -30,6 +34,10 @@ export const monitorCheckPanelDescription: Record<MonitorType, string> = {
   ping: 'How many echo requests we send, and how much loss is tolerated.',
   heartbeat: 'How much slack a late job gets before an incident opens.',
   tcp: '',
+  postgres: 'Whether we connect over TLS, and how strictly the certificate is checked.',
+  mysql: 'Database to select, TLS, and how strictly the certificate is checked.',
+  mongodb: 'Where the user authenticates, TLS, and how strictly the certificate is checked.',
+  redis: 'Logical database, TLS, and how strictly the certificate is checked.',
 };
 
 export const monitorPanelTitle: Record<Exclude<MonitorPanelId, 'check'>, string> = {

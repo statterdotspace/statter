@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MonitorOrm, MonitorStatus, MonitorType } from '@statter/database';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -23,7 +24,8 @@ export class MonitorDispatchService {
   constructor(
     @InjectRepository(MonitorOrm)
     private readonly monitorRepo: Repository<MonitorOrm>,
-    private readonly checkDispatchService: CheckDispatchService
+    private readonly checkDispatchService: CheckDispatchService,
+    private readonly configService: ConfigService
   ) {}
 
   @Cron(CronExpression.EVERY_MINUTE, {
@@ -86,7 +88,11 @@ export class MonitorDispatchService {
 
         skippedWithoutRegions += jobsByMonitor.length - dispatchable.length;
 
-        const jobsByRegion = groupJobsByRegion(dispatchable, queuedAt);
+        const jobsByRegion = groupJobsByRegion(
+          dispatchable,
+          queuedAt,
+          this.configService.get<string>('monitorSecrets.key')
+        );
 
         const results = await Promise.all(
           [...jobsByRegion].map(([region, jobs]) =>
