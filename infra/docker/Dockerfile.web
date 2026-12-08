@@ -38,6 +38,6 @@ COPY --from=installer --chown=nextjs:nodejs /app ./
 USER nextjs
 EXPOSE 4001
 
-# next.config.js sets distDir: './dist'
+# next.config.ts sets distDir: './dist'
 WORKDIR /app/apps/web
 CMD ["/app/node_modules/.bin/next", "start", "-p", "4001"]
