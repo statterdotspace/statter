@@ -273,3 +273,10 @@ export enum ApiKeyScope {
 }
 
 export const API_KEY_SCOPE_VALUES: ApiKeyScope[] = Object.values(ApiKeyScope);
+
+export enum AuditLogUserType {
+  USER = 'user',
+  API_KEY = 'api_key',
+  SYSTEM = 'system',
+  SSO = 'sso',
+}

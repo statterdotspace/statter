@@ -9,6 +9,7 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -18,10 +19,15 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MonitorOrm, MonitorRegion, MonitorType, UserOrm, WorkspaceOrm } from '@statter/database';
 import { resolveRequiredRegionConfirmations, toDto, toPaginatedDto } from '@statter/utils';
+import type { Request } from 'express';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AuditLogAction } from '../audit-log/constants/audit-log-actions.constant';
+import { AUDIT_RECORD_EVENT } from '../audit-log/events/audit-record.event';
+import { buildAuditEvent } from '../audit-log/helpers/build-audit-event';
 import { CurrentWorkspace } from '../workspace/decorators/current-workspace.decorator';
 import { WorkspaceExistsGuard } from '../workspace/guards/workspace-exists.guard';
 import { WorkspaceHeaderGuard } from '../workspace/guards/workspace-header.guard';
@@ -62,7 +68,8 @@ export class MonitorController {
   constructor(
     private readonly monitorService: MonitorService,
     private readonly monitorRegionStateService: MonitorRegionStateService,
-    private readonly tagService: TagService
+    private readonly tagService: TagService,
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
   @Post()
@@ -84,7 +91,8 @@ export class MonitorController {
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentUser() user: UserOrm,
-    @Body() dto: CreateMonitorDto
+    @Body() dto: CreateMonitorDto,
+    @Req() request: Request
   ) {
     const isHeartbeat = dto.type === MonitorType.HEARTBEAT;
     const pingToken = isHeartbeat
@@ -115,6 +123,19 @@ export class MonitorController {
     });
 
     const tags = await this.syncTags(workspace.id, monitor.id, dto.tags);
+
+    this.eventEmitter.emit(
+      AUDIT_RECORD_EVENT,
+      buildAuditEvent(request, {
+        workspaceId: workspace.id,
+        userId: user.id,
+        userEmail: user.email,
+        action: AuditLogAction.MONITOR_CREATED,
+        targetType: 'monitor',
+        targetId: monitor.id,
+        targetLabel: monitor.name,
+      })
+    );
 
     return toDto(MonitorResponseDto, {
       ...monitor,
@@ -279,8 +300,10 @@ export class MonitorController {
   async update(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
     @CurrentWorkspace() workspace: WorkspaceOrm,
+    @CurrentUser() user: UserOrm,
     @CurrentMonitor() monitor: MonitorOrm,
-    @Body() dto: UpdateMonitorDto
+    @Body() dto: UpdateMonitorDto,
+    @Req() request: Request
   ) {
     const { tags: tagNames, ...rest } = dto;
     const patch: Partial<MonitorOrm> = { ...rest };
@@ -317,6 +340,20 @@ export class MonitorController {
 
     const latestCheck = await this.monitorService.findLatestCheckByMonitorId(updated.id);
 
+    this.eventEmitter.emit(
+      AUDIT_RECORD_EVENT,
+      buildAuditEvent(request, {
+        workspaceId: workspace.id,
+        userId: user.id,
+        userEmail: user.email,
+        action: AuditLogAction.MONITOR_UPDATED,
+        targetType: 'monitor',
+        targetId: updated.id,
+        targetLabel: updated.name,
+        metadata: { after: dto },
+      })
+    );
+
     return toDto(MonitorResponseDto, {
       ...updated,
       tags,
@@ -334,9 +371,26 @@ export class MonitorController {
   @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('monitorId', ParseUUIDPipe) _monitorId: string,
-    @CurrentMonitor() monitor: MonitorOrm
+    @CurrentWorkspace() workspace: WorkspaceOrm,
+    @CurrentUser() user: UserOrm,
+    @CurrentMonitor() monitor: MonitorOrm,
+    @Req() request: Request
   ) {
     await this.monitorService.deleteMonitorById(monitor.id);
+
+    this.eventEmitter.emit(
+      AUDIT_RECORD_EVENT,
+      buildAuditEvent(request, {
+        workspaceId: workspace.id,
+        userId: user.id,
+        userEmail: user.email,
+        action: AuditLogAction.MONITOR_DELETED,
+        targetType: 'monitor',
+        targetId: monitor.id,
+        targetLabel: monitor.name,
+      })
+    );
+
     return { success: true };
   }
 

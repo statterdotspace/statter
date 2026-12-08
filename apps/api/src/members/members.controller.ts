@@ -1,8 +1,23 @@
-import { Controller, Delete, Get, Param, ParseUUIDPipe, Query, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
-import { WorkspaceMemberRole, WorkspaceMemberOrm, WorkspaceOrm } from '@statter/database';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { UserOrm, WorkspaceMemberRole, WorkspaceMemberOrm, WorkspaceOrm } from '@statter/database';
 import { toPaginatedDto } from '@statter/utils';
+import type { Request } from 'express';
 import { Auth } from '../auth/decorators/auth.decorator';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AuditLogAction } from '../audit-log/constants/audit-log-actions.constant';
+import { AUDIT_RECORD_EVENT } from '../audit-log/events/audit-record.event';
+import { buildAuditEvent } from '../audit-log/helpers/build-audit-event';
 import { CurrentWorkspace } from '../workspace/decorators/current-workspace.decorator';
 import { WorkspaceExistsGuard } from '../workspace/guards/workspace-exists.guard';
 import { WorkspaceHeaderGuard } from '../workspace/guards/workspace-header.guard';
@@ -29,7 +44,8 @@ import { ApiPaginatedResponse } from '../core/swagger/api-paginated-response.dec
 export class WorkspaceMembersController {
   constructor(
     private readonly invitationsService: InvitationsService,
-    private readonly membersService: MembersService
+    private readonly membersService: MembersService,
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
   @Get('members')
@@ -101,9 +117,26 @@ export class WorkspaceMembersController {
   @ApiOkResponse({ type: SuccessResponseDto })
   async removeMember(
     @Param('memberId', ParseUUIDPipe) _memberId: string,
-    @CurrentMember() member: WorkspaceMemberOrm
+    @CurrentWorkspace() workspace: WorkspaceOrm,
+    @CurrentMember() member: WorkspaceMemberOrm,
+    @CurrentUser() user: UserOrm,
+    @Req() request: Request
   ) {
     await this.membersService.delete(member.id);
+
+    this.eventEmitter.emit(
+      AUDIT_RECORD_EVENT,
+      buildAuditEvent(request, {
+        workspaceId: workspace.id,
+        userId: user.id,
+        userEmail: user.email,
+        action: AuditLogAction.MEMBER_REMOVED,
+        targetType: 'member',
+        targetId: member.userId,
+        targetLabel: member.user?.email ?? null,
+      })
+    );
+
     return { success: true };
   }
 }

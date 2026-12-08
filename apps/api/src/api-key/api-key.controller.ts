@@ -9,13 +9,19 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import { ApiCreatedResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ApiKeyOrm, UserOrm, WorkspaceOrm } from '@statter/database';
 import { toDto } from '@statter/utils';
+import type { Request } from 'express';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AuditLogAction } from '../audit-log/constants/audit-log-actions.constant';
+import { AUDIT_RECORD_EVENT } from '../audit-log/events/audit-record.event';
+import { buildAuditEvent } from '../audit-log/helpers/build-audit-event';
 import { getApiKeyCapabilities } from '../billing/helpers/get-api-key-capabilities';
 import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
 import { ApiWorkspaceScoped } from '../core/swagger/swagger.decorators';
@@ -49,7 +55,10 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 @UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
 export class ApiKeyController {
-  constructor(private readonly apiKeyService: ApiKeyService) {}
+  constructor(
+    private readonly apiKeyService: ApiKeyService,
+    private readonly eventEmitter: EventEmitter2
+  ) {}
 
   /**
    * What this workspace's plan allows. The dashboard renders the locked state
@@ -90,7 +99,8 @@ export class ApiKeyController {
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentUser() user: UserOrm,
-    @Body() dto: CreateApiKeyDto
+    @Body() dto: CreateApiKeyDto,
+    @Req() request: Request
   ) {
     const { maxExpiryDays } = getApiKeyCapabilities(getWorkspacePlan(workspace));
 
@@ -112,6 +122,20 @@ export class ApiKeyController {
       scopes: dto.scopes,
       expiresAt: dto.expiresInDays ? new Date(Date.now() + dto.expiresInDays * MS_PER_DAY) : null,
     });
+
+    this.eventEmitter.emit(
+      AUDIT_RECORD_EVENT,
+      buildAuditEvent(request, {
+        workspaceId: workspace.id,
+        userId: user.id,
+        userEmail: user.email,
+        action: AuditLogAction.API_KEY_CREATED,
+        targetType: 'api_key',
+        targetId: apiKey.id,
+        targetLabel: apiKey.name,
+        metadata: { scopes: apiKey.scopes },
+      })
+    );
 
     return toDto(CreatedApiKeyResponseDto, { ...apiKey, token: generated.token });
   }
@@ -149,8 +173,10 @@ export class ApiKeyController {
   @ApiOkResponse({ type: ApiKeyResponseDto })
   async revoke(
     @Param('apiKeyId', ParseUUIDPipe) _apiKeyId: string,
+    @CurrentWorkspace() workspace: WorkspaceOrm,
     @CurrentApiKey() apiKey: ApiKeyOrm,
-    @CurrentUser() user: UserOrm
+    @CurrentUser() user: UserOrm,
+    @Req() request: Request
   ) {
     if (apiKey.revokedAt) {
       throw new ConflictException('This API key is already revoked');
@@ -160,6 +186,19 @@ export class ApiKeyController {
       revokedAt: new Date(),
       revokedById: user.id,
     });
+
+    this.eventEmitter.emit(
+      AUDIT_RECORD_EVENT,
+      buildAuditEvent(request, {
+        workspaceId: workspace.id,
+        userId: user.id,
+        userEmail: user.email,
+        action: AuditLogAction.API_KEY_REVOKED,
+        targetType: 'api_key',
+        targetId: apiKey.id,
+        targetLabel: apiKey.name,
+      })
+    );
 
     return toDto(ApiKeyResponseDto, updated);
   }
@@ -173,9 +212,26 @@ export class ApiKeyController {
   @ApiOkResponse({ description: 'The key was deleted.' })
   async remove(
     @Param('apiKeyId', ParseUUIDPipe) _apiKeyId: string,
-    @CurrentApiKey() apiKey: ApiKeyOrm
+    @CurrentWorkspace() workspace: WorkspaceOrm,
+    @CurrentApiKey() apiKey: ApiKeyOrm,
+    @CurrentUser() user: UserOrm,
+    @Req() request: Request
   ) {
     await this.apiKeyService.deleteById(apiKey.id);
+
+    this.eventEmitter.emit(
+      AUDIT_RECORD_EVENT,
+      buildAuditEvent(request, {
+        workspaceId: workspace.id,
+        userId: user.id,
+        userEmail: user.email,
+        action: AuditLogAction.API_KEY_DELETED,
+        targetType: 'api_key',
+        targetId: apiKey.id,
+        targetLabel: apiKey.name,
+      })
+    );
+
     return { success: true };
   }
 }

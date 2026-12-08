@@ -135,6 +135,7 @@ export const PLAN_FEATURE_GROUPS: FeatureGroup[] = [
     rows: [
       { label: 'Support', values: { free: 'Community', premium: 'Priority', business: 'Priority', enterprise: '24/7 dedicated' } },
       { label: 'Advanced security (SSO, audit logs)', values: { free: false, premium: false, business: false, enterprise: true } },
+      { label: 'Audit log', values: { free: false, premium: false, business: false, enterprise: true } },
       { label: 'Dedicated infrastructure', values: { free: false, premium: false, business: false, enterprise: true } },
       { label: 'On-premise deployment', values: { free: false, premium: false, business: false, enterprise: true } },
     ],

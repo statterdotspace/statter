@@ -1,10 +1,15 @@
-import { Body, Controller, Delete, Get, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { WorkspaceMemberRole, UserOrm, WorkspaceOrm, WorkspacePlan } from '@statter/database';
 import { slugify, toDto } from '@statter/utils';
+import type { Request } from 'express';
 import { PLAN_LIMITS } from '../billing/constants/limits.constants';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import { AuditLogAction } from '../audit-log/constants/audit-log-actions.constant';
+import { AUDIT_RECORD_EVENT } from '../audit-log/events/audit-record.event';
+import { buildAuditEvent } from '../audit-log/helpers/build-audit-event';
 import { StorageService } from '../core/modules/storage/storage.service';
 import { createInvitationToken } from '../invitations/helpers/create-invitation-token';
 import { UploadUrlResponseDto } from '../core/modules/storage/dto/response/upload-url-response.dto';
@@ -30,7 +35,8 @@ import { ApiAuth, ApiWorkspaceHeader } from '../core/swagger/swagger.decorators'
 export class WorkspaceController {
   constructor(
     private readonly workspaceService: WorkspaceService,
-    private readonly storageService: StorageService
+    private readonly storageService: StorageService,
+    private readonly eventEmitter: EventEmitter2
   ) {}
 
   @Post()
@@ -94,7 +100,12 @@ export class WorkspaceController {
     description: 'Updates name, slug and/or logo. Requires write access.',
   })
   @ApiOkResponse({ type: WorkspaceResponseDto })
-  async update(@CurrentWorkspace() workspace: WorkspaceOrm, @Body() dto: UpdateWorkspaceDto) {
+  async update(
+    @CurrentWorkspace() workspace: WorkspaceOrm,
+    @CurrentUser() user: UserOrm,
+    @Body() dto: UpdateWorkspaceDto,
+    @Req() request: Request
+  ) {
     const updated = await this.workspaceService.update(workspace.id, {
       name: dto.name,
       logoUrl: dto.logoUrl,
@@ -103,6 +114,20 @@ export class WorkspaceController {
         ? { requiredRegionConfirmations: dto.alertingSettings.requiredRegionConfirmations }
         : undefined,
     });
+
+    this.eventEmitter.emit(
+      AUDIT_RECORD_EVENT,
+      buildAuditEvent(request, {
+        workspaceId: workspace.id,
+        userId: user.id,
+        userEmail: user.email,
+        action: AuditLogAction.WORKSPACE_UPDATED,
+        targetType: 'workspace',
+        targetId: workspace.id,
+        targetLabel: updated?.name ?? workspace.name,
+        metadata: { before: { name: workspace.name, slug: workspace.slug }, after: dto },
+      })
+    );
 
     return toDto(WorkspaceResponseDto, updated);
   }
