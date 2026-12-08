@@ -11,6 +11,9 @@
       "default": "./dist/index.js"
     }
   },
+  "browser": {
+    "crypto": false
+  },
   "files": [
     "dist"
   ],

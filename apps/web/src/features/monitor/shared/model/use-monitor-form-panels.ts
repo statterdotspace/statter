@@ -84,6 +84,21 @@ const describeCheckPanel = (
       const grace = value(config.gracePeriodSeconds, HEARTBEAT_DEFAULT_GRACE) as number;
       return { isConfigured: grace !== HEARTBEAT_DEFAULT_GRACE, summary: `${grace}s of slack` };
     }
+    case 'postgres':
+    case 'mysql':
+    case 'mongodb':
+    case 'redis': {
+      const tls = config.tls === true;
+      const parts = [
+        tls ? (config.tlsSkipVerify === true ? 'TLS, any certificate' : 'TLS') : 'No TLS',
+      ];
+      if (type === 'mongodb' && config.authSource) parts.push(`auth on ${config.authSource}`);
+      if (type === 'redis' && typeof config.db === 'number') parts.push(`db ${config.db}`);
+      return {
+        isConfigured: tls || Boolean(config.authSource) || typeof config.db === 'number',
+        summary: parts.join(' · '),
+      };
+    }
     default:
       return { isConfigured: false, summary: '' };
   }

@@ -1,7 +1,7 @@
 ---
 description: Reviews the current diff for correctness, regressions and project conventions
 mode: subagent
-model: anthropic/claude-sonnet-5-5#high
+model: claude-agent/sonnet#high
 color: "#e2c08d"
 permissions:
   - action: edit

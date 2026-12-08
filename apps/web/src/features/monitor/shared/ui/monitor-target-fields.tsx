@@ -5,9 +5,10 @@ import { Input } from '@statter/ui/components/input';
 import { FieldLabel } from '@statter/ui/components/field-label';
 import { Field, FieldError } from '@statter/ui/components';
 import { Combobox } from '@statter/ui/components/combobox-select';
-import { dnsRecordTypeOptions } from '@/entities/monitor';
+import { dnsRecordTypeOptions, isDatabaseMonitor } from '@/entities/monitor';
 import type { DnsRecordType, MonitorConfig } from '@/entities';
 import type { MonitorFormValues } from '../model/types';
+import { useDatabasePasswordField } from '../model/use-database-password-field';
 import { useMonitorFieldHelpers } from '../model/use-monitor-field-helpers';
 
 interface MonitorTargetFieldsProps {
@@ -18,6 +19,7 @@ interface MonitorTargetFieldsProps {
 const MonitorTargetFields = ({ form, idPrefix }: MonitorTargetFieldsProps) => {
   const { config, getError, setField, setConfigField, numberOrUndefined } =
     useMonitorFieldHelpers(form);
+  const password = useDatabasePasswordField(form);
   const type = form.watch('type');
 
   const scheduleMode: 'period' | 'cron' =
@@ -97,6 +99,127 @@ const MonitorTargetFields = ({ form, idPrefix }: MonitorTargetFieldsProps) => {
           <FieldError>{getError('config.port')}</FieldError>
         </Field>
       </div>
+    );
+  }
+
+  if (isDatabaseMonitor(type)) {
+    return (
+      <>
+        <div className="grid grid-cols-[minmax(0,1fr)_7rem] gap-3">
+          <Field>
+            <FieldLabel
+              htmlFor={`${idPrefix}-host`}
+              hint="The database server's hostname or IP address. It has to be reachable from our check regions."
+            >
+              Host
+            </FieldLabel>
+            <Input
+              id={`${idPrefix}-host`}
+              placeholder="db.example.com"
+              aria-invalid={Boolean(getError('config.host'))}
+              value={(config.host as string) ?? ''}
+              onChange={(event) => setConfigField('host', event.target.value)}
+            />
+            <FieldError>{getError('config.host')}</FieldError>
+          </Field>
+
+          <Field>
+            <FieldLabel htmlFor={`${idPrefix}-port`} hint="The port the database listens on.">
+              Port
+            </FieldLabel>
+            <Input
+              id={`${idPrefix}-port`}
+              type="number"
+              aria-invalid={Boolean(getError('config.port'))}
+              value={(config.port as number) ?? ''}
+              onChange={(event) => setConfigField('port', numberOrUndefined(event.target))}
+            />
+            <FieldError>{getError('config.port')}</FieldError>
+          </Field>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Field>
+            <FieldLabel
+              htmlFor={`${idPrefix}-username`}
+              hint="Leave empty if the server does not require authentication."
+            >
+              Username
+            </FieldLabel>
+            <Input
+              id={`${idPrefix}-username`}
+              autoComplete="off"
+              placeholder="Optional"
+              value={(config.username as string) ?? ''}
+              onChange={(event) => setConfigField('username', event.target.value)}
+            />
+          </Field>
+
+          <Field>
+            <div className="flex items-center justify-between gap-2">
+              <FieldLabel
+                htmlFor={`${idPrefix}-password`}
+                hint="Stored encrypted and never shown again. Leave empty to keep the current one; changing the host or port requires entering it again."
+              >
+                Password
+              </FieldLabel>
+              {password.canRemove ? (
+                <button
+                  type="button"
+                  onClick={password.remove}
+                  className="text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:text-foreground"
+                >
+                  Remove
+                </button>
+              ) : null}
+              {password.isRemoving ? (
+                <button
+                  type="button"
+                  onClick={password.undoRemove}
+                  className="text-xs text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:text-foreground"
+                >
+                  Keep
+                </button>
+              ) : null}
+            </div>
+            <Input
+              id={`${idPrefix}-password`}
+              type="password"
+              autoComplete="new-password"
+              placeholder={password.placeholder}
+              value={password.value}
+              onChange={(event) => password.change(event.target.value)}
+            />
+          </Field>
+        </div>
+
+        {type !== 'redis' ? (
+          <Field>
+            <FieldLabel
+              htmlFor={`${idPrefix}-database`}
+              hint={
+                type === 'postgres'
+                  ? 'The database to connect to.'
+                  : 'Optional. The database to select after connecting.'
+              }
+            >
+              Database
+            </FieldLabel>
+            <Input
+              id={`${idPrefix}-database`}
+              placeholder={type === 'postgres' ? 'postgres' : 'Optional'}
+              aria-invalid={Boolean(getError('config.database'))}
+              value={(config.database as string) ?? ''}
+              onChange={(event) => setConfigField('database', event.target.value)}
+            />
+            <FieldError>{getError('config.database')}</FieldError>
+          </Field>
+        ) : null}
+
+        <p className="-mt-1 text-xs text-muted-foreground">
+          Use a dedicated read-only user: the check only connects and runs a trivial read.
+        </p>
+      </>
     );
   }
 

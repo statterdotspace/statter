@@ -10,6 +10,7 @@ import telegramConfig from './server/telegram.config';
 import slackConfig from './server/slack.config';
 import paddleConfig from './server/paddle.config';
 import statusPageConfig from './server/status-page.config';
+import monitorSecretsConfig from './server/monitor-secrets.config';
 
 export const serverConfig = [
   databaseConfig,
@@ -24,6 +25,7 @@ export const serverConfig = [
   slackConfig,
   paddleConfig,
   statusPageConfig,
+  monitorSecretsConfig,
 ];
 
 export {
@@ -39,6 +41,7 @@ export {
   slackConfig,
   paddleConfig,
   statusPageConfig,
+  monitorSecretsConfig,
 };
 
 export * from './server/types';

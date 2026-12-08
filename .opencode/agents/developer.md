@@ -1,7 +1,7 @@
 ---
 description: Implements features and fixes in the Statter monorepo, following existing patterns
 mode: all
-model: anthropic/claude-sonnet-5-5
+model: claude-agent/sonnet
 color: "#4ec9b0"
 ---
 

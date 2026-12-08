@@ -1,7 +1,7 @@
 ---
 description: Checks authorization, workspace isolation, secrets handling and input validation
 mode: subagent
-model: anthropic/claude-sonnet-5-5#high
+model: claude-agent/sonnet#high
 color: "#f14c4c"
 permissions:
   - action: edit

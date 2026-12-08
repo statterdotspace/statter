@@ -49,13 +49,58 @@ export interface HeartbeatConfig {
   [key: string]: unknown;
 }
 
+export type DatabaseMonitorType = 'postgres' | 'mysql' | 'mongodb' | 'redis';
+
+export const DATABASE_MONITOR_TYPES: readonly DatabaseMonitorType[] = [
+  'postgres',
+  'mysql',
+  'mongodb',
+  'redis',
+];
+
+export const isDatabaseMonitorType = (type: string): type is DatabaseMonitorType =>
+  (DATABASE_MONITOR_TYPES as readonly string[]).includes(type);
+
+export const DEFAULT_DATABASE_PORTS: Record<DatabaseMonitorType, number> = {
+  postgres: 5432,
+  mysql: 3306,
+  mongodb: 27017,
+  redis: 6379,
+};
+
+export interface DatabaseConfig {
+  host: string;
+  port: number;
+  username?: string;
+  password?: string;
+  database?: string;
+  authSource?: string;
+  db?: number;
+  tls?: boolean;
+  tlsSkipVerify?: boolean;
+  hasPassword?: boolean;
+  passwordUnreadable?: boolean;
+  [key: string]: unknown;
+}
+
+export const MAX_REDIS_DB_INDEX = 15;
+
+export const redactDatabaseConfig = (
+  config: Record<string, unknown> | null | undefined
+): Record<string, unknown> | null => {
+  if (!config) return config ?? null;
+  const { password, ...rest } = config;
+  return { ...rest, hasPassword: typeof password === 'string' && password.length > 0 };
+};
+
 export type MonitorConfig =
   | HttpConfig
   | TcpConfig
   | DnsConfig
   | SslConfig
   | PingConfig
-  | HeartbeatConfig;
+  | HeartbeatConfig
+  | DatabaseConfig;
 
 export const DEFAULT_HEARTBEAT_GRACE_SECONDS = 60;
 

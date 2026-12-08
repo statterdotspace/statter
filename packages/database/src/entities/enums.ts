@@ -51,6 +51,10 @@ export enum MonitorType {
    * — scheduler/worker never touch it.
    */
   HEARTBEAT = 'heartbeat',
+  POSTGRES = 'postgres',
+  MYSQL = 'mysql',
+  MONGODB = 'mongodb',
+  REDIS = 'redis',
 }
 
 export enum MonitorRegion {

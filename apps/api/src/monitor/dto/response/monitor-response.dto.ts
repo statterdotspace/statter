@@ -5,7 +5,8 @@ import {
   MonitorStatus,
   MonitorType,
 } from '@statter/database';
-import { Exclude, Expose, Type } from 'class-transformer';
+import { isDatabaseMonitorType, redactDatabaseConfig } from '@statter/utils';
+import { Exclude, Expose, Transform, Type } from 'class-transformer';
 import { CheckResponseDto } from '../../../check/dto/response/check-response.dto';
 
 @Exclude()
@@ -38,6 +39,11 @@ export class MonitorResponseDto {
   type!: MonitorType;
 
   @Expose()
+  @Transform(({ obj, value }) =>
+    isDatabaseMonitorType((obj as { type: string }).type)
+      ? redactDatabaseConfig(value as Record<string, unknown> | null)
+      : value
+  )
   config?: Record<string, unknown> | null;
 
   /** Every region this monitor is checked from. */

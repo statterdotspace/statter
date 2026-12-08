@@ -19,9 +19,16 @@ import {
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
+import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { MonitorOrm, MonitorRegion, MonitorType, UserOrm, WorkspaceOrm } from '@statter/database';
-import { resolveRequiredRegionConfirmations, toDto, toPaginatedDto } from '@statter/utils';
+import {
+  isDatabaseMonitorType,
+  redactDatabaseConfig,
+  resolveRequiredRegionConfirmations,
+  toDto,
+  toPaginatedDto,
+} from '@statter/utils';
 import type { Request } from 'express';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -43,6 +50,7 @@ import { MonitorRegionsResponseDto } from './dto/response/monitor-regions-respon
 import { getMultiRegionCapabilities } from '../billing/helpers/get-multi-region-capabilities';
 import { getWorkspacePlan } from '../workspace/helpers/workspace-entitlement';
 import { extractDomain } from './lib/extract-domain';
+import { sealDatabasePassword } from './lib/seal-database-password';
 import { CurrentMonitor } from './decorators/current-monitor.decorator';
 import { MonitorConfigGuard } from './guards/monitor-config.guard';
 import { MonitorExistsGuard } from './guards/monitor-exists.guard';
@@ -69,7 +77,8 @@ export class MonitorController {
     private readonly monitorService: MonitorService,
     private readonly monitorRegionStateService: MonitorRegionStateService,
     private readonly tagService: TagService,
-    private readonly eventEmitter: EventEmitter2
+    private readonly eventEmitter: EventEmitter2,
+    private readonly configService: ConfigService
   ) {}
 
   @Post()
@@ -118,7 +127,7 @@ export class MonitorController {
       environment: dto.environment,
       parentId: dto.parentId ?? null,
       latencyBudget: isHeartbeat ? null : (dto.latencyBudget ?? null),
-      config: dto.config ?? null,
+      config: sealDatabasePassword(dto.type, dto.config ?? null, null, this.secretsKey()),
       pingToken,
     });
 
@@ -315,6 +324,14 @@ export class MonitorController {
     if (effectiveType === MonitorType.HEARTBEAT && dto.config !== undefined) {
       patch.pingToken = (dto.config as { pingToken?: string } | null)?.pingToken ?? null;
     }
+    if (dto.config !== undefined) {
+      patch.config = sealDatabasePassword(
+        effectiveType,
+        dto.config ?? null,
+        monitor,
+        this.secretsKey()
+      );
+    }
     // A new ceiling invalidates the streak counted against the old one.
     if (dto.latencyBudget !== undefined) patch.consecutiveLatencyBreaches = 0;
     // Dropping a region drops its vote with it, so an incident can never be
@@ -350,7 +367,12 @@ export class MonitorController {
         targetType: 'monitor',
         targetId: updated.id,
         targetLabel: updated.name,
-        metadata: { after: dto },
+        metadata: {
+          after:
+            dto.config !== undefined && isDatabaseMonitorType(effectiveType)
+              ? { ...dto, config: redactDatabaseConfig(patch.config) }
+              : dto,
+        },
       })
     );
 
@@ -392,6 +414,10 @@ export class MonitorController {
     );
 
     return { success: true };
+  }
+
+  private secretsKey(): string | undefined {
+    return this.configService.get<string>('monitorSecrets.key');
   }
 
   /**
