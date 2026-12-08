@@ -1,4 +1,5 @@
 import { CanActivate, ExecutionContext, Injectable, NotFoundException } from '@nestjs/common';
+import { isString } from '@statter/utils';
 import { RequestContext } from '../../core/types/request-context.types';
 import { HeartbeatService } from '../heartbeat.service';
 
@@ -15,7 +16,7 @@ export class HeartbeatTokenGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<RequestContext>();
     const token = request.params?.token;
 
-    if (!token) throw new NotFoundException('Heartbeat not found');
+    if (!token || !isString(token)) throw new NotFoundException('Heartbeat not found');
 
     const monitor = await this.heartbeatService.findByPingToken(token);
     if (!monitor) throw new NotFoundException('Heartbeat not found');

@@ -1,4 +1,5 @@
 import { CanActivate, ExecutionContext, Injectable, NotFoundException } from '@nestjs/common';
+import { isString } from '@statter/utils';
 import { RequestContext } from '../../core/types/request-context.types';
 import { HeartbeatService } from '../heartbeat.service';
 
@@ -18,7 +19,8 @@ export class HeartbeatMonitorGuard implements CanActivate {
     if (!request.workspace) return true;
 
     const monitorId = request.params?.monitorId;
-    if (!monitorId) throw new NotFoundException('Heartbeat monitor not found');
+    if (!monitorId || !isString(monitorId))
+      throw new NotFoundException('Heartbeat monitor not found');
 
     const monitor = await this.heartbeatService.findHeartbeatByIdAndWorkspaceId(
       monitorId,

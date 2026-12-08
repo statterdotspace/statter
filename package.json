@@ -58,6 +58,7 @@
     "typeorm": "0.3.31"
   },
   "resolutions": {
-    "**/engine.io-client/ws": "^8.23.0"
+    "**/engine.io-client/ws": "^8.23.0",
+    "**/@scalar/json-magic/undici": "^7.30.1"
   }
 }
