@@ -8,6 +8,16 @@ import {
   UNSAFE_DESTINATION_MESSAGE,
 } from './safe-http';
 
+jest.mock('dns/promises', () => ({
+  lookup: jest.fn((host: string) =>
+    host === 'localhost'
+      ? Promise.resolve([{ address: '127.0.0.1', family: 4 }])
+      : Promise.reject(
+          Object.assign(new Error(`getaddrinfo ENOTFOUND ${host}`), { code: 'ENOTFOUND' })
+        )
+  ),
+}));
+
 describe('isBlockedAddress', () => {
   it.each([
     '127.0.0.1',
