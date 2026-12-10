@@ -25,4 +25,6 @@ export const RETENTION = {
   pruneBatchSize: 5000,
 
   auditLogRetentionDays: 365,
+
+  integrationDeliveryRetentionDays: 30,
 } as const;
