@@ -1,10 +1,7 @@
-import {
-  IncidentSeverity,
-  IncidentTrigger,
-  MonitorEnvironment,
-} from '@statter/database';
+import { IncidentSeverity, IncidentTrigger, MonitorEnvironment } from '@statter/database';
 import { Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsEnum,
@@ -17,6 +14,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { MAX_INTEGRATION_TARGETS_PER_RULE } from '../../constants/notification-rule.constants';
 
 /** Every list is a whitelist; omitting one means "don't care". */
 export class NotificationRuleConditionsDto {
@@ -72,6 +70,13 @@ export class CreateNotificationRuleDto {
   @IsUUID('4', { each: true })
   notificationIds!: string[];
 
+  /** Issue tracker targets to file matching incidents into. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_INTEGRATION_TARGETS_PER_RULE)
+  @IsUUID('4', { each: true })
+  integrationTargetIds?: string[];
+
   @IsOptional()
   @IsUUID('4')
   escalationPolicyId?: string | null;
@@ -107,6 +112,12 @@ export class UpdateNotificationRuleDto {
   @IsArray()
   @IsUUID('4', { each: true })
   notificationIds?: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_INTEGRATION_TARGETS_PER_RULE)
+  @IsUUID('4', { each: true })
+  integrationTargetIds?: string[];
 
   @IsOptional()
   @IsUUID('4')

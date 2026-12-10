@@ -50,6 +50,11 @@ export interface NotificationChannelCapabilities {
   chatChannels: boolean;
 }
 
+export interface IntegrationCapabilities {
+  maxConnections: number;
+  selfHosted: boolean;
+}
+
 export interface AuditLogCapabilities {
   enabled: boolean;
   retentionDays: number;

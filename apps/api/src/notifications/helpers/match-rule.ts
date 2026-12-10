@@ -49,6 +49,21 @@ export const ruleMatchesIncident = (
   return true;
 };
 
+export const isNotificationRoutingRule = (rule: NotificationRuleOrm): boolean =>
+  rule.notificationIds.length > 0 || !rule.integrationTargetIds?.length;
+
+export const isIssueTrackerRoutingRule = (rule: NotificationRuleOrm): boolean =>
+  (rule.integrationTargetIds?.length ?? 0) > 0;
+
+export const getRoutedIntegrationTargetIds = (
+  rules: NotificationRuleOrm[],
+  incident: Pick<IncidentOrm, 'severity' | 'trigger' | 'monitorId'>,
+  subject: RoutingSubject
+): string[] => {
+  const matched = selectMatchingRules(rules.filter(isIssueTrackerRoutingRule), incident, subject);
+  return [...new Set(matched.flatMap((rule) => rule.integrationTargetIds))];
+};
+
 /**
  * Walks the ordered rule list and collects the destinations an incident should
  * reach. The first match wins, unless it is explicitly marked to keep
@@ -86,6 +101,6 @@ export const getRoutedEscalationPolicyId = (
   incident: Pick<IncidentOrm, 'severity' | 'trigger' | 'monitorId'>,
   subject: RoutingSubject
 ): string | null => {
-  const matched = selectMatchingRules(rules, incident, subject);
+  const matched = selectMatchingRules(rules.filter(isNotificationRoutingRule), incident, subject);
   return matched.find((rule) => rule.escalationPolicyId)?.escalationPolicyId ?? null;
 };

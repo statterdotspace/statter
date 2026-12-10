@@ -27,7 +27,7 @@ import { RootlyNotificationProvider } from './providers/rootly.notification-prov
 import { NotificationsService } from './services/notifications.service';
 import { NotificationRuleService } from './services/notification-rule.service';
 import { isSilencedByQuietHours } from './helpers/quiet-hours';
-import { selectMatchingRules } from './helpers/match-rule';
+import { isNotificationRoutingRule, selectMatchingRules } from './helpers/match-rule';
 import { NotificationDeliveryResult, NotificationPayload } from './types/notification.types';
 
 @Injectable()
@@ -91,7 +91,7 @@ export class NotificationsDispatcher {
     const { incident, monitor, payload } = params;
 
     const rules = await this.notificationRuleService.findAllByWorkspaceId(incident.workspaceId);
-    const matched = selectMatchingRules(rules, incident, {
+    const matched = selectMatchingRules(rules.filter(isNotificationRoutingRule), incident, {
       environment: monitor.environment,
       tags: payload.tags,
     });

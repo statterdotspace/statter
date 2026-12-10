@@ -4,7 +4,11 @@ import { firstValueFrom } from 'rxjs';
 import { NotificationChannel } from '@statter/database';
 import { INotificationProvider } from './notification-provider.interface';
 import { NotificationPayload, TelegramNotificationConfig } from '../types/notification.types';
-import { escapeHtml, notificationFacts, notificationHeadline } from '../helpers/render-notification';
+import {
+  escapeHtml,
+  notificationFacts,
+  notificationHeadline,
+} from '../helpers/render-notification';
 
 @Injectable()
 export class TelegramNotificationProvider implements INotificationProvider {

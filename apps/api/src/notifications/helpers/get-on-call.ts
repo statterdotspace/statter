@@ -38,7 +38,9 @@ export const getOnCallParticipant = (
   if (elapsedMs < 0) return participants[0];
 
   const shiftIndex = Math.floor(elapsedMs / shiftLengthMs(schedule, participants.length));
-  return participants[((shiftIndex % participants.length) + participants.length) % participants.length];
+  return participants[
+    ((shiftIndex % participants.length) + participants.length) % participants.length
+  ];
 };
 
 /**

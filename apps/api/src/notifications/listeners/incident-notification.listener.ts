@@ -81,7 +81,10 @@ export class IncidentNotificationListener {
       environment: monitor.environment,
       tags,
       workspaceId: incident.workspaceId,
-      region: (incident.affectedRegions?.length ? incident.affectedRegions : (monitor.regions ?? [])).join(', '),
+      region: (incident.affectedRegions?.length
+        ? incident.affectedRegions
+        : (monitor.regions ?? [])
+      ).join(', '),
       status: incident.cause,
       statusCode: null,
       latencyMs: monitor.lastLatencyMs ?? null,

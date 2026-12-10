@@ -17,7 +17,8 @@ const VERB_BY_VARIANT: Record<NotificationVariant, string> = {
   test: 'Test notification',
 };
 
-export const notificationEmoji = (variant: NotificationVariant): string => EMOJI_BY_VARIANT[variant] ?? '🔵';
+export const notificationEmoji = (variant: NotificationVariant): string =>
+  EMOJI_BY_VARIANT[variant] ?? '🔵';
 
 export const severityLabel = (severity: IncidentSeverity): string =>
   severity.toUpperCase().replace('SEV', 'SEV-');
