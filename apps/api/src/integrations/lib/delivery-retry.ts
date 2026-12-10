@@ -1,3 +1,4 @@
+import { HttpStatus } from '@nestjs/common';
 import {
   getProviderStatus,
   getRetryAfterSeconds,
@@ -58,13 +59,17 @@ export const classifyDeliveryFailure = (
 
   const status = getProviderStatus(error);
 
-  if (status === 429) {
+  if (status === HttpStatus.TOO_MANY_REQUESTS) {
     return { action: 'reschedule', delayMs: clampRateLimitDelayMs(getRetryAfterSeconds(error)) };
   }
 
-  if (status === 401) return { action: 'reauth' };
+  if (status === HttpStatus.UNAUTHORIZED) return { action: 'reauth' };
 
-  const isRetryable = status === null || status >= 500 || status === 408 || status === 409;
+  const isRetryable =
+    status === null ||
+    status >= HttpStatus.INTERNAL_SERVER_ERROR ||
+    status === HttpStatus.REQUEST_TIMEOUT ||
+    status === HttpStatus.CONFLICT;
   if (!isRetryable) return { action: 'dead' };
 
   if (attempts >= maxAttempts) return { action: 'dead' };

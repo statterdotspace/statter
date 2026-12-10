@@ -1,5 +1,5 @@
 import { parseKeyring } from '@statter/utils';
-import { Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { getProviderStatus, providerError, safeRequest } from '../../../core/lib/safe-http';
 import { RedisService } from '../../../core/modules/redis/redis.service';
@@ -122,7 +122,11 @@ export class GitlabAuthService {
       });
     } catch (error) {
       const status = getProviderStatus(error);
-      if (status === 400 || status === 401 || status === 403) {
+      if (
+        status === HttpStatus.BAD_REQUEST ||
+        status === HttpStatus.UNAUTHORIZED ||
+        status === HttpStatus.FORBIDDEN
+      ) {
         throw providerError('GitLab rejected the refresh token', 401);
       }
       throw error;

@@ -252,7 +252,7 @@ export const safeRequest = async <T>(config: SafeRequestConfig): Promise<AxiosRe
       const headers = error.response?.headers ?? {};
       const retryAfterHeader = parseRetryAfter(headers['retry-after']);
       const isRateLimited =
-        error.response?.status === 403 &&
+        error.response?.status === HttpStatus.FORBIDDEN &&
         (String(headers['x-ratelimit-remaining']) === '0' || retryAfterHeader !== null);
       const status = isRateLimited ? 429 : (error.response?.status ?? null);
       const resetAt = Number(headers['x-ratelimit-reset']);

@@ -1,4 +1,4 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
@@ -51,7 +51,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       } catch (error: unknown) {
         this.logger.error('Failed to connect workspace', error);
         const isNotFound =
-          (error as { response?: { status?: number } })?.response?.status === 404;
+          (error as { response?: { status?: number } })?.response?.status === HttpStatus.NOT_FOUND;
 
         await ctx.reply(
           isNotFound
