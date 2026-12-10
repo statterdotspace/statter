@@ -24,9 +24,9 @@
     "shiki": "^4.4.3"
   },
   "devDependencies": {
-    "@scalar/api-client-react": "^2.0.20",
+    "@scalar/api-client-react": "^2.0.78",
     "@statter/core": "*",
-    "@tailwindcss/postcss": "^4.3.3",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/mdx": "^2.0.14",
     "@types/node": "20.19.9",
     "@types/react": "^19.3.0",
@@ -34,7 +34,7 @@
     "eslint": "^9.39.2",
     "json-schema-typed": "^8.0.1",
     "postcss": "^8.5.28",
-    "serve": "^14.2.6",
+    "serve": "^14.2.8",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.20.6",
     "typescript": "^5.9.2"
