@@ -11,6 +11,7 @@ import slackConfig from './server/slack.config';
 import paddleConfig from './server/paddle.config';
 import statusPageConfig from './server/status-page.config';
 import monitorSecretsConfig from './server/monitor-secrets.config';
+import integrationsConfig from './server/integrations.config';
 
 export const serverConfig = [
   databaseConfig,
@@ -26,6 +27,7 @@ export const serverConfig = [
   paddleConfig,
   statusPageConfig,
   monitorSecretsConfig,
+  integrationsConfig,
 ];
 
 export {
@@ -42,6 +44,7 @@ export {
   paddleConfig,
   statusPageConfig,
   monitorSecretsConfig,
+  integrationsConfig,
 };
 
 export * from './server/types';
