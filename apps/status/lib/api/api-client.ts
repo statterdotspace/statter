@@ -11,4 +11,19 @@ const apiDefault = axios.create({
   withCredentials: true,
 });
 
+/** Server-side calls would otherwise all arrive from this app's IP and share one API rate limit. */
+apiDefault.interceptors.request.use(async (config) => {
+  if (typeof window === 'undefined') {
+    config.baseURL = ENV_CONFIG.SERVER_API_URL;
+    const { headers } = await import('next/headers');
+    const forwardedFor = (await headers()).get('x-forwarded-for');
+
+    if (forwardedFor) {
+      config.headers.set('X-Forwarded-For', forwardedFor);
+    }
+  }
+
+  return config;
+});
+
 export { apiDefault };

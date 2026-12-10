@@ -21,11 +21,19 @@ axiosWithToken.interceptors.request.use(async (config: InternalAxiosRequestConfi
     // Server components have no ambient cookie jar — forward the incoming one.
     const { cookies, headers } = await import('next/headers');
 
-    const cookieHeader = (await headers()).get('cookie');
+    const incoming = await headers();
+    config.baseURL = ENV_CONFIG.SERVER_API_URL;
+    const cookieHeader = incoming.get('cookie');
+    const forwardedFor = incoming.get('x-forwarded-for');
     const workspaceId = (await cookies()).get(WORKSPACE_COOKIE_NAME)?.value;
 
     if (cookieHeader) {
       config.headers.set('Cookie', cookieHeader);
+    }
+
+    // Keeps per-client rate limits on the API meaningful: without it every SSR call shares this server's IP.
+    if (forwardedFor) {
+      config.headers.set('X-Forwarded-For', forwardedFor);
     }
 
     if (workspaceId) {
@@ -45,10 +53,17 @@ axiosWithToken.interceptors.request.use(async (config: InternalAxiosRequestConfi
 axiosDefault.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   if (typeof window === 'undefined') {
     const { headers } = await import('next/headers');
-    const cookieHeader = (await headers()).get('cookie');
+    const incoming = await headers();
+    config.baseURL = ENV_CONFIG.SERVER_API_URL;
+    const cookieHeader = incoming.get('cookie');
+    const forwardedFor = incoming.get('x-forwarded-for');
 
     if (cookieHeader) {
       config.headers.set('Cookie', cookieHeader);
+    }
+
+    if (forwardedFor) {
+      config.headers.set('X-Forwarded-For', forwardedFor);
     }
   }
 

@@ -31,10 +31,17 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const forwardedFor = request.headers.get('x-forwarded-for');
+
   try {
     const response = await fetch(
-      `${ENV_CONFIG.API_URL}/public/status-pages/resolve?domain=${encodeURIComponent(host)}`,
-      { headers: { accept: 'application/json' } }
+      `${ENV_CONFIG.SERVER_API_URL}/public/status-pages/resolve?domain=${encodeURIComponent(host)}`,
+      {
+        headers: {
+          accept: 'application/json',
+          ...(forwardedFor ? { 'x-forwarded-for': forwardedFor } : {}),
+        },
+      }
     );
 
     if (!response.ok) return NextResponse.next();

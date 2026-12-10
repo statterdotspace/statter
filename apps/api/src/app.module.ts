@@ -1,7 +1,9 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config/dist';
+import { APP_GUARD } from '@nestjs/core';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { serverConfig } from '@statter/config';
 import { AppController } from './app.controller';
 import { DatabaseModule } from '@statter/database';
@@ -13,6 +15,9 @@ import { MonitorModule } from './monitor/monitor.module';
 import { CheckModule } from './check/check.module';
 import { StorageModule } from './core/modules/storage/storage.module';
 import { RedisModule } from './core/modules/redis/redis.module';
+import { RedisService } from './core/modules/redis/redis.service';
+import { RedisThrottlerStorage } from './core/modules/throttler/redis-throttler.storage';
+import { DEFAULT_THROTTLE } from './core/modules/throttler/throttler.constants';
 import { MailerModule } from './core/modules/mailer/mailer.module';
 import { InvitationsModule } from './invitations/invitations.module';
 import { MembersModule } from './members/members.module';
@@ -37,6 +42,13 @@ import { IntegrationsModule } from './integrations/integrations.module';
     ScheduleModule.forRoot(),
     DatabaseModule,
     RedisModule,
+    ThrottlerModule.forRootAsync({
+      inject: [RedisService],
+      useFactory: (redisService: RedisService) => ({
+        throttlers: [{ name: 'default', ...DEFAULT_THROTTLE }],
+        storage: new RedisThrottlerStorage(redisService),
+      }),
+    }),
     MailerModule,
     StorageModule,
     UsersModule,
@@ -62,5 +74,6 @@ import { IntegrationsModule } from './integrations/integrations.module';
     IntegrationsModule,
   ],
   controllers: [AppController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

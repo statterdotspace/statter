@@ -42,6 +42,11 @@ export class RedisService implements OnModuleDestroy {
     return count;
   }
 
+  /** Remaining time to live in ms; negative when the key is missing or has no expiry. */
+  async ttl(key: string): Promise<number> {
+    return await this.client.pttl(key);
+  }
+
   async take(key: string): Promise<string | null> {
     return await this.client.getdel(key);
   }

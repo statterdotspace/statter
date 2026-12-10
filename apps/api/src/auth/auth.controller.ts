@@ -8,6 +8,7 @@ import {
   getSchemaPath,
 } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
+import { Throttle } from '@nestjs/throttler';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EnumUserProvider, UserOrm } from '@statter/database';
 import { extractUsernameFromEmail, toDto } from '@statter/utils';
@@ -40,6 +41,7 @@ import { UserNotExistsGuard } from './guards/user-not-exist.guard';
 import { UserNotVerifiedGuard } from './guards/user-not-verified.guard';
 import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
 import { SuccessResponseDto } from '../core/swagger/success-response.dto';
+import { AUTH_THROTTLE } from '../core/modules/throttler/throttler.constants';
 
 @ApiTags(SWAGGER_TAGS.AUTH)
 @ApiExtraModels(AuthChallengeResponseDto, AuthenticatedResponseDto)
@@ -59,6 +61,7 @@ export class AuthController {
   }
 
   @UseGuards(LocalAuthGuard)
+  @Throttle(AUTH_THROTTLE)
   @Post('login')
   @ApiOperation({
     summary: 'Log in with email and password',
@@ -98,6 +101,7 @@ export class AuthController {
   }
 
   @UseGuards(UserNotExistsGuard, UserNotVerifiedGuard)
+  @Throttle(AUTH_THROTTLE)
   @Post('login/verify')
   @ApiOperation({
     summary: 'Verify a login OTP code',
@@ -125,6 +129,7 @@ export class AuthController {
   }
 
   @UseGuards(UserExistsGuard)
+  @Throttle(AUTH_THROTTLE)
   @Post('register')
   @ApiOperation({
     summary: 'Register a new account',
@@ -155,6 +160,7 @@ export class AuthController {
   }
 
   @UseGuards(UserNotExistsGuard)
+  @Throttle(AUTH_THROTTLE)
   @Post('register/verify')
   @ApiOperation({
     summary: 'Verify a registration OTP code',

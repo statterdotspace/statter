@@ -1,4 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ApiAcceptedResponse, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { MonitorOrm } from '@statter/database';
 import { InternalApiKeyGuard } from '../notifications/guards/internal-api-key.guard';
@@ -13,6 +14,7 @@ import { CheckResultMonitorGuard } from './guards/check-result-monitor.guard';
 /** Where the regional workers report what they measured. */
 @ApiTags(SWAGGER_TAGS.INTERNAL)
 @ApiSecurity(SWAGGER_AUTH.INTERNAL_API_KEY)
+@SkipThrottle()
 @Controller('checks/internal')
 @UseGuards(InternalApiKeyGuard, CheckResultMonitorGuard)
 export class CheckInternalController {

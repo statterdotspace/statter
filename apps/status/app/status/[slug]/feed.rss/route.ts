@@ -17,12 +17,19 @@ interface RouteContext {
  * `status.acme.com/feed.rss` rather than a raw API URL. The feed itself is
  * built and access-checked by the API.
  */
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function GET(request: Request, { params }: RouteContext) {
   const { slug } = await params;
+  const forwardedFor = request.headers.get('x-forwarded-for');
 
   const upstream = await fetch(
-    `${ENV_CONFIG.API_URL}/public/status-pages/${encodeURIComponent(slug)}/feed.rss`,
-    { headers: { accept: 'application/rss+xml' }, cache: 'no-store' }
+    `${ENV_CONFIG.SERVER_API_URL}/public/status-pages/${encodeURIComponent(slug)}/feed.rss`,
+    {
+      headers: {
+        accept: 'application/rss+xml',
+        ...(forwardedFor ? { 'x-forwarded-for': forwardedFor } : {}),
+      },
+      cache: 'no-store',
+    }
   );
 
   if (!upstream.ok) {

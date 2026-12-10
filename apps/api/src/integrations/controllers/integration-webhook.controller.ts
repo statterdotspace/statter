@@ -1,4 +1,5 @@
 import { Controller, HttpCode, Logger, Post, RawBodyRequest, Req, UseGuards } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { createHash } from 'crypto';
 import {
@@ -25,6 +26,7 @@ import { IncidentExternalIssueService } from '../services/incident-external-issu
 const DELIVERY_ID_TTL_MS = 72 * 60 * 60 * 1000;
 
 @ApiExcludeController()
+@SkipThrottle() // limited per connection by IntegrationWebhookThrottleGuard instead
 @Controller('integrations/webhooks/:provider/:connectionId')
 @UseGuards(
   IntegrationWebhookThrottleGuard,

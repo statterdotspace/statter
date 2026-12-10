@@ -56,9 +56,14 @@ const renewSession = async (request: NextRequest): Promise<NextResponse> => {
 
   let apiResponse: Response;
   try {
-    apiResponse = await fetch(`${ENV_CONFIG.API_URL}/auth/refresh`, {
+    const forwardedFor = request.headers.get('x-forwarded-for');
+
+    apiResponse = await fetch(`${ENV_CONFIG.SERVER_API_URL}/auth/refresh`, {
       method: 'POST',
-      headers: { cookie: `${AUTH_COOKIE_NAME.REFRESH_TOKEN}=${refreshToken}` },
+      headers: {
+        cookie: `${AUTH_COOKIE_NAME.REFRESH_TOKEN}=${refreshToken}`,
+        ...(forwardedFor ? { 'x-forwarded-for': forwardedFor } : {}),
+      },
     });
   } catch {
     return signOut(request);
