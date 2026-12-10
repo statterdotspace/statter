@@ -17,7 +17,10 @@ export type IncidentEventType =
   | 'commented'
   | 'noted'
   | 'severity_changed'
-  | 'resolved';
+  | 'resolved'
+  | 'external_issue_linked'
+  | 'external_issue_updated'
+  | 'external_issue_failed';
 
 export interface IncidentMonitor {
   id: string;

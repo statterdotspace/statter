@@ -17,3 +17,4 @@ export * from './on-call-schedule';
 export * from './ssl';
 export * from './api-key';
 export * from './audit-log';
+export * from './integration';

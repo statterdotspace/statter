@@ -10,6 +10,7 @@ import {
   IncidentDetailsPageHeader,
   IncidentDetailsSidebar,
   IncidentDetailsSummaryCard,
+  IncidentExternalIssuesCard,
 } from '@/widgets/incidents';
 
 interface IncidentDetailsPageClientProps {
@@ -66,6 +67,7 @@ const IncidentDetailsPageClient = ({
           </section>
           <aside className="order-1 min-w-0 space-y-5 lg:order-2 lg:sticky lg:top-4">
             <IncidentActionsBar incident={incident} />
+            <IncidentExternalIssuesCard incidentId={incident.id} />
             <IncidentDetailsSidebar incident={incident} workspaceSlug={workspaceSlug} />
           </aside>
         </div>

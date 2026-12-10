@@ -57,6 +57,9 @@ export const incidentEventLabel: Record<IncidentEventType, string> = {
   noted: 'Internal note',
   severity_changed: 'Severity changed',
   resolved: 'Resolved',
+  external_issue_linked: 'Issue linked',
+  external_issue_updated: 'Issue updated',
+  external_issue_failed: 'Issue not created',
 };
 
 /** Dot colour on the timeline rail, keyed by what happened. */
@@ -70,4 +73,7 @@ export const incidentEventDotClass: Record<IncidentEventType, string> = {
   noted: 'bg-amber-400',
   severity_changed: 'bg-fuchsia-500',
   resolved: 'bg-emerald-500',
+  external_issue_linked: 'bg-indigo-500',
+  external_issue_updated: 'bg-indigo-400',
+  external_issue_failed: 'bg-red-500',
 };

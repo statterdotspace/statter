@@ -1,0 +1,64 @@
+'use client';
+
+import { useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation } from '@tanstack/react-query';
+import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+import { GITHUB_DEFAULT_URL, githubAppSchema } from '@/entities/integration';
+import type { GithubAppForm, IntegrationConnection } from '@/entities/integration';
+import { getErrorMessage, integrationApi } from '@/shared/api';
+import { redirectToProvider } from '@/shared/lib/redirect-to-provider';
+
+const DEFAULT_VALUES: GithubAppForm = { baseUrl: GITHUB_DEFAULT_URL, organization: false, org: '' };
+
+export const useConnectGithubApp = () => {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const form = useForm<GithubAppForm>({
+    resolver: zodResolver(githubAppSchema) as never,
+    defaultValues: DEFAULT_VALUES,
+  });
+
+  const startMutation = useMutation({
+    mutationFn: (values: GithubAppForm) => {
+      const baseUrl = values.baseUrl.trim().replace(/\/+$/, '');
+      return integrationApi.startGithubApp({
+        ...(baseUrl && baseUrl !== GITHUB_DEFAULT_URL ? { baseUrl } : {}),
+        ...(values.organization && values.org?.trim() ? { org: values.org.trim() } : {}),
+      });
+    },
+    onSuccess: redirectToProvider,
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+
+  const continueMutation = useMutation({
+    mutationFn: (connection: IntegrationConnection) =>
+      integrationApi.continueGithubApp(connection.id),
+    onSuccess: redirectToProvider,
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+
+  const isOrganization = form.watch('organization');
+
+  const submit = form.handleSubmit(async (values) => {
+    await startMutation.mutateAsync(values);
+  });
+
+  return {
+    form,
+    isOrganization,
+    setOrganization: (checked: boolean) =>
+      form.setValue('organization', checked, { shouldValidate: true }),
+    isOpen,
+    open: () => {
+      form.reset(DEFAULT_VALUES);
+      setIsOpen(true);
+    },
+    close: () => setIsOpen(false),
+    submit,
+    isSubmitting: startMutation.isPending || startMutation.isSuccess,
+    continueSetup: (connection: IntegrationConnection) => continueMutation.mutate(connection),
+    continuingId: continueMutation.isPending ? continueMutation.variables?.id : null,
+  };
+};
