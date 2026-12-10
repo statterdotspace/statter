@@ -1,4 +1,5 @@
 import { IntegrationProvider } from '@statter/database';
+import { removeTrailingSlashes } from '@statter/utils';
 
 export const isCloudBaseUrl = (provider: IntegrationProvider, baseUrl: string | null): boolean => {
   if (!baseUrl) {
@@ -24,5 +25,5 @@ export const isCloudBaseUrl = (provider: IntegrationProvider, baseUrl: string | 
 
 export const normalizeBaseUrl = (value: string): string => {
   const url = new URL(value);
-  return `${url.origin}${url.pathname.replace(/\/+$/, '')}`;
+  return `${url.origin}${removeTrailingSlashes(url.pathname)}`;
 };

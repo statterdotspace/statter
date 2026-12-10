@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { slugify } from '@statter/utils';
 import { updateWorkspaceSchema } from '@/entities';
 import type { UpdateWorkspacePayload, Workspace } from '@/entities';
 
@@ -13,21 +14,13 @@ const workspaceSettingsDefaults: UpdateWorkspacePayload = {
 
 const WORKSPACE_NAME_MAX_LENGTH = 32;
 const WORKSPACE_SLUG_MAX_LENGTH = 48;
-const WORKSPACE_SLUG_SEPARATOR = '-';
 
 const normalizeWorkspaceName = (value: string): string => {
   return value.slice(0, WORKSPACE_NAME_MAX_LENGTH);
 };
 
 const normalizeWorkspaceSlug = (value: string): string => {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, WORKSPACE_SLUG_SEPARATOR)
-    .replace(/-+/g, WORKSPACE_SLUG_SEPARATOR)
-    .replace(/^-|-$/g, '')
-    .slice(0, WORKSPACE_SLUG_MAX_LENGTH);
+  return slugify(value).slice(0, WORKSPACE_SLUG_MAX_LENGTH);
 };
 
 interface UseWorkspaceSettingsFormOptions {

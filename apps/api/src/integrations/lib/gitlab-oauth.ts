@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'crypto';
 import { isIP } from 'net';
+import { removeTrailingSlashes } from '@statter/utils';
 import { isBlockedAddress } from '../../core/lib/safe-http';
 
 export const GITLAB_OAUTH_SCOPE = 'api read_user';
@@ -23,7 +24,7 @@ export const createPkce = (): Pkce => {
 };
 
 export const getGitlabWebUrl = (baseUrl: string | null): string =>
-  (baseUrl ?? GITLAB_WEB_URL).replace(/\/+$/, '');
+  removeTrailingSlashes(baseUrl ?? GITLAB_WEB_URL);
 
 export const getGitlabApiUrl = (baseUrl: string | null): string =>
   `${getGitlabWebUrl(baseUrl)}/api/v4`;

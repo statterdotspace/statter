@@ -1,4 +1,5 @@
 import { StatusPageDomainStatus, StatusPageOrm } from '@statter/database';
+import { removeTrailingSlashes } from '@statter/utils';
 
 /**
  * Canonical public URL for a page. A verified custom domain wins — that is the
@@ -13,5 +14,5 @@ export const buildPublicStatusPageUrl = (
     return `https://${statusPage.customDomain}`;
   }
 
-  return `${publicBaseUrl.replace(/\/$/, '')}/status/${statusPage.slug}`;
+  return `${removeTrailingSlashes(publicBaseUrl)}/status/${statusPage.slug}`;
 };

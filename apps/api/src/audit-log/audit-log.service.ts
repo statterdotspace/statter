@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { AuditLogOrm } from '@statter/database';
+import { escapeLikePattern } from '@statter/utils';
 import { Repository } from 'typeorm';
 import type { AuditLogSortField } from './dto/request/list-audit-logs-query.dto';
 
@@ -32,7 +33,7 @@ const applyFilters = (
   if (filters.action) qb.andWhere('log.action = :action', { action: filters.action });
   if (filters.userId) qb.andWhere('log.userId = :userId', { userId: filters.userId });
   if (filters.search) {
-    const term = `%${filters.search.replace(/[\\%_]/g, '\\$&')}%`;
+    const term = `%${escapeLikePattern(filters.search)}%`;
     qb.andWhere(
       '(log.action ILIKE :search OR log.userEmail ILIKE :search OR log.targetLabel ILIKE :search)',
       { search: term }

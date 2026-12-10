@@ -1,4 +1,5 @@
 import { IncidentOrm, IncidentSeverity } from '@statter/database';
+import { removeTrailingSlashes } from '@statter/utils';
 
 export const buildIncidentMarker = (incidentId: string): string => `statter-incident:${incidentId}`;
 
@@ -111,4 +112,4 @@ export const buildIncidentUrl = (
   monitorId: string,
   incidentId: string
 ): string =>
-  `${frontendUrl.replace(/\/+$/, '')}/${workspaceSlug}/monitors/${monitorId}/incidents/${incidentId}`;
+  `${removeTrailingSlashes(frontendUrl)}/${workspaceSlug}/monitors/${monitorId}/incidents/${incidentId}`;

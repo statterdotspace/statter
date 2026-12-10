@@ -1,6 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import { IntegrationConnectionOrm, IntegrationProvider } from '@statter/database';
-import { parseKeyring, SecretKeyring } from '@statter/utils';
+import { joinUrl, parseKeyring, SecretKeyring, removeTrailingSlashes } from '@statter/utils';
 import {
   IIssueTrackerProvider,
   ProviderContext,
@@ -16,12 +16,12 @@ export const buildApiUrl = (configService: ConfigService, path: string): string 
     configService.get<string>('integrations.callbackBaseUrl') ||
     configService.get<string>('integrations.webhookBaseUrl') ||
     DEFAULT_WEBHOOK_BASE_URL;
-  return `${base.replace(/\/+$/, '')}/api/${path.replace(/^\/+/, '')}`;
+  return joinUrl(joinUrl(base, 'api'), path);
 };
 
 export const buildFrontendUrl = (configService: ConfigService, path: string): string => {
   const base = configService.get<string>('app.frontendUrl') || 'http://localhost:3000';
-  return `${base.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+  return joinUrl(base, path);
 };
 
 export const buildWebhookUrl = (
@@ -30,7 +30,7 @@ export const buildWebhookUrl = (
   connectionId: string
 ): string => {
   const base = configService.get<string>('integrations.webhookBaseUrl') || DEFAULT_WEBHOOK_BASE_URL;
-  return `${base.replace(/\/+$/, '')}/api/integrations/webhooks/${provider}/${connectionId}`;
+  return `${removeTrailingSlashes(base)}/api/integrations/webhooks/${provider}/${connectionId}`;
 };
 
 export const buildProviderContext = (

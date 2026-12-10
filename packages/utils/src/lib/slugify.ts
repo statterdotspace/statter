@@ -1,14 +1,14 @@
 /**
- * Converts a string to a URL-friendly slug
+ * Converts a string to a URL-friendly slug: lowercase letters, digits and single hyphens,
+ * without hyphens at the edges. Hyphens already present in the input are kept.
  * @param input - Input string
- * @param separator - Word separator (default: '-')
  * @returns Normalized slug
  */
-export const slugify = (input: string, separator = '-'): string => {
+export const slugify = (input: string): string => {
   return input
     .trim()
     .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, '') // Remove all except letters, numbers, and spaces
-    .replace(/\s+/g, separator) // Replace spaces with separator
-    .replace(new RegExp(`\\${separator}+`, 'g'), separator); // Remove duplicate separators
+    .replace(/[^a-z0-9\s-]/g, '') // Remove all except letters, numbers, spaces and hyphens
+    .replace(/[\s-]+/g, '-') // Collapse spaces and repeated hyphens into one hyphen
+    .replace(/^-|-$/g, ''); // Remove hyphens at the edges
 };
