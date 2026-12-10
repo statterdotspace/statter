@@ -1,23 +1,23 @@
-import { HttpException } from '@nestjs/common';
+export const IntegrationCallbackErrorCode = {
+  STATE_INVALID: 'state_invalid',
+  FORBIDDEN: 'forbidden',
+  INVALID_CODE: 'invalid_code',
+  CONVERSION_FAILED: 'conversion_failed',
+  INSTALLATION_NOT_OWNED: 'installation_not_owned',
+  INSTALLATION_FAILED: 'installation_failed',
+  PLAN_LIMIT: 'plan_limit',
+  OAUTH_EXCHANGE_FAILED: 'oauth_exchange_failed',
+  OAUTH_IDENTITY_FAILED: 'oauth_identity_failed',
+  UNAUTHORIZED: 'unauthorized',
+  FAILED: 'failed',
+} as const;
 
 export type IntegrationCallbackErrorCode =
-  | 'state_invalid'
-  | 'forbidden'
-  | 'invalid_code'
-  | 'conversion_failed'
-  | 'installation_not_owned'
-  | 'installation_failed'
-  | 'plan_limit'
-  | 'oauth_exchange_failed'
-  | 'oauth_identity_failed'
-  | 'unauthorized'
-  | 'failed';
+  (typeof IntegrationCallbackErrorCode)[keyof typeof IntegrationCallbackErrorCode];
 
-export class IntegrationCallbackError extends HttpException {
-  constructor(
-    readonly code: IntegrationCallbackErrorCode,
-    status: number
-  ) {
-    super(code, status);
-  }
-}
+const KNOWN_CODES: readonly string[] = Object.values(IntegrationCallbackErrorCode);
+
+export const isIntegrationCallbackErrorCode = (
+  value: unknown
+): value is IntegrationCallbackErrorCode =>
+  typeof value === 'string' && KNOWN_CODES.includes(value);

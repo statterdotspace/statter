@@ -1,8 +1,8 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, HttpException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RequestContext } from '../../core/types/request-context.types';
 import { INTEGRATION_STATE_PURPOSE_KEY } from '../constants/integration-callback.constants';
-import { IntegrationCallbackError } from '../lib/integration-callback-error';
+import { IntegrationCallbackErrorCode } from '../lib/integration-callback-error-code';
 import { IntegrationStatePurpose } from '../lib/integration-state';
 import { IntegrationStateService } from '../services/integration-state.service';
 
@@ -20,7 +20,7 @@ export class IntegrationCallbackStateGuard implements CanActivate {
 
     const state = request.query?.['state'];
     if (typeof state !== 'string' || !state) {
-      throw new IntegrationCallbackError('state_invalid', 400);
+      throw new HttpException(IntegrationCallbackErrorCode.STATE_INVALID, 400);
     }
 
     const purposes =
@@ -30,11 +30,12 @@ export class IntegrationCallbackStateGuard implements CanActivate {
       ) ?? [];
 
     const payload = await this.stateService.consume(state);
-    if (!payload) throw new IntegrationCallbackError('state_invalid', 400);
+    if (!payload) throw new HttpException(IntegrationCallbackErrorCode.STATE_INVALID, 400);
 
     if (!purposes.includes(payload.purpose))
-      throw new IntegrationCallbackError('state_invalid', 400);
-    if (payload.userId !== request.user.id) throw new IntegrationCallbackError('forbidden', 403);
+      throw new HttpException(IntegrationCallbackErrorCode.STATE_INVALID, 400);
+    if (payload.userId !== request.user.id)
+      throw new HttpException(IntegrationCallbackErrorCode.FORBIDDEN, 403);
 
     request.integrationState = { purpose: payload.purpose, data: payload.data };
     request.workspaceId = payload.workspaceId;

@@ -61,14 +61,14 @@ describe('IntegrationCallbackStateGuard', () => {
 
     await expect(
       guardWith(consume, ['oauth', 'reauth']).canActivate(contextFor(requestFor('user-1')))
-    ).rejects.toMatchObject({ code: 'state_invalid' });
+    ).rejects.toMatchObject({ response: 'state_invalid' });
   });
 
   it('rejects another user holding the state with 403', async () => {
     const guard = guardWith(jest.fn().mockResolvedValue(payload));
 
     await expect(guard.canActivate(contextFor(requestFor('user-2')))).rejects.toMatchObject({
-      code: 'forbidden',
+      response: 'forbidden',
       status: 403,
     });
   });
@@ -77,7 +77,7 @@ describe('IntegrationCallbackStateGuard', () => {
     const guard = guardWith(jest.fn().mockResolvedValue(null));
 
     await expect(guard.canActivate(contextFor(requestFor('user-1')))).rejects.toMatchObject({
-      code: 'state_invalid',
+      response: 'state_invalid',
     });
   });
 
@@ -86,10 +86,10 @@ describe('IntegrationCallbackStateGuard', () => {
 
     await expect(
       guardWith(consume).canActivate(contextFor(requestFor('user-1')))
-    ).rejects.toMatchObject({ code: 'state_invalid' });
+    ).rejects.toMatchObject({ response: 'state_invalid' });
     await expect(
       guardWith(consume).canActivate(contextFor(requestFor('user-1', undefined)))
-    ).rejects.toMatchObject({ code: 'state_invalid' });
+    ).rejects.toMatchObject({ response: 'state_invalid' });
   });
 
   it('leaves unauthenticated requests to the auth guard', async () => {

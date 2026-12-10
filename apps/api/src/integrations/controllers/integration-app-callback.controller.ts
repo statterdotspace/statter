@@ -1,4 +1,13 @@
-import { Controller, Get, Query, Redirect, Req, UseFilters, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpException,
+  Query,
+  Redirect,
+  Req,
+  UseFilters,
+  UseGuards,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ApiExcludeController } from '@nestjs/swagger';
@@ -34,7 +43,7 @@ import {
   GITHUB_MANIFEST_CODE_PATTERN,
   buildGithubAppInstallUrl,
 } from '../lib/github-app-manifest';
-import { IntegrationCallbackError } from '../lib/integration-callback-error';
+import { IntegrationCallbackErrorCode } from '../lib/integration-callback-error-code';
 import { buildFrontendUrl, buildProviderContext } from '../lib/integration-context';
 import { sealCredentials } from '../lib/integration-secrets';
 import { getGithubWebUrl } from '../providers/github/github-api-url';
@@ -73,14 +82,14 @@ export class IntegrationAppCallbackController {
     @CurrentIntegrationConnection() connection: IntegrationConnectionOrm
   ) {
     if (!code || !GITHUB_MANIFEST_CODE_PATTERN.test(code)) {
-      throw new IntegrationCallbackError('invalid_code', 400);
+      throw new HttpException(IntegrationCallbackErrorCode.INVALID_CODE, 400);
     }
 
     const app = await this.githubApp.convertManifest(connection.baseUrl, code).catch(() => {
-      throw new IntegrationCallbackError('conversion_failed', 422);
+      throw new HttpException(IntegrationCallbackErrorCode.CONVERSION_FAILED, 422);
     });
     if (!GITHUB_APP_SLUG_PATTERN.test(app.slug) || !app.pem || !app.webhook_secret) {
-      throw new IntegrationCallbackError('conversion_failed', 422);
+      throw new HttpException(IntegrationCallbackErrorCode.CONVERSION_FAILED, 422);
     }
 
     const keyring = parseKeyring(this.configService.get<string>('integrations.secretsKeys'));
@@ -128,14 +137,14 @@ export class IntegrationAppCallbackController {
     @Req() request: Request
   ) {
     if (!installationId || !GITHUB_INSTALLATION_ID_PATTERN.test(installationId)) {
-      throw new IntegrationCallbackError('installation_not_owned', 403);
+      throw new HttpException(IntegrationCallbackErrorCode.INSTALLATION_NOT_OWNED, 403);
     }
 
     const withSecrets = await this.connectionService.findWithSecretsByIdAndWorkspaceId(
       connection.id,
       workspace.id
     );
-    if (!withSecrets) throw new IntegrationCallbackError('state_invalid', 404);
+    if (!withSecrets) throw new HttpException(IntegrationCallbackErrorCode.STATE_INVALID, 404);
 
     const context = buildProviderContext(
       { ...withSecrets, externalAccountId: installationId },
@@ -148,8 +157,10 @@ export class IntegrationAppCallbackController {
         const isRefusal =
           error instanceof ProviderHttpError &&
           (error.status === 404 || error.status === 401 || error.status === 403);
-        throw new IntegrationCallbackError(
-          isRefusal ? 'installation_not_owned' : 'installation_failed',
+        throw new HttpException(
+          isRefusal
+            ? IntegrationCallbackErrorCode.INSTALLATION_NOT_OWNED
+            : IntegrationCallbackErrorCode.INSTALLATION_FAILED,
           isRefusal ? 403 : 422
         );
       });
@@ -171,7 +182,7 @@ export class IntegrationAppCallbackController {
         [IntegrationConnectionStatus.NEEDS_REAUTH],
         { ...changes, status: IntegrationConnectionStatus.ACTIVE }
       );
-      if (!saved) throw new IntegrationCallbackError('state_invalid', 409);
+      if (!saved) throw new HttpException(IntegrationCallbackErrorCode.STATE_INVALID, 409);
     } else {
       const { maxConnections } = getIntegrationCapabilities(getWorkspacePlan(workspace));
       saved = await this.connectionService.activateWithinLimit(
@@ -181,7 +192,7 @@ export class IntegrationAppCallbackController {
         maxConnections
       );
     }
-    if (!saved) throw new IntegrationCallbackError('plan_limit', 403);
+    if (!saved) throw new HttpException(IntegrationCallbackErrorCode.PLAN_LIMIT, 403);
     await this.githubApp.invalidateToken(connection.id);
 
     this.eventEmitter.emit(

@@ -139,7 +139,7 @@ describe('IntegrationGitlabCallbackController', () => {
     gitlabAuth.exchangeCode.mockRejectedValue(new ProviderHttpError('responded 400', 400));
 
     await expect(call(run())).resolves.toMatchObject({
-      code: 'oauth_exchange_failed',
+      response: 'oauth_exchange_failed',
       status: 422,
     });
     expect(connectionService.activateWithinLimit).not.toHaveBeenCalled();
@@ -151,7 +151,7 @@ describe('IntegrationGitlabCallbackController', () => {
     const { run, connectionService, gitlabAuth } = setup();
     gitlabAuth.fetchUser.mockRejectedValue(new ProviderHttpError('responded 401', 401));
 
-    await expect(call(run())).resolves.toMatchObject({ code: 'oauth_identity_failed' });
+    await expect(call(run())).resolves.toMatchObject({ response: 'oauth_identity_failed' });
     expect(connectionService.activateWithinLimit).not.toHaveBeenCalled();
   });
 
@@ -159,14 +159,14 @@ describe('IntegrationGitlabCallbackController', () => {
     const { run, connectionService } = setup();
     connectionService.activateWithinLimit.mockResolvedValue(null);
 
-    await expect(call(run())).resolves.toMatchObject({ code: 'plan_limit' });
+    await expect(call(run())).resolves.toMatchObject({ response: 'plan_limit' });
   });
 
   it.each(['', null, '../x', 'a b'])('rejects the code %p before calling GitLab', async (code) => {
     const { run, gitlabAuth } = setup();
 
     await expect(call(run('oauth', code))).resolves.toMatchObject({
-      code: 'invalid_code',
+      response: 'invalid_code',
     });
     expect(gitlabAuth.exchangeCode).not.toHaveBeenCalled();
   });
@@ -219,6 +219,6 @@ describe('IntegrationGitlabCallbackController', () => {
     const { run, connectionService } = setup();
     connectionService.updateIfStatusIn.mockResolvedValue(null);
 
-    await expect(run('reauth')).rejects.toMatchObject({ code: 'state_invalid', status: 409 });
+    await expect(run('reauth')).rejects.toMatchObject({ response: 'state_invalid', status: 409 });
   });
 });

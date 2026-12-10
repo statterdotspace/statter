@@ -4,13 +4,22 @@ import type { Response } from 'express';
 import { RequestContext } from '../../core/types/request-context.types';
 import { buildFrontendUrl } from '../lib/integration-context';
 import {
-  IntegrationCallbackError,
   IntegrationCallbackErrorCode,
-} from '../lib/integration-callback-error';
+  isIntegrationCallbackErrorCode,
+} from '../lib/integration-callback-error-code';
 
 const STATUS_CODES: Record<number, IntegrationCallbackErrorCode> = {
-  401: 'unauthorized',
-  403: 'forbidden',
+  401: IntegrationCallbackErrorCode.UNAUTHORIZED,
+  403: IntegrationCallbackErrorCode.FORBIDDEN,
+};
+
+const resolveCode = (exception: unknown): IntegrationCallbackErrorCode => {
+  if (!(exception instanceof HttpException)) return IntegrationCallbackErrorCode.FAILED;
+
+  const response = exception.getResponse();
+  if (isIntegrationCallbackErrorCode(response)) return response;
+
+  return STATUS_CODES[exception.getStatus()] ?? IntegrationCallbackErrorCode.FAILED;
 };
 
 @Catch()
@@ -24,12 +33,7 @@ export class IntegrationCallbackExceptionFilter implements ExceptionFilter {
     const request = http.getRequest<RequestContext>();
     const response = http.getResponse<Response>();
 
-    const code: IntegrationCallbackErrorCode =
-      exception instanceof IntegrationCallbackError
-        ? exception.code
-        : exception instanceof HttpException
-          ? (STATUS_CODES[exception.getStatus()] ?? 'failed')
-          : 'failed';
+    const code = resolveCode(exception);
 
     if (!(exception instanceof HttpException)) {
       this.logger.error('Integration callback failed', exception);

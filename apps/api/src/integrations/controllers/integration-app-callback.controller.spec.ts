@@ -138,7 +138,7 @@ describe('IntegrationAppCallbackController.manifestCallback', () => {
       )
     );
 
-    expect(error).toMatchObject({ code: 'conversion_failed' });
+    expect(error).toMatchObject({ response: 'conversion_failed' });
     expect(connectionService.updateById).not.toHaveBeenCalled();
   });
 
@@ -149,7 +149,7 @@ describe('IntegrationAppCallbackController.manifestCallback', () => {
       controller.manifestCallback('../../x', workspace as never, user as never, connection as never)
     );
 
-    expect(error).toMatchObject({ code: 'invalid_code' });
+    expect(error).toMatchObject({ response: 'invalid_code' });
     expect(githubApp.convertManifest).not.toHaveBeenCalled();
   });
 });
@@ -196,7 +196,7 @@ describe('IntegrationAppCallbackController.installationCallback', () => {
 
     const error = await call(run(controller));
 
-    expect(error).toMatchObject({ code: 'installation_not_owned', status: 403 });
+    expect(error).toMatchObject({ response: 'installation_not_owned', status: 403 });
     expect(connectionService.activateWithinLimit).not.toHaveBeenCalled();
     expect(connectionService.updateById).not.toHaveBeenCalled();
     expect(eventEmitter.emit).not.toHaveBeenCalled();
@@ -215,7 +215,7 @@ describe('IntegrationAppCallbackController.installationCallback', () => {
     const { controller, connectionService } = setup();
     connectionService.activateWithinLimit.mockResolvedValue(null);
 
-    await expect(call(run(controller))).resolves.toMatchObject({ code: 'plan_limit' });
+    await expect(call(run(controller))).resolves.toMatchObject({ response: 'plan_limit' });
   });
 
   it('restores a connection that needed a reconnect without counting it against the limit', async () => {

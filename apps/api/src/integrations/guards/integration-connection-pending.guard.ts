@@ -1,7 +1,7 @@
-import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
+import { CanActivate, ExecutionContext, HttpException, Injectable } from '@nestjs/common';
 import { IntegrationAuthVariant, IntegrationConnectionStatus } from '@statter/database';
 import { RequestContext } from '../../core/types/request-context.types';
-import { IntegrationCallbackError } from '../lib/integration-callback-error';
+import { IntegrationCallbackErrorCode } from '../lib/integration-callback-error-code';
 import { IntegrationStatePurpose } from '../lib/integration-state';
 
 const PENDING = [IntegrationConnectionStatus.PENDING_SETUP];
@@ -36,7 +36,7 @@ export class IntegrationConnectionPendingGuard implements CanActivate {
     const matches =
       expected.statuses.includes(connection.status) &&
       connection.settings?.authVariant === expected.variant;
-    if (!matches) throw new IntegrationCallbackError('state_invalid', 409);
+    if (!matches) throw new HttpException(IntegrationCallbackErrorCode.STATE_INVALID, 409);
 
     return true;
   }

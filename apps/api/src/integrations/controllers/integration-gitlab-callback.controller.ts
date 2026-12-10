@@ -1,5 +1,14 @@
 import { parseKeyring } from '@statter/utils';
-import { Controller, Get, Query, Redirect, Req, UseFilters, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  HttpException,
+  Query,
+  Redirect,
+  Req,
+  UseFilters,
+  UseGuards,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ApiExcludeController } from '@nestjs/swagger';
@@ -29,7 +38,7 @@ import { IntegrationCallbackStateGuard } from '../guards/integration-callback-st
 import { IntegrationConnectionExistsGuard } from '../guards/integration-connection-exists.guard';
 import { IntegrationConnectionPendingGuard } from '../guards/integration-connection-pending.guard';
 import { GITLAB_OAUTH_CODE_PATTERN } from '../lib/gitlab-oauth';
-import { IntegrationCallbackError } from '../lib/integration-callback-error';
+import { IntegrationCallbackErrorCode } from '../lib/integration-callback-error-code';
 import { buildApiUrl, buildFrontendUrl } from '../lib/integration-context';
 import { openCredentials, sealCredentials } from '../lib/integration-secrets';
 import { getConnectionIdsAllowedByPlan } from '../lib/plan-allowance';
@@ -68,21 +77,21 @@ export class IntegrationGitlabCallbackController {
     @Req() request: RequestContext
   ) {
     if (!code || !GITLAB_OAUTH_CODE_PATTERN.test(code)) {
-      throw new IntegrationCallbackError('invalid_code', 400);
+      throw new HttpException(IntegrationCallbackErrorCode.INVALID_CODE, 400);
     }
     const verifier = state?.data;
-    if (!verifier) throw new IntegrationCallbackError('state_invalid', 400);
+    if (!verifier) throw new HttpException(IntegrationCallbackErrorCode.STATE_INVALID, 400);
 
     const withSecrets = await this.connectionService.findWithSecretsByIdAndWorkspaceId(
       connection.id,
       workspace.id
     );
-    if (!withSecrets) throw new IntegrationCallbackError('state_invalid', 404);
+    if (!withSecrets) throw new HttpException(IntegrationCallbackErrorCode.STATE_INVALID, 404);
 
     const keyring = parseKeyring(this.configService.get<string>('integrations.secretsKeys'));
     const credentials = openCredentials(withSecrets.credentials, keyring);
     if (!credentials.appId || !credentials.clientSecret) {
-      throw new IntegrationCallbackError('state_invalid', 409);
+      throw new HttpException(IntegrationCallbackErrorCode.STATE_INVALID, 409);
     }
 
     const tokens = await this.gitlabAuth
@@ -94,13 +103,13 @@ export class IntegrationGitlabCallbackController {
         verifier,
       })
       .catch(() => {
-        throw new IntegrationCallbackError('oauth_exchange_failed', 422);
+        throw new HttpException(IntegrationCallbackErrorCode.OAUTH_EXCHANGE_FAILED, 422);
       });
 
     const identity = await this.gitlabAuth
       .fetchUser(connection.baseUrl, tokens.accessToken)
       .catch(() => {
-        throw new IntegrationCallbackError('oauth_identity_failed', 422);
+        throw new HttpException(IntegrationCallbackErrorCode.OAUTH_IDENTITY_FAILED, 422);
       });
 
     const changes: Partial<IntegrationConnectionOrm> = {
@@ -130,7 +139,7 @@ export class IntegrationGitlabCallbackController {
           ...(isAllowed ? {} : { settings: { ...changes.settings, suspendedFrom: 'active' } }),
         }
       );
-      if (!saved) throw new IntegrationCallbackError('state_invalid', 409);
+      if (!saved) throw new HttpException(IntegrationCallbackErrorCode.STATE_INVALID, 409);
     } else {
       saved = await this.connectionService.activateWithinLimit(
         connection.id,
@@ -138,7 +147,7 @@ export class IntegrationGitlabCallbackController {
         changes,
         plan.maxConnections
       );
-      if (!saved) throw new IntegrationCallbackError('plan_limit', 403);
+      if (!saved) throw new HttpException(IntegrationCallbackErrorCode.PLAN_LIMIT, 403);
     }
 
     this.eventEmitter.emit(
