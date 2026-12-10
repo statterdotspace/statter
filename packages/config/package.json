@@ -21,7 +21,7 @@
     "check-types": "tsc -p tsconfig.lib.json --noEmit"
   },
   "dependencies": {
-    "@nestjs/config": "^4.0.4",
+    "@nestjs/config": "^12.1.1",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
