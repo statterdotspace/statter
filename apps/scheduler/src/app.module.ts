@@ -7,6 +7,7 @@ import {
   CheckOrm,
   CheckRollupDailyOrm,
   DatabaseModule,
+  IntegrationDeliveryOrm,
   MonitorOrm,
 } from '@statter/database';
 import { ScheduleModule } from '@nestjs/schedule';
@@ -15,13 +16,20 @@ import { MonitorDispatchService } from './monitor-dispatch.service';
 import { CheckRollupService } from './check-rollup.service';
 import { CheckPruneService } from './check-prune.service';
 import { AuditLogPruneService } from './audit-log-prune.service';
+import { IntegrationDeliveryPruneService } from './integration-delivery-prune.service';
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: serverConfig }),
     ScheduleModule.forRoot(),
     DatabaseModule,
-    TypeOrmModule.forFeature([MonitorOrm, CheckOrm, CheckRollupDailyOrm, AuditLogOrm]),
+    TypeOrmModule.forFeature([
+      MonitorOrm,
+      CheckOrm,
+      CheckRollupDailyOrm,
+      AuditLogOrm,
+      IntegrationDeliveryOrm,
+    ]),
   ],
   providers: [
     CheckDispatchService,
@@ -29,6 +37,7 @@ import { AuditLogPruneService } from './audit-log-prune.service';
     CheckRollupService,
     CheckPruneService,
     AuditLogPruneService,
+    IntegrationDeliveryPruneService,
   ],
 })
 export class AppModule {}

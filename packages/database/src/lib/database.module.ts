@@ -29,6 +29,10 @@ import {
   StatusPageSubscriberOrm,
   WorkspaceLimitOrm,
   AuditLogOrm,
+  IntegrationConnectionOrm,
+  IntegrationTargetOrm,
+  IncidentExternalIssueOrm,
+  IntegrationDeliveryOrm,
 } from '../entities';
 
 @Module({
@@ -69,6 +73,10 @@ import {
           StatusPageSubscriberOrm,
           WorkspaceLimitOrm,
           AuditLogOrm,
+          IntegrationConnectionOrm,
+          IntegrationTargetOrm,
+          IncidentExternalIssueOrm,
+          IntegrationDeliveryOrm,
         ],
         autoLoadEntities: true,
         migrations: [join(__dirname, '..', 'migrations', '*.js')],

@@ -22,6 +22,7 @@ export interface NotificationRule {
   order: number;
   conditions: NotificationRuleConditions;
   notificationIds: string[];
+  integrationTargetIds: string[];
   escalationPolicyId: string | null;
   /** Keep evaluating later rules after this one matched (fan-out). */
   continueEvaluating: boolean;
@@ -35,6 +36,7 @@ export interface CreateNotificationRulePayload {
   order?: number;
   conditions?: NotificationRuleConditions;
   notificationIds: string[];
+  integrationTargetIds?: string[];
   escalationPolicyId?: string | null;
   continueEvaluating?: boolean;
 }

@@ -42,7 +42,10 @@ export class EscalationPolicyController {
   constructor(private readonly escalationPolicyService: EscalationPolicyService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List escalation policies', description: 'Escalation ladders defined in the workspace.' })
+  @ApiOperation({
+    summary: 'List escalation policies',
+    description: 'Escalation ladders defined in the workspace.',
+  })
   @ApiOkResponse({ description: 'Array of escalation policies.' })
   list(@CurrentWorkspace() workspace: WorkspaceOrm) {
     return this.escalationPolicyService.findAllByWorkspaceId(workspace.id);
@@ -50,7 +53,10 @@ export class EscalationPolicyController {
 
   @Post()
   @UseGuards(WorkspaceWriteGuard, EscalationTiersValidGuard)
-  @ApiOperation({ summary: 'Create an escalation policy', description: 'Creates an escalation ladder. Requires write access.' })
+  @ApiOperation({
+    summary: 'Create an escalation policy',
+    description: 'Creates an escalation ladder. Requires write access.',
+  })
   @ApiOkResponse({ description: 'The created escalation policy.' })
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
@@ -88,7 +94,10 @@ export class EscalationPolicyController {
   @Patch(':policyId')
   @UseGuards(WorkspaceWriteGuard, EscalationPolicyExistsGuard, EscalationTiersValidGuard)
   @ApiParam({ name: 'policyId', format: 'uuid', description: 'Escalation policy id.' })
-  @ApiOperation({ summary: 'Update an escalation policy', description: 'Updates an escalation ladder. Requires write access.' })
+  @ApiOperation({
+    summary: 'Update an escalation policy',
+    description: 'Updates an escalation ladder. Requires write access.',
+  })
   @ApiOkResponse({ description: 'The updated escalation policy.' })
   async update(
     @Param('policyId', ParseUUIDPipe) _policyId: string,
@@ -107,7 +116,10 @@ export class EscalationPolicyController {
   @Delete(':policyId')
   @UseGuards(WorkspaceWriteGuard, EscalationPolicyExistsGuard)
   @ApiParam({ name: 'policyId', format: 'uuid', description: 'Escalation policy id.' })
-  @ApiOperation({ summary: 'Delete an escalation policy', description: 'Deletes an escalation ladder. Requires write access.' })
+  @ApiOperation({
+    summary: 'Delete an escalation policy',
+    description: 'Deletes an escalation ladder. Requires write access.',
+  })
   @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('policyId', ParseUUIDPipe) _policyId: string,

@@ -3,7 +3,12 @@ import { redirect } from 'next/navigation';
 import { workspaceApi } from '@/shared/api';
 import { ROUTES, WORKSPACE_COOKIE_NAME } from '@/shared/config';
 
-export default async function RootPage() {
+export default async function RootPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ integrationError?: string }>;
+}) {
+  const { integrationError } = await searchParams;
   const cookieStore = await cookies();
 
   const workspaces = await workspaceApi.list();
@@ -18,6 +23,10 @@ export default async function RootPage() {
 
   if (!selectedWorkspace?.slug) {
     redirect(ROUTES.SIGN_IN);
+  }
+
+  if (integrationError && /^[a-z_]{1,40}$/.test(integrationError)) {
+    redirect(`/${selectedWorkspace.slug}/integrations?error=${integrationError}`);
   }
 
   redirect(`/${selectedWorkspace.slug}/monitors`);

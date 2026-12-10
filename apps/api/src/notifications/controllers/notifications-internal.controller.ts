@@ -21,7 +21,11 @@ export class NotificationsInternalController {
   ) {}
 
   @Post('telegram/connect')
-  @ApiOperation({ summary: 'Connect Telegram (internal)', description: 'Resolves a one-time connect token and stores the Telegram chat id. Called by the Telegram bot service.' })
+  @ApiOperation({
+    summary: 'Connect Telegram (internal)',
+    description:
+      'Resolves a one-time connect token and stores the Telegram chat id. Called by the Telegram bot service.',
+  })
   @ApiOkResponse({ type: SuccessResponseDto })
   async connectTelegram(@Body() dto: TelegramConnectDto) {
     const workspaceId = await this.redisService.get(`tg:connect:${dto.token}`);
@@ -38,7 +42,11 @@ export class NotificationsInternalController {
   }
 
   @Post('slack/connect')
-  @ApiOperation({ summary: 'Connect Slack (internal)', description: 'Stores a Slack incoming webhook for the workspace. Called by the Slack bot service.' })
+  @ApiOperation({
+    summary: 'Connect Slack (internal)',
+    description:
+      'Stores a Slack incoming webhook for the workspace. Called by the Slack bot service.',
+  })
   @ApiOkResponse({ type: SuccessResponseDto })
   async connectSlack(@Body() dto: SlackConnectDto) {
     await this.notificationsService.upsert(dto.workspaceId, NotificationChannel.SLACK, {

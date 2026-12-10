@@ -43,7 +43,10 @@ export class OnCallScheduleController {
   constructor(private readonly onCallScheduleService: OnCallScheduleService) {}
 
   @Get()
-  @ApiOperation({ summary: 'List on-call schedules', description: 'On-call rotations defined in the workspace.' })
+  @ApiOperation({
+    summary: 'List on-call schedules',
+    description: 'On-call rotations defined in the workspace.',
+  })
   @ApiOkResponse({ description: 'Array of on-call schedules.' })
   list(@CurrentWorkspace() workspace: WorkspaceOrm) {
     return this.onCallScheduleService.findAllByWorkspaceId(workspace.id);
@@ -51,7 +54,10 @@ export class OnCallScheduleController {
 
   @Post()
   @UseGuards(WorkspaceWriteGuard, ParticipantsAreMembersGuard)
-  @ApiOperation({ summary: 'Create an on-call schedule', description: 'Creates an on-call rotation. Requires write access.' })
+  @ApiOperation({
+    summary: 'Create an on-call schedule',
+    description: 'Creates an on-call rotation. Requires write access.',
+  })
   @ApiOkResponse({ description: 'The created on-call schedule.' })
   create(@CurrentWorkspace() workspace: WorkspaceOrm, @Body() dto: CreateOnCallScheduleDto) {
     return this.onCallScheduleService.create({
@@ -82,7 +88,10 @@ export class OnCallScheduleController {
   @Get(':scheduleId/current')
   @UseGuards(OnCallScheduleExistsGuard)
   @ApiParam({ name: 'scheduleId', format: 'uuid', description: 'On-call schedule id.' })
-  @ApiOperation({ summary: 'Current on-call participant', description: 'Resolves who is on call for the schedule right now.' })
+  @ApiOperation({
+    summary: 'Current on-call participant',
+    description: 'Resolves who is on call for the schedule right now.',
+  })
   @ApiOkResponse({
     schema: {
       type: 'object',
@@ -100,7 +109,10 @@ export class OnCallScheduleController {
   @Patch(':scheduleId')
   @UseGuards(WorkspaceWriteGuard, OnCallScheduleExistsGuard, ParticipantsAreMembersGuard)
   @ApiParam({ name: 'scheduleId', format: 'uuid', description: 'On-call schedule id.' })
-  @ApiOperation({ summary: 'Update an on-call schedule', description: 'Updates an on-call rotation. Requires write access.' })
+  @ApiOperation({
+    summary: 'Update an on-call schedule',
+    description: 'Updates an on-call rotation. Requires write access.',
+  })
   @ApiOkResponse({ description: 'The updated on-call schedule.' })
   update(
     @Param('scheduleId', ParseUUIDPipe) _scheduleId: string,
@@ -113,7 +125,10 @@ export class OnCallScheduleController {
   @Delete(':scheduleId')
   @UseGuards(WorkspaceWriteGuard, OnCallScheduleExistsGuard)
   @ApiParam({ name: 'scheduleId', format: 'uuid', description: 'On-call schedule id.' })
-  @ApiOperation({ summary: 'Delete an on-call schedule', description: 'Deletes an on-call rotation. Requires write access.' })
+  @ApiOperation({
+    summary: 'Delete an on-call schedule',
+    description: 'Deletes an on-call rotation. Requires write access.',
+  })
   @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('scheduleId', ParseUUIDPipe) _scheduleId: string,

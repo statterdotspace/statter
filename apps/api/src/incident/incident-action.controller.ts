@@ -19,7 +19,9 @@ import { IncidentResponseDto } from './dto/response/incident-response.dto';
 import {
   INCIDENT_ACKNOWLEDGED_EVENT,
   INCIDENT_RESOLVED_EVENT,
+  INCIDENT_TIMELINE_EVENT,
   IncidentResolvedEvent,
+  IncidentTimelineEvent,
 } from './events/incident-lifecycle.events';
 import { AssigneeIsMemberGuard } from './guards/assignee-is-member.guard';
 import { IncidentNotAcknowledgedGuard } from './guards/incident-not-acknowledged.guard';
@@ -83,7 +85,7 @@ export class IncidentActionController {
   ) {
     await this.incidentService.acknowledge(incident.id, user.id);
 
-    await this.incidentEventService.record({
+    const event = await this.incidentEventService.record({
       incidentId: incident.id,
       type: IncidentEventType.ACKNOWLEDGED,
       actorId: user.id,
@@ -95,6 +97,7 @@ export class IncidentActionController {
       workspaceId: workspace.id,
       incident,
       acknowledgedById: user.id,
+      eventId: event.id,
     });
 
     const updated = await this.incidentService.findById(incident.id);
@@ -112,17 +115,25 @@ export class IncidentActionController {
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
     @CurrentIncident() incident: IncidentOrm,
     @CurrentUser() user: UserOrm,
+    @CurrentWorkspace() workspace: WorkspaceOrm,
     @Body() dto: AssignIncidentDto
   ) {
     await this.incidentService.assign(incident.id, dto.assigneeId);
 
-    await this.incidentEventService.record({
+    const event = await this.incidentEventService.record({
       incidentId: incident.id,
       type: IncidentEventType.ASSIGNED,
       actorId: user.id,
       message: dto.assigneeId ? `Assigned to ${dto.assigneeId}` : 'Unassigned',
       metadata: { assigneeId: dto.assigneeId },
     });
+
+    this.eventEmitter.emit(INCIDENT_TIMELINE_EVENT, {
+      workspaceId: workspace.id,
+      incident,
+      event,
+      actor: user,
+    } satisfies IncidentTimelineEvent);
 
     const updated = await this.incidentService.findById(incident.id);
     return toDto(IncidentResponseDto, updated!);
@@ -139,6 +150,7 @@ export class IncidentActionController {
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
     @CurrentIncident() incident: IncidentOrm,
     @CurrentUser() user: UserOrm,
+    @CurrentWorkspace() workspace: WorkspaceOrm,
     @Body() dto: CommentIncidentDto
   ) {
     const event = await this.incidentEventService.record({
@@ -147,6 +159,13 @@ export class IncidentActionController {
       actorId: user.id,
       message: dto.message,
     });
+
+    this.eventEmitter.emit(INCIDENT_TIMELINE_EVENT, {
+      workspaceId: workspace.id,
+      incident,
+      event,
+      actor: user,
+    } satisfies IncidentTimelineEvent);
 
     return toDto(IncidentEventResponseDto, event);
   }
@@ -185,17 +204,25 @@ export class IncidentActionController {
     @Param('incidentId', ParseUUIDPipe) _incidentId: string,
     @CurrentIncident() incident: IncidentOrm,
     @CurrentUser() user: UserOrm,
+    @CurrentWorkspace() workspace: WorkspaceOrm,
     @Body() dto: UpdateIncidentSeverityDto
   ) {
     await this.incidentService.updateSeverity(incident.id, dto.severity);
 
-    await this.incidentEventService.record({
+    const event = await this.incidentEventService.record({
       incidentId: incident.id,
       type: IncidentEventType.SEVERITY_CHANGED,
       actorId: user.id,
       message: `Severity changed from ${incident.severity} to ${dto.severity}`,
       metadata: { from: incident.severity, to: dto.severity },
     });
+
+    this.eventEmitter.emit(INCIDENT_TIMELINE_EVENT, {
+      workspaceId: workspace.id,
+      incident,
+      event,
+      actor: user,
+    } satisfies IncidentTimelineEvent);
 
     const updated = await this.incidentService.findById(incident.id);
     return toDto(IncidentResponseDto, updated!);

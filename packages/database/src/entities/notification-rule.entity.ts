@@ -62,6 +62,14 @@ export class NotificationRuleOrm {
   @Column({ name: 'notification_ids', type: 'uuid', array: true, default: () => `'{}'` })
   notificationIds!: string[];
 
+  @Column({
+    name: 'integration_target_ids',
+    type: 'uuid',
+    array: true,
+    default: () => `'{}'`,
+  })
+  integrationTargetIds!: string[];
+
   /** Arm this escalation ladder when the rule matches. */
   @Column({ name: 'escalation_policy_id', type: 'uuid', nullable: true })
   escalationPolicyId!: string | null;

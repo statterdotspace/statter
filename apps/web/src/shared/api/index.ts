@@ -11,6 +11,7 @@ export { workspaceApi } from './workspace-api';
 export { tagApi } from './tag-api';
 export { apiKeyApi } from './api-key-api';
 export { auditLogApi } from './audit-log-api';
+export { integrationApi } from './integration-api';
 export { monitorApi } from './monitor-api';
 export { checkApi } from './check-api';
 export { incidentApi } from './incident-api';

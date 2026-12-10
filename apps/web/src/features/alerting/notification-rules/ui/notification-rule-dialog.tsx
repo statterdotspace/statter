@@ -27,6 +27,7 @@ import {
   type NotificationConfig,
 } from '@/entities/notification';
 import type { EscalationPolicy } from '@/entities/escalation-policy';
+import type { IntegrationTarget } from '@/entities/integration';
 import type { CreateNotificationRulePayload, NotificationRule } from '@/entities/notification-rule';
 import { Button } from '@statter/ui/components/button';
 import { Checkbox } from '@statter/ui/components/checkbox';
@@ -49,6 +50,8 @@ import {
   SelectValue,
 } from '@statter/ui/components/select';
 import { Switch } from '@statter/ui/components/switch';
+import { MultiSelect } from '@statter/ui/components/multi-select';
+import { integrationProviderMeta } from '@/entities/integration';
 import { SelectGroup } from '@statter/ui/components';
 
 /** The select cannot hold an empty value, so "no ladder" needs a sentinel. */
@@ -60,6 +63,7 @@ interface NotificationRuleDialogProps {
   /** Absent when creating. */
   rule?: NotificationRule | null;
   notifications: NotificationConfig[];
+  integrationTargets: IntegrationTarget[];
   policies: EscalationPolicy[];
   onSubmit: (payload: CreateNotificationRulePayload) => Promise<unknown>;
   isSaving: boolean;
@@ -74,6 +78,7 @@ interface FormState {
   triggers: IncidentTrigger[];
   tags: string[];
   notificationIds: string[];
+  integrationTargetIds: string[];
   escalationPolicyId: string;
   continueEvaluating: boolean;
 }
@@ -87,6 +92,7 @@ const emptyForm = (): FormState => ({
   triggers: [],
   tags: [],
   notificationIds: [],
+  integrationTargetIds: [],
   escalationPolicyId: NO_POLICY,
   continueEvaluating: false,
 });
@@ -100,6 +106,7 @@ const toForm = (rule: NotificationRule): FormState => ({
   triggers: rule.conditions.triggers ?? [],
   tags: rule.conditions.tags ?? [],
   notificationIds: rule.notificationIds,
+  integrationTargetIds: rule.integrationTargetIds ?? [],
   escalationPolicyId: rule.escalationPolicyId ?? NO_POLICY,
   continueEvaluating: rule.continueEvaluating,
 });
@@ -113,6 +120,7 @@ const NotificationRuleDialog = ({
   onOpenChange,
   rule,
   notifications,
+  integrationTargets,
   policies,
   onSubmit,
   isSaving,
@@ -125,6 +133,8 @@ const NotificationRuleDialog = ({
   }, [open, rule]);
 
   const patch = (values: Partial<FormState>) => setForm((current) => ({ ...current, ...values }));
+
+  const isIssueOnly = form.notificationIds.length === 0 && form.integrationTargetIds.length > 0;
 
   const handleSubmit = async () => {
     await onSubmit({
@@ -139,13 +149,17 @@ const NotificationRuleDialog = ({
         tags: form.tags.length ? form.tags : undefined,
       },
       notificationIds: form.notificationIds,
-      escalationPolicyId: form.escalationPolicyId === NO_POLICY ? null : form.escalationPolicyId,
+      integrationTargetIds: form.integrationTargetIds,
+      escalationPolicyId:
+        form.escalationPolicyId === NO_POLICY || isIssueOnly ? null : form.escalationPolicyId,
       continueEvaluating: form.continueEvaluating,
     });
     onOpenChange(false);
   };
 
-  const canSubmit = form.name.trim().length > 0 && form.notificationIds.length > 0;
+  const canSubmit =
+    form.name.trim().length > 0 &&
+    (form.notificationIds.length > 0 || form.integrationTargetIds.length > 0);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -305,33 +319,58 @@ const NotificationRuleDialog = ({
             )}
           </fieldset>
 
-          <div className="space-y-1.5">
-            <FieldLabel hint="The escalation ladder to run when this rule matches, or notify once without escalating.">
-              Escalation policy
-            </FieldLabel>
-            <Select
-              items={{
-                [NO_POLICY]: 'Notify once, do not escalate',
-                ...Object.fromEntries(policies.map((policy) => [policy.id, policy.name])),
-              }}
-              value={form.escalationPolicyId}
-              onValueChange={(value) => patch({ escalationPolicyId: value ?? NO_POLICY })}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem value={NO_POLICY}>Notify once, do not escalate</SelectItem>
-                  {policies.map((policy) => (
-                    <SelectItem key={policy.id} value={policy.id}>
-                      {policy.name}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </div>
+          {integrationTargets.length > 0 ? (
+            <div className="space-y-1.5">
+              <FieldLabel
+                htmlFor="rule-integration-targets"
+                hint="Matching incidents get an issue in each of these. A rule with only issue targets does not affect notifications."
+              >
+                File an issue in
+              </FieldLabel>
+              <MultiSelect
+                id="rule-integration-targets"
+                options={integrationTargets.map((target) => ({
+                  value: target.id,
+                  label: target.provider
+                    ? `${target.name} · ${integrationProviderMeta[target.provider].name}`
+                    : target.name,
+                }))}
+                value={form.integrationTargetIds}
+                onValueChange={(next) => patch({ integrationTargetIds: next })}
+                placeholder="No issue tracker"
+              />
+            </div>
+          ) : null}
+
+          {isIssueOnly ? null : (
+            <div className="space-y-1.5">
+              <FieldLabel hint="The escalation ladder to run when this rule matches, or notify once without escalating.">
+                Escalation policy
+              </FieldLabel>
+              <Select
+                items={{
+                  [NO_POLICY]: 'Notify once, do not escalate',
+                  ...Object.fromEntries(policies.map((policy) => [policy.id, policy.name])),
+                }}
+                value={form.escalationPolicyId}
+                onValueChange={(value) => patch({ escalationPolicyId: value ?? NO_POLICY })}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem value={NO_POLICY}>Notify once, do not escalate</SelectItem>
+                    {policies.map((policy) => (
+                      <SelectItem key={policy.id} value={policy.id}>
+                        {policy.name}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           <div className="space-y-3 border-t border-neutral-100 pt-4">
             <label className="flex items-center justify-between gap-4 text-sm">

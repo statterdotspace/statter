@@ -15,12 +15,15 @@ import {
   Bell,
   CheckCircle2,
   History,
+  Link2,
   Lock,
   MessageSquare,
   Plus,
+  RefreshCw,
   ShieldCheck,
   TrendingUp,
   UserRound,
+  XCircle,
   type LucideIcon,
 } from 'lucide-react';
 import { incidentEventLabel, type Incident, type IncidentEvent } from '@/entities/incident';
@@ -83,6 +86,18 @@ const eventVisual: Record<IncidentEvent['type'], { icon: LucideIcon; className: 
   resolved: {
     icon: CheckCircle2,
     className: 'bg-emerald-500/10 text-emerald-500 border border-emerald-500/10',
+  },
+  external_issue_linked: {
+    icon: Link2,
+    className: 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/10',
+  },
+  external_issue_updated: {
+    icon: RefreshCw,
+    className: 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/10',
+  },
+  external_issue_failed: {
+    icon: XCircle,
+    className: 'bg-destructive/10 text-destructive border border-destructive/10',
   },
 };
 

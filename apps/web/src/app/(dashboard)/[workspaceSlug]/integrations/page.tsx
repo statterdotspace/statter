@@ -1,0 +1,10 @@
+import { IntegrationsPageClient } from './page-client';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Integrations',
+};
+
+export default function IntegrationsPage() {
+  return <IntegrationsPageClient />;
+}

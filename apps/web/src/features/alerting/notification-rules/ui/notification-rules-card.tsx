@@ -133,7 +133,7 @@ const NotificationRulesCard = ({
   policies,
   hideTitle = false,
 }: NotificationRulesCardProps) => {
-  const { rules, isLoading, create, update, remove, test, isSaving, testingId } =
+  const { rules, integrationTargets, isLoading, create, update, remove, test, isSaving, testingId } =
     useNotificationRules();
 
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -317,6 +317,7 @@ const NotificationRulesCard = ({
         onOpenChange={setDialogOpen}
         rule={editing}
         notifications={notifications}
+        integrationTargets={integrationTargets}
         policies={policies}
         isSaving={isSaving}
         onSubmit={(payload) => (editing ? update(editing.id, payload) : create(payload))}

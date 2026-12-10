@@ -120,6 +120,9 @@ export enum IncidentEventType {
   NOTED = 'noted',
   SEVERITY_CHANGED = 'severity_changed',
   RESOLVED = 'resolved',
+  EXTERNAL_ISSUE_LINKED = 'external_issue_linked',
+  EXTERNAL_ISSUE_UPDATED = 'external_issue_updated',
+  EXTERNAL_ISSUE_FAILED = 'external_issue_failed',
 }
 
 export enum NotificationChannel {
@@ -277,6 +280,38 @@ export enum ApiKeyScope {
 }
 
 export const API_KEY_SCOPE_VALUES: ApiKeyScope[] = Object.values(ApiKeyScope);
+
+export enum IntegrationProvider {
+  GITHUB = 'github',
+  GITLAB = 'gitlab',
+  JIRA = 'jira',
+  LINEAR = 'linear',
+}
+
+export enum IntegrationConnectionStatus {
+  ACTIVE = 'active',
+  NEEDS_REAUTH = 'needs_reauth',
+  PENDING_SETUP = 'pending_setup',
+  SUSPENDED = 'suspended',
+}
+
+export enum IntegrationDeliveryVariant {
+  CREATE_ISSUE = 'create_issue',
+  ADD_COMMENT = 'add_comment',
+  RESOLVE_ISSUE = 'resolve_issue',
+}
+
+export enum IntegrationDeliveryStatus {
+  PENDING = 'pending',
+  IN_FLIGHT = 'in_flight',
+  SUCCEEDED = 'succeeded',
+  DEAD = 'dead',
+}
+
+export enum IncidentExternalIssueOrigin {
+  AUTO = 'auto',
+  MANUAL = 'manual',
+}
 
 export enum AuditLogUserType {
   USER = 'user',

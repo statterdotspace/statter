@@ -50,6 +50,9 @@ import { NotificationExistsGuard } from './guards/notification-exists.guard';
 import { NotificationTargetUniqueGuard } from './guards/notification-target-unique.guard';
 import { NotificationRuleExistsGuard } from './guards/notification-rule-exists.guard';
 import { RuleTargetsExistGuard } from './guards/rule-targets-exist.guard';
+import { RuleIntegrationTargetsExistGuard } from './guards/rule-integration-targets-exist.guard';
+import { RuleRoutingShapeGuard } from './guards/rule-routing-shape.guard';
+import { IntegrationTargetModule } from '../integrations/integration-target.module';
 import { EscalationPolicyExistsGuard } from './guards/escalation-policy-exists.guard';
 import { BodyEscalationPolicyExistsGuard } from './guards/body-escalation-policy-exists.guard';
 import { EscalationTiersValidGuard } from './guards/escalation-tiers-valid.guard';
@@ -70,6 +73,7 @@ import { ParticipantsAreMembersGuard } from './guards/participants-are-members.g
     UsersModule,
     IncidentModule,
     MaintenanceWindowModule,
+    IntegrationTargetModule,
     MailerModule,
     RedisModule,
     HttpModule,
@@ -112,6 +116,8 @@ import { ParticipantsAreMembersGuard } from './guards/participants-are-members.g
     NotificationTargetUniqueGuard,
     NotificationRuleExistsGuard,
     RuleTargetsExistGuard,
+    RuleIntegrationTargetsExistGuard,
+    RuleRoutingShapeGuard,
     EscalationPolicyExistsGuard,
     BodyEscalationPolicyExistsGuard,
     EscalationTiersValidGuard,

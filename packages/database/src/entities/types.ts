@@ -42,3 +42,47 @@ export interface LatencyBudgetConfig {
 export interface WorkspaceAlertingSettings {
   requiredRegionConfirmations: number | null;
 }
+
+export const IntegrationAuthVariant = {
+  GITHUB_APP: 'github_app',
+  OAUTH_APP: 'oauth_app',
+} as const;
+
+export type IntegrationAuthVariant =
+  (typeof IntegrationAuthVariant)[keyof typeof IntegrationAuthVariant];
+
+export interface IntegrationConnectionSettings {
+  authVariant?: IntegrationAuthVariant;
+  org?: string | null;
+  appSlug?: string;
+  groups?: string[];
+  botUserId?: string | null;
+  suspendedFrom?: 'active' | 'needs_reauth';
+}
+
+export type IntegrationOnResolve = 'comment' | 'close';
+
+export interface IntegrationTargetConfig {
+  severityMapping?: Partial<Record<IncidentSeverity, string>>;
+  labels?: string[];
+  syncComments: boolean;
+  onResolve: IntegrationOnResolve;
+  reuseOpenIssueForMonitor: boolean;
+  includeErrorDetails: boolean;
+  webhookId?: string | null;
+}
+
+export interface IntegrationDeliveryPayload {
+  title?: string;
+  body: string;
+  labels?: string[];
+  priority?: string | null;
+  monitorId?: string;
+  marker?: string;
+  close?: boolean;
+  origin?: 'auto' | 'manual';
+  createdById?: string | null;
+  reopenBody?: string;
+  commentPosted?: boolean;
+  reuseCommentPostedFor?: string | null;
+}

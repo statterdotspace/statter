@@ -1,0 +1,1 @@
+export const MAX_INTEGRATION_TARGETS_PER_RULE = 20;

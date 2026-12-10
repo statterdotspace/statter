@@ -26,6 +26,8 @@ import {
 import { BodyEscalationPolicyExistsGuard } from '../guards/body-escalation-policy-exists.guard';
 import { NotificationRuleExistsGuard } from '../guards/notification-rule-exists.guard';
 import { RuleTargetsExistGuard } from '../guards/rule-targets-exist.guard';
+import { RuleIntegrationTargetsExistGuard } from '../guards/rule-integration-targets-exist.guard';
+import { RuleRoutingShapeGuard } from '../guards/rule-routing-shape.guard';
 import { NotificationRuleService } from '../services/notification-rule.service';
 import { NotificationsService } from '../services/notifications.service';
 import { NotificationsDispatcher } from '../notifications.dispatcher';
@@ -47,15 +49,27 @@ export class NotificationRuleController {
   ) {}
 
   @Get()
-  @ApiOperation({ summary: 'List notification rules', description: 'Routing rules that map incident conditions to notification channels.' })
+  @ApiOperation({
+    summary: 'List notification rules',
+    description: 'Routing rules that map incident conditions to notification channels.',
+  })
   @ApiOkResponse({ description: 'Array of notification rules.' })
   list(@CurrentWorkspace() workspace: WorkspaceOrm) {
     return this.notificationRuleService.findAllByWorkspaceId(workspace.id);
   }
 
   @Post()
-  @UseGuards(WorkspaceWriteGuard, RuleTargetsExistGuard, BodyEscalationPolicyExistsGuard)
-  @ApiOperation({ summary: 'Create a notification rule', description: 'Creates a routing rule. Requires write access.' })
+  @UseGuards(
+    WorkspaceWriteGuard,
+    RuleTargetsExistGuard,
+    RuleIntegrationTargetsExistGuard,
+    RuleRoutingShapeGuard,
+    BodyEscalationPolicyExistsGuard
+  )
+  @ApiOperation({
+    summary: 'Create a notification rule',
+    description: 'Creates a routing rule. Requires write access.',
+  })
   @ApiOkResponse({ description: 'The created notification rule.' })
   create(@CurrentWorkspace() workspace: WorkspaceOrm, @Body() dto: CreateNotificationRuleDto) {
     return this.notificationRuleService.create({
@@ -65,6 +79,7 @@ export class NotificationRuleController {
       order: dto.order ?? 0,
       conditions: dto.conditions ?? {},
       notificationIds: dto.notificationIds,
+      integrationTargetIds: dto.integrationTargetIds ?? [],
       escalationPolicyId: dto.escalationPolicyId ?? null,
       continueEvaluating: dto.continueEvaluating ?? false,
     });
@@ -87,10 +102,15 @@ export class NotificationRuleController {
     WorkspaceWriteGuard,
     NotificationRuleExistsGuard,
     RuleTargetsExistGuard,
+    RuleIntegrationTargetsExistGuard,
+    RuleRoutingShapeGuard,
     BodyEscalationPolicyExistsGuard
   )
   @ApiParam({ name: 'ruleId', format: 'uuid', description: 'Notification rule id.' })
-  @ApiOperation({ summary: 'Update a notification rule', description: 'Updates a routing rule. Requires write access.' })
+  @ApiOperation({
+    summary: 'Update a notification rule',
+    description: 'Updates a routing rule. Requires write access.',
+  })
   @ApiOkResponse({ description: 'The updated notification rule.' })
   update(
     @Param('ruleId', ParseUUIDPipe) _ruleId: string,
@@ -107,7 +127,10 @@ export class NotificationRuleController {
   @Delete(':ruleId')
   @UseGuards(WorkspaceWriteGuard, NotificationRuleExistsGuard)
   @ApiParam({ name: 'ruleId', format: 'uuid', description: 'Notification rule id.' })
-  @ApiOperation({ summary: 'Delete a notification rule', description: 'Deletes a routing rule. Requires write access.' })
+  @ApiOperation({
+    summary: 'Delete a notification rule',
+    description: 'Deletes a routing rule. Requires write access.',
+  })
   @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('ruleId', ParseUUIDPipe) _ruleId: string,
@@ -127,13 +150,17 @@ export class NotificationRuleController {
   @ApiParam({ name: 'ruleId', format: 'uuid', description: 'Notification rule id.' })
   @ApiOperation({
     summary: 'Test a notification rule',
-    description: 'Pushes a labelled sample incident through the rule real destinations. Requires write access.',
+    description:
+      'Pushes a labelled sample incident through the rule real destinations. Requires write access.',
   })
   @ApiOkResponse({
     description: 'Number of destinations tested and per-destination results.',
     schema: {
       type: 'object',
-      properties: { sent: { type: 'number', example: 2 }, results: { type: 'array', items: { type: 'object' } } },
+      properties: {
+        sent: { type: 'number', example: 2 },
+        results: { type: 'array', items: { type: 'object' } },
+      },
     },
   })
   async test(

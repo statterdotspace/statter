@@ -10,6 +10,13 @@ export const AuditLogAction = {
   API_KEY_DELETED: 'api_key.deleted',
   WORKSPACE_UPDATED: 'workspace.updated',
   WORKSPACE_PLAN_CHANGED: 'workspace.plan_changed',
+  INTEGRATION_CONNECTED: 'integration.connected',
+  INTEGRATION_UPDATED: 'integration.updated',
+  INTEGRATION_DISCONNECTED: 'integration.disconnected',
+  INTEGRATION_TARGET_CREATED: 'integration_target.created',
+  INTEGRATION_TARGET_UPDATED: 'integration_target.updated',
+  INTEGRATION_TARGET_DELETED: 'integration_target.deleted',
+  INCIDENT_EXTERNAL_ISSUE_UNLINKED: 'incident_external_issue.unlinked',
 } as const;
 
 export type AuditLogAction = (typeof AuditLogAction)[keyof typeof AuditLogAction];
