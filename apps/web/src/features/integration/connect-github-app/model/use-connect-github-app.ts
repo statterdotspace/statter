@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
+import { removeTrailingSlashes } from '@statter/utils';
 import { GITHUB_DEFAULT_URL, githubAppSchema } from '@/entities/integration';
 import type { GithubAppForm, IntegrationConnection } from '@/entities/integration';
 import { getErrorMessage, integrationApi } from '@/shared/api';
@@ -22,7 +23,7 @@ export const useConnectGithubApp = () => {
 
   const startMutation = useMutation({
     mutationFn: (values: GithubAppForm) => {
-      const baseUrl = values.baseUrl.trim().replace(/\/+$/, '');
+      const baseUrl = removeTrailingSlashes(values.baseUrl.trim());
       return integrationApi.startGithubApp({
         ...(baseUrl && baseUrl !== GITHUB_DEFAULT_URL ? { baseUrl } : {}),
         ...(values.organization && values.org?.trim() ? { org: values.org.trim() } : {}),

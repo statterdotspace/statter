@@ -1,4 +1,5 @@
 import { randomBytes } from 'crypto';
+import { removeTrailingSlashes } from '@statter/utils';
 
 const MAX_APP_NAME_LENGTH = 34;
 
@@ -33,7 +34,7 @@ export const buildGithubAppEntryUrl = (
   org: string | null,
   state: string
 ): string => {
-  const base = githubUrl.replace(/\/+$/, '');
+  const base = removeTrailingSlashes(githubUrl);
   const path = org
     ? `organizations/${encodeURIComponent(org)}/settings/apps/new`
     : 'settings/apps/new';
@@ -41,7 +42,7 @@ export const buildGithubAppEntryUrl = (
 };
 
 export const buildGithubAppInstallUrl = (githubUrl: string, slug: string, state: string): string =>
-  `${githubUrl.replace(/\/+$/, '')}/apps/${encodeURIComponent(slug)}/installations/new?state=${encodeURIComponent(state)}`;
+  `${removeTrailingSlashes(githubUrl)}/apps/${encodeURIComponent(slug)}/installations/new?state=${encodeURIComponent(state)}`;
 
 export const GITHUB_ORG_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
 export const GITHUB_APP_SLUG_PATTERN = /^[A-Za-z0-9][A-Za-z0-9-]{0,98}$/;

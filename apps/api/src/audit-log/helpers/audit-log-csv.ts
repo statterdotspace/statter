@@ -1,6 +1,7 @@
 import { AuditLogOrm } from '@statter/database';
+import { escapeCsvCell } from '@statter/utils';
 
-const UTF8_BOM = '﻿';
+const UTF8_BOM = '\uFEFF';
 
 const COLUMNS = [
   'created_at',
@@ -16,10 +17,7 @@ const COLUMNS = [
   'metadata',
 ] as const;
 
-const escapeCell = (value: string): string =>
-  /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-
-const cell = (value: string | null): string => (value === null ? '' : escapeCell(value));
+const cell = (value: string | null): string => (value === null ? '' : escapeCsvCell(value));
 
 export const buildAuditLogCsv = (rows: AuditLogOrm[]): string => {
   const lines = [

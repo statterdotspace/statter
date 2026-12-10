@@ -6,6 +6,7 @@ import {
   StatusPageIncidentStatus,
   StatusPageIncidentUpdateOrm,
 } from '@statter/database';
+import { escapeLikePattern } from '@statter/utils';
 import { ILike, MoreThanOrEqual, Not, Repository } from 'typeorm';
 
 interface ListParams {
@@ -91,7 +92,7 @@ export class StatusPageIncidentService {
         ...(params.status ? { status: params.status === 'open' ? Not(StatusPageIncidentStatus.RESOLVED) : params.status } : {}),
         ...(params.impact ? { impact: params.impact } : {}),
         ...(params.sourceIncidentId ? { sourceIncidentId: params.sourceIncidentId } : {}),
-        ...(params.search?.trim() ? { title: ILike(`%${params.search.trim().replace(/[\\%_]/g, '\\$&')}%`) } : {}),
+        ...(params.search?.trim() ? { title: ILike(`%${escapeLikePattern(params.search.trim())}%`) } : {}),
       },
       relations: ['components', 'updates'],
       order: { [params.sortBy ?? 'startedAt']: params.sortOrder ?? 'DESC', id: 'ASC' },

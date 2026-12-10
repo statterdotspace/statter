@@ -1,3 +1,4 @@
+import { escapeCsvCell } from '@statter/utils';
 import { format } from 'date-fns';
 import { IN_UTC } from '../../core/lib/utc';
 
@@ -37,16 +38,12 @@ const COLUMNS = [
   'mttr_seconds',
 ] as const;
 
-/** RFC 4180 quoting: only where needed, with embedded quotes doubled. */
-const escapeCell = (value: string): string =>
-  /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-
 const cell = (value: string | number | boolean | null): string => {
   if (value === null) return '';
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
   if (typeof value === 'number') return String(value);
 
-  return escapeCell(value);
+  return escapeCsvCell(value);
 };
 
 export const buildSlaReportCsv = (meta: SlaReportMeta, rows: SlaReportRow[]): string => {

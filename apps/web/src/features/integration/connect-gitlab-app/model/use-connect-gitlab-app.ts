@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
+import { removeTrailingSlashes } from '@statter/utils';
 import {
   GITLAB_DEFAULT_URL,
   gitlabAppSchema,
@@ -35,7 +36,7 @@ export const useConnectGitlabApp = () => {
 
   const startMutation = useMutation({
     mutationFn: (values: GitlabAppForm) => {
-      const baseUrl = values.baseUrl.trim().replace(/\/+$/, '');
+      const baseUrl = removeTrailingSlashes(values.baseUrl.trim());
       const groups = values.groups
         .split(',')
         .map((group) => group.trim())

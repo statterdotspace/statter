@@ -10,24 +10,13 @@ import { useSelectedFileRef } from '@/shared/lib/hooks/use-selected-file-ref';
 import { createWorkspaceSchema } from '@/entities';
 import type { CreateWorkspacePayload } from '@/entities';
 import { toast } from 'sonner';
+import { slugify } from '@statter/utils';
 
 const WORKSPACE_FLOW_MESSAGES = {
   CREATE_SUCCESS: 'Workspace created',
   CREATE_FAILED: 'Failed to create workspace',
   LOGO_UPLOAD_FAILED: 'Workspace created, but logo upload failed',
 } as const;
-
-const WORKSPACE_SLUG_SEPARATOR = '-';
-
-const normalizeSlug = (value: string): string => {
-  return value
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, WORKSPACE_SLUG_SEPARATOR)
-    .replace(/-+/g, WORKSPACE_SLUG_SEPARATOR)
-    .replace(/^-|-$/g, '');
-};
 
 const persistWorkspaceSelection = (workspaceId: string) => {
   document.cookie = `${WORKSPACE_COOKIE_NAME}=${encodeURIComponent(workspaceId)};path=/;max-age=31536000;samesite=lax`;
@@ -53,13 +42,13 @@ const useCreateWorkspaceFlow = ({ onSuccess }: UseCreateWorkspaceFlowOptions = {
 
   const workspaceName = form.watch('name');
 
-  const slugPlaceholder = useMemo(() => normalizeSlug(workspaceName ?? ''), [workspaceName]);
+  const slugPlaceholder = useMemo(() => slugify(workspaceName ?? ''), [workspaceName]);
 
   const onNameChange = (name: string) => {
     form.setValue('name', name, { shouldDirty: true, shouldValidate: true });
 
     if (!isSlugManuallyEdited) {
-      form.setValue('slug', normalizeSlug(name), {
+      form.setValue('slug', slugify(name), {
         shouldDirty: true,
         shouldValidate: true,
       });
@@ -68,7 +57,7 @@ const useCreateWorkspaceFlow = ({ onSuccess }: UseCreateWorkspaceFlowOptions = {
 
   const onSlugChange = (slug: string) => {
     setIsSlugManuallyEdited(true);
-    form.setValue('slug', normalizeSlug(slug), {
+    form.setValue('slug', slugify(slug), {
       shouldDirty: true,
       shouldValidate: true,
     });
@@ -80,7 +69,7 @@ const useCreateWorkspaceFlow = ({ onSuccess }: UseCreateWorkspaceFlowOptions = {
     try {
       const payload: CreateWorkspacePayload = {
         name: values.name.trim(),
-        slug: values.slug ? normalizeSlug(values.slug) : undefined,
+        slug: values.slug ? slugify(values.slug) : undefined,
       };
 
       const createdWorkspace = await workspaceApi.create(payload);

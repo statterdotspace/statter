@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
 import { NotificationChannel } from '@statter/database';
+import { removeTrailingSlashes } from '@statter/utils';
 import { INotificationProvider } from './notification-provider.interface';
 import { NotificationPayload, ZulipNotificationConfig } from '../types/notification.types';
 import { notificationFacts, notificationHeadline } from '../helpers/render-notification';
@@ -42,7 +43,7 @@ export class ZulipNotificationProvider implements INotificationProvider {
 
     // Failures propagate so the dispatcher can record the attempt as failed.
     await firstValueFrom(
-      this.httpService.post(`${realmUrl.replace(/\/+$/, '')}/api/v1/messages`, body.toString(), {
+      this.httpService.post(`${removeTrailingSlashes(realmUrl)}/api/v1/messages`, body.toString(), {
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
         auth: { username: botEmail, password: apiKey },
       })
