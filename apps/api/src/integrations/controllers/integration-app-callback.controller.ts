@@ -2,6 +2,7 @@ import {
   Controller,
   Get,
   HttpException,
+  HttpStatus,
   Query,
   Redirect,
   Req,
@@ -155,12 +156,15 @@ export class IntegrationAppCallbackController {
       .verifyInstallation(context, installationId)
       .catch((error) => {
         const status = getProviderStatus(error);
-        const isRefusal = status === 404 || status === 401 || status === 403;
+        const isRefusal =
+          status === HttpStatus.NOT_FOUND ||
+          status === HttpStatus.UNAUTHORIZED ||
+          status === HttpStatus.FORBIDDEN;
         throw new HttpException(
           isRefusal
             ? IntegrationCallbackErrorCode.INSTALLATION_NOT_OWNED
             : IntegrationCallbackErrorCode.INSTALLATION_FAILED,
-          isRefusal ? 403 : 422
+          isRefusal ? HttpStatus.FORBIDDEN : HttpStatus.UNPROCESSABLE_ENTITY
         );
       });
 
