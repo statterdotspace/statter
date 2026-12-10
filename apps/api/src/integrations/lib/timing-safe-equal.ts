@@ -3,7 +3,7 @@ import { createHash, createHmac, timingSafeEqual } from 'crypto';
 export const safeEqual = (a: string, b: string): boolean => {
   const left = createHash('sha256').update(a, 'utf8').digest();
   const right = createHash('sha256').update(b, 'utf8').digest();
-  return timingSafeEqual(left, right) && a.length === b.length;
+  return timingSafeEqual(left, right);
 };
 
 export const hmacSha256Hex = (secret: string, payload: Buffer | string): string =>
