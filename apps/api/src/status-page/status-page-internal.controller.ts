@@ -1,4 +1,5 @@
 import { BadRequestException, Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ApiOkResponse, ApiOperation, ApiQuery, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { InternalApiKeyGuard } from '../notifications/guards/internal-api-key.guard';
 import { StatusPageDomainService } from './services/status-page-domain.service';
@@ -17,6 +18,7 @@ import { SWAGGER_AUTH } from '../core/swagger/swagger.constants';
  */
 @ApiTags(SWAGGER_TAGS.INTERNAL)
 @ApiSecurity(SWAGGER_AUTH.INTERNAL_API_KEY)
+@SkipThrottle()
 @Controller('internal/status-pages')
 @UseGuards(InternalApiKeyGuard)
 export class StatusPageInternalController {

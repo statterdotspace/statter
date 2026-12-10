@@ -1,6 +1,9 @@
 const API_URL =
   process.env.NEXT_PUBLIC_API_URL ?? process.env.API_URL ?? 'http://localhost:4000/api';
 const API_ORIGIN = API_URL.replace(/\/api\/?$/, '');
+// Server-only: the API's address inside the docker network. Lets SSR bypass the public proxy,
+// which would overwrite X-Forwarded-For.
+const SERVER_API_URL = process.env.INTERNAL_API_URL ?? API_URL;
 
 /**
  * Hostnames this app answers on itself (the shared status host). Anything else
@@ -17,4 +20,5 @@ export const STATUS_PAGE_APP_HOSTNAMES = (
 export const ENV_CONFIG = {
   API_URL,
   API_ORIGIN,
+  SERVER_API_URL,
 };

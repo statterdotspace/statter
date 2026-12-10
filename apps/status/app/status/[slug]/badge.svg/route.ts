@@ -3,6 +3,11 @@ import { ENV_CONFIG } from '@/lib/config/env';
 
 export const dynamic = 'force-dynamic';
 
+const forwardedForHeader = (request: Request): Record<string, string> => {
+  const forwardedFor = request.headers.get('x-forwarded-for');
+  return forwardedFor ? { 'x-forwarded-for': forwardedFor } : {};
+};
+
 interface RouteContext {
   params: Promise<{ slug: string }>;
 }
@@ -18,8 +23,14 @@ export async function GET(request: Request, { params }: RouteContext) {
   const search = new URL(request.url).search;
 
   const upstream = await fetch(
-    `${ENV_CONFIG.API_URL}/public/status-pages/${encodeURIComponent(slug)}/badge.svg${search}`,
-    { headers: { accept: 'image/svg+xml' }, cache: 'no-store' }
+    `${ENV_CONFIG.SERVER_API_URL}/public/status-pages/${encodeURIComponent(slug)}/badge.svg${search}`,
+    {
+      headers: {
+        accept: 'image/svg+xml',
+        ...forwardedForHeader(request),
+      },
+      cache: 'no-store',
+    }
   );
 
   if (!upstream.ok) {

@@ -1,4 +1,5 @@
 import { Controller, Post, Req, UseGuards } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ApiExcludeController } from '@nestjs/swagger';
 import {
   EventEntity,
@@ -24,6 +25,7 @@ import { RequestContext } from '../core/types/request-context.types';
 // Inbound Paddle webhook (signature-verified). Not part of the consumer-facing
 // API surface, so it is excluded from the OpenAPI document.
 @ApiExcludeController()
+@SkipThrottle()
 @Controller('billing/webhook')
 @UseGuards(PaddleWebhookSignatureGuard, PaddleWebhookWorkspaceGuard)
 export class BillingWebhookController {

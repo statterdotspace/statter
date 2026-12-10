@@ -1,4 +1,5 @@
 import { Body, Controller, NotFoundException, Post, UseGuards } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { ApiOkResponse, ApiOperation, ApiSecurity, ApiTags } from '@nestjs/swagger';
 import { NotificationChannel } from '@statter/database';
 import { RedisService } from '../../core/modules/redis/redis.service';
@@ -12,6 +13,7 @@ import { SuccessResponseDto } from '../../core/swagger/success-response.dto';
 
 @ApiTags(SWAGGER_TAGS.INTERNAL)
 @ApiSecurity(SWAGGER_AUTH.INTERNAL_API_KEY)
+@SkipThrottle()
 @Controller('notifications/internal')
 @UseGuards(InternalApiKeyGuard)
 export class NotificationsInternalController {
