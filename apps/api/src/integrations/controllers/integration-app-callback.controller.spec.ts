@@ -3,7 +3,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { randomBytes } from 'crypto';
 import { IntegrationConnectionStatus, IntegrationProvider } from '@statter/database';
 import { openSecretWithKeyring, parseKeyring } from '@statter/utils';
-import { ProviderHttpError } from '../../core/lib/safe-http';
+import { providerError } from '../../core/lib/safe-http';
 import { GithubAppService } from '../providers/github/github-app.service';
 import { IntegrationConnectionService } from '../services/integration-connection.service';
 import { IntegrationStateService } from '../services/integration-state.service';
@@ -127,7 +127,7 @@ describe('IntegrationAppCallbackController.manifestCallback', () => {
 
   it('stores nothing when GitHub refuses the conversion', async () => {
     const { controller, connectionService, githubApp } = setup();
-    githubApp.convertManifest.mockRejectedValue(new ProviderHttpError('responded 404', 404));
+    githubApp.convertManifest.mockRejectedValue(providerError('responded 404', 404));
 
     const error = await call(
       controller.manifestCallback(
@@ -192,7 +192,7 @@ describe('IntegrationAppCallbackController.installationCallback', () => {
 
   it('answers 403 and stores nothing for an installation of someone else', async () => {
     const { controller, connectionService, githubApp, eventEmitter } = setup();
-    githubApp.verifyInstallation.mockRejectedValue(new ProviderHttpError('responded 404', 404));
+    githubApp.verifyInstallation.mockRejectedValue(providerError('responded 404', 404));
 
     const error = await call(run(controller));
 

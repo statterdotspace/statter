@@ -1,15 +1,16 @@
 import { UnprocessableEntityException } from '@nestjs/common';
-import { ProviderHttpError } from '../../core/lib/safe-http';
+import { getProviderStatus } from '../../core/lib/safe-http';
 
 export const describeProviderFailure = (error: unknown, displayName: string): string => {
-  if (error instanceof ProviderHttpError && error.status) {
-    if (error.status === 401 || error.status === 403) {
+  const status = getProviderStatus(error);
+  if (status) {
+    if (status === 401 || status === 403) {
       return `${displayName} rejected the credentials`;
     }
-    if (error.status === 404) {
+    if (status === 404) {
       return `${displayName} could not find this, or the connection cannot see it`;
     }
-    return `${displayName} request failed (HTTP ${error.status})`;
+    return `${displayName} request failed (HTTP ${status})`;
   }
   return `Could not reach ${displayName}`;
 };

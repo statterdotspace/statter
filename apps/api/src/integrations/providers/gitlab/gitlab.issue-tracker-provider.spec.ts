@@ -1,5 +1,12 @@
 import { IntegrationAuthVariant } from '@statter/database';
-import { ProviderHttpError, safeRequest } from '../../../core/lib/safe-http';
+import { HttpException } from '@nestjs/common';
+import {
+  getProviderStatus,
+  getRetryAfterSeconds,
+  isProviderError,
+  providerError,
+  safeRequest,
+} from '../../../core/lib/safe-http';
 import { ProviderContext } from '../issue-tracker-provider.interface';
 import { GitlabAuthService } from './gitlab-auth.service';
 import { GitlabIssueTrackerProvider, parseGitlabProject } from './gitlab.issue-tracker-provider';
@@ -297,7 +304,13 @@ describe('GitlabIssueTrackerProvider', () => {
       'acme/api?x=1',
       'a b/c',
     ])('refuses %p as a project', (value) => {
-      expect(() => parseGitlabProject(value)).toThrow(ProviderHttpError);
+      expect(() => parseGitlabProject(value)).toThrow(HttpException);
+      try {
+        parseGitlabProject(value);
+      } catch (error) {
+        expect(isProviderError(error)).toBe(true);
+        expect(getProviderStatus(error)).toBe(422);
+      }
     });
 
     it.each(['acme/api', 'group/sub/project', 'my.group/my-app_2'])('accepts %p', (value) => {
@@ -310,7 +323,7 @@ describe('GitlabIssueTrackerProvider', () => {
       const { provider, auth } = setup();
       auth.getAccessToken.mockResolvedValueOnce('at_stale').mockResolvedValueOnce('at_fresh');
       request
-        .mockRejectedValueOnce(new ProviderHttpError('responded 401', 401))
+        .mockRejectedValueOnce(providerError('responded 401', 401))
         .mockResolvedValueOnce({ data: { id: 99, username: 'bot' } });
 
       await provider.testConnection(oauthContext());
@@ -322,7 +335,7 @@ describe('GitlabIssueTrackerProvider', () => {
 
     it('gives up after the second 401 so the delivery can park the connection', async () => {
       const { provider } = setup();
-      request.mockRejectedValue(new ProviderHttpError('responded 401', 401));
+      request.mockRejectedValue(providerError('responded 401', 401));
 
       await expect(provider.testConnection(oauthContext())).rejects.toMatchObject({ status: 401 });
       expect(request).toHaveBeenCalledTimes(2);
@@ -330,7 +343,7 @@ describe('GitlabIssueTrackerProvider', () => {
 
     it('does not retry other failures', async () => {
       const { provider } = setup();
-      request.mockRejectedValue(new ProviderHttpError('responded 500', 500));
+      request.mockRejectedValue(providerError('responded 500', 500));
 
       await expect(provider.testConnection(oauthContext())).rejects.toMatchObject({ status: 500 });
       expect(request).toHaveBeenCalledTimes(1);
@@ -338,12 +351,14 @@ describe('GitlabIssueTrackerProvider', () => {
 
     it('lets a rate limit through for the runner to schedule', async () => {
       const { provider } = setup();
-      request.mockRejectedValue(new ProviderHttpError('responded 429', 429, 120));
+      request.mockRejectedValue(providerError('responded 429', 429, 120));
 
-      await expect(provider.testConnection(oauthContext())).rejects.toMatchObject({
-        status: 429,
-        retryAfterSeconds: 120,
-      });
+      const error = await provider
+        .testConnection(oauthContext())
+        .catch((caught: unknown) => caught);
+
+      expect(getProviderStatus(error)).toBe(429);
+      expect(getRetryAfterSeconds(error)).toBe(120);
     });
   });
 });

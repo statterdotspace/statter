@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { IntegrationConnectionStatus, IntegrationProvider } from '@statter/database';
 import { parseKeyring } from '@statter/utils';
-import { ProviderHttpError } from '../../core/lib/safe-http';
+import { providerError } from '../../core/lib/safe-http';
 import { openCredentials, sealCredentials } from '../lib/integration-secrets';
 import { GitlabAuthService } from '../providers/gitlab/gitlab-auth.service';
 import { IntegrationConnectionService } from '../services/integration-connection.service';
@@ -136,7 +136,7 @@ describe('IntegrationGitlabCallbackController', () => {
 
   it('stores nothing when GitLab refuses the code', async () => {
     const { run, connectionService, gitlabAuth, eventEmitter } = setup();
-    gitlabAuth.exchangeCode.mockRejectedValue(new ProviderHttpError('responded 400', 400));
+    gitlabAuth.exchangeCode.mockRejectedValue(providerError('responded 400', 400));
 
     await expect(call(run())).resolves.toMatchObject({
       response: 'oauth_exchange_failed',
@@ -149,7 +149,7 @@ describe('IntegrationGitlabCallbackController', () => {
 
   it('stores nothing when the identity cannot be read', async () => {
     const { run, connectionService, gitlabAuth } = setup();
-    gitlabAuth.fetchUser.mockRejectedValue(new ProviderHttpError('responded 401', 401));
+    gitlabAuth.fetchUser.mockRejectedValue(providerError('responded 401', 401));
 
     await expect(call(run())).resolves.toMatchObject({ response: 'oauth_identity_failed' });
     expect(connectionService.activateWithinLimit).not.toHaveBeenCalled();

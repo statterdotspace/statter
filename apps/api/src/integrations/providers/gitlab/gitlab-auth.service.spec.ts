@@ -1,7 +1,12 @@
 import { randomBytes } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import { parseKeyring } from '@statter/utils';
-import { ProviderHttpError, safeRequest } from '../../../core/lib/safe-http';
+import {
+  getProviderStatus,
+  isProviderError,
+  providerError,
+  safeRequest,
+} from '../../../core/lib/safe-http';
 import { RedisService } from '../../../core/modules/redis/redis.service';
 import { openCredentials, sealCredentials } from '../../lib/integration-secrets';
 import { IntegrationConnectionService } from '../../services/integration-connection.service';
@@ -157,8 +162,8 @@ describe('GitlabAuthService.getAccessToken', () => {
       const error = await pending;
       jest.useRealTimers();
 
-      expect(error).toBeInstanceOf(ProviderHttpError);
-      expect((error as ProviderHttpError).status).toBeNull();
+      expect(isProviderError(error)).toBe(true);
+      expect(getProviderStatus(error)).toBeNull();
       expect(request).not.toHaveBeenCalled();
     });
   });
@@ -168,7 +173,7 @@ describe('GitlabAuthService.getAccessToken', () => {
     async (status) => {
       const expiring = credentials({ expiresAt: Date.now() + 60_000 });
       const { service, context, connectionService, redis } = setup(expiring);
-      request.mockRejectedValue(new ProviderHttpError(`responded ${status}`, status));
+      request.mockRejectedValue(providerError(`responded ${status}`, status));
 
       await expect(service.getAccessToken(context(expiring))).rejects.toMatchObject({
         status: 401,
@@ -181,7 +186,7 @@ describe('GitlabAuthService.getAccessToken', () => {
   it('keeps a server error retryable', async () => {
     const expiring = credentials({ expiresAt: Date.now() + 60_000 });
     const { service, context } = setup(expiring);
-    request.mockRejectedValue(new ProviderHttpError('responded 502', 502));
+    request.mockRejectedValue(providerError('responded 502', 502));
 
     await expect(service.getAccessToken(context(expiring))).rejects.toMatchObject({ status: 502 });
   });

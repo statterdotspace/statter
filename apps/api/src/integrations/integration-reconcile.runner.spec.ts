@@ -6,7 +6,7 @@ import {
   IntegrationConnectionStatus,
   IntegrationProvider,
 } from '@statter/database';
-import { ProviderHttpError } from '../core/lib/safe-http';
+import { providerError } from '../core/lib/safe-http';
 import { IncidentEventService } from '../incident/incident-event.service';
 import { IntegrationReconcileRunner } from './integration-reconcile.runner';
 import { IssueTrackerRegistry } from './issue-tracker.registry';
@@ -88,7 +88,7 @@ describe('IntegrationReconcileRunner', () => {
     const { runner, provider, externalIssueService } = setup();
     externalIssueService.findDueForReconcile.mockResolvedValue([link('1'), link('2')]);
     provider.getIssueState
-      .mockRejectedValueOnce(new ProviderHttpError('responded 404', 404))
+      .mockRejectedValueOnce(providerError('responded 404', 404))
       .mockResolvedValueOnce({ state: 'open', assignee: null });
 
     await runner.handleTick();
@@ -105,7 +105,7 @@ describe('IntegrationReconcileRunner', () => {
   it('parks the connection on 401 and stops asking the tracker', async () => {
     const { runner, provider, externalIssueService, connectionService } = setup();
     externalIssueService.findDueForReconcile.mockResolvedValue([link('1'), link('2')]);
-    provider.getIssueState.mockRejectedValue(new ProviderHttpError('responded 401', 401));
+    provider.getIssueState.mockRejectedValue(providerError('responded 401', 401));
 
     await runner.handleTick();
 

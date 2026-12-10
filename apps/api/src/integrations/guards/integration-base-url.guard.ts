@@ -1,7 +1,7 @@
 import { BadRequestException, CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { IntegrationProvider } from '@statter/database';
 import { RequestContext } from '../../core/types/request-context.types';
-import { assertPublicUrl, UnsafeUrlError } from '../../core/lib/safe-http';
+import { assertPublicUrl, isUnsafeUrlError } from '../../core/lib/safe-http';
 import { normalizeBaseUrl } from '../lib/integration-hosts';
 
 @Injectable()
@@ -23,7 +23,7 @@ export class IntegrationBaseUrlGuard implements CanActivate {
     try {
       await assertPublicUrl(baseUrl);
     } catch (error) {
-      if (error instanceof UnsafeUrlError) {
+      if (isUnsafeUrlError(error)) {
         throw new BadRequestException(`baseUrl is not allowed: ${error.message}`);
       }
       throw error;

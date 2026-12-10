@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from 'crypto';
-import { ProviderHttpError, safeRequest } from '../../../core/lib/safe-http';
+import { providerError, safeRequest } from '../../../core/lib/safe-http';
 import { RedisService } from '../../../core/modules/redis/redis.service';
 import { ProviderContext } from '../issue-tracker-provider.interface';
 import {
@@ -86,7 +86,7 @@ describe('GithubAppService installation tokens', () => {
 
   it('reports a vanished installation as a rejected credential', async () => {
     const { service } = setup();
-    request.mockRejectedValue(new ProviderHttpError('responded 404', 404));
+    request.mockRejectedValue(providerError('responded 404', 404));
 
     await expect(service.getInstallationToken(context)).rejects.toMatchObject({ status: 401 });
   });

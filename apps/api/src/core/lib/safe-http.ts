@@ -2,6 +2,7 @@ import { BlockList, isIP, type LookupFunction } from 'net';
 import { lookup as dnsLookup } from 'dns';
 import { lookup as dnsLookupAsync } from 'dns/promises';
 import { Agent as HttpsAgent } from 'https';
+import { HttpException, HttpStatus } from '@nestjs/common';
 import axios, { AxiosError, type AxiosRequestConfig, type AxiosResponse } from 'axios';
 
 const REQUEST_TIMEOUT_MS = 10_000;
@@ -71,7 +72,60 @@ export const isBlockedAddress = (address: string): boolean => {
   return blockedRanges.check(normalized, family === 4 ? 'ipv4' : 'ipv6');
 };
 
-export class UnsafeUrlError extends Error {}
+export const SafeHttpErrorCode = {
+  PROVIDER_ERROR: 'provider_error',
+  UNSAFE_URL: 'unsafe_url',
+} as const;
+
+interface SafeHttpErrorBody {
+  code: (typeof SafeHttpErrorCode)[keyof typeof SafeHttpErrorCode];
+  message: string;
+  providerStatus?: number | null;
+  retryAfterSeconds?: number | null;
+}
+
+const hasCode = (error: unknown, code: SafeHttpErrorBody['code']): error is HttpException => {
+  if (!(error instanceof HttpException)) return false;
+  const response = error.getResponse();
+  return typeof response === 'object' && (response as { code?: unknown }).code === code;
+};
+
+export const isUnsafeUrlError = (error: unknown): error is HttpException =>
+  hasCode(error, SafeHttpErrorCode.UNSAFE_URL);
+
+export const isProviderError = (error: unknown): error is HttpException =>
+  hasCode(error, SafeHttpErrorCode.PROVIDER_ERROR);
+
+export const unsafeUrlError = (message: string): HttpException =>
+  new HttpException(
+    { code: SafeHttpErrorCode.UNSAFE_URL, message },
+    HttpStatus.UNPROCESSABLE_ENTITY
+  );
+
+export const providerError = (
+  message: string,
+  status: number | null,
+  retryAfterSeconds: number | null = null
+): HttpException =>
+  new HttpException(
+    {
+      code: SafeHttpErrorCode.PROVIDER_ERROR,
+      message,
+      providerStatus: status,
+      retryAfterSeconds,
+    },
+    status ?? HttpStatus.BAD_GATEWAY
+  );
+
+export const getProviderStatus = (error: unknown): number | null =>
+  isProviderError(error)
+    ? ((error.getResponse() as SafeHttpErrorBody).providerStatus ?? null)
+    : null;
+
+export const getRetryAfterSeconds = (error: unknown): number | null =>
+  isProviderError(error)
+    ? ((error.getResponse() as SafeHttpErrorBody).retryAfterSeconds ?? null)
+    : null;
 
 export const UNSAFE_DESTINATION_MESSAGE = 'Destination is not reachable or not allowed';
 
@@ -85,19 +139,19 @@ export const parseSafeUrl = (value: string): URL => {
   try {
     url = new URL(value);
   } catch {
-    throw new UnsafeUrlError('Not a valid URL');
+    throw unsafeUrlError('Not a valid URL');
   }
 
   if (url.protocol !== 'https:') {
-    throw new UnsafeUrlError('Only https URLs are allowed');
+    throw unsafeUrlError('Only https URLs are allowed');
   }
   if (url.username || url.password) {
-    throw new UnsafeUrlError('URLs with credentials are not allowed');
+    throw unsafeUrlError('URLs with credentials are not allowed');
   }
 
   const host = unbracket(url.hostname);
   if (!ALLOWED_PORTS.has(url.port) || (isIP(host) && isBlockedAddress(host))) {
-    throw new UnsafeUrlError(UNSAFE_DESTINATION_MESSAGE);
+    throw unsafeUrlError(UNSAFE_DESTINATION_MESSAGE);
   }
 
   return url;
@@ -114,11 +168,11 @@ export const assertPublicUrl = async (value: string): Promise<URL> => {
       (entry) => entry.address
     );
   } catch {
-    throw new UnsafeUrlError(UNSAFE_DESTINATION_MESSAGE);
+    throw unsafeUrlError(UNSAFE_DESTINATION_MESSAGE);
   }
 
   if (!addresses.length || addresses.some(isBlockedAddress)) {
-    throw new UnsafeUrlError(UNSAFE_DESTINATION_MESSAGE);
+    throw unsafeUrlError(UNSAFE_DESTINATION_MESSAGE);
   }
 
   return url;
@@ -136,7 +190,7 @@ export const safeLookup: LookupFunction = (hostname, options, callback) => {
     const chosen = wanted[0] ?? list[0];
 
     if (!chosen || list.some((entry) => isBlockedAddress(entry.address))) {
-      callback(new UnsafeUrlError(UNSAFE_DESTINATION_MESSAGE), '', 0);
+      callback(unsafeUrlError(UNSAFE_DESTINATION_MESSAGE), '', 0);
       return;
     }
 
@@ -150,16 +204,6 @@ export const safeLookup: LookupFunction = (hostname, options, callback) => {
 };
 
 const safeAgent = new HttpsAgent({ keepAlive: true, lookup: safeLookup });
-
-export class ProviderHttpError extends Error {
-  constructor(
-    message: string,
-    readonly status: number | null,
-    readonly retryAfterSeconds: number | null = null
-  ) {
-    super(message);
-  }
-}
 
 const parseRetryAfter = (value: unknown): number | null => {
   if (typeof value !== 'string' && typeof value !== 'number') return null;
@@ -203,7 +247,7 @@ export const safeRequest = async <T>(config: SafeRequestConfig): Promise<AxiosRe
     return await axios.request<T>(request);
   } catch (error) {
     if (error instanceof AxiosError) {
-      if (error.cause instanceof UnsafeUrlError) throw error.cause;
+      if (isUnsafeUrlError(error.cause)) throw error.cause;
 
       const headers = error.response?.headers ?? {};
       const retryAfterHeader = parseRetryAfter(headers['retry-after']);
@@ -217,13 +261,13 @@ export const safeRequest = async <T>(config: SafeRequestConfig): Promise<AxiosRe
         (isRateLimited && Number.isFinite(resetAt) && resetAt > 0
           ? Math.max(0, Math.round(resetAt - Date.now() / 1000))
           : null);
-      throw new ProviderHttpError(
+      throw providerError(
         status ? `${label} responded ${status}` : `${label} failed: network error`,
         status,
         retryAfter
       );
     }
-    if (error instanceof UnsafeUrlError) throw error;
-    throw new ProviderHttpError(`${label} failed`, null);
+    if (isUnsafeUrlError(error)) throw error;
+    throw providerError(`${label} failed`, null);
   }
 };

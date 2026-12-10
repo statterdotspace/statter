@@ -25,7 +25,7 @@ import { AuditLogAction } from '../../audit-log/constants/audit-log-actions.cons
 import { AUDIT_RECORD_EVENT } from '../../audit-log/events/audit-record.event';
 import { buildAuditEvent } from '../../audit-log/helpers/build-audit-event';
 import { getIntegrationCapabilities } from '../../billing/helpers/get-integration-capabilities';
-import { ProviderHttpError } from '../../core/lib/safe-http';
+import { getProviderStatus } from '../../core/lib/safe-http';
 import { CurrentWorkspace } from '../../workspace/decorators/current-workspace.decorator';
 import { WorkspaceExistsGuard } from '../../workspace/guards/workspace-exists.guard';
 import { WorkspaceMemberGuard } from '../../workspace/guards/workspace-member.guard';
@@ -154,9 +154,8 @@ export class IntegrationAppCallbackController {
     const verified = await this.githubApp
       .verifyInstallation(context, installationId)
       .catch((error) => {
-        const isRefusal =
-          error instanceof ProviderHttpError &&
-          (error.status === 404 || error.status === 401 || error.status === 403);
+        const status = getProviderStatus(error);
+        const isRefusal = status === 404 || status === 401 || status === 403;
         throw new HttpException(
           isRefusal
             ? IntegrationCallbackErrorCode.INSTALLATION_NOT_OWNED

@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { isString } from 'class-validator';
 import { Request, Response } from 'express';
+import { isProviderError, isUnsafeUrlError } from '../lib/safe-http';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -16,13 +17,18 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const request = ctx.getRequest<Request>();
     const isProduction = process.env.NODE_ENV === 'production';
 
-    const statusCode =
-      exception instanceof HttpException
-        ? exception.getStatus()
-        : HttpStatus.INTERNAL_SERVER_ERROR;
+    const outward =
+      exception instanceof HttpException &&
+      !isProviderError(exception) &&
+      !isUnsafeUrlError(exception)
+        ? exception
+        : null;
 
-    const error =
-      exception instanceof HttpException ? exception.getResponse() : null;
+    const statusCode = outward
+      ? outward.getStatus()
+      : HttpStatus.INTERNAL_SERVER_ERROR;
+
+    const error = outward ? outward.getResponse() : null;
 
     const fallbackMessage =
       !isProduction && exception instanceof Error

@@ -1,5 +1,5 @@
 import { IntegrationAuthVariant } from '@statter/database';
-import { ProviderHttpError, safeRequest } from '../../../core/lib/safe-http';
+import { providerError, safeRequest } from '../../../core/lib/safe-http';
 import { ProviderContext } from '../issue-tracker-provider.interface';
 import { GithubAppService } from './github-app.service';
 import { GithubIssueTrackerProvider } from './github.issue-tracker-provider';
@@ -105,7 +105,7 @@ describe('GithubIssueTrackerProvider with a GitHub App', () => {
     const { provider, app } = setup();
     app.getInstallationToken.mockResolvedValueOnce('ghs_stale').mockResolvedValueOnce('ghs_fresh');
     request
-      .mockRejectedValueOnce(new ProviderHttpError('responded 401', 401))
+      .mockRejectedValueOnce(providerError('responded 401', 401))
       .mockResolvedValueOnce({ data: { full_name: 'acme/api', private: true } });
 
     await expect(provider.describeContainer(appContext, 'acme/api')).resolves.toMatchObject({
@@ -120,7 +120,7 @@ describe('GithubIssueTrackerProvider with a GitHub App', () => {
 
   it('gives up after a second 401 so the delivery can park the connection', async () => {
     const { provider } = setup();
-    request.mockRejectedValue(new ProviderHttpError('responded 401', 401));
+    request.mockRejectedValue(providerError('responded 401', 401));
 
     await expect(provider.describeContainer(appContext, 'acme/api')).rejects.toMatchObject({
       status: 401,
@@ -130,7 +130,7 @@ describe('GithubIssueTrackerProvider with a GitHub App', () => {
 
   it('does not retry other failures', async () => {
     const { provider, app } = setup();
-    request.mockRejectedValue(new ProviderHttpError('responded 500', 500));
+    request.mockRejectedValue(providerError('responded 500', 500));
 
     await expect(provider.describeContainer(appContext, 'acme/api')).rejects.toMatchObject({
       status: 500,

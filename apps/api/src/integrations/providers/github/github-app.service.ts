@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ProviderHttpError, safeRequest } from '../../../core/lib/safe-http';
+import { getProviderStatus, providerError, safeRequest } from '../../../core/lib/safe-http';
 import { RedisService } from '../../../core/modules/redis/redis.service';
 import { ProviderContext } from '../issue-tracker-provider.interface';
 import { getGithubApiUrl } from './github-api-url';
@@ -52,7 +52,7 @@ export class GithubAppService {
 
   async getInstallationToken(context: ProviderContext, forceRefresh = false): Promise<string> {
     const { connectionId } = context;
-    if (!connectionId) throw new ProviderHttpError('Missing connection', 401);
+    if (!connectionId) throw providerError('Missing connection', 401);
 
     const cacheKey = installationTokenCacheKey(connectionId);
     if (!forceRefresh) {
@@ -70,8 +70,8 @@ export class GithubAppService {
       await this.redisService.set(cacheKey, data.token, INSTALLATION_TOKEN_TTL_MS);
       return data.token;
     } catch (error) {
-      if (error instanceof ProviderHttpError && error.status === 404) {
-        throw new ProviderHttpError('GitHub App installation not found', 401);
+      if (getProviderStatus(error) === 404) {
+        throw providerError('GitHub App installation not found', 401);
       }
       throw error;
     }
@@ -101,7 +101,7 @@ export class GithubAppService {
     const { appId, slug } = context.credentials;
 
     if (!installation.account || String(installation.app_id) !== appId) {
-      throw new ProviderHttpError('Installation does not belong to this app', 404);
+      throw providerError('Installation does not belong to this app', 404);
     }
 
     const token = await this.getInstallationToken(
@@ -128,12 +128,12 @@ export class GithubAppService {
 
   private signJwt(context: ProviderContext): string {
     const { appId, privateKey } = context.credentials;
-    if (!appId || !privateKey) throw new ProviderHttpError('GitHub App is not configured', 401);
+    if (!appId || !privateKey) throw providerError('GitHub App is not configured', 401);
     return signGithubAppJwt(appId, privateKey);
   }
 
   private requireInstallationId(context: ProviderContext): string {
-    if (!context.externalAccountId) throw new ProviderHttpError('GitHub App is not installed', 401);
+    if (!context.externalAccountId) throw providerError('GitHub App is not installed', 401);
     return context.externalAccountId;
   }
 }

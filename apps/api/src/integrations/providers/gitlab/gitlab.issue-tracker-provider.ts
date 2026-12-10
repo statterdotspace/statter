@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { IntegrationAuthVariant, IntegrationProvider } from '@statter/database';
-import { ProviderHttpError, safeRequest, SafeRequestConfig } from '../../../core/lib/safe-http';
+import {
+  getProviderStatus,
+  providerError,
+  safeRequest,
+  SafeRequestConfig,
+} from '../../../core/lib/safe-http';
 import { getGitlabApiUrl, GITLAB_PROJECT_PATTERN } from '../../lib/gitlab-oauth';
 import {
   ConnectionIdentity,
@@ -48,14 +53,14 @@ interface GitlabIssue {
 
 export const parseGitlabProject = (containerId: string): string => {
   if (!GITLAB_PROJECT_PATTERN.test(containerId)) {
-    throw new ProviderHttpError('Not a GitLab project (expected group/project)', 422);
+    throw providerError('Not a GitLab project (expected group/project)', 422);
   }
   return containerId;
 };
 
 export const parseGitlabIssueKey = (externalKey: string): { project: string; iid: number } => {
   const match = /^(.+)#(\d+)$/.exec(externalKey);
-  if (!match) throw new ProviderHttpError('Not a GitLab issue reference', 422);
+  if (!match) throw providerError('Not a GitLab issue reference', 422);
   return { project: parseGitlabProject(match[1]), iid: Number(match[2]) };
 };
 
@@ -65,10 +70,7 @@ const assertInGroups = (context: ProviderContext, project: string): void => {
   const groups = context.settings.groups ?? [];
   const path = project.toLowerCase();
   if (groups.length > 0 && !groups.some((group) => path.startsWith(`${group.toLowerCase()}/`))) {
-    throw new ProviderHttpError(
-      'This project is outside the groups the connection is limited to',
-      422
-    );
+    throw providerError('This project is outside the groups the connection is limited to', 422);
   }
 };
 
@@ -296,7 +298,7 @@ export class GitlabIssueTrackerProvider implements IIssueTrackerProvider {
   }
 
   private hookId(value: string): string {
-    if (!/^\d{1,20}$/.test(value)) throw new ProviderHttpError('Invalid webhook id', 422);
+    if (!/^\d{1,20}$/.test(value)) throw providerError('Invalid webhook id', 422);
     return value;
   }
 
@@ -330,7 +332,7 @@ export class GitlabIssueTrackerProvider implements IIssueTrackerProvider {
     try {
       return await send(token);
     } catch (error) {
-      if (!(error instanceof ProviderHttpError) || error.status !== 401) throw error;
+      if (getProviderStatus(error) !== 401) throw error;
       return send(await this.gitlabAuth.getAccessToken(context, token));
     }
   }

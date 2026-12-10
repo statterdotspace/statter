@@ -1,4 +1,4 @@
-import { ProviderHttpError, UnsafeUrlError } from '../../core/lib/safe-http';
+import { providerError, unsafeUrlError } from '../../core/lib/safe-http';
 import {
   clampRateLimitDelayMs,
   classifyDeliveryFailure,
@@ -13,11 +13,7 @@ import {
 } from './delivery-retry';
 
 const httpError = (status: number | null, retryAfter: number | null = null) =>
-  new ProviderHttpError(
-    `POST api.github.com/repos/a/b/issues responded ${status}`,
-    status,
-    retryAfter
-  );
+  providerError(`POST api.github.com/repos/a/b/issues responded ${status}`, status, retryAfter);
 
 describe('getBackoffDelayMs', () => {
   it('walks 30s, 2m, 10m, 30m, 2h, 6h and stays at 6h', () => {
@@ -81,7 +77,7 @@ describe('classifyDeliveryFailure', () => {
 
   it('treats network errors as retryable and blocked URLs as final', () => {
     expect(classifyDeliveryFailure(new Error('socket hang up'), 1).action).toBe('retry');
-    expect(classifyDeliveryFailure(new UnsafeUrlError('private'), 1).action).toBe('dead');
+    expect(classifyDeliveryFailure(unsafeUrlError('private'), 1).action).toBe('dead');
   });
 });
 
@@ -94,6 +90,6 @@ describe('describeDeliveryError', () => {
   });
 
   it('truncates to 1000 characters', () => {
-    expect(describeDeliveryError(new ProviderHttpError('x'.repeat(5000), 500)).length).toBe(1000);
+    expect(describeDeliveryError(providerError('x'.repeat(5000), 500)).length).toBe(1000);
   });
 });

@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { IntegrationAuthVariant, IntegrationProvider } from '@statter/database';
-import { ProviderHttpError, safeRequest, SafeRequestConfig } from '../../../core/lib/safe-http';
+import {
+  getProviderStatus,
+  providerError,
+  safeRequest,
+  SafeRequestConfig,
+} from '../../../core/lib/safe-http';
 import {
   ConnectionIdentity,
   CreateIssueInput,
@@ -51,17 +56,17 @@ interface RepoRef {
 export const parseGithubRepo = (containerId: string): RepoRef => {
   const [owner, repo, ...rest] = containerId.split('/');
   if (rest.length || !owner || !repo || !REPO_PART.test(owner) || !REPO_PART.test(repo)) {
-    throw new ProviderHttpError('Not a GitHub repository (expected owner/repo)', 422);
+    throw providerError('Not a GitHub repository (expected owner/repo)', 422);
   }
   if (owner === '.' || owner === '..' || repo === '.' || repo === '..') {
-    throw new ProviderHttpError('Not a GitHub repository (expected owner/repo)', 422);
+    throw providerError('Not a GitHub repository (expected owner/repo)', 422);
   }
   return { owner, repo };
 };
 
 export const parseGithubIssueKey = (externalKey: string): RepoRef & { number: number } => {
   const match = /^(.+)#(\d+)$/.exec(externalKey);
-  if (!match) throw new ProviderHttpError('Not a GitHub issue reference', 422);
+  if (!match) throw providerError('Not a GitHub issue reference', 422);
   return { ...parseGithubRepo(match[1]), number: Number(match[2]) };
 };
 
@@ -239,7 +244,7 @@ export class GithubIssueTrackerProvider implements IIssueTrackerProvider {
     try {
       return await send(await this.githubApp.getInstallationToken(context));
     } catch (error) {
-      if (!(error instanceof ProviderHttpError) || error.status !== 401) throw error;
+      if (getProviderStatus(error) !== 401) throw error;
       await this.githubApp.invalidateToken(context.connectionId ?? '');
       return send(await this.githubApp.getInstallationToken(context, true));
     }

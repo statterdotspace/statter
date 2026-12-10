@@ -1,9 +1,15 @@
+import { HttpException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import axios, { AxiosError, AxiosHeaders, type InternalAxiosRequestConfig } from 'axios';
 import {
   assertPublicUrl,
   isBlockedAddress,
   parseSafeUrl,
-  ProviderHttpError,
+  getProviderStatus,
+  getRetryAfterSeconds,
+  isProviderError,
+  isUnsafeUrlError,
+  providerError,
+  unsafeUrlError,
   safeRequest,
   UNSAFE_DESTINATION_MESSAGE,
 } from './safe-http';
@@ -124,10 +130,9 @@ describe('safeRequest', () => {
       (caught: unknown) => caught
     );
 
-    expect(error).toBeInstanceOf(ProviderHttpError);
-    expect((error as ProviderHttpError).status).toBe(429);
-    if (retryAfter !== null)
-      expect((error as ProviderHttpError).retryAfterSeconds).toBe(retryAfter);
+    expect(isProviderError(error)).toBe(true);
+    expect(getProviderStatus(error)).toBe(429);
+    if (retryAfter !== null) expect(getRetryAfterSeconds(error)).toBe(retryAfter);
   });
 
   it('keeps a plain 403 a 403 and never carries the body', async () => {
@@ -135,9 +140,9 @@ describe('safeRequest', () => {
 
     const error = (await safeRequest({ method: 'GET', url: 'https://api.github.com/user' }).catch(
       (caught: unknown) => caught
-    )) as ProviderHttpError;
+    )) as HttpException;
 
-    expect(error.status).toBe(403);
+    expect(getProviderStatus(error)).toBe(403);
     expect(error.message).not.toContain('secret body');
   });
 
@@ -149,9 +154,49 @@ describe('safeRequest', () => {
 
     const error = (await safeRequest({ method: 'GET', url: 'https://api.github.com/user' }).catch(
       (caught: unknown) => caught
-    )) as ProviderHttpError;
+    )) as HttpException;
 
-    expect(error.status).toBeNull();
+    expect(getProviderStatus(error)).toBeNull();
+    expect(error.getStatus()).toBe(502);
     expect(error.message).not.toContain('ECONNREFUSED');
+  });
+});
+
+describe('error type guards', () => {
+  it('recognise only the errors made by the factories', () => {
+    const provider = providerError('responded 404', 404, 30);
+    const unsafe = unsafeUrlError('blocked');
+
+    expect(isProviderError(provider)).toBe(true);
+    expect(isUnsafeUrlError(provider)).toBe(false);
+    expect(isUnsafeUrlError(unsafe)).toBe(true);
+    expect(isProviderError(unsafe)).toBe(false);
+    expect(getProviderStatus(provider)).toBe(404);
+    expect(getRetryAfterSeconds(provider)).toBe(30);
+    expect(provider.message).toBe('responded 404');
+    expect(unsafe.getStatus()).toBe(422);
+  });
+
+  it('keep a network failure apart from a 502 answered by the provider', () => {
+    expect(getProviderStatus(providerError('network error', null))).toBeNull();
+    expect(getProviderStatus(providerError('responded 502', 502))).toBe(502);
+  });
+
+  it.each([
+    ['a Nest exception', new UnauthorizedException()],
+    ['a Nest exception with an object body', new NotFoundException('Workspace not found')],
+    ['an HttpException with a string body', new HttpException('provider_error', 401)],
+    [
+      'an HttpException with a look-alike code only in the message',
+      new HttpException({ message: 'unsafe_url' }, 400),
+    ],
+    ['a plain Error', new Error('provider_error')],
+    ['a string', 'provider_error'],
+    ['null', null],
+  ])('do not match %s', (_case, error) => {
+    expect(isProviderError(error)).toBe(false);
+    expect(isUnsafeUrlError(error)).toBe(false);
+    expect(getProviderStatus(error)).toBeNull();
+    expect(getRetryAfterSeconds(error)).toBeNull();
   });
 });

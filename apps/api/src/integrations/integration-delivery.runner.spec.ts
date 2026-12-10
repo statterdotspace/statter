@@ -9,7 +9,7 @@ import {
   IntegrationProvider,
 } from '@statter/database';
 import { parseKeyring } from '@statter/utils';
-import { ProviderHttpError } from '../core/lib/safe-http';
+import { providerError } from '../core/lib/safe-http';
 import { IncidentEventService } from '../incident/incident-event.service';
 import { AUTO_CREATE_CAP_PER_HOUR, IntegrationDeliveryRunner } from './integration-delivery.runner';
 import { IssueTrackerRegistry } from './issue-tracker.registry';
@@ -259,7 +259,7 @@ describe('IntegrationDeliveryRunner', () => {
   it('records a dead create on the timeline without the response body', async () => {
     const { run, provider, incidentEventService, connectionService, lastUpdate } = setup();
     provider.createIssue.mockRejectedValue(
-      new ProviderHttpError('POST api.github.com/repos/acme/api/issues responded 422', 422)
+      providerError('POST api.github.com/repos/acme/api/issues responded 422', 422)
     );
 
     await run(delivery());
@@ -279,7 +279,7 @@ describe('IntegrationDeliveryRunner', () => {
 
   it('parks the connection on 401 without spending the attempt', async () => {
     const { run, provider, connectionService, lastUpdate } = setup();
-    provider.createIssue.mockRejectedValue(new ProviderHttpError('responded 401', 401));
+    provider.createIssue.mockRejectedValue(providerError('responded 401', 401));
 
     await run(delivery({ attempts: 3 }));
 
@@ -292,9 +292,7 @@ describe('IntegrationDeliveryRunner', () => {
 
   it('clamps a huge Retry-After to an hour and hands the attempt back', async () => {
     const { run, provider, lastUpdate } = setup();
-    provider.createIssue.mockRejectedValue(
-      new ProviderHttpError('responded 429', 429, 7 * 24 * 3600)
-    );
+    provider.createIssue.mockRejectedValue(providerError('responded 429', 429, 7 * 24 * 3600));
 
     const before = Date.now();
     await run(delivery({ attempts: 2 }));
@@ -308,7 +306,7 @@ describe('IntegrationDeliveryRunner', () => {
 
   it('gives up rate-limited reschedules after a day', async () => {
     const { run, provider, lastUpdate } = setup();
-    provider.createIssue.mockRejectedValue(new ProviderHttpError('responded 429', 429, 60));
+    provider.createIssue.mockRejectedValue(providerError('responded 429', 429, 60));
 
     await run(delivery({ createdAt: new Date(Date.now() - 25 * 60 * 60_000) }));
 
@@ -383,7 +381,7 @@ describe('IntegrationDeliveryRunner', () => {
     it('remembers the posted comment when only the close fails', async () => {
       const { run, provider, externalIssueService, deliveryService } = setup();
       externalIssueService.findByIncidentIdAndTargetId.mockResolvedValue(link);
-      provider.closeIssue.mockRejectedValue(new ProviderHttpError('responded 502', 502));
+      provider.closeIssue.mockRejectedValue(providerError('responded 502', 502));
 
       await run(resolve());
 

@@ -1,7 +1,7 @@
 import { parseKeyring } from '@statter/utils';
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ProviderHttpError, safeRequest } from '../../../core/lib/safe-http';
+import { getProviderStatus, providerError, safeRequest } from '../../../core/lib/safe-http';
 import { RedisService } from '../../../core/modules/redis/redis.service';
 import { getGitlabWebUrl } from '../../lib/gitlab-oauth';
 import { openCredentials, sealCredentials } from '../../lib/integration-secrets';
@@ -84,7 +84,7 @@ export class GitlabAuthService {
     if (!rejectedToken && isFresh(credentials)) return credentials.accessToken as string;
 
     const { connectionId, workspaceId } = context;
-    if (!connectionId || !workspaceId) throw new ProviderHttpError('Missing connection', 401);
+    if (!connectionId || !workspaceId) throw providerError('Missing connection', 401);
 
     const stale = rejectedToken ?? credentials.accessToken;
     const lockKey = refreshLockKey(connectionId);
@@ -109,7 +109,7 @@ export class GitlabAuthService {
     current: IntegrationCredentials
   ): Promise<string> {
     if (!current.refreshToken || !current.appId || !current.clientSecret) {
-      throw new ProviderHttpError('GitLab application is not authorized', 401);
+      throw providerError('GitLab application is not authorized', 401);
     }
 
     let tokens: GitlabTokens;
@@ -121,9 +121,9 @@ export class GitlabAuthService {
         grant_type: 'refresh_token',
       });
     } catch (error) {
-      const status = error instanceof ProviderHttpError ? error.status : null;
+      const status = getProviderStatus(error);
       if (status === 400 || status === 401 || status === 403) {
-        throw new ProviderHttpError('GitLab rejected the refresh token', 401);
+        throw providerError('GitLab rejected the refresh token', 401);
       }
       throw error;
     }
@@ -155,7 +155,7 @@ export class GitlabAuthService {
     }
 
     this.logger.warn(`Token refresh of connection=${connectionId} is taking too long`);
-    throw new ProviderHttpError('GitLab token refresh in progress', null);
+    throw providerError('GitLab token refresh in progress', null);
   }
 
   private async readCredentials(
@@ -166,7 +166,7 @@ export class GitlabAuthService {
       connectionId,
       workspaceId
     );
-    if (!connection) throw new ProviderHttpError('Connection not found', 401);
+    if (!connection) throw providerError('Connection not found', 401);
 
     return openCredentials(
       connection.credentials,
@@ -185,7 +185,7 @@ export class GitlabAuthService {
     });
 
     if (!data.access_token || !data.refresh_token) {
-      throw new ProviderHttpError('GitLab returned no tokens', 401);
+      throw providerError('GitLab returned no tokens', 401);
     }
 
     return {

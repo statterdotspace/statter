@@ -1,4 +1,9 @@
-import { ProviderHttpError, UnsafeUrlError } from '../../core/lib/safe-http';
+import {
+  getProviderStatus,
+  getRetryAfterSeconds,
+  isProviderError,
+  isUnsafeUrlError,
+} from '../../core/lib/safe-http';
 
 export const DELIVERY_BACKOFF_MS = [
   30_000,
@@ -49,13 +54,12 @@ export const classifyDeliveryFailure = (
   attempts: number,
   maxAttempts: number = DELIVERY_MAX_ATTEMPTS
 ): DeliveryFailureDecision => {
-  if (error instanceof UnsafeUrlError) return { action: 'dead' };
+  if (isUnsafeUrlError(error)) return { action: 'dead' };
 
-  const status = error instanceof ProviderHttpError ? error.status : null;
+  const status = getProviderStatus(error);
 
   if (status === 429) {
-    const retryAfter = error instanceof ProviderHttpError ? error.retryAfterSeconds : null;
-    return { action: 'reschedule', delayMs: clampRateLimitDelayMs(retryAfter) };
+    return { action: 'reschedule', delayMs: clampRateLimitDelayMs(getRetryAfterSeconds(error)) };
   }
 
   if (status === 401) return { action: 'reauth' };
@@ -70,7 +74,7 @@ export const classifyDeliveryFailure = (
 
 export const describeDeliveryError = (error: unknown): string => {
   const message =
-    error instanceof ProviderHttpError || error instanceof UnsafeUrlError
+    isProviderError(error) || isUnsafeUrlError(error)
       ? error.message
       : error instanceof Error
         ? `Unexpected error: ${error.name}`
@@ -78,5 +82,4 @@ export const describeDeliveryError = (error: unknown): string => {
   return message.slice(0, LAST_ERROR_MAX_LENGTH);
 };
 
-export const getErrorStatus = (error: unknown): number | null =>
-  error instanceof ProviderHttpError ? error.status : null;
+export const getErrorStatus = (error: unknown): number | null => getProviderStatus(error);
