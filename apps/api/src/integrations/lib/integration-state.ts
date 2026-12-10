@@ -14,14 +14,6 @@ export interface IntegrationStatePayload {
   purpose: IntegrationStatePurpose;
 }
 
-export type StateFailure = 'malformed' | 'signature' | 'expired' | 'replayed';
-
-export class InvalidStateError extends Error {
-  constructor(readonly reason: StateFailure) {
-    super(`Invalid state: ${reason}`);
-  }
-}
-
 export const newStateNonce = (): string => randomBytes(16).toString('base64url');
 
 const sign = (body: string, key: Buffer): string =>
@@ -36,10 +28,10 @@ export const verifyState = (
   state: string,
   key: Buffer,
   nowMs: number = Date.now()
-): IntegrationStatePayload => {
+): IntegrationStatePayload | null => {
   const [body, signature, extra] = state.split('.');
-  if (!body || !signature || extra !== undefined) throw new InvalidStateError('malformed');
-  if (!safeEqual(signature, sign(body, key))) throw new InvalidStateError('signature');
+  if (!body || !signature || extra !== undefined) return null;
+  if (!safeEqual(signature, sign(body, key))) return null;
 
   let payload: IntegrationStatePayload;
   try {
@@ -47,7 +39,7 @@ export const verifyState = (
       Buffer.from(body, 'base64url').toString('utf8')
     ) as IntegrationStatePayload;
   } catch {
-    throw new InvalidStateError('malformed');
+    return null;
   }
 
   const isComplete = [
@@ -57,9 +49,8 @@ export const verifyState = (
     payload.nonce,
     payload.purpose,
   ].every((value) => typeof value === 'string' && value.length > 0);
-  if (!isComplete || typeof payload.expiresAt !== 'number')
-    throw new InvalidStateError('malformed');
-  if (payload.expiresAt <= nowMs) throw new InvalidStateError('expired');
+  if (!isComplete || typeof payload.expiresAt !== 'number') return null;
+  if (payload.expiresAt <= nowMs) return null;
 
   return payload;
 };

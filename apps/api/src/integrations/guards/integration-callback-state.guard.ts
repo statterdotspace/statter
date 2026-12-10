@@ -3,7 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { RequestContext } from '../../core/types/request-context.types';
 import { INTEGRATION_STATE_PURPOSE_KEY } from '../constants/integration-callback.constants';
 import { IntegrationCallbackError } from '../lib/integration-callback-error';
-import { IntegrationStatePurpose, InvalidStateError } from '../lib/integration-state';
+import { IntegrationStatePurpose } from '../lib/integration-state';
 import { IntegrationStateService } from '../services/integration-state.service';
 
 @Injectable()
@@ -29,15 +29,8 @@ export class IntegrationCallbackStateGuard implements CanActivate {
         context.getHandler()
       ) ?? [];
 
-    let payload: Awaited<ReturnType<IntegrationStateService['consume']>>;
-    try {
-      payload = await this.stateService.consume(state);
-    } catch (error) {
-      if (error instanceof InvalidStateError) {
-        throw new IntegrationCallbackError('state_invalid', 400);
-      }
-      throw error;
-    }
+    const payload = await this.stateService.consume(state);
+    if (!payload) throw new IntegrationCallbackError('state_invalid', 400);
 
     if (!purposes.includes(payload.purpose))
       throw new IntegrationCallbackError('state_invalid', 400);

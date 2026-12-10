@@ -42,20 +42,17 @@ const TICK_DEADLINE_MS = 200_000;
 export const AUTO_CREATE_CAP_PER_HOUR = 10;
 const HOUR_MS = 60 * 60_000;
 
-class UndeliverableError extends Error {
-  constructor(
-    message: string,
-    readonly timelineMessage?: string
-  ) {
-    super(message);
-  }
-}
+type DeliveryOutcome =
+  | { status: 'done'; externalRef: string | null }
+  | { status: 'wait'; retryAt: Date }
+  | { status: 'dead'; reason: string; timelineMessage?: string };
 
-class WaitForCreateSignal extends Error {
-  constructor(readonly createNextAttemptAt: Date) {
-    super('Waiting for the issue to be created');
-  }
-}
+const done = (externalRef: string | null): DeliveryOutcome => ({ status: 'done', externalRef });
+const dead = (reason: string, timelineMessage?: string): DeliveryOutcome => ({
+  status: 'dead',
+  reason,
+  timelineMessage,
+});
 
 @Injectable()
 export class IntegrationDeliveryRunner {
@@ -156,28 +153,85 @@ export class IntegrationDeliveryRunner {
       : null;
 
     try {
-      if (!provider) throw new UndeliverableError('This issue tracker is not supported');
-      if (!target) throw new UndeliverableError('The target was removed');
-
-      const context = buildProviderContext(connection, keyring);
-      const externalRef = await this.perform(
+      const outcome = await this.resolveOutcome(
         delivery,
         attempts,
         connection,
         target,
         provider,
-        context
+        keyring
       );
-      await this.deliveryService.updateById(delivery.id, {
-        status: IntegrationDeliveryStatus.SUCCEEDED,
-        externalRef,
-        lockedUntil: null,
-        lastError: null,
-        lastStatusCode: null,
-        completedAt: new Date(),
-      });
+      await this.applyOutcome(delivery, attempts, outcome, target, provider);
     } catch (error) {
       await this.handleFailure(delivery, attempts, connection, target, provider, error);
+    }
+  }
+
+  private async resolveOutcome(
+    delivery: IntegrationDeliveryOrm,
+    attempts: number,
+    connection: IntegrationConnectionOrm,
+    target: IntegrationTargetOrm | null,
+    provider: IIssueTrackerProvider | null,
+    keyring: SecretKeyring
+  ): Promise<DeliveryOutcome> {
+    if (!provider) return dead('This issue tracker is not supported');
+    if (!target) return dead('The target was removed');
+
+    const context = buildProviderContext(connection, keyring);
+    return this.perform(delivery, attempts, connection, target, provider, context);
+  }
+
+  private async applyOutcome(
+    delivery: IntegrationDeliveryOrm,
+    attempts: number,
+    outcome: DeliveryOutcome,
+    target: IntegrationTargetOrm | null,
+    provider: IIssueTrackerProvider | null
+  ): Promise<void> {
+    switch (outcome.status) {
+      case 'done':
+        await this.deliveryService.updateById(delivery.id, {
+          status: IntegrationDeliveryStatus.SUCCEEDED,
+          externalRef: outcome.externalRef,
+          lockedUntil: null,
+          lastError: null,
+          lastStatusCode: null,
+          completedAt: new Date(),
+        });
+        return;
+
+      case 'wait':
+        if (!isWithinMaxAge(delivery.createdAt)) {
+          await this.markDead(
+            delivery,
+            attempts,
+            'Gave up waiting for the issue to be created',
+            null
+          );
+          return;
+        }
+        await this.deliveryService.updateById(delivery.id, {
+          status: IntegrationDeliveryStatus.PENDING,
+          attempts: Math.max(0, attempts - 1),
+          lockedUntil: null,
+          nextAttemptAt: new Date(
+            Math.max(Date.now() + WAIT_FOR_CREATE_DELAY_MS, outcome.retryAt.getTime())
+          ),
+        });
+        return;
+
+      case 'dead':
+        await this.markDead(
+          delivery,
+          attempts,
+          outcome.reason,
+          null,
+          target,
+          provider,
+          outcome.timelineMessage
+        );
+        return;
     }
   }
 
@@ -188,7 +242,7 @@ export class IntegrationDeliveryRunner {
     target: IntegrationTargetOrm,
     provider: IIssueTrackerProvider,
     context: ProviderContext
-  ): Promise<string | null> {
+  ): Promise<DeliveryOutcome> {
     switch (delivery.variant) {
       case IntegrationDeliveryVariant.CREATE_ISSUE:
         return this.createIssue(delivery, attempts, connection, target, provider, context);
@@ -196,7 +250,7 @@ export class IntegrationDeliveryRunner {
       case IntegrationDeliveryVariant.RESOLVE_ISSUE:
         return this.updateIssue(delivery, target, provider, context);
       default:
-        throw new UndeliverableError(`Unknown delivery variant ${String(delivery.variant)}`);
+        return Promise.resolve(dead(`Unknown delivery variant ${String(delivery.variant)}`));
     }
   }
 
@@ -207,7 +261,7 @@ export class IntegrationDeliveryRunner {
     target: IntegrationTargetOrm,
     provider: IIssueTrackerProvider,
     context: ProviderContext
-  ): Promise<string> {
+  ): Promise<DeliveryOutcome> {
     const { payload } = delivery;
 
     const existing = await this.externalIssueService.findByIncidentIdAndTargetId(
@@ -215,10 +269,10 @@ export class IntegrationDeliveryRunner {
       target.id,
       delivery.workspaceId
     );
-    if (existing) return existing.externalKey;
+    if (existing) return done(existing.externalKey);
 
     const reused = await this.reuseOpenIssue(delivery, connection, target, provider, context);
-    if (reused) return reused;
+    if (reused) return done(reused);
 
     if (payload.origin !== 'manual') {
       const recent = await this.externalIssueService.countAutoCreatedSince(
@@ -227,7 +281,7 @@ export class IntegrationDeliveryRunner {
         new Date(Date.now() - HOUR_MS)
       );
       if (recent >= AUTO_CREATE_CAP_PER_HOUR) {
-        throw new UndeliverableError(
+        return dead(
           'Skipped: too many issues filed into this target in the last hour',
           `Not filed: more than ${AUTO_CREATE_CAP_PER_HOUR} issues went into ${target.name} in the last hour`
         );
@@ -279,7 +333,7 @@ export class IntegrationDeliveryRunner {
       },
     });
 
-    return issue.externalKey;
+    return done(issue.externalKey);
   }
 
   private async reuseOpenIssue(
@@ -356,7 +410,7 @@ export class IntegrationDeliveryRunner {
     target: IntegrationTargetOrm,
     provider: IIssueTrackerProvider,
     context: ProviderContext
-  ): Promise<string> {
+  ): Promise<DeliveryOutcome> {
     const link = await this.externalIssueService.findByIncidentIdAndTargetId(
       delivery.incidentId,
       target.id,
@@ -371,13 +425,13 @@ export class IntegrationDeliveryRunner {
       const isCreating =
         create?.status === IntegrationDeliveryStatus.PENDING ||
         create?.status === IntegrationDeliveryStatus.IN_FLIGHT;
-      if (create && isCreating) throw new WaitForCreateSignal(create.nextAttemptAt);
-      throw new UndeliverableError('There is no linked issue to update');
+      if (create && isCreating) return { status: 'wait', retryAt: create.nextAttemptAt };
+      return dead('There is no linked issue to update');
     }
 
     if (delivery.variant === IntegrationDeliveryVariant.ADD_COMMENT) {
       await provider.addComment(context, link, delivery.payload.body);
-      return link.externalKey;
+      return done(link.externalKey);
     }
 
     if (!delivery.payload.commentPosted) {
@@ -393,7 +447,7 @@ export class IntegrationDeliveryRunner {
         lastSyncedAt: new Date(),
       });
     }
-    return link.externalKey;
+    return done(link.externalKey);
   }
 
   private async handleFailure(
@@ -405,39 +459,6 @@ export class IntegrationDeliveryRunner {
     error: unknown
   ): Promise<void> {
     const notCounted = Math.max(0, attempts - 1);
-
-    if (error instanceof WaitForCreateSignal) {
-      if (!isWithinMaxAge(delivery.createdAt)) {
-        await this.markDead(
-          delivery,
-          attempts,
-          'Gave up waiting for the issue to be created',
-          null
-        );
-        return;
-      }
-      const earliest = Date.now() + WAIT_FOR_CREATE_DELAY_MS;
-      await this.deliveryService.updateById(delivery.id, {
-        status: IntegrationDeliveryStatus.PENDING,
-        attempts: notCounted,
-        lockedUntil: null,
-        nextAttemptAt: new Date(Math.max(earliest, error.createNextAttemptAt.getTime())),
-      });
-      return;
-    }
-
-    if (error instanceof UndeliverableError) {
-      await this.markDead(
-        delivery,
-        attempts,
-        error.message,
-        null,
-        target,
-        provider,
-        error.timelineMessage
-      );
-      return;
-    }
 
     const message = describeDeliveryError(error);
     const statusCode = getErrorStatus(error);

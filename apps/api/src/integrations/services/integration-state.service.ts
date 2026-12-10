@@ -5,7 +5,6 @@ import { createHmac } from 'crypto';
 import { RedisService } from '../../core/modules/redis/redis.service';
 import {
   IntegrationStatePayload,
-  InvalidStateError,
   newStateNonce,
   signState,
   STATE_TTL_MS,
@@ -33,11 +32,12 @@ export class IntegrationStateService {
     return signState({ ...params, nonce, expiresAt: Date.now() + STATE_TTL_MS }, this.getKey());
   }
 
-  async consume(state: string): Promise<IntegrationStatePayload & { data: string }> {
+  async consume(state: string): Promise<(IntegrationStatePayload & { data: string }) | null> {
     const payload = verifyState(state, this.getKey());
+    if (!payload) return null;
 
     const data = await this.redisService.take(nonceKey(payload.nonce));
-    if (data === null) throw new InvalidStateError('replayed');
+    if (data === null) return null;
 
     return { ...payload, data };
   }

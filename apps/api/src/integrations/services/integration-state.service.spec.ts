@@ -44,15 +44,13 @@ describe('IntegrationStateService', () => {
     const state = await service.issue(params);
     await service.consume(state);
 
-    await expect(service.consume(state)).rejects.toMatchObject({ reason: 'replayed' });
+    await expect(service.consume(state)).resolves.toBeNull();
   });
 
   it('refuses a state it never issued', async () => {
     const issuer = setup();
     const other = setup();
 
-    await expect(other.consume(await issuer.issue(params))).rejects.toMatchObject({
-      reason: 'signature',
-    });
+    await expect(other.consume(await issuer.issue(params))).resolves.toBeNull();
   });
 });

@@ -2,7 +2,6 @@ import { ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { IntegrationCallbackStateGuard } from './integration-callback-state.guard';
 import { IntegrationStateService } from '../services/integration-state.service';
-import { InvalidStateError } from '../lib/integration-state';
 
 const payload = {
   connectionId: 'conn-1',
@@ -74,10 +73,8 @@ describe('IntegrationCallbackStateGuard', () => {
     });
   });
 
-  it.each([['replayed'], ['expired'], ['signature']])('rejects a %s state', async (reason) => {
-    const guard = guardWith(
-      jest.fn().mockRejectedValue(new InvalidStateError(reason as 'expired'))
-    );
+  it('rejects a state that failed verification or was replayed', async () => {
+    const guard = guardWith(jest.fn().mockResolvedValue(null));
 
     await expect(guard.canActivate(contextFor(requestFor('user-1')))).rejects.toMatchObject({
       code: 'state_invalid',

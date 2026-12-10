@@ -65,7 +65,6 @@ export const useConnectGitlabApp = () => {
 
   const copyRedirectUri = async () => {
     try {
-      if (!navigator.clipboard) throw new Error('Clipboard API is not available');
       await navigator.clipboard.writeText(redirectUri);
       setIsCopied(true);
       toast.success('Redirect URI copied');
