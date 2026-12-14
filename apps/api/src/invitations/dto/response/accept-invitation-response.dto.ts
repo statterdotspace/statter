@@ -11,4 +11,3 @@ export class AcceptInvitationResponseDto {
   @Expose()
   workspaceName!: string;
 }
-

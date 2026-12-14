@@ -1,4 +1,6 @@
 import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { transformEmailInput } from '../../helpers/email-transform';
 
 export class RegisterDto {
   @IsString()
@@ -11,6 +13,7 @@ export class RegisterDto {
   @MaxLength(100)
   lastName: string;
 
+  @Transform(transformEmailInput)
   @IsEmail()
   @MaxLength(255)
   email: string;

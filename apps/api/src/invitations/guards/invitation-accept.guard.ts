@@ -1,4 +1,10 @@
-import { CanActivate, ConflictException, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  CanActivate,
+  ConflictException,
+  ExecutionContext,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { InvitationStatus } from '@statter/database';
 import { RequestContext } from '../../core/types/request-context.types';
 import { InvitationsService } from '../invitations.service';

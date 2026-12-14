@@ -37,15 +37,26 @@ const sanitizeFileName = (value: string): string => {
   return `${safeName}.${extension}`;
 };
 
+interface PublicUrlOptions {
+  publicEndpoint?: string;
+  forcePathStyle?: boolean;
+}
+
 const buildPublicFileUrl = (
   objectKey: string,
   bucket: string,
   region: string,
+  options: PublicUrlOptions = {}
 ): string => {
   const encodedPath = objectKey
     .split('/')
     .map((segment) => encodeURIComponent(segment))
     .join('/');
+
+  const base = options.publicEndpoint?.replace(/\/+$/, '');
+  if (base) {
+    return options.forcePathStyle ? `${base}/${bucket}/${encodedPath}` : `${base}/${encodedPath}`;
+  }
 
   return `https://${bucket}.s3.${region}.amazonaws.com/${encodedPath}`;
 };
