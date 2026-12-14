@@ -6,8 +6,11 @@ import type { WorkspacePlan } from '@/entities/workspace';
  * public env vars; everything else — copy, limits, the feature matrix — lives here.
  */
 
-const paddlePriceId = (plan: Exclude<WorkspacePlan, 'free'>): string | null => {
-  const env: Record<Exclude<WorkspacePlan, 'free'>, string | undefined> = {
+/** Plans sold from the cloud catalogue; `community` is the self-hosted plan and has no tier. */
+type CatalogPlan = Exclude<WorkspacePlan, 'community'>;
+
+const paddlePriceId = (plan: Exclude<CatalogPlan, 'free'>): string | null => {
+  const env: Record<Exclude<CatalogPlan, 'free'>, string | undefined> = {
     premium: process.env.NEXT_PUBLIC_PADDLE_PRICE_ID_PREMIUM,
     business: process.env.NEXT_PUBLIC_PADDLE_PRICE_ID_BUSINESS,
     enterprise: process.env.NEXT_PUBLIC_PADDLE_PRICE_ID_ENTERPRISE,
@@ -16,7 +19,7 @@ const paddlePriceId = (plan: Exclude<WorkspacePlan, 'free'>): string | null => {
 };
 
 export interface PlanTier {
-  plan: WorkspacePlan;
+  plan: CatalogPlan;
   name: string;
   /** USD per month. */
   priceMonthly: number;
@@ -79,7 +82,7 @@ export type FeatureValue = boolean | string;
 
 export interface FeatureRow {
   label: string;
-  values: Record<WorkspacePlan, FeatureValue>;
+  values: Record<CatalogPlan, FeatureValue>;
 }
 
 export interface FeatureGroup {
@@ -147,6 +150,8 @@ export const PLAN_FEATURE_GROUPS: FeatureGroup[] = [
  * become "50 monitors", flag rows keep their label. Used on the current-plan card.
  */
 export const getPlanFeatureList = (plan: WorkspacePlan): string[] => {
+  if (plan === 'community') return [];
+
   const features: string[] = [];
 
   for (const group of PLAN_FEATURE_GROUPS) {

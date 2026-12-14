@@ -1,10 +1,10 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
 import { buttonVariants } from '@statter/ui/components/button';
+import { UpgradeLink, useInstanceConfig } from '@/entities/instance';
 import { cn } from '@/shared/lib/utils';
 
 interface PlanGateProps {
@@ -19,6 +19,7 @@ interface PlanGateProps {
 /** Preview a paid feature with an accessible upgrade action above it. */
 const PlanGate = ({ plan, title, description, children, preview, className }: PlanGateProps) => {
   const { workspaceSlug } = useParams<{ workspaceSlug: string }>();
+  const { isCloud } = useInstanceConfig();
   if (!plan) return <>{children}</>;
 
   return (
@@ -40,12 +41,12 @@ const PlanGate = ({ plan, title, description, children, preview, className }: Pl
           </div>
           <h3 className="text-base font-semibold text-foreground">{title}</h3>
           <p className="text-sm font-normal text-muted-foreground">{description}</p>
-          <Link
-            href={workspaceSlug ? `/${workspaceSlug}/billing` : '/billing'}
+          <UpgradeLink
+            workspaceSlug={workspaceSlug}
             className={cn(buttonVariants({ variant: 'default' }), 'mt-1')}
           >
-            Upgrade to {plan}
-          </Link>
+            {isCloud ? `Upgrade to ${plan}` : 'Enterprise license required'}
+          </UpgradeLink>
         </div>
       </div>
     </div>

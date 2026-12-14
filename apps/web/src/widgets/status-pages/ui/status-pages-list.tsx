@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ExternalLink, Globe, MoreHorizontal, ShieldCheck, Trash2 } from 'lucide-react';
+import { useInstanceConfig } from '@/entities/instance';
 import type { StatusPage } from '@/entities/status-page';
 import { Badge } from '@statter/ui/components/badge';
 import { Button } from '@statter/ui/components/button';
@@ -200,10 +201,11 @@ const STATUS_PAGE_PREVIEW: StatusPageRowProps['statusPage'][] = [
 
 const StatusPageRow = ({ statusPage, workspaceSlug, onDelete }: StatusPageRowProps) => {
   const editorHref = `/${workspaceSlug}/status/${statusPage.id}`;
+  const { statusPageBaseUrl } = useInstanceConfig();
   const publicHref =
     statusPage.customDomain && statusPage.domainStatus === 'active'
       ? `https://${statusPage.customDomain}`
-      : `${process.env.NEXT_PUBLIC_STATUS_URL}/status/${statusPage.slug}`;
+      : `${statusPageBaseUrl}/status/${statusPage.slug}`;
 
   return (
     <li>

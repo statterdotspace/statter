@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
+import { UpgradeLink, useInstanceConfig } from '@/entities/instance';
 import { KeyRound, Plus } from 'lucide-react';
 import { Button, buttonVariants } from '@statter/ui/components/button';
 import {
@@ -37,6 +37,7 @@ import { ApiKeyList, ApiKeyTokenDialog } from '@/widgets/api-keys';
 
 const ApiKeysPageClient = () => {
   const params = useParams<{ workspaceSlug: string }>();
+  const { isCloud } = useInstanceConfig();
   const apiKeysQuery = useApiKeys();
   const capabilitiesQuery = useApiKeyCapabilities();
 
@@ -81,7 +82,7 @@ const ApiKeysPageClient = () => {
           only the scopes you grant it, and the token is shown once — right after you create it.
         </PageDescription>
 
-        {hasApiAccess ? (
+        {capabilitiesQuery.isLoading || hasApiAccess ? (
           <ApiKeyList
             apiKeys={apiKeysQuery.data ?? []}
             isLoading={apiKeysQuery.isLoading || capabilitiesQuery.isLoading}
@@ -95,19 +96,23 @@ const ApiKeysPageClient = () => {
               <EmptyMedia variant="icon">
                 <KeyRound className="size-5" />
               </EmptyMedia>
-              <EmptyTitle>API access is a Business feature</EmptyTitle>
+              <EmptyTitle>
+                {isCloud
+                  ? 'API access is a Business feature'
+                  : 'API access needs an Enterprise license'}
+              </EmptyTitle>
               <EmptyDescription>
-                Upgrade to create scoped keys for the CLI, CI pipelines, inbound webhooks and
-                heartbeat pings.
+                {isCloud ? 'Upgrade' : 'Activate a license'} to create scoped keys for the CLI, CI
+                pipelines, inbound webhooks and heartbeat pings.
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <Link
-                href={`/${params.workspaceSlug}/billing`}
+              <UpgradeLink
+                workspaceSlug={params.workspaceSlug}
                 className={buttonVariants({ size: 'lg' })}
               >
-                View plans
-              </Link>
+                {isCloud ? 'View plans' : 'Enter license'}
+              </UpgradeLink>
             </EmptyContent>
           </Empty>
         )}

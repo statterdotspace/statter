@@ -1,4 +1,4 @@
-export type WorkspacePlan = 'free' | 'premium' | 'business' | 'enterprise';
+export type WorkspacePlan = 'free' | 'community' | 'premium' | 'business' | 'enterprise';
 
 /** Ascending plan order — index into this to compare two plans. */
 export const WORKSPACE_PLAN_ORDER: WorkspacePlan[] = ['free', 'premium', 'business', 'enterprise'];
@@ -12,6 +12,14 @@ export interface WorkspaceAlertingSettings {
   requiredRegionConfirmations: number | null;
 }
 
+/** Effective workspace limits. Sent by self-hosted instances only; the cloud derives them from the plan. */
+export interface WorkspaceLimits {
+  maxMembers: number;
+  maxMonitors: number;
+  minIntervalSeconds: number;
+  historyDays: number;
+}
+
 export interface Workspace {
   id: string;
   name: string;
@@ -19,6 +27,7 @@ export interface Workspace {
   logoUrl: string | null;
   // Effective plan, resolved server-side from the workspace's subscription.
   plan: WorkspacePlan;
+  limits?: WorkspaceLimits;
   inviteCode: string;
   membersCount?: number;
   alertingSettings: WorkspaceAlertingSettings | null;

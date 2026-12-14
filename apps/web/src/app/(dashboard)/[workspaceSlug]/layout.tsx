@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import { WorkspaceContextInit } from '@/features/workspace';
+import { LicenseBanner } from '@/widgets/license-banner';
 import { AppSidebar } from '@/widgets/navigation';
 import { userApi, workspaceApi } from '@/shared/api';
 import { NO_INDEX_PAGE, ROUTES } from '@/shared/config';
@@ -47,6 +48,10 @@ export default async function AppLayout({ children, params }: AppLayoutProps) {
         />
         <div className="relative isolate flex flex-1 flex-col overflow-hidden rounded-xl bg-background">
           <GridBackground />
+          <LicenseBanner
+            workspaceSlug={selectedWorkspaceSlug}
+            isAdmin={currentUser.role === 'ADMIN'}
+          />
           {children}
         </div>
         <OnboardingGuide

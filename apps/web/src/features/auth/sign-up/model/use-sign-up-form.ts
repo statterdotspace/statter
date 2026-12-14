@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { authApi, getErrorMessage } from '@/shared/api';
+import { useInstanceConfig } from '@/entities/instance';
 import { otpSchema, registerSchema, type OtpSchema, type RegisterSchema } from '@/entities';
 import { toast } from 'sonner';
 import { AUTH_MESSAGES } from '../../shared/model/auth.constants';
@@ -15,6 +16,7 @@ interface UseSignUpFormParams {
 
 const useSignUpForm = ({ redirectTarget }: UseSignUpFormParams = {}) => {
   const { redirectAfterAuth } = useAuthSuccessRedirect();
+  const { mailConfigured } = useInstanceConfig();
   const [isPending, setIsPending] = useState(false);
   const [otpEmail, setOtpEmail] = useState<string | null>(null);
 
@@ -45,7 +47,14 @@ const useSignUpForm = ({ redirectTarget }: UseSignUpFormParams = {}) => {
 
       if (response.status === 'otp_required') {
         setOtpEmail(response.identifier);
-        toast.success(AUTH_MESSAGES.SIGNUP_CREATED);
+        toast.success(
+          mailConfigured ? AUTH_MESSAGES.SIGNUP_CREATED : AUTH_MESSAGES.SIGNUP_CREATED_NO_MAIL
+        );
+      } else if (response.status === 'authenticated') {
+        // The first user of a fresh self-hosted instance is the verified administrator and is
+        // already signed in: there is no verification step.
+        toast.success(AUTH_MESSAGES.SIGNUP_SUCCESS);
+        await redirectAfterAuth(redirectTarget);
       }
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -88,6 +97,7 @@ const useSignUpForm = ({ redirectTarget }: UseSignUpFormParams = {}) => {
     otpForm,
     isPending,
     isOtpStage: Boolean(otpEmail),
+    mailConfigured,
     otpEmail,
     handleSubmit,
     handleOtpSubmit,

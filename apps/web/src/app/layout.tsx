@@ -4,6 +4,7 @@ import { Geist_Mono, Inter } from 'next/font/google';
 import { cn } from '@/shared/lib/utils';
 import { ThemeProvider } from './providers/theme-provider';
 import { APP_METADATA } from '@/shared/config';
+import { instanceApi } from '@/shared/api';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' });
 
@@ -14,7 +15,9 @@ const fontMono = Geist_Mono({
 
 export const metadata = APP_METADATA;
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const instanceConfig = await instanceApi.getConfigOnServer();
+
   return (
     <html
       lang="en"
@@ -22,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
     >
       <body>
-        <QueryProvider>
+        <QueryProvider instanceConfig={instanceConfig}>
           <ThemeProvider>{children}</ThemeProvider>
         </QueryProvider>
       </body>
