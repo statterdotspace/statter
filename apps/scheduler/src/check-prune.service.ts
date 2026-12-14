@@ -2,8 +2,10 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { CheckOrm, CheckRollupDailyOrm, MonitorOrm } from '@statter/database';
-import { resolvePlanHistoryDays } from '@statter/utils';
+import { getDeploymentMode, resolveHistoryDays, resolvePlanHistoryDays } from '@statter/utils';
+import { ConfigService } from '@nestjs/config';
 import { Repository } from 'typeorm';
+import { EditionService } from './edition.service';
 import { RETENTION } from './retention.constants';
 import { addUtcDays, parseUtcDay, startOfUtcDay, toUtcDayString } from './lib/utc-day';
 
@@ -41,7 +43,9 @@ export class CheckPruneService {
     @InjectRepository(CheckRollupDailyOrm)
     private readonly rollupRepo: Repository<CheckRollupDailyOrm>,
     @InjectRepository(MonitorOrm)
-    private readonly monitorRepo: Repository<MonitorOrm>
+    private readonly monitorRepo: Repository<MonitorOrm>,
+    private readonly editionService: EditionService,
+    private readonly config: ConfigService
   ) {}
 
   /** After the rollup job's slot, so a day is aggregated before it can be pruned. */
@@ -55,6 +59,59 @@ export class CheckPruneService {
     const startedAt = Date.now();
     const now = new Date();
     const totals: PruneTotals = { rawChecks: 0, rollupDays: 0 };
+
+    const mode = getDeploymentMode();
+    let resolveDays = (candidate: PruneCandidateRow): number => resolvePlanHistoryDays(candidate);
+    let pruneRollups = true;
+
+    if (mode === 'self-hosted') {
+      let edition: Awaited<ReturnType<EditionService['resolve']>> | null = null;
+
+      try {
+        edition = await this.editionService.resolve(now);
+      } catch (error) {
+        // The license state is unknown: never delete aggregates on a guess.
+        this.logger.error(`${LOG}: cannot read license state, rollup pruning skipped`, error);
+      }
+
+      if (!edition) {
+        pruneRollups = false;
+        edition = {
+          edition: 'community',
+          state: 'invalid',
+          features: [],
+          expiresAt: null,
+          graceEndsAt: null,
+          activated: true,
+        };
+      }
+      // Same precedence as the API (`getSelfHostedLimits`): the license limit,
+      // then RETENTION_HISTORY_DAYS — otherwise the API would show history the
+      // scheduler has already deleted.
+      const configuredDays =
+        edition.limits?.historyDays ??
+        this.config.get<number | undefined>('deployment.historyDays');
+      const days = resolveHistoryDays({ mode, edition: edition.edition, configuredDays });
+
+      resolveDays = () => days;
+
+      // A lost license only truncates what the API reads (community: 30 days).
+      // Deleting daily aggregates would make that irreversible, so renewing the
+      // license could never bring the history back — skip the rollup prune.
+      // Raw checks are still pruned: they are bounded by rawCheckRetentionDays.
+      // A manual deactivation (state `none`, no token) is NOT a loss: the user
+      // chose community, so rollups older than 30 days are pruned as usual.
+      const lost =
+        ['expired', 'revoked', 'offline_expired'].includes(edition.state) ||
+        (edition.state === 'invalid' && edition.activated);
+
+      if (lost) {
+        pruneRollups = false;
+        this.logger.warn(
+          `${LOG}: license state=${edition.state}, rollup pruning skipped, raw checks still pruned`
+        );
+      }
+    }
 
     // Repeats a capped delete until a batch comes back short. One statement per
     // batch: no table-wide lock, and the job can stop between any two.
@@ -111,7 +168,7 @@ export class CheckPruneService {
           // Not aggregated yet: keep everything, the next tick will prune it.
           if (!candidate.lastRolledDay) continue;
 
-          const historyDays = resolvePlanHistoryDays(candidate);
+          const historyDays = resolveDays(candidate);
           // The plan caps the raw window too, and the window is whole UTC days:
           // a tick running later must not delete a few minutes more.
           const rawWindowDays = Math.min(RETENTION.rawCheckRetentionDays, historyDays);
@@ -155,7 +212,7 @@ export class CheckPruneService {
         const monitorsByHistoryDays = new Map<number, string[]>();
 
         for (const candidate of page) {
-          const historyDays = resolvePlanHistoryDays(candidate);
+          const historyDays = resolveDays(candidate);
           const bucket = monitorsByHistoryDays.get(historyDays);
 
           if (bucket) {
@@ -165,7 +222,7 @@ export class CheckPruneService {
           }
         }
 
-        for (const [historyDays, monitorIds] of monitorsByHistoryDays) {
+        for (const [historyDays, monitorIds] of pruneRollups ? monitorsByHistoryDays : []) {
           const cutoffDay = toUtcDayString(addUtcDays(startOfUtcDay(now), -historyDays));
 
           totals.rollupDays += await deleteInBatches(async () => {
