@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Resolves exactly the names listed in $STUB_DIR/dns-ok.
+[ "${1:-}" = hosts ] || exit 2
+grep -Fxq "$2" "$STUB_DIR/dns-ok" 2>/dev/null && { echo "192.0.2.1 $2"; exit 0; }
+exit 2

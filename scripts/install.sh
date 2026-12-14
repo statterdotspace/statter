@@ -24,7 +24,11 @@
 #   --no-backup             upgrade: skip the pg_dump
 #
 # Environment: STATTER_REPO (default statterdotspace/statter), STATTER_RELEASE_BASE,
-# STATTER_IMAGE_PREFIX, STATTER_WAIT_TIMEOUT (seconds, default 300).
+# STATTER_IMAGE_PREFIX, STATTER_WAIT_TIMEOUT (seconds, default 300), STATTER_BIN_DIR (where the
+# `statter` command is linked; default /usr/local/bin).
+#
+# After the installation `statter help` manages the instance (mail, domain, config, license, ...)
+# without editing .env by hand; `statter upgrade` runs this script's upgrade.
 # Test only: STATTER_SKIP_DOCKER=1 skips every docker call and the port check, so the file
 # handling can be exercised on a machine without Docker.
 #
@@ -39,6 +43,8 @@ DEFAULT_IMAGE_PREFIX="ghcr.io/$(printf '%s' "${STATTER_REPO%%/*}" | tr '[:upper:
 IMAGE_PREFIX="${STATTER_IMAGE_PREFIX:-$DEFAULT_IMAGE_PREFIX}"
 WAIT_TIMEOUT="${STATTER_WAIT_TIMEOUT:-300}"
 RELEASE_ASSETS="docker-compose.selfhosted.yml Caddyfile.selfhosted env.selfhosted.example selfhosted-init.sh selfhosted-common.sh install.sh"
+# The `statter` command. Older releases lack these, so they are fetched all-or-nothing.
+CLI_ASSETS="statter.sh cli-core.sh cli-api.sh cli-config.sh cli-mail.sh cli-domain.sh cli-oauth.sh cli-license.sh cli-admin.sh"
 
 CMD="install"
 DIR=""
@@ -54,6 +60,9 @@ NO_BOOTSTRAP=false
 NO_BACKUP=false
 
 WORK_DIR=""
+CLI_STAGED=false
+STAGED_ASSETS=""
+CLI_HINT=""
 SCRIPT_DIR=""
 REPO_ROOT=""
 LIB_LOADED=false
@@ -325,9 +334,21 @@ stage_release() {
     fetch "$(asset_url "$asset")" "$stage/$asset" || die "could not download $(asset_url "$asset")"
   done
 
+  STAGED_ASSETS="$RELEASE_ASSETS"
+  CLI_STAGED=true
+  for asset in $CLI_ASSETS; do
+    fetch "$(asset_url "$asset")" "$stage/$asset" 2>/dev/null || { CLI_STAGED=false; break; }
+  done
+  if [ "$CLI_STAGED" = true ]; then
+    STAGED_ASSETS="$STAGED_ASSETS $CLI_ASSETS"
+  else
+    for asset in $CLI_ASSETS; do rm -f "$stage/$asset"; done
+    warn "this release has no 'statter' command files; the command is not installed or updated"
+  fi
+
   sums="$stage/SHA256SUMS"
   if fetch "$(asset_url SHA256SUMS)" "$sums" 2>/dev/null; then
-    for asset in $RELEASE_ASSETS; do
+    for asset in $STAGED_ASSETS; do
       expected="$(awk -v f="$asset" '$2 == f || $2 == "*" f {print $1; exit}' "$sums")"
       if [ -z "$expected" ]; then warn "$asset is not listed in SHA256SUMS"; continue; fi
       actual="$(sha256_of "$stage/$asset")"
@@ -342,6 +363,9 @@ stage_release() {
   bash -n "$stage/selfhosted-common.sh" || die "selfhosted-common.sh does not parse"
   bash -n "$stage/selfhosted-init.sh" || die "selfhosted-init.sh does not parse"
   bash -n "$stage/install.sh" || die "install.sh does not parse"
+  if [ "$CLI_STAGED" = true ]; then
+    for asset in $CLI_ASSETS; do bash -n "$stage/$asset" || die "$asset does not parse"; done
+  fi
 }
 
 place_release() {
@@ -362,6 +386,35 @@ place_release() {
   for file in docker-compose.yml Caddyfile.selfhosted .env.selfhosted.example lib/selfhosted-common.sh; do
     chmod 644 "$DIR/$file"
   done
+  if [ "$CLI_STAGED" = true ]; then
+    cp "$stage/statter.sh" "$DIR/statter.sh.new" && mv -f "$DIR/statter.sh.new" "$DIR/statter.sh"
+    chmod 755 "$DIR/statter.sh"
+    for file in $CLI_ASSETS; do
+      [ "$file" = statter.sh ] && continue
+      cp "$stage/$file" "$DIR/lib/$file"
+      chmod 644 "$DIR/lib/$file"
+    done
+  fi
+}
+
+# The command is a symlink to the installed script. Only an existing symlink is replaced.
+link_cli() {
+  local bin="${STATTER_BIN_DIR:-/usr/local/bin}" target="$DIR/statter.sh" link
+  CLI_HINT="$target"
+  [ "$CLI_STAGED" = true ] || { [ -f "$target" ] || return 0; }
+  link="$bin/statter"
+  if [ -d "$bin" ] && [ -w "$bin" ]; then
+    if { [ -e "$link" ] || [ -L "$link" ]; } && [ ! -L "$link" ]; then
+      warn "$link exists and is not a symlink; left alone. Run Statter's command as $target"
+      return 0
+    fi
+    if ln -sf "$target" "$link"; then
+      CLI_HINT="statter"
+      say "Linked the 'statter' command: $link -> $target"
+    fi
+  else
+    say "To get the 'statter' command on your PATH:  sudo ln -sf $target $bin/statter   (or run $target directly)"
+  fi
 }
 
 set_paths() {
@@ -531,6 +584,13 @@ self_hint() {
   else printf 'sudo bash %s/install.sh' "$DIR"; fi
 }
 
+cli_hint() {
+  if [ "$LOCAL" = true ]; then printf 'scripts/statter.sh'
+  elif [ -n "$CLI_HINT" ] && [ "$CLI_STAGED" = true ]; then printf '%s' "$CLI_HINT"
+  fi
+  return 0
+}
+
 summary() {
   local url scheme
   if [ "$DRY_RUN" = true ]; then
@@ -554,15 +614,25 @@ summary() {
   fi
   say
   say "Mail: MAIL_DRIVER=log, so login and invitation codes appear in the API log, not in an inbox."
-  say "  Set SMTP_* (or Resend) in $ENV_FILE, then: $(dc_hint) up -d"
+  if [ -n "$(cli_hint)" ]; then
+    say "  Set it up:  $(cli_hint) mail setup     (or edit SMTP_* in $ENV_FILE, then: $(dc_hint) up -d)"
+  else
+    say "  Set SMTP_* (or Resend) in $ENV_FILE, then: $(dc_hint) up -d"
+  fi
   say "  Guide: https://statter.space/docs/self-hosting/email"
   say
   say "Back up $ENV_FILE together with your database dumps. Losing MONITOR_SECRETS_KEY means losing the"
   say "stored license token and every encrypted value (monitor passwords, integration tokens)."
   say
   say "Logs:      $(dc_hint) logs -f api"
-  say "Upgrade:   $(self_hint) upgrade"
-  say "Status:    $(self_hint) status"
+  if [ -n "$(cli_hint)" ]; then
+    say "Manage:    $(cli_hint) help     (mail, domain, config, license, admin)"
+    say "Upgrade:   $(cli_hint) upgrade"
+    say "Status:    $(cli_hint) status"
+  else
+    say "Upgrade:   $(self_hint) upgrade"
+    say "Status:    $(self_hint) status"
+  fi
   if [ -n "$GENERATED_ADMIN_PASSWORD" ]; then
     statter_print_admin_box "$ADMIN_EMAIL" "$GENERATED_ADMIN_PASSWORD"
     say "(Shown once. If this output is logged or recorded, change the password after signing in.)"
@@ -582,7 +652,8 @@ cmd_install() {
   if [ "$LOCAL" != true ]; then
     if [ "$DRY_RUN" = true ]; then
       plan "download from $STATTER_RELEASE_BASE/v${VERSION/latest/<latest>}/: $RELEASE_ASSETS SHA256SUMS"
-      plan "verify checksums, then place docker-compose.yml, Caddyfile.selfhosted, .env.selfhosted.example, selfhosted-init.sh, install.sh, lib/ in $DIR"
+      plan "verify checksums, then place docker-compose.yml, Caddyfile.selfhosted, .env.selfhosted.example, selfhosted-init.sh, install.sh, statter.sh, lib/ in $DIR"
+      plan "link the 'statter' command into ${STATTER_BIN_DIR:-/usr/local/bin} when that is writable"
     else
       stage_release
     fi
@@ -598,7 +669,7 @@ cmd_install() {
 
   if [ "$DRY_RUN" != true ]; then
     mkdir -p "$DIR"
-    if [ "$LOCAL" != true ]; then place_release; fi
+    if [ "$LOCAL" != true ]; then place_release; link_cli; fi
   fi
   if [ "$LIB_LOADED" = true ] || [ "$DRY_RUN" != true ]; then setup_env; else
     plan "write $DIR/.env (mode 600) with generated secrets; domain=${DOMAIN:-localhost}${ADMIN_EMAIL:+, admin=$ADMIN_EMAIL (password generated, shown once)}"
@@ -701,6 +772,7 @@ cmd_upgrade() {
   load_lib
   backup_database
   place_release
+  link_cli
   statter_env_set "$ENV_FILE" STATTER_VERSION "$VERSION"
   [ -n "$(env_get STATTER_IMAGE_PREFIX)" ] || statter_env_set "$ENV_FILE" STATTER_IMAGE_PREFIX "$IMAGE_PREFIX"
   missing="$(statter_missing_keys "$TEMPLATE" "$ENV_FILE" | tr '\n' ' ')"

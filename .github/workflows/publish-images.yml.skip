@@ -83,6 +83,8 @@ jobs:
           cp infra/docker/.env.selfhosted.example release-assets/env.selfhosted.example
           cp scripts/selfhosted-init.sh scripts/install.sh release-assets/
           cp scripts/lib/selfhosted-common.sh release-assets/
+          cp scripts/statter.sh release-assets/
+          cp scripts/lib/cli-*.sh release-assets/
           for script in release-assets/*.sh; do bash -n "$script"; done
           cd release-assets
           sha256sum * > SHA256SUMS

@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+grep -Fxq "$1" "$STUB_DIR/dns-ok" 2>/dev/null && { echo "$1 has address 192.0.2.1"; exit 0; }
+exit 1
