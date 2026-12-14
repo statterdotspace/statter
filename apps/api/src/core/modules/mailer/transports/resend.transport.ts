@@ -13,11 +13,22 @@ export class ResendTransport implements MailTransport {
   }
 
   async send(payload: SendMailPayload): Promise<void> {
-    await this.client.emails.send(this.toMessage(payload));
+    this.assertAccepted(await this.client.emails.send(this.toMessage(payload)));
   }
 
   async sendMany(payloads: SendMailPayload[]): Promise<void> {
-    await this.client.batch.send(payloads.map((payload) => this.toMessage(payload)));
+    this.assertAccepted(
+      await this.client.batch.send(payloads.map((payload) => this.toMessage(payload)))
+    );
+  }
+
+  /** The SDK reports API failures in the result instead of throwing; without this a rejected message looks sent. */
+  private assertAccepted(result: { error: { name: string } | null }): void {
+    if (!result.error) return;
+    // Only the error name: it doubles as a short code and cannot carry the key or the message.
+    throw Object.assign(new Error(`Resend rejected the message: ${result.error.name}`), {
+      code: result.error.name,
+    });
   }
 
   private toMessage(payload: SendMailPayload) {
