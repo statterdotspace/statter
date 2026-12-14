@@ -71,6 +71,17 @@ The cron timezone is pinned to UTC because the buckets are UTC days. Windows and
 constants in `apps/scheduler/src/retention.constants.ts`: they decide what the product keeps, not
 how a deployment is tuned.
 
+Self-hosted (`DEPLOYMENT_MODE=self-hosted`): the window comes from `resolveHistoryDays` — 30 days on
+community; on an enterprise license the license's `limits.historyDays`, else `RETENTION_HISTORY_DAYS`
+(default 365) — the same precedence as the API. The scheduler resolves the edition once per run from
+the `instance_license` row (signature checked locally, no license server).
+
+- **License lost** (`expired`, `revoked`, `offline_expired`, or `invalid` after activation): the
+  rollup prune is **suspended** with a warning. The 30-day community limit only truncates what the
+  API reads and deletes nothing, so renewing restores the full history. Raw check pruning continues.
+- **Manual deactivation** (row without a token, state `none`): the user chose community, so the
+  rollup prune runs with the 30-day window and aggregates older than 30 days **are deleted**.
+
 Reports looking back further than two days read the **hybrid source**: `buildDailySourceSql` builds
 a `daily` relation from `check_rollups_daily` for rolled-up days and from raw `checks` for the rest.
 Ranges of two days or less are read raw (hourly precision); longer ones start at a UTC midnight
@@ -97,9 +108,79 @@ FSD: `app/`, `widgets/`, `features/`, `entities/`, `shared/`. The server-side au
 `x-workspace-id`, SSR-safe) and `axiosDefault`. Monitors are grouped by normalized tags — there is
 no "project" entity any more.
 
+## Deployment modes and license
+
+`DEPLOYMENT_MODE` is `cloud` (default; hosted SaaS, workspace plans, Paddle) or `self-hosted`
+(`isSelfHosted()` in `@statter/utils`). Self-hosted replaces per-workspace plans with one
+instance-wide **edition**: `community` (50 monitors, 10 members, 30 days, no enterprise features)
+or `enterprise` (a signed license key carrying `LicenseFeature`s and optional limits).
+
+**Self-hosted sign-up.** The first user on an empty instance (`UsersService.createAsFirstAdmin`:
+transaction + `pg_advisory_xact_lock`, `countAll()` inside) is ADMIN and verified at once, and
+`register` signs them in with cookies, no verification step. Later users verify by email code. With
+no mail configured (`MAIL_DRIVER=log`) registration codes are neither mailed nor logged: the plaintext is
+kept in Redis (`verification:display:email:<email>` + the index set `verification:display-index`,
+5-minute TTL, removed on confirm/re-issue/exhausted attempts) and the admin reads it at
+`GET /instance/pending-verifications` (Members page); login 2FA is skipped in that mode.
+
+```
+instance_license (one row)  ← LicenseController (admin + email OTP) / LICENSE_KEY seeds it
+   │  encrypted token with MONITOR_SECRETS_KEY, instanceId, lastValidatedAt, revokedAt
+   ├─ api: EditionStateRefresher (every 60s + on LICENSE_CHANGED) → resolveEdition()
+   │       → setEditionState() — the in-process EditionState read by getSelfHostedTier()
+   ├─ api: LicenseValidationTask (30s after start, 02:00 + jitter; hourly retry while lapsed) → license server
+   └─ scheduler: EditionService reads the row itself, once per run — no shared memory
+```
+
+`resolveEdition` verifies the signature locally and maps token + `lastValidatedAt` + `revokedAt` to
+`active` / `grace` (14 days) / `expired` / `revoked` / `invalid` / `offline_expired`. The edition
+state holder (`core/lib/edition-state.ts`) exists because plan helpers are synchronous and run
+from DTO transforms with no request; `EditionStateRefresher` is its only writer. Gate features with
+`hasFeature(tier, LicenseFeature.X)` or `@RequiresFeature` + `FeatureGuard`, never by reading the
+edition directly. What happens to retention when a license is lost is under *Retention*. Code under
+`proprietary/` is source-available (`LICENSE_PROPRIETARY.md`), not Apache. The license check is not
+a technical protection against forking the Apache core; the protection is legal.
+
+**License lost: reversible suspension.** Billing is not wired in self-hosted, so
+`WORKSPACE_PLAN_CHANGED_EVENT` never fires and the destructive cloud downgrade listeners
+(`StatusPagePlanListener` clears domain/CSS/branding and makes protected pages public) must not be
+reused. Instead `EditionStateRefresher` emits `EDITION_TIER_CHANGED_EVENT {from, to}` on a tier
+change and once after the first refresh at start (not awaited; failures only logged).
+`IntegrationEditionChangedListener` re-applies the tier through the same core as the cloud listener
+(`IntegrationPlanChangedListener.applyCapabilities`): suspend with `settings.suspendedFrom`, resume
+when covered again. Status pages are clamped on read only (the snapshot via `getEffectivePlan`,
+`getAccess`, custom-domain resolution via `isCustomDomainServed()` → 404 for host lookups, slug
+unaffected; no DB writes); `StatusPageAccessGuard` (password/IP) is never tier-dependent.
+**Deliberate exceptions:** incident alerts, notification channels, escalation/on-call, API keys and
+the audit-log writer are never disabled by a lost license, and multi-region monitors keep running in
+all their regions (the scheduler dispatches from `monitor.regions`, and the incident consensus is
+keyed on the same list; cutting dispatch would leave stale "down" votes and could prevent an
+incident from opening or closing). Guards let an update through when it does not raise the stored
+value (interval, regions subset, existing heartbeat, unchanged status page fields); error wording
+comes from `billing/helpers/entitlement-message.ts` (cloud texts verbatim, self-hosted: Enterprise
+license).
+
+`GET /api/config` (public) tells the web app the mode, edition, sign-in providers, registration
+state, mail and upload availability and enabled features; the web reads it instead of its own
+env. A self-hosted API refuses to start with weak secrets (`validate-environment.ts`, scheduler and
+worker check `INTERNAL_API_KEY`).
+
 ## Infrastructure
 
 `infra/docker/docker-compose.yml` — PostgreSQL 17 and Redis 7 for development. A regional worker
 deploys on its own with `docker-compose.worker.yml` (see `infra/docker/regional-workers.md`).
-App images install the whole monorepo and deliberately skip `turbo prune` — it duplicates
-`@nestjs/*` and breaks DI.
+
+`infra/docker/docker-compose.selfhosted.yml` is the whole self-hosted stack: database, redis,
+optional MinIO (`storage` profile), api, scheduler, worker, web, status and Caddy
+(`Caddyfile.selfhosted`: `/api` → api, rest → web, status host → status, on-demand TLS for custom
+domains). The edge answers 404 for `/api/internal/*` and `/api/notifications/internal/*`
+(`/api/checks/internal` stays open for remote workers, behind the key), and Caddy sets the security
+headers (nosniff, Referrer-Policy; the dashboard also `frame-ancestors 'none'` and, over https,
+HSTS); status hosts expose only `/api/public/status-pages/*`. Variables come from `infra/docker/.env`, template `.env.selfhosted.example`, generated
+by `scripts/selfhosted-init.sh`. The API runs migrations on start (`migrationsRun`, compiled by
+`yarn build:migrations` in `Dockerfile.api`). Caddy's `ask` cannot send headers, so it probes a
+loopback listener in the same Caddyfile that adds `x-internal-api-key`. `publish-images.yml.skip`
+builds multi-arch images to GHCR. User docs: `apps/docs/content/docs/self-hosting/`.
+
+AGENTS.md says app images skip `turbo prune`; the current `Dockerfile.*` all use it. Treat the
+Dockerfiles as the truth until someone reconciles the two.

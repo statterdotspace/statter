@@ -20,6 +20,7 @@ yarn turbo run build --filter=api               # one workspace
 yarn turbo run build --affected                 # only what changed vs base branch
 yarn migration:generate packages/database/src/migrations/<Name>
 yarn migration:run      # only with the user's permission
+scripts/install.sh      # self-hosted one-line installer (also `upgrade`, `status`, `forget-admin-password`; `--local --dry-run` to try); shared logic in scripts/lib/selfhosted-common.sh
 ```
 
 NestJS apps build with `nest build`, web apps with `next build`, `@statter/*` libs with
@@ -167,12 +168,29 @@ daily uptime buckets stay UTC.
 
 Each app has its own `.env`; every new variable also goes into `.env.example` with a fake value.
 
-- **scheduler**: `WORKER_ENDPOINTS` (`region=baseUrl`, comma-separated) and `INTERNAL_API_KEY` only.
+- **scheduler**: `WORKER_ENDPOINTS` (`region=baseUrl`, comma-separated), `INTERNAL_API_KEY`, the
+  database connection, plus self-hosted `DEPLOYMENT_MODE`, `RETENTION_HISTORY_DAYS` and
+  `MONITOR_SECRETS_KEY` (opens the stored license token; validated at start).
   Batch sizes, timeouts and retention windows are constants (`monitor-dispatch.service.ts`,
   `check-dispatch.service.ts`, `retention.constants.ts`) — they define the product, not a deployment.
 - **worker**: `WORKER_REGION`, `WORKER_PORT`, `WORKER_API_BASE_URL`, `INTERNAL_API_KEY`, plus
   `WORKER_CONCURRENCY` (the one VPS-dependent knob). Retries and timeouts are constants.
 - **web**: `NEXT_PUBLIC_API_URL` (default `http://localhost:4000/api`).
+- **self-hosted** (`DEPLOYMENT_MODE=self-hosted`, default `cloud`): `REGISTRATION_OPEN`,
+  `BOOTSTRAP_ADMIN_EMAIL`/`BOOTSTRAP_ADMIN_PASSWORD`, `RETENTION_HISTORY_DAYS`, `LICENSE_KEY`
+  (fallback; the UI path is Settings → License), `MAIL_DRIVER=resend|smtp|log` + `SMTP_*`,
+  S3-compatible storage `AWS_ENDPOINT`/`AWS_PUBLIC_ENDPOINT`/`AWS_FORCE_PATH_STYLE`. The API
+  refuses to start unless `JWT_SECRET` and `INTERNAL_API_KEY` are ≥32 chars,
+  `MONITOR_SECRETS_KEY` is 32 bytes base64 and `INTEGRATION_SECRETS_KEYS` is `kid:base64`.
+  Compose: `infra/docker/docker-compose.selfhosted.yml` + `.env.selfhosted.example`, secrets via
+  `scripts/selfhosted-init.sh`; the compose-level variables (`APP_DOMAIN`, `STATUS_DOMAIN`, …) are
+  in the docs (`apps/docs/content/docs/self-hosting/configuration.mdx`).
+
+**Self-hosted rules.** `DEPLOYMENT_MODE` is not `selfHosted` in integration capabilities — the
+latter means self-hosted *issue trackers*. The edition-state holder (`core/lib/edition-state.ts`)
+has one writer, `EditionStateRefresher`. Check a license feature with `hasFeature` or
+`@RequiresFeature` + `FeatureGuard`, never by reading the edition. `proprietary/` directories are
+for new enterprise features only (`LICENSE_PROPRIETARY.md`).
 
 Dev infra: `infra/docker/docker-compose.yml`. Regional worker: `docker-compose.worker.yml`
 (see `infra/docker/regional-workers.md`). App images install the whole monorepo and deliberately

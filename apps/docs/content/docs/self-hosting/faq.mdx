@@ -1,0 +1,124 @@
+---
+title: FAQ and troubleshooting
+description: Common problems with self-hosted installations and how to fix them.
+icon: CircleHelp
+---
+
+## The installer stops with an error
+
+| Message | What to do |
+| ------- | ---------- |
+| `macOS is only supported with --local or --dry-run` | The installer targets Linux servers. On a Mac, use `scripts/install.sh --local` from a clone |
+| `docker is not installed` | Install Docker, or re-run with `--install-docker` (uses `get.docker.com`) |
+| `cannot talk to the Docker daemon` | Start Docker, and run the installer as root (`sudo`) or as a user in the `docker` group |
+| `port 80 is already in use` | Another web server owns 80 or 443. Stop it; certificates need both ports free |
+| `a public domain needs --admin-email` | Pass `--admin-email you@example.com`, or `--no-bootstrap-admin` if you accept that the first person to register becomes the administrator |
+| `checksum mismatch for …` | A downloaded file differs from the release's `SHA256SUMS`. Nothing was installed. Retry; if it persists, do not proceed and report it |
+| `could not find the latest release` / `could not download …` | No network access to GitHub, or that version has no release. Pass `--version x.y.z` |
+| `could not pull the images` | The images for that version are not published (or not public) on GHCR |
+| `--domain / --admin-email are ignored for an existing .env` | The installer never rewrites your secrets. Edit `.env` yourself, or `--force` on a new installation only |
+
+`install.sh --dry-run` prints every step without changing anything, which helps to find a problem
+before it happens.
+
+## I missed the generated administrator password
+
+While `BOOTSTRAP_ADMIN_PASSWORD` is still in `.env` (you have not run `forget-admin-password`), read
+it there. It is the account's password until you change it in the dashboard.
+
+## The API container keeps restarting
+
+Read why:
+
+```bash
+docker compose -f infra/docker/docker-compose.selfhosted.yml logs api
+```
+
+**`Refusing to start with insecure configuration`** — a secret is missing, still a placeholder,
+too short or malformed. The message lists every offending variable by name (never the value):
+
+```
+  - JWT_SECRET must be at least 32 characters
+  - MONITOR_SECRETS_KEY must be 32 bytes, base64-encoded
+```
+
+Fix them in `infra/docker/.env` and run `up -d`. Easiest: generate a fresh file with
+`scripts/selfhosted-init.sh --force` (this replaces **all** secrets, so only do it on a new
+installation). Required formats are in [Configuration](/docs/self-hosting/configuration).
+
+**Database errors at start** — the API waits for PostgreSQL to be healthy, but a wrong
+`POSTGRES_PASSWORD` after the volume was created is not fixed by changing `.env`: the password is
+set when the volume is first initialized. Reset it inside PostgreSQL, or remove the volume if
+there is no data to keep.
+
+## I do not receive emails
+
+The default `MAIL_DRIVER=log` sends nothing. Registration codes for new users are shown to the
+administrator on the Members page ("Pending verifications"); other codes and invitation links are in the API log:
+
+```bash
+docker compose -f infra/docker/docker-compose.selfhosted.yml logs api | grep "email not sent"
+```
+
+For real mail see [Email](/docs/self-hosting/email). With `smtp` or `resend` configured, look for
+`Failed to send email` in the same log: a wrong sender address or an unverified domain is the usual
+reason.
+
+## I cannot sign in: the OTP code never comes
+
+With the `log` driver (no mail configured) sign-in asks for the password only, so no code is needed. A
+new user's registration code is not emailed: ask the administrator, who sees it on the Members page.
+
+## Who becomes the administrator on a fresh instance?
+
+The first person to register on an empty instance becomes the administrator at once, **without email
+verification**. On a public domain, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` before
+the first start (then remove `BOOTSTRAP_ADMIN_PASSWORD` from the environment), or register first
+yourself, so nobody else can claim the role.
+
+## "Registration is closed"
+
+A self-hosted instance accepts sign-ups only while it has no users (the first one becomes the administrator
+without verification), for invited emails, or when you set `REGISTRATION_OPEN=true`. To add people
+without opening registration, invite them from the dashboard.
+
+## The first administrator is not created from `BOOTSTRAP_ADMIN_*`
+
+Both `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` must be set, the password must be at
+least 12 characters and not a placeholder such as `changeme`, and the database must have no users yet. If someone already registered, the
+variables are ignored.
+
+## I sign in but get logged out immediately, or the page loops
+
+Session cookies are marked `Secure`. Over plain HTTP, Chrome and Firefox allow that on
+`localhost` only; Safari does not, and neither works on a LAN address. Use `APP_SCHEME=https`
+with a domain.
+
+## Uploads fail, or avatars do not show
+
+With the bundled MinIO, make sure `AWS_PUBLIC_ENDPOINT` equals `STORAGE_DOMAIN` with its scheme,
+that the name resolves from the browser (`storage.localhost` works in most browsers; real
+domains need DNS), and that `minio-init` finished (`docker compose ... ps -a`). Details in
+[Storage](/docs/self-hosting/storage).
+
+## Monitors in my own network report as down
+
+Workers refuse private network addresses by default. Set `WORKER_ALLOW_PRIVATE_TARGETS=true` if
+the monitors target your LAN or other containers. See [Regions](/docs/self-hosting/regions).
+
+## Certificates are not issued
+
+Check `docker compose ... logs caddy`. With `APP_SCHEME=https`, DNS must point at the host and
+ports 80 and 443 must be open to the internet. For custom status page domains an Enterprise
+license with custom domains is required; without it the proxy refuses to issue certificates.
+
+## An Enterprise feature disappeared
+
+Open **Settings → License**. A state of `grace`, `offline_expired`, `expired` or `revoked` explains
+it, and [Licensing](/docs/self-hosting/licensing) lists what each means. Data is kept either way.
+
+## Does it phone home?
+
+Only the license check, and only if you activated a license: a daily request carrying the license
+key and a random instance identifier. A Community instance without a key sends nothing to
+Statter.

@@ -1,0 +1,136 @@
+---
+title: Configuration
+description: Every environment variable of the self-hosted stack.
+icon: Settings
+---
+
+All settings live in `infra/docker/.env`, next to the compose file. The template with comments is
+`infra/docker/.env.selfhosted.example`; `scripts/selfhosted-init.sh` fills in the secrets for
+you. After a change, run `docker compose -f infra/docker/docker-compose.selfhosted.yml up -d`.
+
+## Startup checks
+
+With `DEPLOYMENT_MODE=self-hosted` the API refuses to start, and says why, when a secret is
+missing, a placeholder (anything containing `change-me`, or `secret`, `password`, …), too short
+or malformed. The scheduler and worker run the same check for `INTERNAL_API_KEY`. The error names
+the variable, never its value.
+
+| Variable                   | Rule                                                           |
+| -------------------------- | -------------------------------------------------------------- |
+| `JWT_SECRET`               | At least 32 characters                                         |
+| `INTERNAL_API_KEY`         | At least 32 characters, identical on api, scheduler and worker |
+| `MONITOR_SECRETS_KEY`      | 32 random bytes, base64 (`openssl rand -base64 32`)            |
+| `INTEGRATION_SECRETS_KEYS` | `kid:base64key` entries, comma-separated; every key is 32 bytes, base64 |
+
+## Addresses and proxy
+
+| Variable          | Required | Default            | Description                                                              |
+| ----------------- | -------- | ------------------ | ------------------------------------------------------------------------ |
+| `APP_SCHEME`      | No       | `http`             | `http` for plain HTTP, `https` for automatic certificates                |
+| `APP_DOMAIN`      | No       | `localhost`        | Hostname of the dashboard and API. Hostname only, no scheme or port       |
+| `STATUS_DOMAIN`   | No       | `status.localhost` | Hostname of the shared status page host; also the CNAME target for custom domains |
+| `STORAGE_DOMAIN`  | No       | `storage.localhost`| Hostname browsers use to reach file storage                              |
+| `HTTP_PORT`       | No       | `80`               | Host port mapped to the proxy's port 80                                   |
+| `HTTPS_PORT`      | No       | `443`              | Host port mapped to the proxy's port 443                                  |
+| `PUBLIC_PORT`     | No       | empty              | Port appended to public URLs. Only for non-standard `HTTP_PORT`/`HTTPS_PORT` |
+
+## Secrets and database
+
+| Variable                   | Required | Default   | Description                                                      |
+| -------------------------- | -------- | --------- | ---------------------------------------------------------------- |
+| `JWT_SECRET`               | Yes      | —         | Signs session tokens                                             |
+| `INTERNAL_API_KEY`         | Yes      | —         | Authenticates scheduler → worker, worker → API and the proxy's certificate check |
+| `MONITOR_SECRETS_KEY`      | Yes      | —         | Encrypts database monitor passwords and the stored license key   |
+| `INTEGRATION_SECRETS_KEYS` | Yes      | —         | Encrypts issue tracker tokens and webhook secrets. The first entry seals; keep older keys listed until nothing sealed with them is left |
+| `POSTGRES_USER`            | No       | `statter` | PostgreSQL user                                                  |
+| `POSTGRES_PASSWORD`        | Yes      | —         | PostgreSQL password                                              |
+| `POSTGRES_DB`              | No       | `statter` | PostgreSQL database                                              |
+| `REDIS_PASSWORD`           | Yes      | —         | Redis password                                                   |
+
+<Callout type="warn">
+  Back up `MONITOR_SECRETS_KEY` together with the database. Without it, stored monitor passwords
+  and the license key cannot be decrypted.
+</Callout>
+
+## Access
+
+| Variable                   | Required | Default | Description                                                              |
+| -------------------------- | -------- | ------- | ------------------------------------------------------------------------ |
+| `BOOTSTRAP_ADMIN_EMAIL`    | No       | empty   | Email of the administrator created on the first start of an empty database |
+| `BOOTSTRAP_ADMIN_PASSWORD` | No       | empty   | Its password, at least 12 characters. Both variables must be set         |
+| `REGISTRATION_OPEN`        | No       | `false` | `true` lets anyone register. Otherwise only the first user and invited emails can |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | empty | Enables "Sign in with Google". Callback: `<app URL>/api/auth/google/callback` |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | No | empty | Enables GitHub sign-in. Callback: `<app URL>/api/auth/github/callback` |
+
+## Mail
+
+| Variable         | Required     | Default | Description                                                           |
+| ---------------- | ------------ | ------- | --------------------------------------------------------------------- |
+| `MAIL_DRIVER`    | No           | `resend` in the API; `log` in the compose file and the template | `resend`, `smtp` or `log`. See [Email](/docs/self-hosting/email) |
+| `MAIL_FROM_EMAIL`| For resend/smtp | `noreply@example.com` in the template | Sender address                                       |
+| `RESEND_API_KEY` | With `resend`| empty   | Resend API key                                                        |
+| `SMTP_HOST`      | With `smtp`  | empty   | SMTP server                                                           |
+| `SMTP_PORT`      | No           | `587`   | SMTP port                                                             |
+| `SMTP_SECURE`    | No           | `false` | `true` for implicit TLS (port 465); `false` uses STARTTLS             |
+| `SMTP_USER`, `SMTP_PASSWORD` | No | empty | SMTP credentials                                                    |
+
+## Storage
+
+| Variable                | Required | Default                | Description                                                         |
+| ----------------------- | -------- | ---------------------- | ------------------------------------------------------------------- |
+| `COMPOSE_PROFILES`      | No       | `storage` in the template | `storage` starts the bundled MinIO. Remove it for external S3     |
+| `AWS_S3_BUCKET`         | For uploads | `statter`           | Bucket name. Uploads are disabled without bucket and keys            |
+| `AWS_REGION`            | No       | `us-east-1`            | S3 region                                                           |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | For uploads | — | Credentials. With bundled MinIO, a bucket-only S3 user created on first start |
+| `AWS_ENDPOINT`          | No       | `http://minio:9000` in the template | S3-compatible endpoint the API talks to. Empty = AWS S3 |
+| `AWS_PUBLIC_ENDPOINT`   | No       | `http://storage.localhost` in the template | Base URL browsers use for uploads and file links |
+| `AWS_FORCE_PATH_STYLE`  | No       | `true` in the template | Bucket in the URL path instead of the host name. Required for MinIO |
+
+See [Storage](/docs/self-hosting/storage).
+
+## Regions and checks
+
+| Variable                       | Required | Default                   | Description                                                      |
+| ------------------------------ | -------- | ------------------------- | ---------------------------------------------------------------- |
+| `WORKER_REGION`                | No       | `eu`                      | Region of the bundled worker: `eu`, `ua`, `us` or `asia`         |
+| `WORKER_ENDPOINTS`             | No       | `<WORKER_REGION>=http://worker:4100` | `region=baseUrl` pairs, comma-separated, read by the scheduler |
+| `WORKER_CONCURRENCY`           | No       | `10`                      | Checks one worker runs in parallel                               |
+| `WORKER_ALLOW_PRIVATE_TARGETS` | No       | `false`                   | `true` lets monitors check private network addresses             |
+
+See [Regions](/docs/self-hosting/regions).
+
+## Retention and license
+
+| Variable                 | Required | Default | Description                                                           |
+| ------------------------ | -------- | ------- | --------------------------------------------------------------------- |
+| `RETENTION_HISTORY_DAYS` | No       | `365`   | Enterprise only: days of history kept. Community is fixed at 30. Integer ≥ 1 |
+| `LICENSE_KEY`            | No       | empty   | Activates a license on the first start. Prefer Settings → License. See [Licensing](/docs/self-hosting/licensing) |
+
+## Image selection
+
+| Variable               | Default                  | Description                                          |
+| ---------------------- | ------------------------ | ---------------------------------------------------- |
+| `STATTER_IMAGE_PREFIX` | `statter`                | Image name prefix: `<prefix>-api`, `<prefix>-web`, … |
+| `STATTER_VERSION`      | `local`                  | Image tag                                            |
+| `MINIO_IMAGE`          | A pinned MinIO release   | MinIO server image                                   |
+| `MINIO_MC_IMAGE`       | A pinned MinIO client release | Client used once to create the bucket           |
+
+## Set by the compose file
+
+These are wired inside the compose file; you normally do not touch them. They matter when you run
+a service outside the compose stack.
+
+| Variable                          | Service            | Value in the stack                    |
+| --------------------------------- | ------------------ | ------------------------------------- |
+| `DEPLOYMENT_MODE`                 | api, scheduler, worker | `self-hosted`                     |
+| `FRONTEND_URL`                    | api                | Public app URL (CORS and links)       |
+| `TRUST_PROXY_HOPS`                | api                | `1` (Caddy is the one proxy in front) |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | api, scheduler | The `database` service |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | api  | The `redis` service                    |
+| `STATUS_PAGE_PUBLIC_BASE_URL`     | api                | Public status host URL                |
+| `STATUS_PAGE_EDGE_HOSTNAME`       | api                | `STATUS_DOMAIN`; shown to users as the CNAME target |
+| `INTEGRATION_WEBHOOK_BASE_URL`, `INTEGRATION_CALLBACK_BASE_URL` | api | Public app URL |
+| `WORKER_PORT`                     | worker             | `4100`                                |
+| `WORKER_API_BASE_URL`             | worker             | `http://api:4000/api`                 |
+| `INTERNAL_API_URL`                | web, status        | `http://api:4000/api` (server-side rendering) |
+| `NEXT_PUBLIC_API_URL`             | web, status (build)| `/api`                                |

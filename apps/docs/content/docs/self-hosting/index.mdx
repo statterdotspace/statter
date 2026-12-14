@@ -1,0 +1,70 @@
+---
+title: Overview
+description: Run the whole Statter platform on your own server with Docker Compose.
+icon: Server
+---
+
+Statter can run on your own hardware. The self-hosted stack is the same code as the hosted
+product, started with `DEPLOYMENT_MODE=self-hosted`: no subscription billing, and a license
+instead of paid plans.
+
+## What you get
+
+One Docker Compose file starts everything:
+
+| Service     | Role                                                                   |
+| ----------- | ---------------------------------------------------------------------- |
+| `api`       | REST API. Runs database migrations on start                            |
+| `web`       | The dashboard                                                          |
+| `status`    | Public status pages                                                    |
+| `scheduler` | Decides which monitors are due, dispatches checks, rolls up and prunes |
+| `worker`    | Runs the checks from its region and reports results back               |
+| `database`  | PostgreSQL 17                                                          |
+| `redis`     | Redis 7 (rate limiting and shared state)                               |
+| `caddy`     | Reverse proxy with automatic HTTPS and custom domains for status pages |
+| `minio`     | Optional S3-compatible storage for avatars and logos (profile `storage`) |
+
+The Slack and Telegram bots are not part of the self-hosted stack yet.
+
+## Community and Enterprise
+
+Every instance starts as **Community**, free under the Apache 2.0 license. An **Enterprise**
+license unlocks more features and removes the limits. See [Licensing](/docs/self-hosting/licensing)
+for how activation and validation work.
+
+| Capability                         | Community          | Enterprise                    |
+| ---------------------------------- | ------------------ | ----------------------------- |
+| Monitors                           | 50                 | License limit                 |
+| Members                            | 10                 | License limit                 |
+| Minimum check interval             | 60 seconds         | 30 seconds                    |
+| Check history                      | 30 days            | License limit, else `RETENTION_HISTORY_DAYS` (365 by default) |
+| Status pages                       | 3 per workspace    | Unlimited                     |
+| Heartbeat monitors                 | Included           | Included                      |
+| API keys                           | 5 per workspace    | 100 per workspace             |
+| Slack, Telegram and other chat channels | Included      | Included                      |
+| Multi-region checks                | One region         | Yes                           |
+| Audit log                          | No                 | Yes                           |
+| Single sign-on (SSO)               | No                 | Yes                           |
+| Status page custom domains         | No                 | Yes                           |
+| Status page white label            | No                 | Yes                           |
+| Escalation policies                | No                 | Yes                           |
+| Issue tracker integrations         | No                 | Yes                           |
+
+The exact numbers on your instance are shown in **Settings → License**. An Enterprise license
+can carry its own limits for monitors, members and history.
+
+## Requirements
+
+- A host with a recent Docker Engine and the Compose plugin v2 (`docker compose`).
+- Enough memory to build the images from source: the Next.js builds are the heavy part. Running
+  the stack afterwards needs far less.
+- Ports 80 and 443 free on the host. With a domain name, they must also be reachable from the
+  internet so certificates can be issued.
+
+## Next steps
+
+<Cards>
+  <Card title="Installation" href="/docs/self-hosting/installation" description="Up and running in a few minutes." />
+  <Card title="Configuration" href="/docs/self-hosting/configuration" description="Every environment variable." />
+  <Card title="Licensing" href="/docs/self-hosting/licensing" description="Editions, activation and what is checked." />
+</Cards>

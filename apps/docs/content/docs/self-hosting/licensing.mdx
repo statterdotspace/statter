@@ -1,0 +1,123 @@
+---
+title: Licensing
+description: Community and Enterprise editions, activation, and what happens when a license ends.
+icon: KeyRound
+---
+
+## Editions
+
+| Edition        | How you get it                          |
+| -------------- | --------------------------------------- |
+| **Community**  | Default. No key needed. Free, Apache 2.0 |
+| **Enterprise** | A license key bought from Statter       |
+
+The feature and limit comparison is on the [Overview](/docs/self-hosting/index) page. An
+instance always shows its current edition and license state in **Settings → License**.
+
+## Activate a license
+
+1. Sign in as an administrator and open **Settings → License**.
+2. Paste the license key and request a code. A one-time code is emailed to you; changing the
+   license needs a fresh code on top of your session.
+3. Enter the code to activate.
+
+You can also deactivate a license from the same page, which frees the activation for another
+instance. Deactivation asks for an email code as well.
+
+**Alternative:** set `LICENSE_KEY` in `infra/docker/.env` and run `up -d`. On start the key is
+stored encrypted and activated against the license server shortly after start. A key
+activated in **Settings → License** takes priority over `LICENSE_KEY`. Environment files are
+easy to leak, so prefer the settings page.
+
+The key is stored encrypted with `MONITOR_SECRETS_KEY`, never written to logs, and never shown
+again. The page shows only a short fingerprint.
+
+## What is checked
+
+- **Locally, always.** The key is a signed token. Its signature, expiry date and features are
+  verified on your server against public keys built into Statter. Features and limits come from
+  the signed contents: only the features listed in your key are enabled (a key without, say,
+  `audit_log` leaves the audit log off), and a key's `limits` (monitors, members, history days)
+  override the defaults. Features this version of Statter does not know are ignored, so a newer
+  key still works on an older instance. The instance-wide workspace cap (3 on Community) is lifted
+  by any active license.
+- **With the license server, daily.** Once a day (and shortly after start) your instance asks
+  `https://license.statter.space` to confirm the license is still valid and not revoked, and may
+  receive a renewed key. The answer is signed too, and is bound to your instance, so it cannot be
+  replayed on another one. While the license has lapsed (expired, or not validated for more than
+  14 days) the check is retried **every hour**, with a small random offset, so a renewal is picked
+  up within the hour instead of the next night. Active, revoked and unlicensed instances are not
+  affected.
+
+**What is sent:** the license key and a random instance identifier generated on your server when
+it first started. Nothing else: no monitors, no users, no hostnames, no check data. The license
+server does not store the IP address of the request.
+
+## When a license ends
+
+| State              | Happens when                                                        | Effect                      |
+| ------------------ | ------------------------------------------------------------------- | --------------------------- |
+| `active`           | Validated within the last 24 hours                                  | Enterprise                  |
+| `grace`            | The license server has not been reached for more than a day, up to 14 days | Enterprise (grace period) |
+| `offline_expired`  | Not validated for more than 14 days, or never validated            | Community                   |
+| `expired`          | The license has passed its end date                                 | Community                   |
+| `revoked`          | The license was revoked on the server                               | Community                   |
+| `invalid`          | The key is malformed or its signature is wrong                      | Community                   |
+
+So a short outage of the license server, or of your own internet connection, changes nothing: you
+have 14 days. Administrators see a banner in the dashboard while the license is in grace or has
+ended. Renewing or restoring connectivity brings the instance back to Enterprise within a
+minute of the next successful validation, with no restart.
+
+Losing a license (expired, revoked, or the offline grace period ended) never deletes your
+history: daily aggregates are kept and reappear when you renew. Deactivating the license yourself
+in Settings → License switches the instance to Community, and aggregates older than 30 days are
+then deleted.
+
+### What changes when the license is lost
+
+Everything below is **reversible**: nothing is deleted or rewritten, and a renewed or restored
+license brings it all back on its own (within about a minute of the next successful validation).
+
+- **New Enterprise use is blocked.** Creating or enabling Enterprise-only things (custom domains,
+  multi-region monitors, audit log, SSO, a higher number of monitors or integrations, …) is refused
+  with a message that an Enterprise license is required.
+- **Issue tracker integrations are suspended.** Connections outside the Community edition are marked
+  *Suspended* (with the reason in their last error) and stop creating or updating issues. When a
+  license is active again they resume automatically, in the state they were in before.
+- **Status pages keep working.** The page settings are kept as you configured them, but the
+  public page stops applying what Community does not include: the **custom domain stops
+  answering** (the page stays reachable by its regular address), and custom CSS and white-label
+  branding are not applied. **Passwords and IP restrictions always keep being enforced**; losing a
+  license never makes a protected page public.
+- **Alerts keep being delivered.** Incident notifications, notification channels, escalation
+  policies and on-call are never switched off by a license change, so a lapsed license can never
+  silently stop alerting. API keys keep working and the audit log keeps recording.
+- **Existing monitors keep running** with the settings they already have, including several
+  regions and short intervals. You can still edit them, as long as the edit does not ask for more
+  than they already have (for example saving a form with the same interval is fine; asking for a
+  faster one is not).
+- The Community limits (such as 30 days of history) restrict what the API *shows*. Daily
+  aggregates older than that are kept: the scheduler skips their pruning while the license is
+  lost, and a warning is logged. Renewing restores the full history. Raw checks continue to be
+  pruned on their usual short schedule either way.
+
+## What this is, and is not
+
+Statter is open core. Most of the code is Apache 2.0, and an Apache-licensed program can always be
+modified by whoever runs it. **The license check is therefore not a technical lock**: someone
+who edits and rebuilds the open-source parts could bypass it, and Statter does not pretend
+otherwise.
+
+Enterprise capabilities are separated by license, not by obfuscation:
+
+- Code in `proprietary/` directories is source-available under
+  [LICENSE_PROPRIETARY.md](https://github.com/statterdotspace/statter/blob/main/LICENSE_PROPRIETARY.md).
+  You may read and modify it for development and testing; production use needs a commercial agreement.
+  Circumventing the license mechanism is a breach of that license.
+- New Enterprise features are added there.
+- The check exists so honest installations get a clear state: what is active, what expires, what
+  a renewal restores.
+
+Questions about commercial terms go to Statter directly; this page is a description of how the
+software behaves, not legal advice.

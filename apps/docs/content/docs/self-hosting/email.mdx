@@ -1,0 +1,62 @@
+---
+title: Email
+description: Configure outgoing mail for sign-in codes, invitations and alerts.
+icon: Mail
+---
+
+Statter sends email for sign-in and registration codes, invitations, alert notifications and
+license changes. Choose a driver with `MAIL_DRIVER`.
+
+## `log` — no mail server (default)
+
+```bash
+MAIL_DRIVER=log
+```
+
+Nothing is sent. Each message is written to the API log with its recipient, subject and body, so
+you can read sign-in codes and invitation links there:
+
+```bash
+docker compose -f infra/docker/docker-compose.selfhosted.yml logs api | grep "email not sent"
+```
+
+<Callout type="warn">
+  The log driver prints one-time codes in clear text. Use it to try Statter out, not in
+  production. Anyone who can read the API log can sign in as any user.
+</Callout>
+
+## `smtp`
+
+```bash
+MAIL_DRIVER=smtp
+MAIL_FROM_EMAIL=statter@example.com
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=statter@example.com
+SMTP_PASSWORD=...
+```
+
+| Port | `SMTP_SECURE` | Connection                   |
+| ---- | ------------- | ---------------------------- |
+| 587  | `false`       | STARTTLS (the usual choice)  |
+| 465  | `true`        | Implicit TLS                 |
+
+`SMTP_HOST` must be set. `MAIL_FROM_EMAIL` has to be an address your SMTP provider lets you send
+from.
+
+## `resend`
+
+```bash
+MAIL_DRIVER=resend
+MAIL_FROM_EMAIL=statter@your-verified-domain.com
+RESEND_API_KEY=re_...
+```
+
+Uses the [Resend](https://resend.com) API. The sender domain must be verified in Resend.
+
+## Applying and testing
+
+After editing `.env`, run `docker compose -f infra/docker/docker-compose.selfhosted.yml up -d`.
+The quickest test is **Sign in**: a code arrives by email, or appears in the log with the `log`
+driver. If mail does not arrive, check `logs api` for `Failed to send email`.
