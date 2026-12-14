@@ -1,9 +1,13 @@
 import { WorkspacePlan } from '@statter/database';
-import { MultiRegionCapabilities } from '../types';
+import { LicenseFeature } from '@statter/utils';
+import { COMMUNITY_TIER, EntitlementTier, MultiRegionCapabilities } from '../types';
+import { isFeatureLicensed } from './is-feature-licensed';
 import { MULTI_REGION_CAPABILITIES } from '../constants/multi-region-capabilities.constant';
 
 export const getMultiRegionCapabilities = (
-  plan: WorkspacePlan | null | undefined
+  tier: EntitlementTier | null | undefined
 ): MultiRegionCapabilities =>
-  MULTI_REGION_CAPABILITIES[plan as WorkspacePlan] ??
-  MULTI_REGION_CAPABILITIES[WorkspacePlan.FREE];
+  isFeatureLicensed(tier, LicenseFeature.MULTI_REGION)
+    ? (MULTI_REGION_CAPABILITIES[tier as EntitlementTier] ??
+      MULTI_REGION_CAPABILITIES[WorkspacePlan.FREE])
+    : MULTI_REGION_CAPABILITIES[COMMUNITY_TIER];

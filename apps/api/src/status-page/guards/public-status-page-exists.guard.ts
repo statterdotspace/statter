@@ -1,6 +1,7 @@
 import { CanActivate, ExecutionContext, Injectable, NotFoundException } from '@nestjs/common';
 import { StatusPageDomainStatus } from '@statter/database';
 import { RequestContext } from '../../core/types/request-context.types';
+import { isCustomDomainServed } from '../helpers/is-custom-domain-served';
 import { formatDomain } from '../helpers/normalize-domain';
 import { StatusPageService } from '../services/status-page.service';
 
@@ -35,6 +36,10 @@ export class PublicStatusPageExistsGuard implements CanActivate {
     if (slug && typeof slug === 'string') {
       return this.statusPageService.findBySlug(slug);
     }
+
+    // Self-hosted without a custom-domain license: answer as for an unknown domain.
+    // The slug route above keeps working.
+    if (!isCustomDomainServed()) return null;
 
     const host = this.readHost(request);
     if (!host) return null;

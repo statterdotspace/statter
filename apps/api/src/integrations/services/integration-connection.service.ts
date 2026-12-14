@@ -20,6 +20,14 @@ export class IntegrationConnectionService {
     return this.repo.find({ where: { workspaceId }, order: { createdAt: 'ASC' } });
   }
 
+  async findWorkspaceIdsWithConnections(): Promise<string[]> {
+    const rows = await this.repo
+      .createQueryBuilder('connection')
+      .select('DISTINCT connection.workspaceId', 'workspaceId')
+      .getRawMany<{ workspaceId: string }>();
+    return rows.map((row) => row.workspaceId);
+  }
+
   findByIdAndWorkspaceId(id: string, workspaceId: string) {
     return this.repo.findOne({ where: { id, workspaceId } });
   }

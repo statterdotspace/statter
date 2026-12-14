@@ -5,6 +5,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { serverConfig } from '@statter/config';
+import { isCloud, isSelfHosted } from '@statter/utils';
 import { AppController } from './app.controller';
 import { DatabaseModule } from '@statter/database';
 import { UsersModule } from './users/users.module';
@@ -34,6 +35,9 @@ import { ApiKeyModule } from './api-key/api-key.module';
 import { HeartbeatModule } from './heartbeat/heartbeat.module';
 import { AuditLogModule } from './audit-log/audit-log.module';
 import { IntegrationsModule } from './integrations/integrations.module';
+import { InstanceModule } from './instance/instance.module';
+import { LicenseModule } from './license/license.module';
+import { ENTERPRISE_MODULES } from './proprietary';
 
 @Module({
   imports: [
@@ -61,8 +65,7 @@ import { IntegrationsModule } from './integrations/integrations.module';
     MembersModule,
     PreferencesModule,
     NotificationsModule,
-    PaddleModule,
-    BillingModule,
+    ...(isCloud() ? [PaddleModule, BillingModule] : []),
     AnalyticsModule,
     MaintenanceWindowModule,
     IncidentModule,
@@ -72,6 +75,9 @@ import { IntegrationsModule } from './integrations/integrations.module';
     HeartbeatModule,
     AuditLogModule,
     IntegrationsModule,
+    InstanceModule,
+    ...(isSelfHosted() ? [LicenseModule] : []),
+    ...ENTERPRISE_MODULES,
   ],
   controllers: [AppController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

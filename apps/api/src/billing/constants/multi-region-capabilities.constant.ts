@@ -1,5 +1,5 @@
 import { MonitorRegion, WorkspacePlan } from '@statter/database';
-import { MultiRegionCapabilities } from '../types';
+import { COMMUNITY_TIER, EntitlementTier, MultiRegionCapabilities } from '../types';
 
 /**
  * How many regions one monitor may be checked from. Single source of truth for
@@ -11,9 +11,10 @@ import { MultiRegionCapabilities } from '../types';
  * local network blip from paging anyone — starts at Business, matching the
  * pricing table on the marketing site.
  */
-export const MULTI_REGION_CAPABILITIES: Record<WorkspacePlan, MultiRegionCapabilities> = {
+export const MULTI_REGION_CAPABILITIES: Record<EntitlementTier, MultiRegionCapabilities> = {
   [WorkspacePlan.FREE]: { maxRegions: 1 },
   [WorkspacePlan.PREMIUM]: { maxRegions: 1 },
   [WorkspacePlan.BUSINESS]: { maxRegions: Object.values(MonitorRegion).length },
   [WorkspacePlan.ENTERPRISE]: { maxRegions: Object.values(MonitorRegion).length },
+  [COMMUNITY_TIER]: { maxRegions: 1 },
 };

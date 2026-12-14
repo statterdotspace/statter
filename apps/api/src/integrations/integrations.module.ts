@@ -42,6 +42,7 @@ import { IntegrationDeliveryRunner } from './integration-delivery.runner';
 import { IntegrationReconcileRunner } from './integration-reconcile.runner';
 import { IncidentIntegrationListener } from './listeners/incident-integration.listener';
 import { IntegrationPlanChangedListener } from './listeners/integration-plan-changed.listener';
+import { IntegrationEditionChangedListener } from './listeners/integration-edition-changed.listener';
 import { IntegrationConnectionExistsGuard } from './guards/integration-connection-exists.guard';
 import { IntegrationTargetExistsGuard } from './guards/integration-target-exists.guard';
 import { BodyIntegrationTargetExistsGuard } from './guards/body-integration-target-exists.guard';
@@ -105,6 +106,7 @@ import { IntegrationContainerGuard } from './guards/integration-container.guard'
     IntegrationReconcileRunner,
     IncidentIntegrationListener,
     IntegrationPlanChangedListener,
+    IntegrationEditionChangedListener,
     IntegrationConnectionExistsGuard,
     IntegrationTargetExistsGuard,
     BodyIntegrationTargetExistsGuard,
