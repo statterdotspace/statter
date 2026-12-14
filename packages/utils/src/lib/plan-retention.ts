@@ -1,3 +1,5 @@
+import type { DeploymentMode } from './deployment';
+
 export type PlanId = 'free' | 'premium' | 'business' | 'enterprise';
 
 export const PLAN_HISTORY_DAYS: Record<PlanId, number> = {
@@ -28,3 +30,24 @@ export const resolveEffectivePlanId = (
 export const resolvePlanHistoryDays = (
   subscription: { plan?: string | null; status?: string | null } | null | undefined
 ): number => PLAN_HISTORY_DAYS[resolveEffectivePlanId(subscription)];
+
+const COMMUNITY_HISTORY_DAYS = 30;
+const ENTERPRISE_HISTORY_DAYS_DEFAULT = 365;
+const ENTERPRISE_HISTORY_DAYS_MAX = 3650;
+
+export const resolveHistoryDays = (params: {
+  mode: DeploymentMode;
+  edition: 'community' | 'enterprise' | 'cloud';
+  configuredDays?: number;
+  planHistoryDays?: number;
+}): number => {
+  const { mode, edition, configuredDays, planHistoryDays } = params;
+  if (mode === 'cloud' || edition === 'cloud') return planHistoryDays ?? COMMUNITY_HISTORY_DAYS;
+  if (edition === 'enterprise') {
+    return Math.min(
+      Math.max(configuredDays ?? ENTERPRISE_HISTORY_DAYS_DEFAULT, 1),
+      ENTERPRISE_HISTORY_DAYS_MAX
+    );
+  }
+  return Math.min(configuredDays ?? COMMUNITY_HISTORY_DAYS, COMMUNITY_HISTORY_DAYS);
+};
