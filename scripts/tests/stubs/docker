@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Logs every call and never talks to a daemon.
+# Configure per call kind with files in $STUB_DIR:  rc.<key>, out.<key>, err.<key>.
+# Keys: version, info, inspect, ps, config, up, pull, and cli-<command> for `exec|run … cli.js <command>`.
+# Stdin is read when the call has -T; only its length and SHA-256 are logged, never the content.
+: "${STUB_DIR:?STUB_DIR is not set}"
+log="$STUB_DIR/log"
+printf 'ARGV %s\n' "$*" >>"$log"
+
+key=""
+case "${1:-}" in
+  info) key=info ;;
+  inspect) key=inspect ;;
+  compose)
+    shift
+    while [ $# -gt 0 ]; do
+      case "$1" in
+        --project-directory | --env-file | -f | -p | --profile) shift 2 ;;
+        --*) shift ;;
+        *) break ;;
+      esac
+    done
+    key="${1:-}"
+    case "$key" in
+      exec | run)
+        prev=""
+        for a in "$@"; do
+          case "$prev" in *cli.js) key="cli-$a"; break ;; esac
+          prev="$a"
+        done
+        ;;
+    esac
+    ;;
+  *) key="${1:-}" ;;
+esac
+
+has_t=false
+for a in "$@"; do [ "$a" = -T ] && has_t=true; done
+if [ "$has_t" = true ] && [ ! -t 0 ]; then
+  data="$(cat)"
+  sha="$(printf '%s' "$data" | openssl dgst -sha256 -r | cut -d' ' -f1)"
+  printf 'STDIN %s len=%s sha=%s\n' "$key" "${#data}" "$sha" >>"$log"
+fi
+
+[ -f "$STUB_DIR/err.$key" ] && cat "$STUB_DIR/err.$key" >&2
+if [ -f "$STUB_DIR/out.$key" ]; then
+  cat "$STUB_DIR/out.$key"
+else
+  case "$key" in
+    ps) echo stubcid ;;
+    inspect) echo healthy ;;
+    version) echo "Docker Compose version stub" ;;
+    cli-validate-env) echo ok ;;
+  esac
+fi
+if [ -f "$STUB_DIR/rc.$key" ]; then exit "$(cat "$STUB_DIR/rc.$key")"; fi
+exit 0

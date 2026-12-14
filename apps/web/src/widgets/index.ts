@@ -6,3 +6,6 @@ export * from './status-pages';
 export * from './ssl';
 export * from './incidents';
 export * from './analytics';
+export * from './license-settings';
+export * from './pending-verifications';
+export * from './license-banner';

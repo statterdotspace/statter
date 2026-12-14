@@ -13,10 +13,13 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtRefreshStrategy } from './strategies/jwt-refresh.strategy';
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
 import { UserExistsGuard } from './guards/user-exists.guard';
+import { RegistrationOpenGuard } from './guards/registration-open.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { WorkspaceModule } from '../workspace/workspace.module';
 import { VerificationCodeService } from './services/verification-code.service';
 import { AuthListener } from './listeners/auth.listener';
+import { oauthStrategyProvider } from './strategies/oauth-strategy.provider';
+import { InvitationsModule } from '../invitations/invitations.module';
 
 @Module({
   imports: [
@@ -29,6 +32,7 @@ import { AuthListener } from './listeners/auth.listener';
     }),
     UsersModule,
     WorkspaceModule,
+    InvitationsModule,
   ],
   controllers: [AuthController],
   providers: [
@@ -39,13 +43,14 @@ import { AuthListener } from './listeners/auth.listener';
     JwtRefreshStrategy,
     JwtRefreshGuard,
     UserExistsGuard,
+    RegistrationOpenGuard,
     RolesGuard,
-    GoogleOAuthStrategy,
-    GithubOAuthStrategy,
+    oauthStrategyProvider(GoogleOAuthStrategy, 'google'),
+    oauthStrategyProvider(GithubOAuthStrategy, 'github'),
     VerificationCodeService,
     AuthListener,
     // GitlabOAuthStrategy
   ],
-  exports: [AuthService],
+  exports: [AuthService, VerificationCodeService],
 })
 export class AuthModule {}

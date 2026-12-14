@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@
 import { NotificationChannel } from '@statter/database';
 import { RequestContext } from '../../core/types/request-context.types';
 import { CHAT_NOTIFICATION_CHANNELS } from '../../billing/constants/notification-channel-capabilities.constant';
+import { requiresLicenseMessage } from '../../billing/helpers/entitlement-message';
 import { getNotificationChannelCapabilities } from '../../billing/helpers/get-notification-channel-capabilities';
 import { getWorkspacePlan } from '../../workspace/helpers/workspace-entitlement';
 
@@ -23,7 +24,12 @@ export class NotificationChannelPlanGuard implements CanActivate {
     if (!body.channel || !CHAT_NOTIFICATION_CHANNELS.includes(body.channel)) return true;
 
     if (!getNotificationChannelCapabilities(getWorkspacePlan(request.workspace)).chatChannels) {
-      throw new ForbiddenException('Team chat notifications are available from the Premium plan');
+      throw new ForbiddenException(
+        requiresLicenseMessage(
+          'Team chat notifications are available from the Premium plan',
+          'team chat notifications'
+        )
+      );
     }
 
     return true;

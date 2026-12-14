@@ -3,6 +3,7 @@ import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SubscriptionOrm, SubscriptionStatus, WorkspaceOrm, WorkspacePlan } from '@statter/database';
 import { toDto } from '@statter/utils';
 import { PaddleService } from '../core/modules/paddle/paddle.service';
+import { CloudOnly } from '../core/decorators/cloud-only.decorator';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentWorkspace } from '../workspace/decorators/current-workspace.decorator';
 import { WorkspaceExistsGuard } from '../workspace/guards/workspace-exists.guard';
@@ -20,6 +21,7 @@ import { ApiAuth, ApiWorkspaceHeader } from '../core/swagger/swagger.decorators'
 @ApiTags(SWAGGER_TAGS.BILLING)
 @ApiAuth()
 @Auth()
+@CloudOnly()
 @Controller('billing')
 export class BillingController {
   constructor(

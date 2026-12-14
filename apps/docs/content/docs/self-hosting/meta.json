@@ -1,0 +1,21 @@
+{
+  "title": "Self-hosting",
+  "description": "Run Statter on your own infrastructure",
+  "icon": "Server",
+  "root": true,
+  "pages": [
+    "index",
+    "---Getting Started---",
+    "installation",
+    "configuration",
+    "---Setup---",
+    "reverse-proxy",
+    "email",
+    "storage",
+    "regions",
+    "---Operations---",
+    "upgrade",
+    "licensing",
+    "faq"
+  ]
+}

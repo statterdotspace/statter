@@ -50,6 +50,21 @@ Across packages only `@statter/*`, never a relative path across a boundary. Insi
 relative within a module, the `@/` alias across modules. In `apps/web` imports go down the FSD
 layers only; a feature never imports a feature.
 
+## Open-core and `proprietary/`
+
+- Core is Apache 2.0. `apps/api/src/proprietary/` and `apps/web/src/proprietary/` are source-available
+  ([LICENSE_PROPRIETARY.md](../LICENSE_PROPRIETARY.md)); production use needs a commercial agreement.
+  One image ships both; the runtime gate is the license.
+- New enterprise features go into `proprietary/`. License verification, `FeatureGuard` and the
+  `license` module are core. Existing enterprise features (audit log, integrations,
+  escalation/on-call) stay in place and are gated by `FeatureGuard`/tier, not moved.
+- Import rule (ESLint `no-restricted-imports`): API — only `app.module.ts` imports
+  `./proprietary` (`ENTERPRISE_MODULES`); web — only `src/app/**`. Inside `proprietary/` web uses
+  FSD slices that import downwards only.
+- Every `.ts`/`.tsx` under `proprietary/` starts with
+  `// SPDX-License-Identifier: LicenseRef-Statter-Proprietary`, and no file outside has it.
+  Check with `yarn check:licenses`.
+
 ## Dates
 
 Format through `shared/lib/date` (date-fns + `@date-fns/tz`) with the user's timezone

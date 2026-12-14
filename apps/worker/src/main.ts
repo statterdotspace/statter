@@ -1,3 +1,5 @@
+import { validateSecrets } from '@statter/config';
+import { isSelfHosted } from '@statter/utils';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -13,6 +15,10 @@ dotenv.config();
 const JSON_BODY_LIMIT = '10mb';
 
 async function bootstrap() {
+  if (isSelfHosted()) {
+    validateSecrets([{ name: 'INTERNAL_API_KEY', value: process.env['INTERNAL_API_KEY'], minLength: 32 }]);
+  }
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
 
   // Replaces the default 100kb parser rather than stacking behind it.

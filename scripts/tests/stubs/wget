@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Any network client fails: a test that reaches for the network is a bug.
+echo "$(basename "$0") $*" >>"${STUB_DIR:-/dev/null}/network"
+echo "network forbidden in tests" >&2
+exit 99

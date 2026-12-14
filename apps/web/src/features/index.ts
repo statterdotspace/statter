@@ -6,3 +6,4 @@ export * from './workspace';
 export * from './status-page';
 export * from './incident';
 export * from './alerting';
+export * from './license';

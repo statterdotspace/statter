@@ -10,7 +10,9 @@ export class UserExistsGuard implements CanActivate {
 
     const existingUser = await this.usersService.findByEmail(request.body.email);
 
-    if (existingUser) {
+    // An unverified account is a pending sign-up: registering again replaces it, so a squatter
+    // who typed someone else's email cannot lock that person out.
+    if (existingUser?.verifiedAt) {
       throw new ConflictException('User already exists');
     }
 

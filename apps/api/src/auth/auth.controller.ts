@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Post, Res, UnauthorizedException, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  ForbiddenException,
+  Get,
+  Post,
+  Res,
+  UnauthorizedException,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiExtraModels,
   ApiOkResponse,
@@ -11,10 +20,11 @@ import { ConfigService } from '@nestjs/config';
 import { Throttle } from '@nestjs/throttler';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EnumUserProvider, UserOrm } from '@statter/database';
-import { extractUsernameFromEmail, toDto } from '@statter/utils';
+import { extractUsernameFromEmail, isCloud, isSelfHosted, toDto } from '@statter/utils';
 import { Response } from 'express';
 import { UsersService } from '../users/users.service';
 import { WorkspaceService } from '../workspace/workspace.service';
+import { InvitationsService } from '../invitations/invitations.service';
 import { AuthService } from './auth.service';
 import { AuthFlowStatus } from './constants/auth-flow.constants';
 import { AUTH_ROUTES } from './constants/route.constants';
@@ -35,10 +45,13 @@ import { GoogleAuthGuard } from './guards/google-auth';
 import { JwtRefreshGuard } from './guards/jwt-refresh.guard';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import { UserExistsGuard } from './guards/user-exists.guard';
+import { RegistrationOpenGuard } from './guards/registration-open.guard';
+import { isRegistrationOpen } from './lib/registration-policy';
 import { VerificationCodeService } from './services/verification-code.service';
 import { OAuthProfile } from './types/oauth.types';
 import { UserNotExistsGuard } from './guards/user-not-exist.guard';
 import { UserNotVerifiedGuard } from './guards/user-not-verified.guard';
+import { isMailConfigured } from '../core/modules/mailer/is-mail-configured';
 import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
 import { SuccessResponseDto } from '../core/swagger/success-response.dto';
 import { AUTH_THROTTLE } from '../core/modules/throttler/throttler.constants';
@@ -53,6 +66,7 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly usersService: UsersService,
     private readonly workspaceService: WorkspaceService,
+    private readonly invitationsService: InvitationsService,
     private readonly verificationCodeService: VerificationCodeService,
     private readonly configService: ConfigService,
     private readonly eventEmitter: EventEmitter2
@@ -82,7 +96,11 @@ export class AuthController {
     @CurrentUser() user: UserOrm,
     @Body() _dto: LoginRequestDto
   ) {
-    if (user.isTwoFactorEnabled) {
+    // Self-hosted without outgoing mail cannot deliver a login code (the owner would read it from
+    // the API log), so 2FA is skipped there and the password alone signs in. This lowers security
+    // only for instances that have no mail configured; with mail, 2FA works as before.
+    const canDeliverCodes = isCloud() || isMailConfigured(this.configService);
+    if (user.isTwoFactorEnabled && canDeliverCodes) {
       await this.eventEmitter.emitAsync(LOGIN_TWO_FACTOR_VERIFICATION_REQUIRED_EVENT, {
         identifier: user.email,
         type: VerificationType.LOGIN_TWO_FACTOR,
@@ -128,16 +146,25 @@ export class AuthController {
     return toDto(AuthenticatedResponseDto, { status: AuthFlowStatus.AUTHENTICATED, user });
   }
 
-  @UseGuards(UserExistsGuard)
+  @UseGuards(RegistrationOpenGuard, UserExistsGuard)
   @Throttle(AUTH_THROTTLE)
   @Post('register')
   @ApiOperation({
     summary: 'Register a new account',
-    description: 'Creates an unverified user and sends an email verification OTP.',
+    description:
+      'Creates an unverified user (or replaces a pending one) and sends an email verification OTP. On a self-hosted instance with no users the account becomes the administrator, is verified at once and the auth cookies are set instead.',
   })
-  @ApiOkResponse({ type: AuthChallengeResponseDto })
-  async register(@Body() dto: RegisterDto) {
-    await this.usersService.create({
+  @ApiOkResponse({
+    description: 'An OTP challenge, or the authenticated first administrator (self-hosted).',
+    schema: {
+      oneOf: [
+        { $ref: getSchemaPath(AuthChallengeResponseDto) },
+        { $ref: getSchemaPath(AuthenticatedResponseDto) },
+      ],
+    },
+  })
+  async register(@Res({ passthrough: true }) response: Response, @Body() dto: RegisterDto) {
+    const params = {
       email: dto.email,
       username: extractUsernameFromEmail(dto.email),
       firstName: dto.firstName,
@@ -145,7 +172,26 @@ export class AuthController {
       passwordHash: await hashPassword(dto.password),
       provider: EnumUserProvider.EMAIL,
       verifiedAt: null,
-    });
+    };
+    const pending = await this.usersService.findByEmail(dto.email);
+    if (pending) {
+      await this.usersService.update(pending.id, {
+        username: params.username,
+        firstName: params.firstName,
+        lastName: params.lastName,
+        passwordHash: params.passwordHash,
+        provider: params.provider,
+        verifiedAt: null,
+      });
+    } else if (isSelfHosted()) {
+      const { user, isFirst } = await this.usersService.createAsFirstAdmin(params);
+      if (isFirst) {
+        await this.setAuthCookies(response, user);
+        return toDto(AuthenticatedResponseDto, { status: AuthFlowStatus.AUTHENTICATED, user });
+      }
+    } else {
+      await this.usersService.create(params);
+    }
 
     await this.eventEmitter.emitAsync(REGISTRATION_VERIFICATION_REQUIRED_EVENT, {
       identifier: dto.email,
@@ -262,7 +308,18 @@ export class AuthController {
 
   private async completeOAuthCallback(response: Response, profile: OAuthProfile) {
     try {
-      const user = await this.usersService.upsert({ ...profile, verifiedAt: new Date() });
+      if (!profile.email) {
+        throw new ForbiddenException('The provider returned no email');
+      }
+
+      if (!(await this.canSignInWithOAuth(profile.email))) {
+        throw new ForbiddenException('Registration is closed');
+      }
+
+      const params = { ...profile, verifiedAt: new Date() };
+      const user = isSelfHosted()
+        ? await this.usersService.upsertAsFirstAdmin(params)
+        : await this.usersService.upsert(params);
       const tokens = await this.authService.issueTokens({ sub: user.id, role: user.role });
       setTokensCookies(response, tokens);
       const redirectUrl = await this.getFrontendWorkspaceUrl(user.id);
@@ -274,6 +331,21 @@ export class AuthController {
         new URL(`${AUTH_ROUTES.SIGN_IN}?error=oauth`, this.frontendUrl).toString()
       );
     }
+  }
+
+  /** OAuth must not bypass closed registration: existing users sign in, new ones follow the policy. */
+  private async canSignInWithOAuth(email: string): Promise<boolean> {
+    if (isCloud()) return true;
+    if ((await this.usersService.findByEmail(email))?.verifiedAt) return true;
+
+    const userCount = await this.usersService.countAll();
+    return isRegistrationOpen({
+      isCloud: false,
+      openByConfig: !!this.configService.get<boolean>('deployment.registrationOpen'),
+      userCount,
+      hasPendingInvite:
+        userCount > 0 && (await this.invitationsService.existsPendingByEmail(email, new Date())),
+    });
   }
 
   private async getFrontendWorkspaceUrl(userId: string): Promise<string> {

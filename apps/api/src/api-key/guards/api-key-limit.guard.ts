@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { RequestContext } from '../../core/types/request-context.types';
+import { limitMessage, requiresLicenseMessage } from '../../billing/helpers/entitlement-message';
 import { getApiKeyCapabilities } from '../../billing/helpers/get-api-key-capabilities';
 import { getWorkspacePlan } from '../../workspace/helpers/workspace-entitlement';
 import { ApiKeyService } from '../api-key.service';
@@ -17,14 +18,17 @@ export class ApiKeyLimitGuard implements CanActivate {
     const { maxKeys } = getApiKeyCapabilities(getWorkspacePlan(request.workspace));
 
     if (maxKeys === 0) {
-      throw new ForbiddenException('API access is available from the Business plan');
+      throw new ForbiddenException(
+        requiresLicenseMessage('API access is available from the Business plan', 'API access')
+      );
     }
 
     const count = await this.apiKeyService.countActiveByWorkspaceId(request.workspace.id);
 
     if (count >= maxKeys) {
+      const noun = `active API key${maxKeys === 1 ? '' : 's'}`;
       throw new ForbiddenException(
-        `Your current plan allows up to ${maxKeys} active API key${maxKeys === 1 ? '' : 's'}`
+        limitMessage(`Your current plan allows up to ${maxKeys} ${noun}`, noun, maxKeys)
       );
     }
 

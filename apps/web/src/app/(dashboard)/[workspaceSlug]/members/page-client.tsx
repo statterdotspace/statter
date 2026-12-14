@@ -11,6 +11,7 @@ import {
   PageTitle,
 } from '@/shared/ui/page-wrapper';
 import { CopyInviteLink, InviteMembersDialog, WorkspaceMembersSettings } from '@/widgets/settings';
+import { PendingVerificationsCard } from '@/widgets/pending-verifications';
 import { toast } from 'sonner';
 import type { WorkspaceMemberRow } from '@/entities';
 import { useMemberSelection } from '@/features/workspace/member-selection/member-selection';
@@ -104,6 +105,7 @@ const MembersPageClient = () => {
         <PageDescription className="mb-6">
           People with access to this workspace, plus invitations still waiting to be accepted.
         </PageDescription>
+        <PendingVerificationsCard />
         <WorkspaceMembersSettings
           rows={membersQuery.data?.data ?? []}
           meta={membersQuery.data?.meta}

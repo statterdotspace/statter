@@ -1,16 +1,19 @@
+import 'dotenv/config';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
-import * as dotenv from 'dotenv';
 import cookieParser from 'cookie-parser';
 import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
 import { setupSwagger } from './core/swagger/setup-swagger';
-
-dotenv.config();
+import { validateEnvironment } from './core/lib/validate-environment';
 
 async function bootstrap() {
+  validateEnvironment();
+
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { rawBody: true });
+
+  app.disable('x-powered-by');
 
   const configService = app.get(ConfigService);
   const frontendUrl = configService.get<string>('app.frontendUrl') ?? 'http://localhost:3000';

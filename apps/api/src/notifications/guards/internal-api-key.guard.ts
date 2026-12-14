@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { safeEqualSecret } from '@statter/utils';
 
 @Injectable()
 export class InternalApiKeyGuard implements CanActivate {
@@ -10,7 +11,7 @@ export class InternalApiKeyGuard implements CanActivate {
     const provided = request.headers['x-internal-api-key'];
     const expected = this.configService.getOrThrow<string>('app.internalApiKey');
 
-    if (!provided || provided !== expected) {
+    if (!safeEqualSecret(provided, expected)) {
       throw new UnauthorizedException('Invalid internal API key');
     }
 

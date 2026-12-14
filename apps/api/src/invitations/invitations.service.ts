@@ -24,6 +24,16 @@ export class InvitationsService {
     });
   }
 
+  async existsPendingByEmail(email: string, now: Date) {
+    // Invitation emails are stored as typed, so compare case-insensitively.
+    return await this.invitationRepo
+      .createQueryBuilder('invitation')
+      .where('LOWER(invitation.email) = LOWER(:email)', { email })
+      .andWhere('invitation.status = :status', { status: InvitationStatus.PENDING })
+      .andWhere('invitation.expiresAt > :now', { now })
+      .getExists();
+  }
+
   async findPendingByWorkspaceAndEmails(workspaceId: string, emails: string[]) {
     if (emails.length === 0) {
       return [];

@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { RequestContext } from '../../core/types/request-context.types';
+import { limitMessage } from '../../billing/helpers/entitlement-message';
 import { getIntegrationCapabilities } from '../../billing/helpers/get-integration-capabilities';
 import { getWorkspacePlan } from '../../workspace/helpers/workspace-entitlement';
 import { IntegrationConnectionService } from '../services/integration-connection.service';
@@ -19,8 +20,9 @@ export class IntegrationLimitGuard implements CanActivate {
 
     const count = await this.connectionService.countByWorkspaceId(request.workspace.id);
     if (count >= maxConnections) {
+      const noun = `issue tracker connection${maxConnections === 1 ? '' : 's'}`;
       throw new ForbiddenException(
-        `Your current plan allows up to ${maxConnections} issue tracker connection${maxConnections === 1 ? '' : 's'}`
+        limitMessage(`Your current plan allows up to ${maxConnections} ${noun}`, noun, maxConnections)
       );
     }
 

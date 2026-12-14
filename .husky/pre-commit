@@ -1,1 +1,2 @@
+yarn check:licenses
 yarn turbo run lint --affected

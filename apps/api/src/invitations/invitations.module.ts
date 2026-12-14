@@ -27,5 +27,6 @@ import { InvitationAcceptGuard } from './guards/invitation-accept.guard';
     InvitationAcceptGuard,
     RemovableMemberGuard,
   ],
+  exports: [InvitationsService],
 })
 export class InvitationsModule {}

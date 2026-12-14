@@ -1,6 +1,7 @@
 import { Controller, Post, Req, UseGuards } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { ApiExcludeController } from '@nestjs/swagger';
+import { CloudOnly } from '../core/decorators/cloud-only.decorator';
 import {
   EventEntity,
   EventName,
@@ -28,6 +29,7 @@ import { RequestContext } from '../core/types/request-context.types';
 @SkipThrottle()
 @Controller('billing/webhook')
 @UseGuards(PaddleWebhookSignatureGuard, PaddleWebhookWorkspaceGuard)
+@CloudOnly()
 export class BillingWebhookController {
   constructor(
     private readonly billingService: BillingService,

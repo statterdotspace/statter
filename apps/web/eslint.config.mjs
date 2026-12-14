@@ -6,4 +6,22 @@ export default [
   {
     ignores: ['.next/**', 'dist/**', 'next-env.d.ts', 'eslint.config.mjs', 'jest.config.ts'],
   },
+  {
+    // proprietary/ may be imported only from src/app/** (see docs/conventions.md)
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/app/**', 'src/proprietary/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/proprietary', '**/proprietary/**'],
+              message: 'proprietary/ may be imported only from src/app/**.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];

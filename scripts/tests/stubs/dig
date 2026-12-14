@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+for a in "$@"; do n="$a"; done
+grep -Fxq "$n" "$STUB_DIR/dns-ok" 2>/dev/null && echo 192.0.2.1
+exit 0

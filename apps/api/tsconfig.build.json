@@ -6,6 +6,8 @@
     "test",
     "**/*.spec.ts",
     "**/*.test.ts",
+    "src/core/lib/test-mode.ts",
+    "src/license/testing/**",
     "jest.config.ts",
     "jest.setup.ts",
     "eslint.config.mjs"

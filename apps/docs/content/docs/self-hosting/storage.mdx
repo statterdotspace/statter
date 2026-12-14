@@ -1,0 +1,76 @@
+---
+title: Storage
+description: S3-compatible storage for avatars, workspace logos and status page branding.
+icon: HardDrive
+---
+
+Statter stores uploaded images (user avatars, workspace logos, status page logos and favicons) in
+an S3-compatible bucket. Uploads are optional: without a bucket and keys the upload endpoints
+answer `501` and everything else works.
+
+The browser uploads directly to storage with a presigned URL created by the API, and shows files
+from a public URL. That is why storage has two addresses: one the API uses inside the Docker
+network, one the browser uses.
+
+## Bundled MinIO (default)
+
+`COMPOSE_PROFILES=storage` in `.env` starts two services:
+
+- `minio` — the S3 server, reachable by browsers at `STORAGE_DOMAIN` through the proxy.
+- `minio-init` — runs once, creates the bucket and opens **read access to two prefixes only**:
+  `users/` (avatars) and `workspaces/` (logos, status page images). Everything else in the
+  bucket stays private. Writing always needs a presigned URL from the API.
+
+The template already has the matching settings:
+
+```bash
+COMPOSE_PROFILES=storage
+AWS_S3_BUCKET=statter
+MINIO_ROOT_USER=statteradmin
+MINIO_ROOT_PASSWORD=<generated>
+AWS_ACCESS_KEY_ID=statter-api
+AWS_SECRET_ACCESS_KEY=<generated>
+AWS_ENDPOINT=http://minio:9000
+AWS_PUBLIC_ENDPOINT=http://storage.localhost   # https://storage.<domain> with a domain
+AWS_FORCE_PATH_STYLE=true
+```
+
+`AWS_PUBLIC_ENDPOINT` must equal `STORAGE_DOMAIN` with its scheme (and `PUBLIC_PORT`, if you use
+one). The API signs upload URLs for exactly that host, and MinIO rejects a signature computed for
+another one. `scripts/selfhosted-init.sh --domain` keeps the two consistent.
+
+`MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` are MinIO's admin login; only MinIO and its init job see
+them. The init job creates a separate S3 user from `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` for
+the API, limited to the bucket. Public read is `GetObject` on `users/*` and `workspaces/*` only,
+without listing. The MinIO admin
+console is not published; the Docker network is the only way in.
+
+<Callout type="info">
+  The compose file pins the MinIO images through `MINIO_IMAGE` and `MINIO_MC_IMAGE`. If your
+  registry carries them under another name or tag, override those variables.
+</Callout>
+
+## External S3, R2 or another store
+
+1. Remove `storage` from `COMPOSE_PROFILES`.
+2. Create a bucket and an access key that may read, write and delete objects in it.
+3. Make the `users/` and `workspaces/` prefixes publicly readable (bucket policy), because file
+   links in the dashboard and on status pages point straight at the store.
+4. Configure the connection:
+
+   | Store                 | `AWS_ENDPOINT`          | `AWS_PUBLIC_ENDPOINT`          | `AWS_FORCE_PATH_STYLE` |
+   | --------------------- | ----------------------- | ------------------------------ | ---------------------- |
+   | AWS S3                | empty                   | empty                          | `false`                |
+   | Other S3-compatible   | the provider's endpoint | the public URL browsers can use | per provider          |
+
+   Set `AWS_REGION` to the bucket's region, and allow CORS `PUT` from your app origin on the
+   bucket, because the browser uploads directly.
+
+When the public URL differs from the endpoint, set `AWS_PUBLIC_ENDPOINT` to what browsers can
+reach; the API signs upload URLs for that host. Only AWS S3 and the bundled MinIO are described
+here; other providers follow the same two settings.
+
+## Backups
+
+Object data lives in the `minio_data` volume. It holds only images that users can upload again,
+but include it in your volume backups if you care about them.

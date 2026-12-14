@@ -1,4 +1,4 @@
-import { EnumUserProvider } from '@statter/database';
+import { EnumUserProvider, EnumUserRole } from '@statter/database';
 
 export interface CreateUserParams {
   email: string;
@@ -11,6 +11,7 @@ export interface CreateUserParams {
   verifiedAt?: Date | null;
   isTwoFactorEnabled?: boolean;
   timezone?: string;
+  role?: EnumUserRole;
 }
 
 export interface UpdateUserParams {
@@ -24,4 +25,5 @@ export interface UpdateUserParams {
   isTwoFactorEnabled?: boolean;
   passwordHash?: string | null;
   timezone?: string;
+  role?: EnumUserRole;
 }

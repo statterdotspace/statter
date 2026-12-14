@@ -1,5 +1,14 @@
 import { WorkspacePlan } from '@statter/database';
 
+/**
+ * What a workspace is entitled to. Cloud workspaces use their `WorkspacePlan`;
+ * a self-hosted instance without an active license is `community`, and with one
+ * it resolves to `WorkspacePlan.ENTERPRISE`.
+ */
+export type EntitlementTier = WorkspacePlan | 'community';
+
+export const COMMUNITY_TIER = 'community' as const;
+
 export interface PlanLimits {
   maxMembers: number;
   maxMonitors: number;

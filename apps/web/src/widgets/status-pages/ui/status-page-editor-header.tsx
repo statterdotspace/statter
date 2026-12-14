@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Button } from '@statter/ui/components/button';
 import { PageHeader } from '@/shared/ui/page-wrapper';
 import { Switch } from '@statter/ui/components/switch';
+import { useInstanceConfig } from '@/entities/instance';
 import { useStatusPage, useStatusPagePublish } from '@/features/status-page';
 
 interface StatusPageEditorHeaderProps {
@@ -19,11 +20,12 @@ interface StatusPageEditorHeaderProps {
 const StatusPageEditorHeader = ({ statusPageId, workspaceSlug }: StatusPageEditorHeaderProps) => {
   const { statusPage } = useStatusPage(statusPageId);
   const publish = useStatusPagePublish(statusPageId);
+  const { statusPageBaseUrl } = useInstanceConfig();
 
   const publicHref =
     statusPage?.customDomain && statusPage.domainStatus === 'active'
       ? `https://${statusPage.customDomain}`
-      : `${process.env.NEXT_PUBLIC_STATUS_URL}/status/${statusPage?.slug ?? ''}`;
+      : `${statusPageBaseUrl}/status/${statusPage?.slug ?? ''}`;
 
   return (
     <PageHeader>
