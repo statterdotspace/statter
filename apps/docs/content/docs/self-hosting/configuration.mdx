@@ -4,9 +4,40 @@ description: Every environment variable of the self-hosted stack.
 icon: Settings
 ---
 
-All settings live in `infra/docker/.env`, next to the compose file. The template with comments is
-`infra/docker/.env.selfhosted.example`; `scripts/selfhosted-init.sh` fills in the secrets for
-you. After a change, run `docker compose -f infra/docker/docker-compose.selfhosted.yml up -d`.
+All settings live in `.env`, next to the compose file (`/opt/statter/.env`, or `infra/docker/.env`
+in a clone). The template with comments is `.env.selfhosted.example`; the installer (or
+`scripts/selfhosted-init.sh`) fills in the secrets for you.
+
+## Change settings with `statter config`
+
+```bash
+statter config list                       # KEY=VALUE, secrets shown as ********
+statter config get MAIL_DRIVER
+statter config set REGISTRATION_OPEN true
+statter config set WORKER_CONCURRENCY=20 WORKER_ALLOW_PRIVATE_TARGETS=true
+printf '%s\n' "$TOKEN" | statter config set --stdin LICENSE_KEY
+statter config unset LICENSE_KEY
+```
+
+A change makes a copy `.env.bak.<date>` (mode `600`, the last 10 are kept), is written atomically,
+is checked by the API's start-up rules (a rejected change is rolled back and the problems are
+listed) and then restarts only the services that read the key: for example `MAIL_*` restarts the
+API, a domain change restarts the proxy, API, web and status, `WORKER_*` the worker and scheduler.
+`--no-restart` prints the command instead; `--dry-run` shows the change and touches nothing.
+
+A key that neither the template nor the compose file mentions is refused with a
+"Did you mean …" hint (`--allow-unknown` overrides). Some keys are protected:
+
+- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `REDIS_PASSWORD` are only read when the
+  volume is first created; changing them later locks the stack out of its data, so they need `--force`.
+- `JWT_SECRET`, `INTERNAL_API_KEY`, `MONITOR_SECRETS_KEY` and `INTEGRATION_SECRETS_KEYS` need
+  confirmation (`--yes`): sessions end, and data sealed with a replaced key becomes unreadable.
+
+Prefer the dedicated commands for what they cover: `statter mail setup`, `statter domain set`,
+`statter oauth set`, `statter license activate`.
+
+Editing `.env` by hand works too. Then apply it with
+`docker compose -f infra/docker/docker-compose.selfhosted.yml up -d`.
 
 ## Startup checks
 
@@ -59,8 +90,9 @@ the variable, never its value.
 | `BOOTSTRAP_ADMIN_EMAIL`    | No       | empty   | Email of the administrator created on the first start of an empty database |
 | `BOOTSTRAP_ADMIN_PASSWORD` | No       | empty   | Its password, at least 12 characters. Both variables must be set         |
 | `REGISTRATION_OPEN`        | No       | `false` | `true` lets anyone register. Otherwise only the first user and invited emails can |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | empty | Enables "Sign in with Google". Callback: `<app URL>/api/auth/google/callback` |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | No | empty | Enables GitHub sign-in. Callback: `<app URL>/api/auth/github/callback` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | empty | Enables "Sign in with Google" (`statter oauth set google`). Callback: `<app URL>/api/auth/google/callback` |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | No | empty | Enables GitHub sign-in (`statter oauth set github`). Callback: `<app URL>/api/auth/github/callback` |
+| `GOOGLE_REDIRECT_URI`, `GITHUB_REDIRECT_URI` | No | the callback above | Only when the provider must see a different URL |
 
 ## Mail
 
@@ -72,6 +104,7 @@ the variable, never its value.
 | `SMTP_HOST`      | With `smtp`  | empty   | SMTP server                                                           |
 | `SMTP_PORT`      | No           | `587`   | SMTP port                                                             |
 | `SMTP_SECURE`    | No           | `false` | `true` for implicit TLS (port 465); `false` uses STARTTLS             |
+| `SMTP_REQUIRE_TLS` | No         | `true`  | With `SMTP_SECURE=false`: require STARTTLS. `false` allows a plain-text server (not recommended) |
 | `SMTP_USER`, `SMTP_PASSWORD` | No | empty | SMTP credentials                                                    |
 
 ## Storage

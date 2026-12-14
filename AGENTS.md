@@ -21,6 +21,7 @@ yarn turbo run build --affected                 # only what changed vs base bran
 yarn migration:generate packages/database/src/migrations/<Name>
 yarn migration:run      # only with the user's permission
 scripts/install.sh      # self-hosted one-line installer (also `upgrade`, `status`, `forget-admin-password`; `--local --dry-run` to try); shared logic in scripts/lib/selfhosted-common.sh
+scripts/statter.sh      # `statter` command for self-hosted installs (config, mail, domain, oauth, license, admin; modules scripts/lib/cli-*.sh); `yarn test:scripts` runs its hermetic tests (not in turbo/pre-commit)
 ```
 
 NestJS apps build with `nest build`, web apps with `next build`, `@statter/*` libs with

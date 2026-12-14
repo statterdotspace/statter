@@ -26,6 +26,19 @@ before it happens.
 While `BOOTSTRAP_ADMIN_PASSWORD` is still in `.env` (you have not run `forget-admin-password`), read
 it there. It is the account's password until you change it in the dashboard.
 
+## A `statter` command fails
+
+| Message | What to do |
+| ------- | ---------- |
+| `no Statter installation found` | The command looks in `--dir`, `STATTER_HOME`, the directory of the script, `/opt/statter` and `~/statter` for `.env` and `docker-compose.yml`. Pass `--dir <path>` |
+| `unknown key X. Did you mean Y?` | A typo: the key is in neither the template nor the compose file. `--allow-unknown` stores it anyway |
+| `the API rejects the new settings` | The listed variables are invalid; `.env` was restored from the backup (`.env.bak.<date>`) |
+| `X is only read when the database/redis volume is first created` | Changing it would lock the stack out of its data. See `--force` in [Configuration](/docs/self-hosting/configuration) |
+| `this needs Docker with the compose plugin` | The command talks to the running API; run it on the server |
+
+To undo a change, copy the latest `.env.bak.<date>` over `.env` and apply it with
+`docker compose -f infra/docker/docker-compose.selfhosted.yml up -d`.
+
 ## The API container keeps restarting
 
 Read why:
@@ -42,7 +55,7 @@ too short or malformed. The message lists every offending variable by name (neve
   - MONITOR_SECRETS_KEY must be 32 bytes, base64-encoded
 ```
 
-Fix them in `infra/docker/.env` and run `up -d`. Easiest: generate a fresh file with
+Fix them with `statter config set` (it validates before it restarts), or in `.env` by hand and run `up -d`. Easiest: generate a fresh file with
 `scripts/selfhosted-init.sh --force` (this replaces **all** secrets, so only do it on a new
 installation). Required formats are in [Configuration](/docs/self-hosting/configuration).
 
@@ -60,7 +73,7 @@ administrator on the Members page ("Pending verifications"); other codes and inv
 docker compose -f infra/docker/docker-compose.selfhosted.yml logs api | grep "email not sent"
 ```
 
-For real mail see [Email](/docs/self-hosting/email). With `smtp` or `resend` configured, look for
+For real mail run `statter mail setup` (see [Email](/docs/self-hosting/email)). With `smtp` or `resend` configured, look for
 `Failed to send email` in the same log: a wrong sender address or an unverified domain is the usual
 reason.
 

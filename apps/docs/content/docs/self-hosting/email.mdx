@@ -7,6 +7,44 @@ icon: Mail
 Statter sends email for sign-in and registration codes, invitations, alert notifications and
 license changes. Choose a driver with `MAIL_DRIVER`.
 
+## Set it up with one command
+
+```bash
+statter mail setup
+```
+
+Without flags it asks for the provider, the sender address, the server and the credentials one by
+one (the current `.env` values are the defaults, secrets are typed hidden). Without a terminal,
+give everything as flags and pipe the secret in:
+
+```bash
+printf '%s\n' "$SMTP_PASSWORD" | statter mail setup \
+  --provider smtp --host smtp.example.com --port 465 \
+  --user statter@example.com --from statter@example.com \
+  --password-stdin --test-to you@example.com
+```
+
+The command writes the settings to `.env` (after saving a copy as `.env.bak.<date>`), lets the API
+check them, restarts only the API, waits until it is healthy and sends a **test message** to
+`--test-to` (default: `BOOTSTRAP_ADMIN_EMAIL`). If the test fails you are asked whether to keep the
+settings; without a terminal (or with `--yes`) `.env` is restored from the copy and the API is
+restarted with the old settings. Add `--keep-on-failure` to keep them anyway. Resend:
+`--provider resend --from <address> --api-key-stdin`.
+
+Secrets are never accepted as arguments (they would show up in the process list): use
+`--password-stdin`, `--api-key-stdin`, the `STATTER_SMTP_PASSWORD` environment variable or the
+hidden prompt. A password containing `$`, `#` after a space, a leading quote or a line break
+cannot be stored in `.env` safely and is refused.
+
+```bash
+statter mail status                      # current settings, no secrets
+statter mail test you@example.com        # send a test message again
+statter mail setup --dry-run ...         # show what would change; writes nothing
+```
+
+The sections below list the variables that `statter mail setup` sets, in case you prefer to edit
+`.env` yourself.
+
 ## `log` — no mail server (default)
 
 ```bash
@@ -43,7 +81,11 @@ SMTP_PASSWORD=...
 | 465  | `true`        | Implicit TLS                 |
 
 `SMTP_HOST` must be set. `MAIL_FROM_EMAIL` has to be an address your SMTP provider lets you send
-from.
+from. `statter mail setup` picks `SMTP_SECURE=true` for port 465 and `false` otherwise.
+
+With `SMTP_SECURE=false` the API requires STARTTLS (`SMTP_REQUIRE_TLS=true`, the default) and does not
+fall back to plain text. For a server without TLS, for example a relay on a private network, run
+`statter mail setup --no-require-tls` or set `SMTP_REQUIRE_TLS=false`.
 
 ## `resend`
 
@@ -57,6 +99,8 @@ Uses the [Resend](https://resend.com) API. The sender domain must be verified in
 
 ## Applying and testing
 
-After editing `.env`, run `docker compose -f infra/docker/docker-compose.selfhosted.yml up -d`.
-The quickest test is **Sign in**: a code arrives by email, or appears in the log with the `log`
-driver. If mail does not arrive, check `logs api` for `Failed to send email`.
+If you edited `.env` by hand, run `statter config set` for the same keys instead, or restart the API
+yourself (`docker compose -f infra/docker/docker-compose.selfhosted.yml up -d api`), then run
+`statter mail test you@example.com`. The quickest end-to-end test is **Sign in**: a code arrives by
+email, or appears in the log with the `log` driver. If mail does not arrive, check `logs api` for
+`Failed to send email`.

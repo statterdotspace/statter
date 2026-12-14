@@ -9,9 +9,12 @@ icon: RefreshCw
 If you installed with `install.sh`, one command does the whole upgrade:
 
 ```bash
-sudo bash /opt/statter/install.sh upgrade              # to the latest release
-sudo bash /opt/statter/install.sh upgrade --version 1.1.0
+sudo statter upgrade                    # to the latest release
+sudo statter upgrade --version 1.1.0
 ```
+
+`statter upgrade` runs the installed `install.sh upgrade`, which is also available as
+`sudo bash /opt/statter/install.sh upgrade`. The upgrade refreshes the `statter` command too.
 
 It offers a `pg_dump` into the install directory (`backup-<date>.dump`, mode `600`; skip with
 `--no-backup`), downloads the files of the release, verifies them against `SHA256SUMS`, sets
@@ -19,7 +22,7 @@ It offers a `pg_dump` into the install directory (`backup-<date>.dump`, mode `60
 are healthy. It lists settings that the new `.env` template has and your `.env` lacks (defaults
 apply). If the backup fails, nothing is changed. Your `.env` and its secrets are never rewritten.
 
-`install.sh status` shows the running services, the installed version and the dashboard address.
+`statter status` shows the running services, the installed version and the dashboard address.
 
 The sections below describe the same steps by hand.
 
