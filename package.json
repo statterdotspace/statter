@@ -1,7 +1,7 @@
 {
   "name": "@statter/source",
   "version": "0.0.1",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE.MD",
   "private": true,
   "packageManager": "yarn@1.22.22",
   "workspaces": [
@@ -14,6 +14,7 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "check-types": "turbo run check-types",
+    "check:licenses": "node scripts/check-license-headers.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "start:api": "turbo run dev --filter=api",
     "start:web": "turbo run dev --filter=web",
