@@ -1,3 +1,5 @@
+name: statter-selfhosted
+
 x-statter-secrets: &statter-secrets
   INTERNAL_API_KEY: ${INTERNAL_API_KEY:?run scripts/selfhosted-init.sh}
   MONITOR_SECRETS_KEY: ${MONITOR_SECRETS_KEY:?run scripts/selfhosted-init.sh}
@@ -43,61 +45,6 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
-    networks:
-      - internal
-
-  # Images are pinned by tag; override MINIO_IMAGE / MINIO_MC_IMAGE if your registry mirrors them.
-  minio:
-    <<: *statter-restart
-    profiles: ["storage"]
-    image: ${MINIO_IMAGE:-quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z}
-    command: ["server", "/data", "--console-address", ":9001"]
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER for MinIO (run scripts/selfhosted-init.sh)}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD for MinIO (run scripts/selfhosted-init.sh)}
-    volumes:
-      - minio_data:/data
-    healthcheck:
-      test: ["CMD-SHELL", "mc ready local || curl -fsS http://127.0.0.1:9000/minio/health/live"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-    networks:
-      - internal
-
-  # Anonymous read (GetObject only, no listing) is opened only on users/ and workspaces/; the rest
-  # stays private. The API gets its own S3 user limited to this bucket, so the MinIO root login
-  # stays here. Uploads use presigned PUT URLs, so no credentials reach the browser.
-  minio-init:
-    profiles: ["storage"]
-    image: ${MINIO_MC_IMAGE:-quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z}
-    restart: "no"
-    depends_on:
-      minio:
-        condition: service_healthy
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?set MINIO_ROOT_USER for MinIO (run scripts/selfhosted-init.sh)}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?set MINIO_ROOT_PASSWORD for MinIO (run scripts/selfhosted-init.sh)}
-      BUCKET: ${AWS_S3_BUCKET:-statter}
-      API_ACCESS_KEY: ${AWS_ACCESS_KEY_ID:?set AWS_ACCESS_KEY_ID (S3 user for the API)}
-      API_SECRET_KEY: ${AWS_SECRET_ACCESS_KEY:?set AWS_SECRET_ACCESS_KEY (S3 user for the API)}
-    entrypoint:
-      - /bin/sh
-      - -c
-      - |
-        set -e
-        mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
-        mc mb --ignore-existing "local/$$BUCKET"
-        cat > /tmp/public-read.json <<EOF
-        {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"AWS":["*"]},"Action":["s3:GetObject"],"Resource":["arn:aws:s3:::$$BUCKET/users/*","arn:aws:s3:::$$BUCKET/workspaces/*"]}]}
-        EOF
-        mc anonymous set-json /tmp/public-read.json "local/$$BUCKET"
-        cat > /tmp/api-policy.json <<EOF
-        {"Version":"2012-10-17","Statement":[{"Effect":"Allow","Action":["s3:PutObject","s3:GetObject","s3:DeleteObject"],"Resource":["arn:aws:s3:::$$BUCKET/*"]}]}
-        EOF
-        mc admin policy create local statter-api /tmp/api-policy.json
-        mc admin user add local "$$API_ACCESS_KEY" "$$API_SECRET_KEY"
-        mc admin policy attach local statter-api --user "$$API_ACCESS_KEY" || mc admin user info local "$$API_ACCESS_KEY" | grep -q statter-api
     networks:
       - internal
 
@@ -274,7 +221,6 @@ services:
       APP_SCHEME: ${APP_SCHEME:-http}
       APP_DOMAIN: ${APP_DOMAIN:-localhost}
       STATUS_DOMAIN: ${STATUS_DOMAIN:-status.localhost}
-      STORAGE_DOMAIN: ${STORAGE_DOMAIN:-storage.localhost}
       # Caddy cannot send headers on the on-demand TLS `ask` probe, so the proxy adds this key itself.
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?run scripts/selfhosted-init.sh}
     volumes:
@@ -287,7 +233,6 @@ services:
 volumes:
   postgres_data:
   redis_data:
-  minio_data:
   caddy_data:
   caddy_config:
 

@@ -92,11 +92,6 @@ http://127.0.0.1:2020 {
 	}
 }
 
-# The API signs upload URLs for this exact host, so the Host header must reach MinIO unmodified.
-{$APP_SCHEME:http}://{$STORAGE_DOMAIN:storage.localhost} {
-	reverse_proxy minio:9000
-}
-
 # Any host that is not ours is a customer's status page domain.
 https:// {
 	tls {
