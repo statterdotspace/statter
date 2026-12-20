@@ -6,7 +6,7 @@ assert_env_unchanged() { cmp -s "$SB/env.before" "$ENV_F" || fail ".env changed:
 
 # A template from before the bundled MinIO was removed ships storage values; start from none.
 blank_storage() {
-  st config set AWS_S3_BUCKET "" AWS_ACCESS_KEY_ID "" AWS_SECRET_ACCESS_KEY "" AWS_ENDPOINT "" AWS_PUBLIC_ENDPOINT "" --no-restart
+  st config set AWS_S3_BUCKET "" AWS_ACCESS_KEY_ID "" AWS_SECRET_ACCESS_KEY "" AWS_ENDPOINT "" AWS_PUBLIC_ENDPOINT "" AWS_PUBLIC_FILE_BASE_URL "" --no-restart
   [ "$RC" = 0 ] || fail "could not blank the storage settings: $ERR"
   : >"$STUB_DIR/log"
 }
@@ -48,6 +48,34 @@ t_set_with_an_endpoint_defaults_to_path_style_and_the_same_public_endpoint() {
   assert_env AWS_ENDPOINT https://s3.internal:9000
   assert_env AWS_PUBLIC_ENDPOINT https://files.example.com
   assert_env AWS_FORCE_PATH_STYLE false
+}
+
+t_public_file_url_is_written_shown_cleared_and_validated() {
+  blank_storage
+  with_stdin "secretvalue123"
+  st storage set --bucket my-bucket --region auto --endpoint https://acct.r2.cloudflarestorage.com --public-file-url https://files.example.com/ --access-key-id keyid --secret-key-stdin
+  assert_rc 0
+  assert_env AWS_PUBLIC_FILE_BASE_URL https://files.example.com
+  assert_env AWS_PUBLIC_ENDPOINT https://acct.r2.cloudflarestorage.com
+  st storage status
+  assert_contains "$OUT" "https://files.example.com"
+  st storage set --bucket other-bucket
+  assert_env AWS_PUBLIC_FILE_BASE_URL https://files.example.com
+  st storage set --public-file-url none --bucket other-bucket
+  assert_rc 0
+  assert_env AWS_PUBLIC_FILE_BASE_URL ""
+  before
+  for u in "ftp://f.example.com" "files.example.com" "https://f.example.com/a b" "https://f.example.com/?x=1" "https://f.example.com/#x"; do
+    st storage set --bucket other-bucket --public-file-url "$u"
+    assert_rc 2 "file url [$u]"
+  done
+  assert_env_unchanged
+  st storage set --bucket other-bucket --public-file-url https://files.example.com
+  assert_rc 0
+  st storage unset
+  assert_rc 0
+  assert_env AWS_S3_BUCKET ""
+  assert_env AWS_PUBLIC_FILE_BASE_URL ""
 }
 
 t_values_not_passed_stay_and_the_secret_is_kept() {
@@ -143,7 +171,7 @@ t_dry_run_masks_and_writes_nothing() {
 }
 
 t_interactive_set_asks_one_by_one_with_a_hidden_secret() {
-  with_tty my-bucket eu-west-1 none "" "" keyid2 "hiddenSecret1"
+  with_tty my-bucket eu-west-1 none "" "" "" keyid2 "hiddenSecret1"
   st storage set
   assert_rc 0
   assert_env AWS_S3_BUCKET my-bucket
