@@ -12,7 +12,7 @@ On a Linux server with root access (or `sudo`):
 curl -sSL https://statter.space/install.sh | sudo bash
 ```
 
-The installer checks the server (RAM, free ports 80 and 443, Docker), asks for your domain and the
+The installer checks the server (RAM, free ports, Docker), asks for your domain and the
 email of the first administrator, downloads the release files into `/opt/statter`, generates every
 secret, starts the stack and waits until it is healthy. It finishes by printing the dashboard
 address, the DNS records to create and, **once**, the first administrator's generated password.
@@ -46,7 +46,8 @@ curl -sSL https://statter.space/install.sh | sudo bash -s -- \
 
 | Option | Meaning |
 | ------ | ------- |
-| `--domain <host>` | Public hostname. Enables HTTPS with automatic certificates and derives `status.<host>` and `storage.<host>`. Default: `localhost` (plain HTTP) |
+| `--domain <host>` | Public hostname. Enables HTTPS with automatic certificates, derives `status.<host>` and takes ports 80 and 443. Default: none, plain HTTP on `http://localhost:7828` |
+| `--port <n>` | Without a domain: serve on `http://localhost:<n>` instead of 7828 (1024–65534; `n+1` is published too). Cannot be combined with `--domain`. Only for a new `.env` |
 | `--admin-email <email>` | The first administrator. A password is generated and shown once |
 | `--no-bootstrap-admin` | Skip it knowingly: the first person to register becomes the administrator |
 | `--version <x.y.z\|latest>` | Release to install. Default: the latest |
@@ -73,6 +74,7 @@ statter help                              # all commands, with examples
 statter status | upgrade | forget-admin-password   # the installer's commands
 statter mail setup                        # outgoing email
 statter domain set statter.example.com    # hostname, HTTPS, DNS records to create
+statter storage set                       # optional bucket for avatars and logos
 statter config set REGISTRATION_OPEN true # any other setting
 statter oauth set github --client-id ... --client-secret-stdin
 printf '%s\n' "$KEY" | statter license activate
@@ -116,7 +118,7 @@ scripts/selfhosted-init.sh
 docker compose -f infra/docker/docker-compose.selfhosted.yml up -d --build
 ```
 
-Open [http://localhost](http://localhost). The first start runs the database migrations, so give
+Open [http://localhost:7828](http://localhost:7828). The first start runs the database migrations, so give
 the API a minute: `docker compose -f infra/docker/docker-compose.selfhosted.yml ps` shows every
 service as `healthy` when it is ready.
 
@@ -125,6 +127,26 @@ service as `healthy` when it is ready.
   Firefox accept on `localhost` but Safari does not. For anything other than a local try-out, use
   a domain with HTTPS — see below.
 </Callout>
+
+### Why port 7828, and how to change it
+
+Without a domain Statter does not take ports 80 and 443, so it does not collide with a web server
+or another local service. It listens on 7828 (the letters "STAT" on a phone keypad) and reserves
+7829 for HTTPS, which plain HTTP never uses. With a domain the ports are 80 and 443, because
+Let's Encrypt validates certificates over them.
+
+- Before the first start, pick another port: `scripts/selfhosted-init.sh --port 9100` or
+  `install.sh --port 9100` (the URL becomes `http://localhost:9100`).
+- Afterwards, change it in `.env`: `statter config set HTTP_PORT 9100 HTTPS_PORT 9101 PUBLIC_PORT 9100`.
+  This restarts `caddy`, `api`, `web` and `status`.
+- `statter domain set <host>` on a quick start resets the ports to 80 and 443 and clears
+  `PUBLIC_PORT`.
+
+The dashboard talks to the API through the relative path `/api`, so the port is not part of the
+built web image. `NEXT_PUBLIC_APP_URL`, which does contain it, only feeds page metadata (the
+Open Graph and Twitter image URLs). The prebuilt release images are built without it, so changing
+the port needs no rebuild. When you build the images yourself (`--local`, or the by-hand steps
+above), the current value is baked in at build time; add `--build web` to `up -d` to refresh it.
 
 `scripts/selfhosted-init.sh` creates `infra/docker/.env` with mode `600`, never prints the
 secrets, and refuses to overwrite an existing file unless you pass `--force`. Overwriting
@@ -177,13 +199,12 @@ Set up real mail before you invite anyone: see [Email](/docs/self-hosting/email)
 
 ## With a domain and HTTPS
 
-Point DNS records for three names at your server, all to the same address:
+Point DNS records for two names at your server, all to the same address:
 
 | Name                    | Used for               |
 | ----------------------- | ---------------------- |
 | `statter.example.com`   | Dashboard and API      |
 | `status.statter.example.com` | Public status pages |
-| `storage.statter.example.com` | Avatars and logos (MinIO) |
 
 On an installed instance, one command switches the domain, prints the records to create and
 restarts the proxy, API, web and status:
@@ -192,7 +213,7 @@ restarts the proxy, API, web and status:
 statter domain set statter.example.com --check-dns
 ```
 
-`--check-dns` checks with the local resolver that the three names resolve. `--http` keeps plain HTTP.
+`--check-dns` checks with the local resolver that the names resolve. `--http` keeps plain HTTP.
 
 When you set the stack up by hand, generate the configuration with the domain and start it:
 

@@ -26,6 +26,22 @@ apply). If the backup fails, nothing is changed. Your `.env` and its secrets are
 
 The sections below describe the same steps by hand.
 
+## Upgrading from a version with the bundled MinIO
+
+The bundled MinIO is gone: the official MinIO images are no longer published, so the stack could
+not start. File uploads are now optional and use a bucket you provide
+([Storage](/docs/self-hosting/storage)).
+
+- Your Docker volume `statter-selfhosted_minio_data` stays on disk and is no longer used. If it holds
+  avatars or logos you want to keep, copy them into the new bucket before you remove the volume
+  (for example with `mc mirror` against a temporary MinIO of your own).
+- Until you configure a bucket, `AWS_ENDPOINT` and `AWS_S3_BUCKET` in your `.env` still point at the
+  removed `minio` service and uploads fail. Run `statter storage set` with your bucket, or
+  `statter storage unset` to disable uploads.
+- You can delete `COMPOSE_PROFILES=storage`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_IMAGE`,
+  `MINIO_MC_IMAGE` and `STORAGE_DOMAIN` from `.env`. They are harmless if left, and the `storage.<domain>`
+  DNS record is not needed any more.
+
 ## Before you upgrade
 
 Back up the database. Migrations run automatically on start and are not reverted by going back
@@ -92,5 +108,5 @@ If the upgrade did not change the schema, going back to the old image is enough.
 ## Regular backups
 
 Back up the `postgres_data` volume or schedule the `pg_dump` above, plus `.env`. Redis holds only
-rate limit counters and caches; it needs no backup. Object storage (`minio_data`) holds uploaded
-images.
+rate limit counters and caches; it needs no backup. Uploaded images live in your own bucket, which
+you back up with your storage provider.

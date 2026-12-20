@@ -171,7 +171,7 @@ worker check `INTERNAL_API_KEY`).
 deploys on its own with `docker-compose.worker.yml` (see `infra/docker/regional-workers.md`).
 
 `infra/docker/docker-compose.selfhosted.yml` is the whole self-hosted stack: database, redis,
-optional MinIO (`storage` profile), api, scheduler, worker, web, status and Caddy
+api, scheduler, worker, web, status and Caddy (file uploads use your own optional S3-compatible bucket, `statter storage set`)
 (`Caddyfile.selfhosted`: `/api` → api, rest → web, status host → status, on-demand TLS for custom
 domains). The edge answers 404 for `/api/internal/*` and `/api/notifications/internal/*`
 (`/api/checks/internal` stays open for remote workers, behind the key), and Caddy sets the security

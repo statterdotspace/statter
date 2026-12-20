@@ -34,7 +34,7 @@ A key that neither the template nor the compose file mentions is refused with a
   confirmation (`--yes`): sessions end, and data sealed with a replaced key becomes unreadable.
 
 Prefer the dedicated commands for what they cover: `statter mail setup`, `statter domain set`,
-`statter oauth set`, `statter license activate`.
+`statter storage set`, `statter oauth set`, `statter license activate`.
 
 Editing `.env` by hand works too. Then apply it with
 `docker compose -f infra/docker/docker-compose.selfhosted.yml up -d`.
@@ -60,10 +60,12 @@ the variable, never its value.
 | `APP_SCHEME`      | No       | `http`             | `http` for plain HTTP, `https` for automatic certificates                |
 | `APP_DOMAIN`      | No       | `localhost`        | Hostname of the dashboard and API. Hostname only, no scheme or port       |
 | `STATUS_DOMAIN`   | No       | `status.localhost` | Hostname of the shared status page host; also the CNAME target for custom domains |
-| `STORAGE_DOMAIN`  | No       | `storage.localhost`| Hostname browsers use to reach file storage                              |
-| `HTTP_PORT`       | No       | `80`               | Host port mapped to the proxy's port 80                                   |
-| `HTTPS_PORT`      | No       | `443`              | Host port mapped to the proxy's port 443                                  |
-| `PUBLIC_PORT`     | No       | empty              | Port appended to public URLs. Only for non-standard `HTTP_PORT`/`HTTPS_PORT` |
+| `HTTP_PORT`       | No       | `7828` without a domain, `80` with one | Host port mapped to the proxy's port 80. The installer writes the value for the mode |
+| `HTTPS_PORT`      | No       | `7829` without a domain, `443` with one | Host port mapped to the proxy's port 443 |
+| `PUBLIC_PORT`     | No       | `7828` without a domain, empty with one | Port appended to public URLs. Must match `HTTP_PORT` (`https`: `HTTPS_PORT`) whenever it is not 80/443 |
+
+The installer and `scripts/selfhosted-init.sh` always write these three; the compose file's own
+fallback (80/443) only applies to a `.env` that omits them. `--port <n>` sets them to `n`, `n+1`, `n`.
 
 ## Secrets and database
 
@@ -111,13 +113,16 @@ the variable, never its value.
 
 | Variable                | Required | Default                | Description                                                         |
 | ----------------------- | -------- | ---------------------- | ------------------------------------------------------------------- |
-| `COMPOSE_PROFILES`      | No       | `storage` in the template | `storage` starts the bundled MinIO. Remove it for external S3     |
-| `AWS_S3_BUCKET`         | For uploads | `statter`           | Bucket name. Uploads are disabled without bucket and keys            |
+File uploads are optional and off by default. Prefer `statter storage set` over editing these by hand.
+
+| Variable                | Required | Default                | Description                                                         |
+| ----------------------- | -------- | ---------------------- | ------------------------------------------------------------------- |
+| `AWS_S3_BUCKET`         | For uploads | empty               | Bucket name. Uploads are disabled without bucket and keys            |
 | `AWS_REGION`            | No       | `us-east-1`            | S3 region                                                           |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | For uploads | — | Credentials. With bundled MinIO, a bucket-only S3 user created on first start |
-| `AWS_ENDPOINT`          | No       | `http://minio:9000` in the template | S3-compatible endpoint the API talks to. Empty = AWS S3 |
-| `AWS_PUBLIC_ENDPOINT`   | No       | `http://storage.localhost` in the template | Base URL browsers use for uploads and file links |
-| `AWS_FORCE_PATH_STYLE`  | No       | `true` in the template | Bucket in the URL path instead of the host name. Required for MinIO |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | For uploads | empty | Credentials of a key limited to the bucket                        |
+| `AWS_ENDPOINT`          | No       | empty                  | S3 API URL of a store that is not AWS S3. Empty = AWS S3             |
+| `AWS_PUBLIC_ENDPOINT`   | No       | empty                  | Base URL browsers use for uploads and file links. Empty = AWS S3     |
+| `AWS_FORCE_PATH_STYLE`  | No       | `false`                | Bucket in the URL path instead of the host name. Most non-AWS stores need `true` |
 
 See [Storage](/docs/self-hosting/storage).
 
@@ -145,8 +150,6 @@ See [Regions](/docs/self-hosting/regions).
 | ---------------------- | ------------------------ | ---------------------------------------------------- |
 | `STATTER_IMAGE_PREFIX` | `statter`                | Image name prefix: `<prefix>-api`, `<prefix>-web`, … |
 | `STATTER_VERSION`      | `local`                  | Image tag                                            |
-| `MINIO_IMAGE`          | A pinned MinIO release   | MinIO server image                                   |
-| `MINIO_MC_IMAGE`       | A pinned MinIO client release | Client used once to create the bucket           |
 
 ## Set by the compose file
 
