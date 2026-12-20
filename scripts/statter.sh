@@ -16,7 +16,7 @@ resolve_self() {
 }
 resolve_self
 
-for module in selfhosted-common cli-core cli-api cli-config cli-mail cli-domain cli-oauth cli-license cli-admin; do
+for module in selfhosted-common cli-core cli-api cli-config cli-mail cli-domain cli-storage cli-oauth cli-license cli-admin; do
   if [ ! -f "$SCRIPT_DIR/lib/$module.sh" ]; then
     printf 'ERROR: %s/lib/%s.sh is missing; run "install.sh upgrade" to restore it.\n' "$SCRIPT_DIR" "$module" >&2
     exit 1
@@ -41,6 +41,7 @@ Configuration
   config list|get|set|unset   read and change any .env setting safely
   mail setup|status|test      outgoing mail (SMTP or Resend), with a test message
   domain set <host>           public hostname, HTTPS and the DNS records to create
+  storage set|status|unset    optional S3-compatible bucket for file uploads
   oauth set|unset|status      Google and GitHub sign-in
   license status|activate|deactivate
   admin list|reset-password <email>
@@ -54,6 +55,7 @@ The installation is found through --dir, STATTER_HOME, the script's directory, /
 Examples
   statter mail setup
   statter domain set statter.example.com --check-dns
+  printf '%s\n' "$SECRET" | statter storage set --bucket my-bucket --access-key-id AKIA... --secret-key-stdin
   statter config set REGISTRATION_OPEN true
   printf '%s\n' "$KEY" | statter license activate
   statter upgrade
@@ -129,6 +131,7 @@ main() {
         config) help_config ;;
         mail) help_mail ;;
         domain) help_domain ;;
+        storage) help_storage ;;
         oauth) help_oauth ;;
         license) help_license ;;
         admin) help_admin ;;
@@ -141,6 +144,7 @@ main() {
     config) shift; cmd_config "$@" ;;
     mail) shift; cmd_mail "$@" ;;
     domain) shift; cmd_domain "$@" ;;
+    storage) shift; cmd_storage "$@" ;;
     oauth) shift; cmd_oauth "$@" ;;
     license) shift; cmd_license "$@" ;;
     admin) shift; cmd_admin "$@" ;;

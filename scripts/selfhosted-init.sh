@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-#   scripts/selfhosted-init.sh                    # quick start: http://localhost
-#   scripts/selfhosted-init.sh --domain statter.example.com
+#   scripts/selfhosted-init.sh                    # quick start: http://localhost:7828
+#   scripts/selfhosted-init.sh --port 9100        # quick start on another port (not with --domain)
+#   scripts/selfhosted-init.sh --domain statter.example.com   # ports 80 and 443
 #   scripts/selfhosted-init.sh --admin-email you@example.com   # first administrator, password shown once
 #   scripts/selfhosted-init.sh --force            # overwrite an existing .env (app secrets change, DB/Redis passwords are kept)
 #
@@ -23,9 +24,10 @@ OUTPUT="$DEFAULT_OUTPUT"
 FORCE=false
 DOMAIN=""
 ADMIN_EMAIL=""
+PORT=""
 
 usage() {
-  echo "Usage: $0 [--domain <host>] [--admin-email <email>] [--force] [--output <path>]" >&2
+  echo "Usage: $0 [--domain <host> | --port <n>] [--admin-email <email>] [--force] [--output <path>]" >&2
 }
 
 while [ $# -gt 0 ]; do
@@ -39,6 +41,11 @@ while [ $# -gt 0 ]; do
     --admin-email)
       [ $# -ge 2 ] || { usage; exit 2; }
       ADMIN_EMAIL="$2"
+      shift
+      ;;
+    --port)
+      [ $# -ge 2 ] || { usage; exit 2; }
+      PORT="$2"
       shift
       ;;
     --output)
@@ -71,6 +78,14 @@ if [ -n "$DOMAIN" ] && ! statter_valid_domain "$DOMAIN"; then
   echo "--domain must be a bare hostname (no scheme, port or path)" >&2
   exit 2
 fi
+if [ -n "$PORT" ] && [ -n "$DOMAIN" ]; then
+  echo "--port cannot be combined with --domain: certificates are issued over ports 80 and 443" >&2
+  exit 2
+fi
+if [ -n "$PORT" ] && ! statter_valid_port "$PORT"; then
+  echo "--port must be a number from 1024 to 65534 (HTTPS uses the next port)" >&2
+  exit 2
+fi
 if [ -n "$ADMIN_EMAIL" ] && ! statter_valid_email "$ADMIN_EMAIL"; then
   echo "--admin-email is not a valid email address" >&2
   exit 2
@@ -79,7 +94,7 @@ fi
 ADMIN_PASSWORD=""
 if [ -n "$ADMIN_EMAIL" ]; then ADMIN_PASSWORD="$(statter_admin_password)"; fi
 
-statter_render_env "$TEMPLATE" "$OUTPUT" "$DOMAIN" "$ADMIN_EMAIL" "$ADMIN_PASSWORD" "" ""
+statter_render_env "$TEMPLATE" "$OUTPUT" "$DOMAIN" "$ADMIN_EMAIL" "$ADMIN_PASSWORD" "" "" "$PORT"
 
 echo "Wrote $OUTPUT (mode 600). Secrets were generated and are not shown."
 if [ "$STATTER_KEPT_PASSWORDS" = true ]; then
@@ -90,9 +105,10 @@ echo
 echo "Next:"
 echo "  docker compose -f infra/docker/docker-compose.selfhosted.yml up -d --build"
 if [ -n "$DOMAIN" ]; then
-  echo "Point DNS for $DOMAIN, status.$DOMAIN and storage.$DOMAIN at this host first (ports 80 and 443 open)."
+  echo "Point DNS for $DOMAIN and status.$DOMAIN at this host first (ports 80 and 443 open)."
 else
-  echo "Then open http://localhost"
+  echo "Then open http://localhost:$STATTER_PUBLIC_PORT"
+  echo "(Port taken? Edit HTTP_PORT, HTTPS_PORT and PUBLIC_PORT in $OUTPUT before the first start.)"
 fi
 
 # Warnings go to stderr so they stay visible when stdout is redirected.

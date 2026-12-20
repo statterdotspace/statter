@@ -5,15 +5,17 @@ help_domain() {
   cat <<'EOF'
 Usage: statter domain set <host> [options]
 
-Points the instance at a hostname: sets APP_SCHEME, APP_DOMAIN, STATUS_DOMAIN, STORAGE_DOMAIN and
-AWS_PUBLIC_ENDPOINT together, then restarts caddy, api, web and status.
+Points the instance at a hostname: sets APP_SCHEME, APP_DOMAIN and STATUS_DOMAIN together, then
+restarts caddy, api, web and status.
 
 Options:
   --http                 plain HTTP, no certificates (default: https with automatic certificates)
   --status-domain <h>    default status.<host>
-  --storage-domain <h>   default storage.<host>
   --public-port <n|none> port browsers use when HTTP_PORT/HTTPS_PORT are not 80/443 (sets PUBLIC_PORT)
-  --check-dns            check that the three names resolve (local resolver only)
+                         Without it, moving a quick start (http://localhost:7828) to an https domain
+                         resets HTTP_PORT/HTTPS_PORT to 80/443 and clears PUBLIC_PORT: certificates
+                         are issued over those ports.
+  --check-dns            check that the names resolve (local resolver only)
   --yes, --dry-run, --no-restart, --dir <path>
 
 Prints the DNS records to create. Example:
@@ -31,8 +33,8 @@ domain_resolves() {
 }
 
 domain_set() {
-  local host="" status_d="" storage_d="" scheme=https check=false public_port="" port_given=false
-  local name rc http_port https_port
+  local host="" status_d="" scheme=https check=false public_port="" port_given=false
+  local name rc http_port https_port cur_http cur_https cur_public reset_ports=false url_port
   CLI_CONTEXT="statter domain set"
   POS=()
   while [ $# -gt 0 ]; do
@@ -42,7 +44,6 @@ domain_set() {
       --http) scheme=http ;;
       --check-dns) check=true ;;
       --status-domain) cli_need_value "$1" $#; status_d="$2"; shift ;;
-      --storage-domain) cli_need_value "$1" $#; storage_d="$2"; shift ;;
       --public-port) cli_need_value "$1" $#; public_port="$2"; port_given=true; shift ;;
       -*) usage_error "unknown option: $1" ;;
       *) POS+=("$1") ;;
@@ -55,8 +56,7 @@ domain_set() {
 
   host="$(cli_lower "${POS[0]}")"
   status_d="$(cli_lower "${status_d:-status.$host}")"
-  storage_d="$(cli_lower "${storage_d:-storage.$host}")"
-  for name in "$host" "$status_d" "$storage_d"; do
+  for name in "$host" "$status_d"; do
     statter_valid_domain "$name" || usage_error "'$name' is not a bare hostname (no scheme, port or path)"
   done
   [ "$host" = localhost ] && scheme=http
@@ -67,24 +67,40 @@ domain_set() {
     public_port="$(cli_env_get PUBLIC_PORT)"
   fi
 
+  cur_http="$(cli_env_get HTTP_PORT)"; cur_https="$(cli_env_get HTTPS_PORT)"; cur_public="$(cli_env_get PUBLIC_PORT)"
+  # Only the quick-start layout (PUBLIC_PORT = HTTP_PORT, HTTPS_PORT = HTTP_PORT + 1) is reset: ports
+  # an operator chose behind their own proxy stay.
+  if [ "$scheme" = https ] && [ "$port_given" != true ] && printf '%s' "$cur_http" | grep -Eq '^[0-9]+$' \
+    && [ "$cur_public" = "$cur_http" ] && [ "$cur_https" = "$((cur_http + 1))" ]; then
+    reset_ports=true
+  fi
+
   cfg_reset
   cfg_add_set APP_SCHEME "$scheme"
   cfg_add_set APP_DOMAIN "$host"
   cfg_add_set STATUS_DOMAIN "$status_d"
-  cfg_add_set STORAGE_DOMAIN "$storage_d"
   [ "$port_given" != true ] || cfg_add_set PUBLIC_PORT "$public_port"
-  # Browsers upload to this URL; it has to be the storage name as they see it.
-  cfg_add_set AWS_PUBLIC_ENDPOINT "$scheme://$storage_d${public_port:+:$public_port}"
+  if [ "$reset_ports" = true ]; then
+    cfg_add_set HTTP_PORT 80
+    cfg_add_set HTTPS_PORT 443
+    cfg_add_set PUBLIC_PORT ""
+  fi
 
   rc=0
   cfg_commit || rc=$?
   [ "$rc" -eq 2 ] || [ "$rc" -eq 0 ] || exit "$rc"
 
-  http_port="$(cli_env_get HTTP_PORT)"; http_port="${http_port:-80}"
-  https_port="$(cli_env_get HTTPS_PORT)"; https_port="${https_port:-443}"
+  if [ "$reset_ports" = true ]; then
+    http_port=80; https_port=443; url_port=""
+  else
+    http_port="${cur_http:-80}"; https_port="${cur_https:-443}"
+    if [ "$port_given" = true ]; then url_port="$public_port"; else url_port="$cur_public"; fi
+  fi
+  say
+  say "Dashboard: $scheme://$host${url_port:+:$url_port}"
   say
   say "Create these DNS records (A, or AAAA for IPv6) pointing at this server's public IP address:"
-  for name in "$host" "$status_d" "$storage_d"; do say "  $name"; done
+  for name in "$host" "$status_d"; do say "  $name"; done
   if [ "$scheme" = https ]; then
     say "Ports $http_port and $https_port must be reachable from the internet; Caddy requests the certificates once the names resolve."
   else
@@ -97,7 +113,7 @@ domain_set() {
   if [ "$check" = true ]; then
     say
     say "DNS check (local resolver):"
-    for name in "$host" "$status_d" "$storage_d"; do
+    for name in "$host" "$status_d"; do
       rc=0
       domain_resolves "$name" || rc=$?
       case "$rc" in

@@ -10,7 +10,10 @@
 #
 #   --dir <path>            install directory (default /opt/statter, or ~/statter without root)
 #   --domain <host>         public hostname; https with automatic certificates, plus
-#                           status.<host> and storage.<host>. Default: localhost (plain http)
+#                           status.<host>; takes ports 80 and 443. Default: plain http on
+#                           http://localhost:7828 (a non-standard port, so 80/443 stay free)
+#   --port <n>              without --domain: serve on http://localhost:<n> (1024-65534; n+1 is
+#                           published too). Only for a new .env
 #   --admin-email <email>   first administrator; a password is generated and shown once
 #   --no-bootstrap-admin    knowingly skip it: the first person to register becomes the admin
 #   --version <x.y.z|latest>  release to install (default latest)
@@ -44,11 +47,12 @@ IMAGE_PREFIX="${STATTER_IMAGE_PREFIX:-$DEFAULT_IMAGE_PREFIX}"
 WAIT_TIMEOUT="${STATTER_WAIT_TIMEOUT:-300}"
 RELEASE_ASSETS="docker-compose.selfhosted.yml Caddyfile.selfhosted env.selfhosted.example selfhosted-init.sh selfhosted-common.sh install.sh"
 # The `statter` command. Older releases lack these, so they are fetched all-or-nothing.
-CLI_ASSETS="statter.sh cli-core.sh cli-api.sh cli-config.sh cli-mail.sh cli-domain.sh cli-oauth.sh cli-license.sh cli-admin.sh"
+CLI_ASSETS="statter.sh cli-core.sh cli-api.sh cli-config.sh cli-mail.sh cli-domain.sh cli-storage.sh cli-oauth.sh cli-license.sh cli-admin.sh"
 
 CMD="install"
 DIR=""
 DOMAIN=""
+PORT=""
 ADMIN_EMAIL=""
 VERSION="latest"
 ASSUME_YES=false
@@ -162,17 +166,26 @@ app_url() {
   printf '%s://%s%s' "${scheme:-http}" "${domain:-localhost}" "${port:+:$port}"
 }
 
+check_port_flag() {
+  [ -n "$PORT" ] || return 0
+  case "$DOMAIN" in
+    "" | localhost | LOCALHOST) ;;
+    *) usage_error "--port cannot be combined with --domain: certificates are issued over ports 80 and 443, which must stay free for Statter" ;;
+  esac
+}
+
 parse_args() {
   case "${1:-}" in
     install | upgrade | status | forget-admin-password) CMD="$1"; shift ;;
   esac
   while [ $# -gt 0 ]; do
     case "$1" in
-      --dir | --domain | --admin-email | --version)
+      --dir | --domain | --port | --admin-email | --version)
         [ $# -ge 2 ] || usage_error "$1 needs a value"
         case "$1" in
           --dir) DIR="$2" ;;
           --domain) DOMAIN="$2" ;;
+          --port) PORT="$2" ;;
           --admin-email) ADMIN_EMAIL="$2" ;;
           --version) VERSION="$2" ;;
         esac
@@ -198,6 +211,7 @@ parse_args() {
   if [ -n "$ADMIN_EMAIL" ] && [ "$NO_BOOTSTRAP" = true ]; then
     usage_error "--admin-email and --no-bootstrap-admin contradict each other"
   fi
+  check_port_flag
   if ! printf '%s' "$IMAGE_PREFIX" | grep -Eq '^[a-z0-9][a-z0-9._/-]*$'; then
     usage_error "STATTER_IMAGE_PREFIX is not a valid image name prefix"
   fi
@@ -243,10 +257,13 @@ port_busy() { # 0 busy, 1 free, 2 unknown
   return 2
 }
 
+# Runs only for a new .env (or --force), so the ports are the ones about to be written.
 check_ports() {
   local port rc
   docker_enabled || return 0
-  for port in 80 443; do
+  if [ "$LIB_LOADED" != true ]; then plan "port check skipped: the release files are not downloaded in a dry run"; return 0; fi
+  statter_ports_for "$DOMAIN" "$PORT"
+  for port in "$STATTER_HTTP_PORT" "$STATTER_HTTPS_PORT"; do
     rc=0
     port_busy "$port" || rc=$?
     case "$rc" in
@@ -254,7 +271,7 @@ check_ports() {
         if [ -n "$DOMAIN" ]; then
           problem "port $port is already in use; certificates need 80 and 443 free (find it: ss -ltnp | grep :$port)"
         else
-          warn "port $port is already in use; stop that service or set HTTP_PORT/HTTPS_PORT and PUBLIC_PORT in .env"
+          warn "port $port is already in use; re-run with --port <n> (n and n+1 must be free), or change it later with: statter config set HTTP_PORT <n> HTTPS_PORT <n+1> PUBLIC_PORT <n>"
         fi
         ;;
       2) warn "neither ss nor lsof found; could not check port $port" ;;
@@ -448,7 +465,7 @@ load_lib() {
 gather_inputs() {
   if [ "$TTY_OK" = true ]; then
     if [ -z "$DOMAIN" ]; then
-      ask "Domain for Statter (e.g. statter.example.com; Enter = localhost, plain http):"
+      ask "Domain for Statter (e.g. statter.example.com; Enter = plain http on localhost, no certificates):"
       DOMAIN="$REPLY_VALUE"
     fi
     if [ -z "$ADMIN_EMAIL" ] && [ "$NO_BOOTSTRAP" != true ]; then
@@ -459,8 +476,10 @@ gather_inputs() {
 
   DOMAIN="$(printf '%s' "$DOMAIN" | tr '[:upper:]' '[:lower:]')"
   [ "$DOMAIN" = localhost ] && DOMAIN=""
+  check_port_flag
 
   if [ "$LIB_LOADED" = true ]; then
+    if [ -n "$PORT" ] && ! statter_valid_port "$PORT"; then usage_error "--port must be a number from 1024 to 65534 (HTTPS uses the next port)"; fi
     if [ -n "$DOMAIN" ] && ! statter_valid_domain "$DOMAIN"; then usage_error "--domain must be a bare hostname (no scheme, port or path)"; fi
     if [ -n "$ADMIN_EMAIL" ] && ! statter_valid_email "$ADMIN_EMAIL"; then usage_error "'$ADMIN_EMAIL' is not a valid email address"; fi
   else
@@ -490,8 +509,8 @@ setup_env() {
 
   if [ -e "$ENV_FILE" ] && [ "$FORCE" != true ]; then
     say "Keeping the existing $ENV_FILE (secrets are not regenerated)."
-    if [ -n "$DOMAIN" ] || [ -n "$ADMIN_EMAIL" ]; then
-      warn "--domain / --admin-email are ignored for an existing .env; edit $ENV_FILE instead"
+    if [ -n "$DOMAIN" ] || [ -n "$ADMIN_EMAIL" ] || [ -n "$PORT" ]; then
+      warn "--domain / --admin-email / --port are ignored for an existing .env; edit $ENV_FILE instead (statter domain / statter config)"
     fi
     if [ "$DRY_RUN" = true ]; then
       [ -n "$release_version" ] && plan "set STATTER_VERSION=$release_version in the existing .env"
@@ -515,6 +534,8 @@ setup_env() {
 
   if [ "$DRY_RUN" = true ]; then
     plan "write $ENV_FILE (mode 600) from the template with freshly generated secrets"
+    statter_ports_for "$DOMAIN" "$PORT"
+    plan "  HTTP_PORT=$STATTER_HTTP_PORT HTTPS_PORT=$STATTER_HTTPS_PORT PUBLIC_PORT=$STATTER_PUBLIC_PORT"
     plan "  APP_DOMAIN=${DOMAIN:-localhost} STATTER_VERSION=${release_version:-<local build>} image prefix=${release_prefix:-<local>}"
     if [ -n "$ADMIN_EMAIL" ]; then plan "  BOOTSTRAP_ADMIN_EMAIL=$ADMIN_EMAIL, BOOTSTRAP_ADMIN_PASSWORD=<generated, shown once>"; fi
     return 0
@@ -522,7 +543,7 @@ setup_env() {
 
   [ -f "$TEMPLATE" ] || die "template not found: $TEMPLATE"
   if [ -n "$ADMIN_EMAIL" ]; then GENERATED_ADMIN_PASSWORD="$(statter_admin_password)"; fi
-  statter_render_env "$TEMPLATE" "$ENV_FILE" "$DOMAIN" "$ADMIN_EMAIL" "$GENERATED_ADMIN_PASSWORD" "$release_prefix" "$release_version" \
+  statter_render_env "$TEMPLATE" "$ENV_FILE" "$DOMAIN" "$ADMIN_EMAIL" "$GENERATED_ADMIN_PASSWORD" "$release_prefix" "$release_version" "$PORT" \
     || die "could not write $ENV_FILE"
   say "Wrote $ENV_FILE (mode 600). Secrets were generated and are not shown."
   if [ "$STATTER_KEPT_PASSWORDS" = true ]; then say "Kept the existing POSTGRES_PASSWORD and REDIS_PASSWORD (they only apply to a new volume)."; fi
@@ -536,7 +557,7 @@ not_ready() {
     health="$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id" 2>/dev/null || true)"
     code="$(docker inspect -f '{{.State.ExitCode}}' "$id" 2>/dev/null || echo 1)"
     service="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}}' "$id" 2>/dev/null || echo "$id")"
-    if [ "$state" = exited ] && [ "$code" = 0 ]; then continue; fi # one-shot jobs such as minio-init
+    if [ "$state" = exited ] && [ "$code" = 0 ]; then continue; fi # one-shot jobs
     if [ "$state" != running ]; then printf '%s\n' "$service"; continue; fi
     if [ -n "$health" ] && [ "$health" != healthy ]; then printf '%s\n' "$service"; fi
   done
@@ -609,7 +630,6 @@ summary() {
     say "DNS: point A (or AAAA) records for these names at this server, with ports 80 and 443 open:"
     say "  $(env_get APP_DOMAIN)"
     say "  $(env_get STATUS_DOMAIN)"
-    say "  $(env_get STORAGE_DOMAIN)"
     say "Certificates are issued automatically once the names resolve."
   fi
   say
@@ -672,7 +692,7 @@ cmd_install() {
     if [ "$LOCAL" != true ]; then place_release; link_cli; fi
   fi
   if [ "$LIB_LOADED" = true ] || [ "$DRY_RUN" != true ]; then setup_env; else
-    plan "write $DIR/.env (mode 600) with generated secrets; domain=${DOMAIN:-localhost}${ADMIN_EMAIL:+, admin=$ADMIN_EMAIL (password generated, shown once)}"
+    plan "write $DIR/.env (mode 600) with generated secrets; domain=${DOMAIN:-localhost${PORT:+:$PORT}}${ADMIN_EMAIL:+, admin=$ADMIN_EMAIL (password generated, shown once)}"
   fi
   start_stack
   summary

@@ -130,4 +130,101 @@ t_installed_command_runs_from_the_target() {
   assert_eq "localhost" "$OUT"
 }
 
+# The sandbox .env comes from selfhosted-init.sh without a domain: the quick start.
+t_quick_start_does_not_take_80_and_443() {
+  assert_env HTTP_PORT 7828
+  assert_env HTTPS_PORT 7829
+  assert_env PUBLIC_PORT 7828
+  assert_env APP_SCHEME http
+}
+
+t_init_port_flag_sets_the_three_ports() {
+  . "$STATTER_HOME/lib/selfhosted-common.sh"
+  run "$BASH" "$STATTER_HOME/selfhosted-init.sh" --output "$SB/o.env" --port 9100
+  assert_rc 0
+  assert_eq 9100 "$(statter_env_get "$SB/o.env" HTTP_PORT)"
+  assert_eq 9101 "$(statter_env_get "$SB/o.env" HTTPS_PORT)"
+  assert_eq 9100 "$(statter_env_get "$SB/o.env" PUBLIC_PORT)"
+  assert_contains "$OUT" "http://localhost:9100"
+}
+
+t_init_with_a_domain_keeps_80_and_443() {
+  . "$STATTER_HOME/lib/selfhosted-common.sh"
+  run "$BASH" "$STATTER_HOME/selfhosted-init.sh" --output "$SB/o.env" --domain example.com
+  assert_rc 0
+  assert_eq 80 "$(statter_env_get "$SB/o.env" HTTP_PORT)"
+  assert_eq 443 "$(statter_env_get "$SB/o.env" HTTPS_PORT)"
+  assert_eq "" "$(statter_env_get "$SB/o.env" PUBLIC_PORT)"
+  assert_eq 1 "$(grep -c '^PUBLIC_PORT=$' "$SB/o.env")"
+}
+
+t_init_refuses_a_port_with_a_domain_or_a_bad_port() {
+  local p
+  run "$BASH" "$STATTER_HOME/selfhosted-init.sh" --output "$SB/o.env" --domain example.com --port 9100
+  assert_rc 2
+  assert_contains "$ERR" "80 and 443"
+  for p in 80 443 1023 65535 70000 abc "" 09100; do
+    run "$BASH" "$STATTER_HOME/selfhosted-init.sh" --output "$SB/o.env" --port "$p"
+    if [ -z "$p" ]; then assert_rc 0 "an empty --port means the default"; rm -f "$SB/o.env"; else assert_rc 2 "port [$p]"; fi
+  done
+  assert_file_missing "$SB/o.env"
+}
+
+t_render_env_without_and_with_a_domain() {
+  . "$STATTER_HOME/lib/selfhosted-common.sh"
+  statter_render_env "$STATTER_HOME/.env.selfhosted.example" "$SB/a.env" "" "" "" "" ""
+  assert_eq "7828 7829 7828" "$(statter_env_get "$SB/a.env" HTTP_PORT) $(statter_env_get "$SB/a.env" HTTPS_PORT) $(statter_env_get "$SB/a.env" PUBLIC_PORT)"
+  statter_render_env "$STATTER_HOME/.env.selfhosted.example" "$SB/b.env" "" "" "" "" "" 8080
+  assert_eq "8080 8081 8080" "$(statter_env_get "$SB/b.env" HTTP_PORT) $(statter_env_get "$SB/b.env" HTTPS_PORT) $(statter_env_get "$SB/b.env" PUBLIC_PORT)"
+  statter_render_env "$STATTER_HOME/.env.selfhosted.example" "$SB/c.env" example.com "" "" "" "" 8080
+  assert_eq "80 443 " "$(statter_env_get "$SB/c.env" HTTP_PORT) $(statter_env_get "$SB/c.env" HTTPS_PORT) $(statter_env_get "$SB/c.env" PUBLIC_PORT)" "a domain ignores the port"
+}
+
+t_install_dry_run_reports_the_ports() {
+  run "$BASH" "$STATTER_HOME/install.sh" --dry-run --yes --dir "$SB/fresh/inst" --version 0.0.0
+  assert_rc 0
+  assert_contains "$OUT" "HTTP_PORT=7828 HTTPS_PORT=7829 PUBLIC_PORT=7828"
+  run "$BASH" "$STATTER_HOME/install.sh" --dry-run --yes --dir "$SB/fresh/inst" --version 0.0.0 --port 9100
+  assert_rc 0
+  assert_contains "$OUT" "HTTP_PORT=9100 HTTPS_PORT=9101 PUBLIC_PORT=9100"
+  run "$BASH" "$STATTER_HOME/install.sh" --dry-run --yes --dir "$SB/fresh/inst" --version 0.0.0 --domain example.com --admin-email me@example.com
+  assert_rc 0
+  assert_contains "$OUT" "HTTP_PORT=80 HTTPS_PORT=443 PUBLIC_PORT="
+  assert_file_missing "$SB/fresh"
+}
+
+t_install_refuses_a_bad_or_conflicting_port() {
+  local p
+  run "$BASH" "$STATTER_HOME/install.sh" --dry-run --yes --dir "$SB/fresh/inst" --port 9100 --domain example.com
+  assert_rc 2
+  assert_contains "$ERR" "80 and 443"
+  for p in 80 443 70000 abc; do
+    run "$BASH" "$STATTER_HOME/install.sh" --dry-run --yes --dir "$SB/fresh/inst" --port "$p"
+    assert_rc 2 "port [$p]"
+  done
+  assert_file_missing "$SB/fresh"
+}
+
+t_an_existing_env_with_80_and_443_is_not_touched() {
+  make_lib
+  . "$STATTER_HOME/lib/selfhosted-common.sh"
+  statter_env_set "$ENV_F" HTTP_PORT 80
+  statter_env_set "$ENV_F" HTTPS_PORT 443
+  statter_env_set "$ENV_F" PUBLIC_PORT ""
+  cp "$ENV_F" "$SB/env.before"
+  cat >"$SB/setup.sh" <<SCRIPT
+. "$SB/install-lib.sh"
+set +e +u
+trap - EXIT
+. "$STATTER_HOME/lib/selfhosted-common.sh"
+LOCAL=true; DRY_RUN=false; FORCE=false; DOMAIN=""; PORT=9100
+ENV_FILE="$ENV_F"; TEMPLATE="$STATTER_HOME/.env.selfhosted.example"
+setup_env
+SCRIPT
+  run "$BASH" "$SB/setup.sh"
+  assert_rc 0
+  assert_contains "$OUT" "Keeping the existing"
+  cmp -s "$SB/env.before" "$ENV_F" || fail ".env changed: $(diff "$SB/env.before" "$ENV_F" | head -c 400)"
+}
+
 run_tests

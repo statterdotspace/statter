@@ -80,10 +80,9 @@ cli_restore_env() {
 
 cli_services_for_key() {
   case "$1" in
-    APP_* | STATUS_* | STORAGE_* | HTTP* | PUBLIC_PORT) printf 'caddy api web status' ;;
+    APP_* | STATUS_* | HTTP* | PUBLIC_PORT) printf 'caddy api web status' ;;
     RETENTION_HISTORY_DAYS) printf 'api scheduler' ;;
     WORKER_*) printf 'worker scheduler' ;;
-    MINIO_*) printf 'minio minio-init api' ;;
     MAIL_* | SMTP_* | RESEND_API_KEY | GOOGLE_* | GITHUB_* | REGISTRATION_OPEN | BOOTSTRAP_* | LICENSE_KEY | AWS_*) printf 'api' ;;
     *) printf 'api' ;;
   esac
@@ -92,14 +91,9 @@ cli_services_for_key() {
 cli_services_for_keys() {
   local all="" k c out=""
   for k in "$@"; do all="$all $(cli_services_for_key "$k")"; done
-  for c in minio minio-init caddy api web status worker scheduler; do
+  for c in caddy api web status worker scheduler; do
     case " $all " in *" $c "*) out="$out $c" ;; esac
   done
-  # Naming a storage-profile service would start the bundled MinIO the user switched off.
-  case ",$(cli_env_get COMPOSE_PROFILES)," in
-    *,storage,*) ;;
-    *) out=" $(printf '%s' "$out" | tr ' ' '\n' | grep -vxE 'minio|minio-init' | tr '\n' ' ')" ;;
-  esac
   printf '%s' "$out" | sed 's/^ *//; s/ *$//; s/  */ /g'
 }
 

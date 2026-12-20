@@ -60,11 +60,9 @@ write_fallback_template() {
 APP_SCHEME=http
 APP_DOMAIN=localhost
 STATUS_DOMAIN=status.localhost
-STORAGE_DOMAIN=storage.localhost
 HTTP_PORT=80
 HTTPS_PORT=443
 PUBLIC_PORT=
-COMPOSE_PROFILES=storage
 JWT_SECRET=change-me
 INTERNAL_API_KEY=change-me
 MONITOR_SECRETS_KEY=change-me
@@ -84,7 +82,13 @@ SMTP_PORT=587
 SMTP_SECURE=false
 SMTP_USER=
 SMTP_PASSWORD=
-AWS_PUBLIC_ENDPOINT=http://storage.localhost
+AWS_S3_BUCKET=
+AWS_REGION=us-east-1
+AWS_ACCESS_KEY_ID=
+AWS_SECRET_ACCESS_KEY=
+AWS_ENDPOINT=
+AWS_PUBLIC_ENDPOINT=
+AWS_FORCE_PATH_STYLE=false
 WORKER_REGION=eu
 WORKER_CONCURRENCY=10
 # RETENTION_HISTORY_DAYS=
@@ -114,7 +118,10 @@ sandbox_new() {
   cp "$SCRIPTS_DIR"/lib/*.sh "$STATTER_HOME/lib/"
   cp "$REPO_ROOT/infra/docker/docker-compose.selfhosted.yml" "$STATTER_HOME/docker-compose.yml"
   cp "$REPO_ROOT/infra/docker/Caddyfile.selfhosted" "$STATTER_HOME/Caddyfile.selfhosted"
-  if [ -f "$REPO_ROOT/infra/docker/.env.selfhosted.example" ]; then
+  # STATTER_TEST_TEMPLATE: try a template that is not (yet) the one in the repository.
+  if [ -n "${STATTER_TEST_TEMPLATE:-}" ]; then
+    cp "$STATTER_TEST_TEMPLATE" "$STATTER_HOME/.env.selfhosted.example"
+  elif [ -f "$REPO_ROOT/infra/docker/.env.selfhosted.example" ]; then
     cp "$REPO_ROOT/infra/docker/.env.selfhosted.example" "$STATTER_HOME/.env.selfhosted.example"
   else
     write_fallback_template "$STATTER_HOME/.env.selfhosted.example"

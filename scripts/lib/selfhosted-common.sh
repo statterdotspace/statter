@@ -2,6 +2,11 @@
 # Source it, do not run it. Secrets are never printed by these functions.
 # Written for bash 3.2+ (macOS) and does not rely on the caller's `set -e`.
 
+# 7828 spells "STAT" on a phone keypad. Without a domain the proxy must not take 80/443 from
+# whatever else runs on the machine; HTTPS_PORT is the next port (unused over plain http, but the
+# compose file still publishes it).
+STATTER_QUICKSTART_HTTP_PORT=7828
+
 statter_hex() { openssl rand -hex "$1"; }
 statter_b64() { openssl rand -base64 32 | tr -d '\n'; }
 
@@ -11,6 +16,26 @@ statter_admin_password() { statter_hex 16; }
 
 statter_valid_domain() {
   printf '%s' "$1" | grep -Eq '^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$'
+}
+
+# A quick-start port: HTTPS_PORT is port+1, so 65535 is out; below 1024 clashes with the
+# well-known ports.
+statter_valid_port() {
+  printf '%s' "$1" | grep -Eq '^[1-9][0-9]{3,4}$' && [ "$1" -ge 1024 ] && [ "$1" -le 65534 ]
+}
+
+# statter_ports_for <domain> [port]: sets STATTER_HTTP_PORT, STATTER_HTTPS_PORT and
+# STATTER_PUBLIC_PORT. A domain gets 80/443 because Let's Encrypt validates on them.
+statter_ports_for() {
+  if [ -n "${1:-}" ]; then
+    STATTER_HTTP_PORT=80
+    STATTER_HTTPS_PORT=443
+    STATTER_PUBLIC_PORT=""
+  else
+    STATTER_HTTP_PORT="${2:-$STATTER_QUICKSTART_HTTP_PORT}"
+    STATTER_HTTPS_PORT=$((STATTER_HTTP_PORT + 1))
+    STATTER_PUBLIC_PORT="$STATTER_HTTP_PORT"
+  fi
 }
 
 # Deliberately stricter than the API's pattern: the value goes into a .env file unquoted.
@@ -69,13 +94,14 @@ statter_missing_keys() {
 
 STATTER_KEPT_PASSWORDS=false
 
-# statter_render_env <template> <output> <domain> <admin_email> <admin_password> <image_prefix> <version>
+# statter_render_env <template> <output> <domain> <admin_email> <admin_password> <image_prefix> <version> [port]
+# [port] only applies without a domain (see statter_ports_for).
 # POSTGRES_PASSWORD and REDIS_PASSWORD of an existing <output> are kept: those services only
 # read their password when the volume is first created.
 statter_render_env() {
   local template="$1" output="$2" domain="${3:-}" admin_email="${4:-}" admin_password="${5:-}"
-  local image_prefix="${6:-}" version="${7:-}"
-  local jwt internal monitor integration pg redis storage minio
+  local image_prefix="${6:-}" version="${7:-}" port="${8:-}"
+  local jwt internal monitor integration pg redis
   local old_pg old_redis tmp line key seen=" " old_umask
 
   jwt="$(statter_hex 32)" || return 1
@@ -84,8 +110,8 @@ statter_render_env() {
   integration="k1:$(statter_b64)" || return 1
   pg="$(statter_hex 24)" || return 1
   redis="$(statter_hex 24)" || return 1
-  storage="$(statter_hex 24)" || return 1
-  minio="$(statter_hex 24)" || return 1
+
+  statter_ports_for "$domain" "$port"
 
   STATTER_KEPT_PASSWORDS=false
   if [ -e "$output" ]; then
@@ -111,8 +137,6 @@ statter_render_env() {
       INTEGRATION_SECRETS_KEYS=*) line="INTEGRATION_SECRETS_KEYS=$integration" ;;
       POSTGRES_PASSWORD=*) line="POSTGRES_PASSWORD=$pg" ;;
       REDIS_PASSWORD=*) line="REDIS_PASSWORD=$redis" ;;
-      AWS_SECRET_ACCESS_KEY=*) line="AWS_SECRET_ACCESS_KEY=$storage" ;;
-      MINIO_ROOT_PASSWORD=*) line="MINIO_ROOT_PASSWORD=$minio" ;;
       BOOTSTRAP_ADMIN_EMAIL=*) [ -n "$admin_email" ] && line="BOOTSTRAP_ADMIN_EMAIL=$admin_email" ;;
       BOOTSTRAP_ADMIN_PASSWORD=*) [ -n "$admin_password" ] && line="BOOTSTRAP_ADMIN_PASSWORD=$admin_password" ;;
       STATTER_IMAGE_PREFIX=*) [ -n "$image_prefix" ] && line="STATTER_IMAGE_PREFIX=$image_prefix" ;;
@@ -123,10 +147,14 @@ statter_render_env() {
         APP_SCHEME=*) line="APP_SCHEME=https" ;;
         APP_DOMAIN=*) line="APP_DOMAIN=$domain" ;;
         STATUS_DOMAIN=*) line="STATUS_DOMAIN=status.$domain" ;;
-        STORAGE_DOMAIN=*) line="STORAGE_DOMAIN=storage.$domain" ;;
-        AWS_PUBLIC_ENDPOINT=*) line="AWS_PUBLIC_ENDPOINT=https://storage.$domain" ;;
       esac
     fi
+    # Set for both modes: the template carries 80/443, which a quick start must not keep.
+    case "$line" in
+      HTTP_PORT=*) line="HTTP_PORT=$STATTER_HTTP_PORT" ;;
+      HTTPS_PORT=*) line="HTTPS_PORT=$STATTER_HTTPS_PORT" ;;
+      PUBLIC_PORT=*) line="PUBLIC_PORT=$STATTER_PUBLIC_PORT" ;;
+    esac
     case "$line" in
       [A-Z]*=*) seen="$seen${line%%=*} " ;;
     esac
@@ -135,6 +163,9 @@ statter_render_env() {
 
   # Optional keys the template may only carry as comments: appended (the last value wins).
   {
+    case "$seen" in *" HTTP_PORT "*) ;; *) printf 'HTTP_PORT=%s\n' "$STATTER_HTTP_PORT" ;; esac
+    case "$seen" in *" HTTPS_PORT "*) ;; *) printf 'HTTPS_PORT=%s\n' "$STATTER_HTTPS_PORT" ;; esac
+    case "$seen" in *" PUBLIC_PORT "*) ;; *) printf 'PUBLIC_PORT=%s\n' "$STATTER_PUBLIC_PORT" ;; esac
     case "$seen" in *" BOOTSTRAP_ADMIN_EMAIL "*) ;; *) [ -n "$admin_email" ] && printf 'BOOTSTRAP_ADMIN_EMAIL=%s\n' "$admin_email" ;; esac
     case "$seen" in *" BOOTSTRAP_ADMIN_PASSWORD "*) ;; *) [ -n "$admin_password" ] && printf 'BOOTSTRAP_ADMIN_PASSWORD=%s\n' "$admin_password" ;; esac
     case "$seen" in *" STATTER_IMAGE_PREFIX "*) ;; *) [ -n "$image_prefix" ] && printf 'STATTER_IMAGE_PREFIX=%s\n' "$image_prefix" ;; esac

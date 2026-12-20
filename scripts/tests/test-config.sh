@@ -10,7 +10,7 @@ t_list_masks_secrets() {
   assert_contains "$OUT" "APP_DOMAIN=localhost"
   assert_contains "$OUT" "JWT_SECRET=********"
   assert_contains "$OUT" "POSTGRES_PASSWORD=********"
-  assert_contains "$OUT" "AWS_PUBLIC_ENDPOINT=http://storage.localhost"
+  assert_contains "$OUT" "STATUS_DOMAIN=status.localhost"
   assert_not_contains "$OUT" "$(env_value JWT_SECRET)"
   assert_not_contains "$OUT" "$(env_value MONITOR_SECRETS_KEY)"
   assert_contains "$OUT" "SMTP_PASSWORD=" "an empty secret is shown as empty"
@@ -191,16 +191,18 @@ t_restart_map() {
   st config set WORKER_REGION us
   assert_log ' up -d worker scheduler$'
   : >"$STUB_DIR/log"
-  st config set MINIO_ROOT_USER admin2
-  assert_log ' up -d minio minio-init api$'
+  st config set AWS_S3_BUCKET my-bucket
+  assert_log ' up -d api$'
   : >"$STUB_DIR/log"
   st config set GITHUB_CLIENT_ID abc
   assert_log ' up -d api$'
   : >"$STUB_DIR/log"
-  st config set COMPOSE_PROFILES ""
+  # An .env left by a version that shipped MinIO must not make the restart name a service that is gone.
+  st config set COMPOSE_PROFILES storage MINIO_ROOT_USER admin --allow-unknown
   : >"$STUB_DIR/log"
-  st config set MINIO_ROOT_USER admin3
-  assert_log ' up -d api$' "bundled MinIO is off, so it must not be started"
+  st config set MINIO_ROOT_USER admin3 --allow-unknown
+  assert_log ' up -d api$'
+  assert_no_log 'minio'
 }
 
 t_rejected_settings_are_rolled_back() {
