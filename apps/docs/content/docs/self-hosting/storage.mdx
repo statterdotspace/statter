@@ -16,8 +16,10 @@ everything else works.
 </Callout>
 
 The browser uploads directly to the bucket with a presigned URL created by the API, and shows the
-files from a public URL. Both use `AWS_PUBLIC_ENDPOINT`, so it must be an address browsers can
-reach.
+files from a public URL. By default both use the same address (`AWS_PUBLIC_ENDPOINT`, or the
+endpoint), so it must be reachable from browsers. When the store serves reads from another address
+than it accepts uploads on (Cloudflare R2, S3 behind CloudFront), set `--public-file-url` too:
+uploads are still signed for the endpoint, while file links are built on the file URL.
 
 ## Enable uploads
 
@@ -38,6 +40,7 @@ never from an argument. Run `statter storage set` without flags to be asked one 
 | `--region`               | Bucket region (default `us-east-1`)                                           |
 | `--endpoint`             | S3 API URL of a store that is not AWS S3; `none` switches back to AWS S3       |
 | `--public-endpoint`      | Address browsers use for uploads and file links (default: the endpoint)        |
+| `--public-file-url`      | Base of file links when reads use another address than uploads; `none` clears  |
 | `--path-style`           | `true` or `false`; default `true` when an endpoint is set, else `false`        |
 | `--access-key-id`        | Access key id                                                                 |
 | `--secret-key-stdin`     | Read the secret access key from the first line of stdin                        |
@@ -138,17 +141,54 @@ console or with its S3 CORS API.
 
 ### Cloudflare R2
 
-```bash
-printf '%s\n' "$SECRET" | statter storage set --bucket statter-files --region auto \
-  --endpoint https://<account-id>.r2.cloudflarestorage.com \
-  --access-key-id <token-access-key-id> --secret-key-stdin
+R2 needs two addresses. Presigned uploads work only on the S3 endpoint
+`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, while anonymous reads work only through a custom
+domain (or `r2.dev`), which does not accept S3 requests. That is why `--endpoint` and
+`--public-file-url` are separate.
+
+1. Create a bucket (for example `statter-files`).
+2. Create an R2 API token with **Object Read & Write** permission, limited to this bucket only.
+   Note the access key id and secret.
+3. Connect a custom domain to the bucket (_Settings → Custom Domains_), for example
+   `files.example.com`, for public reads. `r2.dev` is for development only: it is rate-limited and
+   not meant for production.
+4. Add a CORS policy to the bucket so the browser may `PUT` from your app's address:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://statter.example.com"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["*"],
+    "MaxAgeSeconds": 3000
+  }
+]
 ```
 
-<Callout type="warn">
-  Statter uses one address for signing the upload URL and for building file links. R2 serves
-  anonymous reads only through `r2.dev` or a custom domain, and those do not accept S3-signed
-  uploads, so R2 does not work with this setup yet. Prefer another provider until that is split.
+5. Configure Statter:
+
+```bash
+printf '%s\n' "$SECRET" | statter storage set --bucket statter-files --region auto \
+  --endpoint https://<ACCOUNT_ID>.r2.cloudflarestorage.com \
+  --public-file-url https://files.example.com \
+  --access-key-id <id> --secret-key-stdin
+```
+
+File links become `https://files.example.com/users/...`: the bucket is not part of the path
+because the custom domain is bound to it. The public-read policy from the previous section does
+not apply to R2; the custom domain makes the bucket readable.
+
+<Callout type="info">
+  This setup follows Cloudflare's R2 documentation (presigned URLs, custom domains, CORS). It has
+  not been tried against a live R2 account.
 </Callout>
+
+### S3 behind CloudFront
+
+The same split applies to a private S3 bucket served through a CDN: keep AWS credentials and the
+bucket's region as usual, and set `--public-file-url https://cdn.example.com` to the distribution
+domain. Uploads are signed for S3, links point at CloudFront (the distribution's origin path must
+map to the bucket root). The bucket still needs the CORS rule above.
 
 ### Your own S3-compatible server (MinIO and others)
 

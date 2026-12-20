@@ -121,7 +121,8 @@ File uploads are optional and off by default. Prefer `statter storage set` over 
 | `AWS_REGION`            | No       | `us-east-1`            | S3 region                                                           |
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | For uploads | empty | Credentials of a key limited to the bucket                        |
 | `AWS_ENDPOINT`          | No       | empty                  | S3 API URL of a store that is not AWS S3. Empty = AWS S3             |
-| `AWS_PUBLIC_ENDPOINT`   | No       | empty                  | Base URL browsers use for uploads and file links. Empty = AWS S3     |
+| `AWS_PUBLIC_ENDPOINT`   | No       | empty                  | Address uploads are signed for (what browsers reach). Empty = the endpoint, or AWS S3     |
+| `AWS_PUBLIC_FILE_BASE_URL` | No    | empty                  | Base URL of file links when reads use another address than uploads (R2 custom domain, CloudFront). Empty = built from the endpoint |
 | `AWS_FORCE_PATH_STYLE`  | No       | `false`                | Bucket in the URL path instead of the host name. Most non-AWS stores need `true` |
 
 See [Storage](/docs/self-hosting/storage).
