@@ -10,5 +10,8 @@ export default registerAs('storage', () => ({
   endpoint: process.env['AWS_ENDPOINT'] ?? '',
   // Browser-facing base URL for uploaded files; falls back to the AWS virtual-hosted URL.
   publicEndpoint: process.env['AWS_PUBLIC_ENDPOINT'] ?? '',
+  // Where files are read can differ from where they are written: R2 signs only on its S3 host
+  // but serves anonymous reads only from a custom domain; the same goes for S3 behind a CDN.
+  publicFileBaseUrl: process.env['AWS_PUBLIC_FILE_BASE_URL'] ?? '',
   forcePathStyle: process.env['AWS_FORCE_PATH_STYLE'] === 'true',
 }));

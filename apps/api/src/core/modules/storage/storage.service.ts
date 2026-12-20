@@ -19,6 +19,7 @@ export class StorageService {
   private readonly region: string;
 
   private readonly publicEndpoint: string;
+  private readonly publicFileBaseUrl: string;
   private readonly forcePathStyle: boolean;
 
   private readonly client: S3Client | null;
@@ -28,6 +29,7 @@ export class StorageService {
     this.expiresIn = this.configService.getOrThrow<number>('storage.presignedExpiresIn');
     this.region = this.configService.get<string>('storage.region') || 'us-east-1';
     this.publicEndpoint = this.configService.get<string>('storage.publicEndpoint') ?? '';
+    this.publicFileBaseUrl = this.configService.get<string>('storage.publicFileBaseUrl') ?? '';
     this.forcePathStyle = !!this.configService.get<boolean>('storage.forcePathStyle');
 
     const accessKeyId = this.configService.get<string>('storage.accessKeyId');
@@ -74,6 +76,7 @@ export class StorageService {
         uploadUrl,
         fileUrl: buildPublicFileUrl(objectKey, this.bucket, this.region, {
           publicEndpoint: this.publicEndpoint,
+          publicFileBaseUrl: this.publicFileBaseUrl,
           forcePathStyle: this.forcePathStyle,
         }),
         expiresIn: this.expiresIn,

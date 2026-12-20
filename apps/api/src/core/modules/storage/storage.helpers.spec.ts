@@ -22,3 +22,41 @@ describe('buildPublicFileUrl', () => {
     ).toBe('https://cdn.example.com/users/1/a.png');
   });
 });
+
+describe('buildPublicFileUrl with a public file base URL', () => {
+  it('returns base/key without the bucket, whatever the path style', () => {
+    expect(
+      buildPublicFileUrl('users/1/a.png', 'bkt', 'auto', {
+        publicFileBaseUrl: 'https://files.example.com',
+        forcePathStyle: true,
+      })
+    ).toBe('https://files.example.com/users/1/a.png');
+  });
+
+  it('drops trailing slashes of the base', () => {
+    expect(
+      buildPublicFileUrl('users/1/a.png', 'bkt', 'auto', { publicFileBaseUrl: 'https://files.example.com//' })
+    ).toBe('https://files.example.com/users/1/a.png');
+  });
+
+  it('wins over the public endpoint', () => {
+    expect(
+      buildPublicFileUrl('users/1/a.png', 'bkt', 'auto', {
+        publicEndpoint: 'https://acc.r2.cloudflarestorage.com',
+        publicFileBaseUrl: 'https://files.example.com',
+      })
+    ).toBe('https://files.example.com/users/1/a.png');
+  });
+
+  it('encodes every key segment', () => {
+    expect(
+      buildPublicFileUrl('users/1/a b#c.png', 'bkt', 'auto', { publicFileBaseUrl: 'https://f.example.com' })
+    ).toBe('https://f.example.com/users/1/a%20b%23c.png');
+  });
+
+  it('treats an empty base as unset', () => {
+    expect(buildPublicFileUrl('k.png', 'bkt', 'eu-west-1', { publicFileBaseUrl: '' })).toBe(
+      'https://bkt.s3.eu-west-1.amazonaws.com/k.png'
+    );
+  });
+});

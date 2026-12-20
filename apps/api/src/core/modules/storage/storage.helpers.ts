@@ -39,6 +39,7 @@ const sanitizeFileName = (value: string): string => {
 
 interface PublicUrlOptions {
   publicEndpoint?: string;
+  publicFileBaseUrl?: string;
   forcePathStyle?: boolean;
 }
 
@@ -52,6 +53,12 @@ const buildPublicFileUrl = (
     .split('/')
     .map((segment) => encodeURIComponent(segment))
     .join('/');
+
+  // A file base URL is bound to the bucket by its owner, so neither the bucket nor path style applies.
+  const fileBase = options.publicFileBaseUrl?.replace(/\/+$/, '');
+  if (fileBase) {
+    return `${fileBase}/${encodedPath}`;
+  }
 
   const base = options.publicEndpoint?.replace(/\/+$/, '');
   if (base) {
