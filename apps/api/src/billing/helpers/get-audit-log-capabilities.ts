@@ -1,8 +1,13 @@
 import { WorkspacePlan } from '@statter/database';
-import { AuditLogCapabilities } from '../types';
+import { LicenseFeature } from '@statter/utils';
+import { COMMUNITY_TIER, EntitlementTier, AuditLogCapabilities } from '../types';
+import { isFeatureLicensed } from './is-feature-licensed';
 import { AUDIT_LOG_CAPABILITIES } from '../constants/audit-log-capabilities.constant';
 
 export const getAuditLogCapabilities = (
-  plan: WorkspacePlan | null | undefined
+  tier: EntitlementTier | null | undefined
 ): AuditLogCapabilities =>
-  AUDIT_LOG_CAPABILITIES[plan as WorkspacePlan] ?? AUDIT_LOG_CAPABILITIES[WorkspacePlan.FREE];
+  isFeatureLicensed(tier, LicenseFeature.AUDIT_LOG)
+    ? (AUDIT_LOG_CAPABILITIES[tier as EntitlementTier] ??
+      AUDIT_LOG_CAPABILITIES[WorkspacePlan.FREE])
+    : AUDIT_LOG_CAPABILITIES[COMMUNITY_TIER];

@@ -1,6 +1,9 @@
 import { BadRequestException, Controller, Get, Query, UseGuards } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
 import { ApiOkResponse, ApiOperation, ApiQuery, ApiSecurity, ApiTags } from '@nestjs/swagger';
+import { isSelfHosted } from '@statter/utils';
+import { getSelfHostedTier } from '../billing/helpers/get-effective-plan';
+import { getStatusPageCapabilities } from '../billing/helpers/get-status-page-capabilities';
 import { InternalApiKeyGuard } from '../notifications/guards/internal-api-key.guard';
 import { StatusPageDomainService } from './services/status-page-domain.service';
 import { StatusPageValidDomainGuard } from './guards/status-page-valid-domain';
@@ -33,7 +36,10 @@ export class StatusPageInternalController {
   })
   @ApiOkResponse({ schema: { type: 'object', properties: { allowed: { type: 'boolean' } } } })
   async isAllowedDomain(@Query('domain') domain: string) {
-    const allowed = await this.domainService.isDomainAllowed(domain);
+    // Self-hosted: without a license that includes custom domains (lost, expired or
+    // revoked), answer as for an unknown domain so no certificate is issued.
+    const entitled = !isSelfHosted() || getStatusPageCapabilities(getSelfHostedTier()).customDomain;
+    const allowed = entitled && (await this.domainService.isDomainAllowed(domain));
 
     // Caddy treats any non-2xx as "do not issue", so the status code carries
     // the answer as well as the body.

@@ -55,6 +55,8 @@ out
 *.env.development
 *.env.test
 *.env.production
+.env.bak.*
+**/.env.bak.*
 
 vite.config.*.timestamp*
 # Turborepo

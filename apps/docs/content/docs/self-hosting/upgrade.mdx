@@ -1,0 +1,112 @@
+---
+title: Upgrade
+description: Update a self-hosted instance, back up first, and roll back.
+icon: RefreshCw
+---
+
+## Upgrade with the installer
+
+If you installed with `install.sh`, one command does the whole upgrade:
+
+```bash
+sudo statter upgrade                    # to the latest release
+sudo statter upgrade --version 1.1.0
+```
+
+`statter upgrade` runs the installed `install.sh upgrade`, which is also available as
+`sudo bash /opt/statter/install.sh upgrade`. The upgrade refreshes the `statter` command too.
+
+It offers a `pg_dump` into the install directory (`backup-<date>.dump`, mode `600`; skip with
+`--no-backup`), downloads the files of the release, verifies them against `SHA256SUMS`, sets
+`STATTER_VERSION` in `.env`, pulls the images, restarts the changed services and waits until they
+are healthy. It lists settings that the new `.env` template has and your `.env` lacks (defaults
+apply). If the backup fails, nothing is changed. Your `.env` and its secrets are never rewritten.
+
+`statter status` shows the running services, the installed version and the dashboard address.
+
+The sections below describe the same steps by hand.
+
+## Upgrading from a version with the bundled MinIO
+
+The bundled MinIO is gone: the official MinIO images are no longer published, so the stack could
+not start. File uploads are now optional and use a bucket you provide
+([Storage](/docs/self-hosting/storage)).
+
+- Your Docker volume `statter-selfhosted_minio_data` stays on disk and is no longer used. If it holds
+  avatars or logos you want to keep, copy them into the new bucket before you remove the volume
+  (for example with `mc mirror` against a temporary MinIO of your own).
+- Until you configure a bucket, `AWS_ENDPOINT` and `AWS_S3_BUCKET` in your `.env` still point at the
+  removed `minio` service and uploads fail. Run `statter storage set` with your bucket, or
+  `statter storage unset` to disable uploads.
+- You can delete `COMPOSE_PROFILES=storage`, `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_IMAGE`,
+  `MINIO_MC_IMAGE` and `STORAGE_DOMAIN` from `.env`. They are harmless if left, and the `storage.<domain>`
+  DNS record is not needed any more.
+
+## Before you upgrade
+
+Back up the database. Migrations run automatically on start and are not reverted by going back
+to an older image.
+
+```bash
+docker compose -f infra/docker/docker-compose.selfhosted.yml exec -T database \
+  sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > statter-$(date +%F).dump
+```
+
+Keep `infra/docker/.env` with the dump, in particular `MONITOR_SECRETS_KEY` and
+`INTEGRATION_SECRETS_KEYS`: the data is not readable without them. Read the release notes of the
+version you are moving to.
+
+## Upgrade
+
+**Building from source:**
+
+```bash
+git pull
+docker compose -f infra/docker/docker-compose.selfhosted.yml up -d --build
+```
+
+**Prebuilt images:** set `STATTER_VERSION` in `infra/docker/.env` to the new version, then:
+
+```bash
+docker compose -f infra/docker/docker-compose.selfhosted.yml pull
+docker compose -f infra/docker/docker-compose.selfhosted.yml up -d --no-build
+```
+
+Compose recreates the changed services. The API applies pending database migrations on startup
+(they are compiled into the image), and the other application services wait for the API to be
+healthy before they start. Follow it with:
+
+```bash
+docker compose -f infra/docker/docker-compose.selfhosted.yml logs -f api
+```
+
+Check that `docker compose ... ps` shows every service `healthy`.
+
+<Callout type="info">
+  New variables are added to `infra/docker/.env.selfhosted.example`. Compare it with your `.env`
+  after pulling and copy over what you need. Variables you leave out use the defaults.
+</Callout>
+
+## Roll back
+
+1. Stop the stack: `docker compose -f infra/docker/docker-compose.selfhosted.yml down` (without
+   `-v`, so volumes stay).
+2. Go back to the previous version: `git checkout <previous tag>`, or the previous
+   `STATTER_VERSION`.
+3. If the new version applied migrations, restore the dump taken before upgrading. An older
+   release does not know the newer schema, and migrations are never reverted automatically.
+
+```bash
+docker compose -f infra/docker/docker-compose.selfhosted.yml up -d database
+docker compose -f infra/docker/docker-compose.selfhosted.yml exec -T database \
+  sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < statter-YYYY-MM-DD.dump
+docker compose -f infra/docker/docker-compose.selfhosted.yml up -d
+```
+
+If the upgrade did not change the schema, going back to the old image is enough.
+
+## Regular backups
+
+Back up the `postgres_data` volume or schedule the `pg_dump` above, plus `.env`. Redis holds only
+rate limit counters and caches; it needs no backup. Uploaded images live in your own bucket, which
+you back up with your storage provider.

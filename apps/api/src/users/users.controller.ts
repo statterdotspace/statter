@@ -46,7 +46,10 @@ export class UsersController {
   ) {}
 
   @Get('me')
-  @ApiOperation({ summary: 'Get the current user', description: 'Returns the authenticated user profile.' })
+  @ApiOperation({
+    summary: 'Get the current user',
+    description: 'Returns the authenticated user profile.',
+  })
   @ApiOkResponse({ type: UserResponseDto })
   async getMe(@CurrentUser() user: UserOrm) {
     return toDto(UserResponseDto, user);
@@ -107,7 +110,10 @@ export class UsersController {
   }
 
   @Patch('me/two-factor')
-  @ApiOperation({ summary: 'Toggle two-factor', description: 'Enables or disables two-factor authentication.' })
+  @ApiOperation({
+    summary: 'Toggle two-factor',
+    description: 'Enables or disables two-factor authentication.',
+  })
   @ApiOkResponse({ type: UserResponseDto })
   async toggleTwoFactor(@CurrentUser('id') userId: string, @Body() dto: ToggleTwoFactorDto) {
     const user = await this.usersService.update(userId, { isTwoFactorEnabled: dto.enabled });
@@ -115,7 +121,10 @@ export class UsersController {
   }
 
   @Delete('me')
-  @ApiOperation({ summary: 'Delete account', description: 'Soft-deletes the current user and clears auth cookies.' })
+  @ApiOperation({
+    summary: 'Delete account',
+    description: 'Soft-deletes the current user and clears auth cookies.',
+  })
   @ApiOkResponse({ type: SuccessResponseDto })
   async deleteAccount(
     @CurrentUser('id') userId: string,

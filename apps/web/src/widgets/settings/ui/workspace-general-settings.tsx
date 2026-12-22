@@ -1,3 +1,4 @@
+import { useInstanceConfig } from '@/entities/instance';
 import { WorkspaceSlugInput } from '@/entities/workspace';
 import type { BaseSyntheticEvent, ChangeEvent, RefObject } from 'react';
 import { Building2, Trash2 } from 'lucide-react';
@@ -65,6 +66,8 @@ const WorkspaceGeneralSettings = ({
   selectedLogoFileName,
   onConfirmDelete,
 }: WorkspaceGeneralSettingsProps) => {
+  const { uploadsEnabled } = useInstanceConfig();
+
   return (
     <section className="space-y-4">
       <Card>
@@ -133,59 +136,61 @@ const WorkspaceGeneralSettings = ({
         </CardFooter>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Workspace Logo</CardTitle>
-          <CardDescription>Upload a logo for your workspace.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <input
-            ref={logoInputRef}
-            type="file"
-            accept="image/*"
-            onChange={onLogoFileChange}
-            className="hidden"
-          />
-
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex size-12 items-center justify-center overflow-hidden rounded-md border bg-background">
-              {workspaceLogoUrl ? (
-                <img
-                  src={workspaceLogoUrl}
-                  alt="Workspace logo"
-                  className="size-full object-cover"
-                />
-              ) : (
-                <Building2 className="size-5 text-muted-foreground" />
-              )}
-            </div>
+      {uploadsEnabled ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Workspace Logo</CardTitle>
+            <CardDescription>Upload a logo for your workspace.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <input
+              ref={logoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={onLogoFileChange}
+              className="hidden"
+            />
 
             <div className="flex flex-wrap items-center gap-3">
-              <Button type="button" variant="outline" onClick={onSelectLogo}>
-                Select Logo
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onUploadLogo}
-                disabled={!hasSelectedLogo || isUploadingLogo}
-              >
-                {isUploadingLogo ? 'Uploading...' : 'Upload Logo'}
-              </Button>
+              <div className="flex size-12 items-center justify-center overflow-hidden rounded-md border bg-background">
+                {workspaceLogoUrl ? (
+                  <img
+                    src={workspaceLogoUrl}
+                    alt="Workspace logo"
+                    className="size-full object-cover"
+                  />
+                ) : (
+                  <Building2 className="size-5 text-muted-foreground" />
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="button" variant="outline" onClick={onSelectLogo}>
+                  Select Logo
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={onUploadLogo}
+                  disabled={!hasSelectedLogo || isUploadingLogo}
+                >
+                  {isUploadingLogo ? 'Uploading...' : 'Upload Logo'}
+                </Button>
+              </div>
             </div>
-          </div>
-        </CardContent>
-        <CardFooter className="justify-between gap-3">
-          <p className="text-sm text-muted-foreground">Recommended size: 160x160px.</p>
-          {selectedLogoFileName ? (
-            <p className="max-w-[260px] truncate text-sm text-muted-foreground">
-              {selectedLogoFileName}
-            </p>
-          ) : (
-            <span />
-          )}
-        </CardFooter>
-      </Card>
+          </CardContent>
+          <CardFooter className="justify-between gap-3">
+            <p className="text-sm text-muted-foreground">Recommended size: 160x160px.</p>
+            {selectedLogoFileName ? (
+              <p className="max-w-[260px] truncate text-sm text-muted-foreground">
+                {selectedLogoFileName}
+              </p>
+            ) : (
+              <span />
+            )}
+          </CardFooter>
+        </Card>
+      ) : null}
 
       <Card>
         <CardHeader>

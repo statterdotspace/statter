@@ -1,0 +1,73 @@
+---
+title: Regions
+description: Run checks from one or several locations with workers.
+icon: MapPin
+---
+
+A **worker** runs the checks from the place it is deployed: no VPN, no proxy, its own network
+location is the measurement. The **scheduler** decides what is due and pushes jobs to workers; each
+worker posts results back to the API.
+
+```
+scheduler ──POST {endpoint}/internal/checks──▶ worker (region eu)  ──▶ api
+          └─POST {endpoint}/internal/checks──▶ worker (region us)  ──▶ api
+```
+
+Both hops carry `INTERNAL_API_KEY`, so use the same value everywhere.
+
+## The default: one region
+
+The stack starts one `worker` for the region in `WORKER_REGION` (default `eu`), and the scheduler
+is pointed at it:
+
+```bash
+WORKER_REGION=eu
+# WORKER_ENDPOINTS defaults to: eu=http://worker:4100
+```
+
+Valid regions are `eu`, `ua`, `us` and `asia`. The scheduler dispatches by this exact string; a
+worker that receives a job for another region refuses it.
+
+A monitor with several regions (multi-region checks) is an Enterprise feature
+(`multi_region`). Community instances check each monitor from one region.
+
+## Adding a region
+
+1. On a server in that region, run a worker. Copy `infra/docker/docker-compose.worker.yml` (see
+   `infra/docker/regional-workers.md` in the repository) and set:
+
+   ```bash
+   WORKER_REGION=us
+   WORKER_PORT=4100
+   WORKER_API_BASE_URL=https://statter.example.com/api
+   INTERNAL_API_KEY=<the same value as on the main host>
+   ```
+
+   `WORKER_API_BASE_URL` is the public API root, including `/api`.
+
+2. Make the worker reachable from the scheduler on its port. Bind it to a private interface or
+   firewall it so only the scheduler can connect; the key is the only authentication. The worker
+   reports results to the public API over HTTPS, so it needs no other access to the main host.
+3. On the main host, list every region in `.env` (the bundled worker included) and apply:
+
+   ```bash
+   WORKER_ENDPOINTS=eu=http://worker:4100,us=http://203.0.113.10:4100
+   ```
+
+   A malformed value stops the scheduler at start with an error naming the bad entry.
+
+   ```bash
+   docker compose -f infra/docker/docker-compose.selfhosted.yml up -d scheduler
+   ```
+
+## Failure behaviour
+
+There is no queue between the scheduler and workers. A region whose worker is down, or missing
+from `WORKER_ENDPOINTS`, loses that minute's jobs and is dispatched again at the next interval.
+A repeated dispatch of the same batch is recognized by the worker and not run twice.
+
+## Monitoring private networks
+
+By default workers refuse to check addresses on private networks. If you want to monitor hosts on
+your LAN or other containers, set `WORKER_ALLOW_PRIVATE_TARGETS=true` on that worker. Do it only if
+every user who can create monitors is trusted.

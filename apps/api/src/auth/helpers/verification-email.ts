@@ -4,6 +4,7 @@ const verificationTitleByType: Record<VerificationType, string> = {
   [VerificationType.EMAIL]: 'Email verification',
   [VerificationType.LOGIN_TWO_FACTOR]: 'Two-factor login verification',
   [VerificationType.CHANGE_PASSWORD]: 'Password change verification',
+  [VerificationType.LICENSE_CHANGE]: 'License change verification',
 };
 
 const buildVerificationEmail = (code: string, verificationType: VerificationType) => {

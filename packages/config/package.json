@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@nestjs/config": "^4.0.4",
+    "@statter/utils": "*",
     "tslib": "^2.3.0"
   },
   "devDependencies": {

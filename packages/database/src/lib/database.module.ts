@@ -33,6 +33,7 @@ import {
   IntegrationTargetOrm,
   IncidentExternalIssueOrm,
   IntegrationDeliveryOrm,
+  InstanceLicenseOrm,
 } from '../entities';
 
 @Module({
@@ -77,6 +78,7 @@ import {
           IntegrationTargetOrm,
           IncidentExternalIssueOrm,
           IntegrationDeliveryOrm,
+          InstanceLicenseOrm,
         ],
         autoLoadEntities: true,
         migrations: [join(__dirname, '..', 'migrations', '*.js')],

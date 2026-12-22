@@ -2,9 +2,11 @@ import { Body, Controller, Delete, Get, Patch, Post, Req, UseGuards } from '@nes
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { WorkspaceMemberRole, UserOrm, WorkspaceOrm, WorkspacePlan } from '@statter/database';
-import { slugify, toDto } from '@statter/utils';
+import { isSelfHosted, slugify, toDto } from '@statter/utils';
 import type { Request } from 'express';
 import { PLAN_LIMITS } from '../billing/constants/limits.constants';
+import { getSelfHostedTier } from '../billing/helpers/get-effective-plan';
+import { getSelfHostedLimits } from './helpers/workspace-entitlement';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { AuditLogAction } from '../audit-log/constants/audit-log-actions.constant';
@@ -20,6 +22,7 @@ import { UpdateWorkspaceDto } from './dto/request/update-workspace.dto';
 import { WorkspaceResponseDto } from './dto/response/workspace-response.dto';
 import { WorkspaceExistsGuard } from './guards/workspace-exists.guard';
 import { WorkspaceHeaderGuard } from './guards/workspace-header.guard';
+import { WorkspaceLimitGuard } from './guards/workspace-limit.guard';
 import { WorkspaceLastRemainingGuard } from './guards/workspace-last-remaining.guard';
 import { WorkspaceMemberGuard } from './guards/workspace-member.guard';
 import { WorkspaceWriteGuard } from './guards/workspace-write.guard';
@@ -40,9 +43,11 @@ export class WorkspaceController {
   ) {}
 
   @Post()
+  @UseGuards(WorkspaceLimitGuard)
   @ApiOperation({
     summary: 'Create a workspace',
-    description: 'Creates a workspace, makes the caller its owner and seeds Free-plan limits.',
+    description:
+      'Creates a workspace and makes the caller its owner. Cloud seeds Free-plan limits; self-hosted seeds the instance edition limits and caps the number of workspaces on the instance.',
   })
   @ApiOkResponse({ type: WorkspaceResponseDto })
   async create(@CurrentUser() user: UserOrm, @Body() dto: CreateWorkspaceDto) {
@@ -59,11 +64,14 @@ export class WorkspaceController {
       role: WorkspaceMemberRole.OWNER,
     });
 
-    // New workspaces are Free until a subscription says otherwise;
-    const freeLimits = PLAN_LIMITS[WorkspacePlan.FREE];
+    // New cloud workspaces are Free until a subscription says otherwise; self-hosted
+    // ones start on the instance's edition (community or enterprise).
+    const seedLimits = isSelfHosted()
+      ? getSelfHostedLimits(getSelfHostedTier())
+      : PLAN_LIMITS[WorkspacePlan.FREE];
     await this.workspaceService.upsertLimits(workspace.id, {
-      maxMembers: freeLimits.maxMembers,
-      maxMonitors: freeLimits.maxMonitors,
+      maxMembers: seedLimits.maxMembers,
+      maxMonitors: seedLimits.maxMonitors,
     });
 
     return toDto(WorkspaceResponseDto, workspace);

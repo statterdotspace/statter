@@ -1,29 +1,38 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { isSelfHosted } from '@statter/utils';
 import { OnEvent } from '@nestjs/event-emitter';
 import { MailerService } from '../../core/modules/mailer/mailer.service';
+import { isMailConfigured } from '../../core/modules/mailer/is-mail-configured';
+import { VerificationType } from '../constants/verification.constants';
 import { buildVerificationEmail } from '../helpers/verification-email';
 import { VerificationCodeService } from '../services/verification-code.service';
 import { VerificationCodeTriggerEvent } from '../events/verification-code-trigger-event.type';
 import { REGISTRATION_VERIFICATION_REQUIRED_EVENT } from '../events/registration-verification-required.event';
 import { LOGIN_TWO_FACTOR_VERIFICATION_REQUIRED_EVENT } from '../events/login-two-factor-verification-required.event';
+import { LICENSE_VERIFICATION_REQUIRED_EVENT } from '../events/license-verification-required.event';
 
 @Injectable()
 export class AuthListener {
-  private readonly logger = new Logger(AuthListener.name);
-
   constructor(
     private readonly verificationCodeService: VerificationCodeService,
-    private readonly mailerService: MailerService
+    private readonly mailerService: MailerService,
+    private readonly configService: ConfigService
   ) {}
 
   @OnEvent(REGISTRATION_VERIFICATION_REQUIRED_EVENT)
   @OnEvent(LOGIN_TWO_FACTOR_VERIFICATION_REQUIRED_EVENT)
+  @OnEvent(LICENSE_VERIFICATION_REQUIRED_EVENT)
   async handle(event: VerificationCodeTriggerEvent): Promise<void> {
-    const code = await this.verificationCodeService.create(event.identifier, event.type);
+    const showToOwner =
+      event.type === VerificationType.EMAIL &&
+      isSelfHosted() &&
+      !isMailConfigured(this.configService);
 
-    this.logger.log(`OTP CODE for ${event.identifier} -> ${code}`);
-
-    if (process.env.NODE_ENV !== 'production') return;
+    const code = await this.verificationCodeService.create(event.identifier, event.type, {
+      showToOwner,
+    });
+    if (showToOwner) return;
 
     const emailPayload = buildVerificationEmail(code, event.type);
 

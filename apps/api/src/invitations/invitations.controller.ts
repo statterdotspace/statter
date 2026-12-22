@@ -298,7 +298,10 @@ export class InvitationsController {
   @Delete(':invitationId')
   @ApiWorkspaceHeader()
   @ApiParam({ name: 'invitationId', format: 'uuid', description: 'Invitation id.' })
-  @ApiOperation({ summary: 'Revoke an invitation', description: 'Declines a pending invitation. Returns 409 if it has already expired.' })
+  @ApiOperation({
+    summary: 'Revoke an invitation',
+    description: 'Declines a pending invitation. Returns 409 if it has already expired.',
+  })
   @ApiOkResponse({ type: SuccessResponseDto })
   async revokeInvitation(
     @Param('invitationId', ParseUUIDPipe) _invitationId: string,
@@ -326,7 +329,8 @@ export class InvitationsController {
   @ApiParam({ name: 'token', description: 'Invitation token from the invite link.' })
   @ApiOperation({
     summary: 'Accept an invitation',
-    description: 'Joins the workspace referenced by the invitation token and returns its identifiers.',
+    description:
+      'Joins the workspace referenced by the invitation token and returns its identifiers.',
   })
   @ApiOkResponse({ type: AcceptInvitationResponseDto })
   async acceptInvitation(

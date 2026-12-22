@@ -108,3 +108,9 @@ yarn migration:generate ./packages/database/src/migrations/<Name>
 
 See [AGENTS.md](AGENTS.md) for the full architecture overview and coding
 conventions.
+
+## Licensing
+
+Statter is licensed under the [Apache License 2.0](LICENSE.MD), except for
+content under `proprietary/` directories, which is source-available under
+[LICENSE_PROPRIETARY.md](LICENSE_PROPRIETARY.md).

@@ -27,7 +27,7 @@ const CreateWorkspaceForm = ({ variant = 'page', onSuccess }: CreateWorkspaceFor
         <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-black text-white">
           <Building2 className="size-6" />
         </div>
-        <h1 className="text-base font-semibold text-black">Create a workspace</h1>
+        <h1 className="text-base font-semibold">Create a workspace</h1>
         <p className="mx-auto mt-1 max-w-[220px] text-xs text-neutral-500">
           Set up a common space to manage your links with your team.
         </p>

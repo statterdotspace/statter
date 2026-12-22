@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { RequestContext } from '../../core/types/request-context.types';
+import { requiresLicenseMessage } from '../../billing/helpers/entitlement-message';
 import { getAuditLogCapabilities } from '../../billing/helpers/get-audit-log-capabilities';
 import { getWorkspacePlan } from '../../workspace/helpers/workspace-entitlement';
 
@@ -12,7 +13,9 @@ export class AuditLogPlanGuard implements CanActivate {
     if (!request.workspace) return true;
 
     if (!getAuditLogCapabilities(getWorkspacePlan(request.workspace)).enabled) {
-      throw new ForbiddenException('Audit logs are available on the Enterprise plan');
+      throw new ForbiddenException(
+        requiresLicenseMessage('Audit logs are available on the Enterprise plan', 'audit logs')
+      );
     }
 
     return true;

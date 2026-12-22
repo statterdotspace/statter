@@ -1,0 +1,111 @@
+{
+	# `ask` cannot carry headers, so the probe goes through the loopback listener below,
+	# which adds the internal API key.
+	on_demand_tls {
+		ask http://127.0.0.1:2020/allowed-domain
+	}
+}
+
+# Loopback only, never exposed.
+http://127.0.0.1:2020 {
+	bind 127.0.0.1
+
+	handle /allowed-domain {
+		rewrite * /api/internal/status-pages/allowed-domain?{query}
+		reverse_proxy api:4000 {
+			header_up X-Internal-Api-Key {$INTERNAL_API_KEY}
+		}
+	}
+
+	respond 404
+}
+
+# /api/internal/* (the certificate probe) and /api/notifications/internal/* (bot callbacks) are
+# only ever called by services over the docker network, so they are not reachable from outside,
+# even with a leaked key. /api/checks/internal stays open on purpose: remote regional workers
+# report results through it from other hosts, behind the key.
+(statter_api_internal_deny) {
+	handle /api/internal/* {
+		respond 404
+	}
+	handle /api/notifications/internal/* {
+		respond 404
+	}
+}
+
+(statter_api) {
+	import statter_api_internal_deny
+	handle /api/* {
+		reverse_proxy api:4000
+	}
+	# The dashboard opens Socket.IO on its own origin because NEXT_PUBLIC_API_URL is relative.
+	handle /socket.io/* {
+		reverse_proxy api:4000
+	}
+}
+
+# Status page hosts expose only the public status page routes; the rest of the API is dashboard-only.
+(statter_public_api) {
+	import statter_api_internal_deny
+	handle /api/public/status-pages/* {
+		reverse_proxy api:4000
+	}
+	handle /api/* {
+		respond 404
+	}
+}
+
+# Status pages may be embedded by customers, so only the dashboard forbids framing.
+(statter_headers_common) {
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
+}
+
+(statter_headers_dashboard) {
+	import statter_headers_common
+	header Content-Security-Policy "frame-ancestors 'none'"
+	# HSTS is sent only when the site is really served over HTTPS.
+	@https expression "{$APP_SCHEME:http}" == "https"
+	header @https Strict-Transport-Security "max-age=31536000"
+}
+
+{$APP_SCHEME:http}://{$APP_DOMAIN:localhost} {
+	encode zstd gzip
+	import statter_headers_dashboard
+	import statter_api
+
+	handle {
+		reverse_proxy web:4001
+	}
+}
+
+# /api/public/status-pages/* is routed here too: the status app is built with a relative API URL.
+{$APP_SCHEME:http}://{$STATUS_DOMAIN:status.localhost} {
+	encode zstd gzip
+	import statter_headers_common
+	import statter_public_api
+
+	handle {
+		reverse_proxy status:4002
+	}
+}
+
+# Any host that is not ours is a customer's status page domain.
+https:// {
+	tls {
+		on_demand
+	}
+	import statter_headers_common
+	import statter_public_api
+
+	handle {
+		reverse_proxy status:4002
+	}
+}
+
+# Port 80 for those domains: ACME challenges are answered by Caddy before this runs.
+http:// {
+	redir https://{host}{uri} permanent
+}

@@ -81,7 +81,7 @@ export const getOAuthProfile = async (
     const data = response.data as Record<string, unknown>;
     return returnOAuthUser(
       provider,
-      str(data['email']),
+      data['email_verified'] === true ? str(data['email']) : null,
       str(data['picture']),
       str(data['email'])?.split('@')[0] ?? null,
       str(data['given_name']),
@@ -100,7 +100,7 @@ export const getOAuthProfile = async (
   const [firstName, ...lastNameParts] = gitlabName.split(' ');
   return returnOAuthUser(
     provider,
-    str(data['email']),
+    data['email_verified'] === true ? str(data['email']) : null,
     str(data['avatar_url']) ?? str(data['picture']),
     str(data['nickname']) ?? str(data['preferred_username']),
     firstName || '',
@@ -122,12 +122,15 @@ const fetchGitHubPrimaryEmail = async (accessToken: string): Promise<string | nu
   });
 
   const emails = response.data as Array<{ email?: string; primary?: boolean; verified?: boolean }>;
+  if (!Array.isArray(emails)) return null;
+
+  // Only addresses GitHub has verified: an unverified one can be claimed by anybody.
   const primary = emails.find((item) => item.primary && item.verified);
   if (primary?.email) {
     return primary.email;
   }
 
-  return emails.find((item) => item.email)?.email ?? null;
+  return emails.find((item) => item.verified && item.email)?.email ?? null;
 };
 
 /**
@@ -137,5 +140,6 @@ const fetchGitHubPrimaryEmail = async (accessToken: string): Promise<string | nu
  */
 const extractGitHubEmail = async (data: unknown, accessToken: string): Promise<string | null> => {
   const obj = (data && typeof data === 'object' ? data : {}) as Record<string, unknown>;
-  return str(obj['email']) ?? (await fetchGitHubPrimaryEmail(accessToken));
+  // A public profile email is always a verified one on GitHub; otherwise ask for the list.
+  return str(obj['email']) ?? (await fetchGitHubPrimaryEmail(accessToken).catch(() => null));
 };

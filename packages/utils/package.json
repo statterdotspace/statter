@@ -21,7 +21,8 @@
     "build": "tsc -p tsconfig.lib.json",
     "dev": "tsc -p tsconfig.lib.json --watch",
     "lint": "eslint src",
-    "check-types": "tsc -p tsconfig.lib.json --noEmit"
+    "check-types": "tsc -p tsconfig.lib.json --noEmit",
+    "test": "jest"
   },
   "dependencies": {
     "class-transformer": "^0.5.1",
@@ -29,8 +30,12 @@
   },
   "devDependencies": {
     "@statter/core": "*",
+    "@types/jest": "^30.0.0",
     "@types/node": "20.19.9",
     "eslint": "^9.39.2",
+    "jest": "^30.2.0",
+    "ts-jest": "^29.4.6",
+    "ts-node": "^10.9.2",
     "typescript": "^5.9.2"
   }
 }

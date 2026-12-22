@@ -43,6 +43,32 @@ describe('IntegrationPlanChangedListener', () => {
     );
   });
 
+  it('keeps the cloud wording of the suspension message', async () => {
+    const update = await run(WorkspacePlan.FREE, [
+      connection('a', IntegrationConnectionStatus.ACTIVE),
+    ]);
+    expect(update).toHaveBeenCalledWith(
+      'a',
+      expect.objectContaining({ lastError: 'Suspended: not included in the current plan' })
+    );
+  });
+
+  it('applyCapabilities uses the given capabilities and message', async () => {
+    const service = {
+      findAllByWorkspaceId: jest
+        .fn()
+        .mockResolvedValue([connection('a', IntegrationConnectionStatus.ACTIVE)]),
+      updateById: jest.fn().mockResolvedValue(undefined),
+    };
+    await new IntegrationPlanChangedListener(
+      service as unknown as IntegrationConnectionService
+    ).applyCapabilities('ws-1', { maxConnections: 0, selfHosted: false }, 'custom');
+    expect(service.updateById).toHaveBeenCalledWith(
+      'a',
+      expect.objectContaining({ status: IntegrationConnectionStatus.SUSPENDED, lastError: 'custom' })
+    );
+  });
+
   it('does not revive broken credentials on upgrade', async () => {
     const update = await run(WorkspacePlan.BUSINESS, [
       connection('a', IntegrationConnectionStatus.SUSPENDED, { suspendedFrom: 'active' }),

@@ -1,5 +1,6 @@
 import { Globe } from 'lucide-react';
 import { Button } from '@statter/ui/components/button';
+import { useInstanceConfig } from '@/entities/instance';
 import { GoogleIcon } from '@/shared/ui/icons';
 import { Separator } from '@statter/ui/components/separator';
 
@@ -9,6 +10,11 @@ interface AuthSocialButtonsProps {
 }
 
 const AuthSocialButtons = ({ googleAuthUrl, githubAuthUrl }: AuthSocialButtonsProps) => {
+  const { config } = useInstanceConfig();
+  const { google, github } = config.oauthProviders;
+
+  if (!google && !github) return null;
+
   return (
     <>
       <div className="flex items-center gap-4 py-3">
@@ -18,32 +24,36 @@ const AuthSocialButtons = ({ googleAuthUrl, githubAuthUrl }: AuthSocialButtonsPr
       </div>
 
       <div className="grid grid-cols-1 gap-2">
-        <Button
-          variant="outline"
-          className="w-full justify-center gap-2"
-          disabled={!googleAuthUrl}
-          onClick={() => {
-            if (googleAuthUrl) {
-              window.location.href = googleAuthUrl;
-            }
-          }}
-        >
-          <GoogleIcon width={18} height={18} />
-          Google
-        </Button>
-        <Button
-          variant="outline"
-          className="w-full justify-center gap-2"
-          disabled={!githubAuthUrl}
-          onClick={() => {
-            if (githubAuthUrl) {
-              window.location.href = githubAuthUrl;
-            }
-          }}
-        >
-          <Globe className="size-4.5" />
-          GitHub
-        </Button>
+        {google ? (
+          <Button
+            variant="outline"
+            className="w-full justify-center gap-2"
+            disabled={!googleAuthUrl}
+            onClick={() => {
+              if (googleAuthUrl) {
+                window.location.href = googleAuthUrl;
+              }
+            }}
+          >
+            <GoogleIcon width={18} height={18} />
+            Google
+          </Button>
+        ) : null}
+        {github ? (
+          <Button
+            variant="outline"
+            className="w-full justify-center gap-2"
+            disabled={!githubAuthUrl}
+            onClick={() => {
+              if (githubAuthUrl) {
+                window.location.href = githubAuthUrl;
+              }
+            }}
+          >
+            <Globe className="size-4.5" />
+            GitHub
+          </Button>
+        ) : null}
       </div>
     </>
   );

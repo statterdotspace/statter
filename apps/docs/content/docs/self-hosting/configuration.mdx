@@ -1,0 +1,173 @@
+---
+title: Configuration
+description: Every environment variable of the self-hosted stack.
+icon: Settings
+---
+
+All settings live in `.env`, next to the compose file (`/opt/statter/.env`, or `infra/docker/.env`
+in a clone). The template with comments is `.env.selfhosted.example`; the installer (or
+`scripts/selfhosted-init.sh`) fills in the secrets for you.
+
+## Change settings with `statter config`
+
+```bash
+statter config list                       # KEY=VALUE, secrets shown as ********
+statter config get MAIL_DRIVER
+statter config set REGISTRATION_OPEN true
+statter config set WORKER_CONCURRENCY=20 WORKER_ALLOW_PRIVATE_TARGETS=true
+printf '%s\n' "$TOKEN" | statter config set --stdin LICENSE_KEY
+statter config unset LICENSE_KEY
+```
+
+A change makes a copy `.env.bak.<date>` (mode `600`, the last 10 are kept), is written atomically,
+is checked by the API's start-up rules (a rejected change is rolled back and the problems are
+listed) and then restarts only the services that read the key: for example `MAIL_*` restarts the
+API, a domain change restarts the proxy, API, web and status, `WORKER_*` the worker and scheduler.
+`--no-restart` prints the command instead; `--dry-run` shows the change and touches nothing.
+
+A key that neither the template nor the compose file mentions is refused with a
+"Did you mean …" hint (`--allow-unknown` overrides). Some keys are protected:
+
+- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `REDIS_PASSWORD` are only read when the
+  volume is first created; changing them later locks the stack out of its data, so they need `--force`.
+- `JWT_SECRET`, `INTERNAL_API_KEY`, `MONITOR_SECRETS_KEY` and `INTEGRATION_SECRETS_KEYS` need
+  confirmation (`--yes`): sessions end, and data sealed with a replaced key becomes unreadable.
+
+Prefer the dedicated commands for what they cover: `statter mail setup`, `statter domain set`,
+`statter storage set`, `statter oauth set`, `statter license activate`.
+
+Editing `.env` by hand works too. Then apply it with
+`docker compose -f infra/docker/docker-compose.selfhosted.yml up -d`.
+
+## Startup checks
+
+With `DEPLOYMENT_MODE=self-hosted` the API refuses to start, and says why, when a secret is
+missing, a placeholder (anything containing `change-me`, or `secret`, `password`, …), too short
+or malformed. The scheduler and worker run the same check for `INTERNAL_API_KEY`. The error names
+the variable, never its value.
+
+| Variable                   | Rule                                                           |
+| -------------------------- | -------------------------------------------------------------- |
+| `JWT_SECRET`               | At least 32 characters                                         |
+| `INTERNAL_API_KEY`         | At least 32 characters, identical on api, scheduler and worker |
+| `MONITOR_SECRETS_KEY`      | 32 random bytes, base64 (`openssl rand -base64 32`)            |
+| `INTEGRATION_SECRETS_KEYS` | `kid:base64key` entries, comma-separated; every key is 32 bytes, base64 |
+
+## Addresses and proxy
+
+| Variable          | Required | Default            | Description                                                              |
+| ----------------- | -------- | ------------------ | ------------------------------------------------------------------------ |
+| `APP_SCHEME`      | No       | `http`             | `http` for plain HTTP, `https` for automatic certificates                |
+| `APP_DOMAIN`      | No       | `localhost`        | Hostname of the dashboard and API. Hostname only, no scheme or port       |
+| `STATUS_DOMAIN`   | No       | `status.localhost` | Hostname of the shared status page host; also the CNAME target for custom domains |
+| `HTTP_PORT`       | No       | `7828` without a domain, `80` with one | Host port mapped to the proxy's port 80. The installer writes the value for the mode |
+| `HTTPS_PORT`      | No       | `7829` without a domain, `443` with one | Host port mapped to the proxy's port 443 |
+| `PUBLIC_PORT`     | No       | `7828` without a domain, empty with one | Port appended to public URLs. Must match `HTTP_PORT` (`https`: `HTTPS_PORT`) whenever it is not 80/443 |
+
+The installer and `scripts/selfhosted-init.sh` always write these three; the compose file's own
+fallback (80/443) only applies to a `.env` that omits them. `--port <n>` sets them to `n`, `n+1`, `n`.
+
+## Secrets and database
+
+| Variable                   | Required | Default   | Description                                                      |
+| -------------------------- | -------- | --------- | ---------------------------------------------------------------- |
+| `JWT_SECRET`               | Yes      | —         | Signs session tokens                                             |
+| `INTERNAL_API_KEY`         | Yes      | —         | Authenticates scheduler → worker, worker → API and the proxy's certificate check |
+| `MONITOR_SECRETS_KEY`      | Yes      | —         | Encrypts database monitor passwords and the stored license key   |
+| `INTEGRATION_SECRETS_KEYS` | Yes      | —         | Encrypts issue tracker tokens and webhook secrets. The first entry seals; keep older keys listed until nothing sealed with them is left |
+| `POSTGRES_USER`            | No       | `statter` | PostgreSQL user                                                  |
+| `POSTGRES_PASSWORD`        | Yes      | —         | PostgreSQL password                                              |
+| `POSTGRES_DB`              | No       | `statter` | PostgreSQL database                                              |
+| `REDIS_PASSWORD`           | Yes      | —         | Redis password                                                   |
+
+<Callout type="warn">
+  Back up `MONITOR_SECRETS_KEY` together with the database. Without it, stored monitor passwords
+  and the license key cannot be decrypted.
+</Callout>
+
+## Access
+
+| Variable                   | Required | Default | Description                                                              |
+| -------------------------- | -------- | ------- | ------------------------------------------------------------------------ |
+| `BOOTSTRAP_ADMIN_EMAIL`    | No       | empty   | Email of the administrator created on the first start of an empty database |
+| `BOOTSTRAP_ADMIN_PASSWORD` | No       | empty   | Its password, at least 12 characters. Both variables must be set         |
+| `REGISTRATION_OPEN`        | No       | `false` | `true` lets anyone register. Otherwise only the first user and invited emails can |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | empty | Enables "Sign in with Google" (`statter oauth set google`). Callback: `<app URL>/api/auth/google/callback` |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | No | empty | Enables GitHub sign-in (`statter oauth set github`). Callback: `<app URL>/api/auth/github/callback` |
+| `GOOGLE_REDIRECT_URI`, `GITHUB_REDIRECT_URI` | No | the callback above | Only when the provider must see a different URL |
+
+## Mail
+
+| Variable         | Required     | Default | Description                                                           |
+| ---------------- | ------------ | ------- | --------------------------------------------------------------------- |
+| `MAIL_DRIVER`    | No           | `resend` in the API; `log` in the compose file and the template | `resend`, `smtp` or `log`. See [Email](/docs/self-hosting/email) |
+| `MAIL_FROM_EMAIL`| For resend/smtp | `noreply@example.com` in the template | Sender address                                       |
+| `RESEND_API_KEY` | With `resend`| empty   | Resend API key                                                        |
+| `SMTP_HOST`      | With `smtp`  | empty   | SMTP server                                                           |
+| `SMTP_PORT`      | No           | `587`   | SMTP port                                                             |
+| `SMTP_SECURE`    | No           | `false` | `true` for implicit TLS (port 465); `false` uses STARTTLS             |
+| `SMTP_REQUIRE_TLS` | No         | `true`  | With `SMTP_SECURE=false`: require STARTTLS. `false` allows a plain-text server (not recommended) |
+| `SMTP_USER`, `SMTP_PASSWORD` | No | empty | SMTP credentials                                                    |
+
+## Storage
+
+| Variable                | Required | Default                | Description                                                         |
+| ----------------------- | -------- | ---------------------- | ------------------------------------------------------------------- |
+File uploads are optional and off by default. Prefer `statter storage set` over editing these by hand.
+
+| Variable                | Required | Default                | Description                                                         |
+| ----------------------- | -------- | ---------------------- | ------------------------------------------------------------------- |
+| `AWS_S3_BUCKET`         | For uploads | empty               | Bucket name. Uploads are disabled without bucket and keys            |
+| `AWS_REGION`            | No       | `us-east-1`            | S3 region                                                           |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | For uploads | empty | Credentials of a key limited to the bucket                        |
+| `AWS_ENDPOINT`          | No       | empty                  | S3 API URL of a store that is not AWS S3. Empty = AWS S3             |
+| `AWS_PUBLIC_ENDPOINT`   | No       | empty                  | Address uploads are signed for (what browsers reach). Empty = the endpoint, or AWS S3     |
+| `AWS_PUBLIC_FILE_BASE_URL` | No    | empty                  | Base URL of file links when reads use another address than uploads (R2 custom domain, CloudFront). Empty = built from the endpoint |
+| `AWS_FORCE_PATH_STYLE`  | No       | `false`                | Bucket in the URL path instead of the host name. Most non-AWS stores need `true` |
+
+See [Storage](/docs/self-hosting/storage).
+
+## Regions and checks
+
+| Variable                       | Required | Default                   | Description                                                      |
+| ------------------------------ | -------- | ------------------------- | ---------------------------------------------------------------- |
+| `WORKER_REGION`                | No       | `eu`                      | Region of the bundled worker: `eu`, `ua`, `us` or `asia`         |
+| `WORKER_ENDPOINTS`             | No       | `<WORKER_REGION>=http://worker:4100` | `region=baseUrl` pairs, comma-separated, read by the scheduler |
+| `WORKER_CONCURRENCY`           | No       | `10`                      | Checks one worker runs in parallel                               |
+| `WORKER_ALLOW_PRIVATE_TARGETS` | No       | `false`                   | `true` lets monitors check private network addresses             |
+
+See [Regions](/docs/self-hosting/regions).
+
+## Retention and license
+
+| Variable                 | Required | Default | Description                                                           |
+| ------------------------ | -------- | ------- | --------------------------------------------------------------------- |
+| `RETENTION_HISTORY_DAYS` | No       | `365`   | Enterprise only: days of history kept. Community is fixed at 30. Integer ≥ 1 |
+| `LICENSE_KEY`            | No       | empty   | Activates a license on the first start. Prefer Settings → License. See [Licensing](/docs/self-hosting/licensing) |
+
+## Image selection
+
+| Variable               | Default                  | Description                                          |
+| ---------------------- | ------------------------ | ---------------------------------------------------- |
+| `STATTER_IMAGE_PREFIX` | `statter`                | Image name prefix: `<prefix>-api`, `<prefix>-web`, … |
+| `STATTER_VERSION`      | `local`                  | Image tag                                            |
+
+## Set by the compose file
+
+These are wired inside the compose file; you normally do not touch them. They matter when you run
+a service outside the compose stack.
+
+| Variable                          | Service            | Value in the stack                    |
+| --------------------------------- | ------------------ | ------------------------------------- |
+| `DEPLOYMENT_MODE`                 | api, scheduler, worker | `self-hosted`                     |
+| `FRONTEND_URL`                    | api                | Public app URL (CORS and links)       |
+| `TRUST_PROXY_HOPS`                | api                | `1` (Caddy is the one proxy in front) |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | api, scheduler | The `database` service |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | api  | The `redis` service                    |
+| `STATUS_PAGE_PUBLIC_BASE_URL`     | api                | Public status host URL                |
+| `STATUS_PAGE_EDGE_HOSTNAME`       | api                | `STATUS_DOMAIN`; shown to users as the CNAME target |
+| `INTEGRATION_WEBHOOK_BASE_URL`, `INTEGRATION_CALLBACK_BASE_URL` | api | Public app URL |
+| `WORKER_PORT`                     | worker             | `4100`                                |
+| `WORKER_API_BASE_URL`             | worker             | `http://api:4000/api`                 |
+| `INTERNAL_API_URL`                | web, status        | `http://api:4000/api` (server-side rendering) |
+| `NEXT_PUBLIC_API_URL`             | web, status (build)| `/api`                                |

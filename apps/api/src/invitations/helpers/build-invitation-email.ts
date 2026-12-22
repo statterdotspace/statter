@@ -41,4 +41,3 @@ const buildInvitationEmail = ({ workspaceName, role, inviteUrl }: BuildInvitatio
 };
 
 export { buildInvitationEmail };
-

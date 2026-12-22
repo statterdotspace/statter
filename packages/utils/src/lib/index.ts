@@ -12,3 +12,7 @@ export * from './secret-box';
 export * from './url';
 export * from './csv';
 export * from './sql';
+export * from './deployment';
+export * from './secret-compare';
+export * from './email';
+export * from './worker-endpoints';

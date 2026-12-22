@@ -1,9 +1,9 @@
 'use client';
 
-import Link from 'next/link';
 import { Button, buttonVariants } from '@statter/ui/components/button';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { INTEGRATION_REQUIRED_PLAN } from '@/entities/integration';
+import { UpgradeLink, useInstanceConfig } from '@/entities/instance';
 import {
   ConnectGithubAppDialog,
   ConnectGitlabAppDialog,
@@ -28,6 +28,7 @@ const SectionTitle = ({ id, children }: { id: string; children: React.ReactNode 
 );
 
 const IntegrationsSettings = ({ workspaceSlug }: IntegrationsSettingsProps) => {
+  const { isCloud } = useInstanceConfig();
   const settings = useIntegrationsSettings();
   const { capabilities, githubApp, gitlabApp, configureTarget, disconnect, manage } = settings;
 
@@ -53,13 +54,15 @@ const IntegrationsSettings = ({ workspaceSlug }: IntegrationsSettingsProps) => {
         />
         {!settings.isLoading && !settings.hasAccess ? (
           <p className="text-xs text-muted-foreground">
-            Issue trackers are included from the {INTEGRATION_REQUIRED_PLAN} plan.{' '}
-            <Link
-              href={`/${workspaceSlug}/billing`}
+            {isCloud
+              ? `Issue trackers are included from the ${INTEGRATION_REQUIRED_PLAN} plan.`
+              : 'Issue trackers require an Enterprise license.'}{' '}
+            <UpgradeLink
+              workspaceSlug={workspaceSlug}
               className={buttonVariants({ variant: 'link', size: 'sm' })}
             >
-              View plans
-            </Link>
+              {isCloud ? 'View plans' : 'Enter license'}
+            </UpgradeLink>
           </p>
         ) : null}
         {capabilities && !capabilities.selfHosted && settings.hasAccess ? (
