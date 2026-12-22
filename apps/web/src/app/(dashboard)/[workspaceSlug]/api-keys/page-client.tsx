@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
-import { UpgradeLink, useInstanceConfig } from '@/entities/instance';
+import { UpgradeLink, useDeploymentMode } from '@/entities/instance';
 import { KeyRound, Plus } from 'lucide-react';
 import { Button, buttonVariants } from '@statter/ui/components/button';
 import {
@@ -37,7 +37,7 @@ import { ApiKeyList, ApiKeyTokenDialog } from '@/widgets/api-keys';
 
 const ApiKeysPageClient = () => {
   const params = useParams<{ workspaceSlug: string }>();
-  const { isCloud } = useInstanceConfig();
+  const { isCloud } = useDeploymentMode();
   const apiKeysQuery = useApiKeys();
   const capabilitiesQuery = useApiKeyCapabilities();
 

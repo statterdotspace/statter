@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useInstanceConfig } from '@/entities/instance';
+import { useDeploymentMode } from '@/entities/instance';
 import { getLicenseBanner, useLicenseStatus } from '@/entities/license';
 import { useDateFormatter } from '@/shared/lib/date';
 
@@ -21,9 +21,9 @@ const readDismissed = (severity: string, key: string) => {
 };
 
 export const useLicenseBanner = (isAdmin: boolean) => {
-  const { config } = useInstanceConfig();
+  const { isSelfHosted } = useDeploymentMode();
   const formatter = useDateFormatter();
-  const enabled = isAdmin && config.deploymentMode === 'self-hosted';
+  const enabled = isAdmin && isSelfHosted;
 
   const query = useLicenseStatus({
     enabled,

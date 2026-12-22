@@ -16,6 +16,7 @@ const CLOUD_INSTANCE_CONFIG: InstanceConfig = {
 };
 
 const SERVER_CONFIG_REVALIDATE_SECONDS = 30;
+const SERVER_CONFIG_TIMEOUT_MS = 2000;
 
 const instanceApi = {
   async getConfig(): Promise<InstanceConfig> {
@@ -31,13 +32,15 @@ const instanceApi = {
   },
 
   /**
-   * Server-side read for layouts and pages. Never throws: any failure yields the cloud fallback.
+   * Server-side read for pages that need the dynamic fields up front. Never throws: any failure
+   * (or a slow API) yields the fallback defaults. The deployment mode is not read from here.
    * Next only stores 200 responses in the fetch cache, so a failed call is not cached.
    */
   async getConfigOnServer(): Promise<InstanceConfig> {
     try {
       const response = await fetch(`${ENV_CONFIG.SERVER_API_URL}/config`, {
         next: { revalidate: SERVER_CONFIG_REVALIDATE_SECONDS },
+        signal: AbortSignal.timeout(SERVER_CONFIG_TIMEOUT_MS),
       });
       if (!response.ok) return CLOUD_INSTANCE_CONFIG;
 

@@ -1,15 +1,14 @@
 import { notFound } from 'next/navigation';
 import { BillingPageClient } from './page-client';
 import type { Metadata } from 'next';
-import { instanceApi } from '@/shared/api';
+import { getServerDeploymentMode } from '@/shared/config';
 
 export const metadata: Metadata = {
   title: 'Billing',
 };
 
-export default async function BillingPage() {
-  const config = await instanceApi.getConfigOnServer();
-  if (config.deploymentMode !== 'cloud') notFound();
+export default function BillingPage() {
+  if (getServerDeploymentMode() !== 'cloud') notFound();
 
   return <BillingPageClient />;
 }

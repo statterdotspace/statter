@@ -4,7 +4,7 @@
 import { useParams } from 'next/navigation';
 import { ScrollText } from 'lucide-react';
 import { buttonVariants } from '@statter/ui/components/button';
-import { UpgradeLink, useInstanceConfig } from '@/entities/instance';
+import { UpgradeLink, useDeploymentMode } from '@/entities/instance';
 import {
   Empty,
   EmptyContent,
@@ -16,7 +16,7 @@ import {
 
 const AuditLogLockedState = () => {
   const params = useParams<{ workspaceSlug: string }>();
-  const { isCloud } = useInstanceConfig();
+  const { isCloud } = useDeploymentMode();
 
   return (
     <Empty className="md:mt-20">

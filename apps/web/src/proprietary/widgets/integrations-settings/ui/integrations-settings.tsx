@@ -4,7 +4,7 @@
 import { Button, buttonVariants } from '@statter/ui/components/button';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { INTEGRATION_REQUIRED_PLAN } from '@/proprietary/entities/integration';
-import { UpgradeLink, useInstanceConfig } from '@/entities/instance';
+import { UpgradeLink, useDeploymentMode } from '@/entities/instance';
 import {
   ConnectGithubAppDialog,
   ConnectGitlabAppDialog,
@@ -29,7 +29,7 @@ const SectionTitle = ({ id, children }: { id: string; children: React.ReactNode 
 );
 
 const IntegrationsSettings = ({ workspaceSlug }: IntegrationsSettingsProps) => {
-  const { isCloud } = useInstanceConfig();
+  const { isCloud } = useDeploymentMode();
   const settings = useIntegrationsSettings();
   const { capabilities, githubApp, gitlabApp, configureTarget, disconnect, manage } = settings;
 
