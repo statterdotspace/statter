@@ -38,7 +38,15 @@ const AuditLogPageClient = () => {
           {capabilities?.retentionDays ? ` Kept for ${capabilities.retentionDays} days.` : null}
         </PageDescription>
 
-        {capabilitiesQuery.isLoading ? null : isEnabled ? (
+        {capabilitiesQuery.isLoading ? (
+          <AuditLogTable
+            entries={[]}
+            isLoading
+            sort={table.sort}
+            onSortChange={table.toggleSort}
+            onSelect={table.setSelected}
+          />
+        ) : isEnabled ? (
           <>
             <AuditLogFilters
               search={table.search}
