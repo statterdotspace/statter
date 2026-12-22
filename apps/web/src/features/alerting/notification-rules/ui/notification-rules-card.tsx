@@ -209,7 +209,7 @@ const NotificationRulesCard = ({
                 key={rule.id}
                 id={alertingRowId('rule', rule.id)}
                 className={cn(
-                  'group flex items-start gap-3 rounded-2xl border border-border px-4 py-3 transition-all hover:border-border hover:bg-muted/50 data-disabled:opacity-60',
+                  'group flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3 transition-all hover:border-border hover:bg-muted/50 data-disabled:opacity-60',
                   ALERTING_ROW_FOCUS_CLASS
                 )}
                 data-disabled={!rule.enabled ? '' : undefined}

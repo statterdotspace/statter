@@ -55,7 +55,7 @@ const ApiKeyList = ({ apiKeys, isLoading, onEdit, onRevoke, onDelete }: ApiKeyLi
   }
 
   return (
-    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+    <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
       {apiKeys.map((apiKey) => (
         <ApiKeyItem
           key={apiKey.id}

@@ -51,6 +51,8 @@ const CreateTagDialog = ({ open, onOpenChange, defaultName, onCreated }: CreateT
           className="flex flex-col gap-4 px-6 py-5"
           onSubmit={(event) => {
             event.preventDefault();
+            // The dialog is portaled but React events still bubble to a parent form (e.g. monitor form).
+            event.stopPropagation();
             void submit();
           }}
         >

@@ -29,7 +29,7 @@ const EditMonitorDialog = ({ monitorId, onOpenChange }: EditMonitorDialogProps) 
   const isReady = !editMonitor.isLoading && !editMonitor.isNotFound && Boolean(editMonitor.monitor);
 
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onOpenChange(false)}>
+    <Dialog open={open} onOpenChange={(next) => !next && editMonitor.handleCancel()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader className="pb-4">
           <DialogTitle className="flex items-center gap-2 text-base">

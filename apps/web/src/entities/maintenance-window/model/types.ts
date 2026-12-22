@@ -1,5 +1,7 @@
 export type MaintenanceWindowsFilter = 'all' | 'active' | 'upcoming' | 'past';
 
+export type MaintenanceWindowSortField = 'startsAt' | 'endsAt' | 'name' | 'createdAt';
+
 export type MaintenanceRecurrence = 'once' | 'weekly' | 'monthly';
 
 export interface MaintenanceWindow {
@@ -44,4 +46,8 @@ export interface MaintenanceWindowsListQuery {
   perPage?: number;
   monitorId?: string;
   filter?: MaintenanceWindowsFilter;
+  startsFrom?: string;
+  startsTo?: string;
+  sortBy?: MaintenanceWindowSortField;
+  sortOrder?: 'ASC' | 'DESC';
 }

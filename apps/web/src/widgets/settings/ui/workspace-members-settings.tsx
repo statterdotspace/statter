@@ -29,6 +29,8 @@ import { Skeleton } from '@statter/ui/components/skeleton';
 interface WorkspaceMembersSettingsProps {
   rows: WorkspaceMemberRow[];
   meta?: WorkspaceMembersListMeta;
+  /** Requested page; may be ahead of `meta.page` while the next page loads. */
+  page: number;
   isLoading: boolean;
   processingRowId: string | null;
   onRevoke: (invitationId: string) => void;
@@ -46,6 +48,7 @@ const getVisiblePages = (page: number, totalPages: number) => {
 const WorkspaceMembersSettings = ({
   rows,
   meta,
+  page,
   isLoading,
   processingRowId,
   onRevoke,
@@ -170,18 +173,18 @@ const WorkspaceMembersSettings = ({
                 href="#"
                 onClick={(event: MouseEvent<HTMLAnchorElement>) => {
                   event.preventDefault();
-                  if (meta.page > 1) {
-                    onPageChange(meta.page - 1);
+                  if (page > 1) {
+                    onPageChange(page - 1);
                   }
                 }}
               />
             </PaginationItem>
 
-            {getVisiblePages(meta.page, meta.totalPages).map((pageNumber) => (
+            {getVisiblePages(page, meta.totalPages).map((pageNumber) => (
               <PaginationItem key={pageNumber}>
                 <PaginationLink
                   href="#"
-                  isActive={pageNumber === meta.page}
+                  isActive={pageNumber === page}
                   onClick={(event: MouseEvent<HTMLAnchorElement>) => {
                     event.preventDefault();
                     onPageChange(pageNumber);
@@ -197,8 +200,8 @@ const WorkspaceMembersSettings = ({
                 href="#"
                 onClick={(event: MouseEvent<HTMLAnchorElement>) => {
                   event.preventDefault();
-                  if (meta.page < meta.totalPages) {
-                    onPageChange(meta.page + 1);
+                  if (page < meta.totalPages) {
+                    onPageChange(page + 1);
                   }
                 }}
               />

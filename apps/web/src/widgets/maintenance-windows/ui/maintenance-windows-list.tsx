@@ -8,25 +8,35 @@ import {
   EmptyDescription,
 } from '@statter/ui/components/empty';
 
-import { CalendarClock } from 'lucide-react';
+import { Activity, CalendarClock, CalendarDays } from 'lucide-react';
 
 import {
   EditMaintenanceWindowDialog,
   useEditMaintenanceWindow,
 } from '@/features/maintenance-window';
 import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@statter/ui/components/select';
+  SearchFilters,
+  createSortFilter,
+  type SortOption,
+} from '@/shared/ui/search-filters';
+import { ListFooterBar } from '@/shared/ui/list-footer-bar';
 import { Skeleton } from '@statter/ui/components/skeleton';
-import { maintenanceWindowFilterOptions } from '@/entities/maintenance-window';
-import type { MaintenanceWindowsFilter } from '@/entities/maintenance-window';
+import {
+  maintenanceWindowDateOptions,
+  maintenanceWindowFilterOptions,
+} from '@/entities/maintenance-window';
+import type {
+  MaintenanceWindowDatePreset,
+  MaintenanceWindowSortField,
+  MaintenanceWindowsFilter,
+} from '@/entities/maintenance-window';
 import { useMaintenanceWindowsList } from '../model/use-maintenance-windows-list';
 import { MaintenanceWindowsListItem } from './maintenance-windows-list-item';
+
+const sortOptions = [
+  { sortBy: 'startsAt', sortOrder: 'DESC', label: 'Newest' },
+  { sortBy: 'startsAt', sortOrder: 'ASC', label: 'Oldest' },
+] as const satisfies readonly SortOption<MaintenanceWindowSortField>[];
 
 export const MaintenanceWindowsList = () => {
   const list = useMaintenanceWindowsList();
@@ -35,26 +45,44 @@ export const MaintenanceWindowsList = () => {
   return (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Select
-          items={Object.fromEntries(
-            maintenanceWindowFilterOptions.map((opt) => [opt.value, opt.label])
-          )}
-          value={list.filter}
-          onValueChange={(v) => v && list.setFilter(v as MaintenanceWindowsFilter)}
-        >
-          <SelectTrigger size="sm">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectGroup>
-              {maintenanceWindowFilterOptions.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
+        <SearchFilters
+          className="w-full"
+          fields={[
+            {
+              id: 'status',
+              label: 'Status',
+              icon: <Activity />,
+              value: list.filter,
+              items: {
+                all: 'Any status',
+                ...Object.fromEntries(
+                  maintenanceWindowFilterOptions
+                    .filter((opt) => opt.value !== 'all')
+                    .map((opt) => [opt.value, opt.label])
+                ),
+              },
+              onChange: (value) => list.setFilter(value as MaintenanceWindowsFilter),
+            },
+            {
+              id: 'date',
+              label: 'Starts',
+              icon: <CalendarDays />,
+              value: list.datePreset,
+              emptyValue: 'any',
+              operator: 'in',
+              items: maintenanceWindowDateOptions,
+              onChange: (value) => list.setDatePreset(value as MaintenanceWindowDatePreset),
+            },
+          ]}
+          display={[
+            createSortFilter({
+              sortBy: list.sortBy,
+              sortOrder: list.sortOrder,
+              options: sortOptions,
+              onChange: (sort) => list.setSort(sort.sortBy, sort.sortOrder),
+            }),
+          ]}
+        />
       </div>
 
       {list.isLoading && (
@@ -104,6 +132,18 @@ export const MaintenanceWindowsList = () => {
           })}
         </ul>
       )}
+
+      {list.meta && list.meta.total > 0 ? (
+        <ListFooterBar
+          selectedCount={0}
+          itemLabel="maintenance windows"
+          page={list.page}
+          perPage={list.perPage}
+          total={list.meta.total}
+          totalPages={list.meta.totalPages}
+          onPageChange={list.setPage}
+        />
+      ) : null}
 
       <EditMaintenanceWindowDialog
         isOpen={edit.isOpen}
