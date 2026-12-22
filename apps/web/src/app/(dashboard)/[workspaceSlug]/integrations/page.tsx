@@ -1,4 +1,4 @@
-import { IntegrationsPageClient } from './page-client';
+import { IntegrationsPageClient } from '@/proprietary/pages/integrations-page-client';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {

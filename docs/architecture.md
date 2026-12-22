@@ -93,7 +93,9 @@ every analytics range, the CSV SLA export included.
 `apps/api/src/` — feature modules: `auth`, `users`, `workspace`, `members`, `invitations`,
 `monitor`, `check`, `incident`, `analytics`, `notifications`, `maintenance-window`, `status-page`,
 `ssl`, `tag`, `api-key`, `billing`, `heartbeat`, `preferences`. Infrastructure in `core/modules/`
-(Redis, Resend mailer, S3 storage, Paddle).
+(Redis, Resend mailer, S3 storage, Paddle). Enterprise modules `audit-log` and `integrations`
+(issue trackers) live in `proprietary/` and are registered only through `ENTERPRISE_MODULES`
+(see *Enterprise seams*).
 
 - Global prefix `/api`; JWT in httpOnly cookies, OTP verification, OAuth (Google, GitHub, GitLab)
 - Workspace from the `x-workspace-id` header (read from the `workspaceId` cookie)
@@ -103,10 +105,32 @@ every analytics range, the CSV SLA export included.
 
 ## Web
 
-FSD: `app/`, `widgets/`, `features/`, `entities/`, `shared/`. The server-side auth guard is in
+FSD: `app/`, `widgets/`, `features/`, `entities/`, `shared/`, plus `proprietary/` (enterprise slices,
+see *Enterprise seams*). The server-side auth guard is in
 `(app.statter.space)/[workspaceSlug]/layout.tsx`. Two axios instances: `axiosWithToken` (adds
 `x-workspace-id`, SSR-safe) and `axiosDefault`. Monitors are grouped by normalized tags — there is
 no "project" entity any more.
+
+## Enterprise seams
+
+Audit log and issue-tracker integrations are source-available and live in `proprietary/`
+(`apps/api/src/proprietary/{audit-log,integrations}`, `apps/web/src/proprietary/`). Escalation and
+on-call stay in the core. The core builds without `proprietary/`; it knows the enterprise code only
+through these seams:
+
+- **API:** `app.module.ts` spreads `ENTERPRISE_MODULES` from `proprietary/index.ts` — the only core
+  import of `proprietary/`. Events and the action vocabulary the core emits are in `core/audit/`
+  (`AuditLogAction`, `AUDIT_RECORD_EVENT`, `buildAuditEvent`); the audit module only listens.
+  `IntegrationTargetService` is in `notifications/services/` because notification rules validate
+  issue targets with it; `NotificationsModule` provides and exports it. TypeORM entities,
+  migrations, `AUDIT_LOG_CAPABILITIES` / `INTEGRATION_CAPABILITIES`, `LicenseFeature`, the scheduler's
+  audit-log prune and `INTEGRATION_SECRETS_KEYS` stay in the core.
+- **Web:** `shared/lib/enterprise-slots` defines `EnterpriseSlots` (sidebar `navLinks`,
+  `useIssueTrackerTargetOptions`) with empty defaults. `app/enterprise-slots-provider.tsx` fills them
+  from `proprietary/slots.ts`; the sidebar and the notification-rule dialog read them through
+  `useEnterpriseSlots()`. `proprietary/` mirrors the FSD layers (`entities/`, `shared/api/`,
+  `features/`, `widgets/`, `pages/`) and imports only `@/entities`, `@/shared` and `@/proprietary/...`.
+  Route `page.tsx` files stay in `app/` and import the page client from `proprietary/pages/`.
 
 ## Deployment modes and license
 
@@ -146,7 +170,7 @@ a technical protection against forking the Apache core; the protection is legal.
 (`StatusPagePlanListener` clears domain/CSS/branding and makes protected pages public) must not be
 reused. Instead `EditionStateRefresher` emits `EDITION_TIER_CHANGED_EVENT {from, to}` on a tier
 change and once after the first refresh at start (not awaited; failures only logged).
-`IntegrationEditionChangedListener` re-applies the tier through the same core as the cloud listener
+`IntegrationEditionChangedListener` (`proprietary/integrations/listeners/`) re-applies the tier through the same core as the cloud listener
 (`IntegrationPlanChangedListener.applyCapabilities`): suspend with `settings.suspendedFrom`, resume
 when covered again. Status pages are clamped on read only (the snapshot via `getEffectivePlan`,
 `getAccess`, custom-domain resolution via `isCustomDomainServed()` → 404 for host lookups, slug

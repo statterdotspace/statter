@@ -6,6 +6,7 @@ import {
   NotificationOrm,
   NotificationRuleOrm,
   OnCallScheduleOrm,
+  IntegrationTargetOrm,
 } from '@statter/database';
 import { MailerModule } from '../core/modules/mailer/mailer.module';
 import { RedisModule } from '../core/modules/redis/redis.module';
@@ -20,6 +21,7 @@ import { NotificationRuleService } from './services/notification-rule.service';
 import { EscalationPolicyService } from './services/escalation-policy.service';
 import { EscalationPlannerService } from './services/escalation-planner.service';
 import { OnCallScheduleService } from './services/on-call-schedule.service';
+import { IntegrationTargetService } from './services/integration-target.service';
 import { NotificationsDispatcher } from './notifications.dispatcher';
 import { EscalationRunner } from './escalation.runner';
 import { NotificationsController } from './controllers/notifications.controller';
@@ -52,7 +54,6 @@ import { NotificationRuleExistsGuard } from './guards/notification-rule-exists.g
 import { RuleTargetsExistGuard } from './guards/rule-targets-exist.guard';
 import { RuleIntegrationTargetsExistGuard } from './guards/rule-integration-targets-exist.guard';
 import { RuleRoutingShapeGuard } from './guards/rule-routing-shape.guard';
-import { IntegrationTargetModule } from '../integrations/integration-target.module';
 import { EscalationPolicyExistsGuard } from './guards/escalation-policy-exists.guard';
 import { BodyEscalationPolicyExistsGuard } from './guards/body-escalation-policy-exists.guard';
 import { EscalationTiersValidGuard } from './guards/escalation-tiers-valid.guard';
@@ -66,6 +67,7 @@ import { ParticipantsAreMembersGuard } from './guards/participants-are-members.g
       NotificationRuleOrm,
       EscalationPolicyOrm,
       OnCallScheduleOrm,
+      IntegrationTargetOrm,
     ]),
     WorkspaceModule,
     TagModule,
@@ -73,7 +75,6 @@ import { ParticipantsAreMembersGuard } from './guards/participants-are-members.g
     UsersModule,
     IncidentModule,
     MaintenanceWindowModule,
-    IntegrationTargetModule,
     MailerModule,
     RedisModule,
     HttpModule,
@@ -91,6 +92,7 @@ import { ParticipantsAreMembersGuard } from './guards/participants-are-members.g
     EscalationPolicyService,
     EscalationPlannerService,
     OnCallScheduleService,
+    IntegrationTargetService,
     NotificationsDispatcher,
     EscalationRunner,
     IncidentNotificationListener,
@@ -129,6 +131,7 @@ import { ParticipantsAreMembersGuard } from './guards/participants-are-members.g
     NotificationRuleService,
     NotificationsDispatcher,
     EscalationPlannerService,
+    IntegrationTargetService,
   ],
 })
 export class NotificationsModule {}

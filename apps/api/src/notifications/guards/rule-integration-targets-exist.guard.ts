@@ -8,7 +8,7 @@ import {
 import { isUUID } from 'class-validator';
 import { RequestContext } from '../../core/types/request-context.types';
 
-import { IntegrationTargetService } from '../../integrations/services/integration-target.service';
+import { IntegrationTargetService } from '../services/integration-target.service';
 import { MAX_INTEGRATION_TARGETS_PER_RULE } from '../constants/notification-rule.constants';
 
 @Injectable()

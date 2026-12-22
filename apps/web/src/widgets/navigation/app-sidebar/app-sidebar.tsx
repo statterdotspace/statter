@@ -12,7 +12,6 @@ import {
   CreditCard,
   GlobeCheck,
   KeyRound,
-  ScrollText,
   BadgeCheck,
   Tag as TagIcon,
   LogOut,
@@ -20,7 +19,6 @@ import {
   MonitorDot,
   Moon,
   Palette,
-  Plug,
   Plus,
   Settings,
   ShieldCheck,
@@ -60,6 +58,7 @@ import {
 import { Separator } from '@statter/ui/components/separator';
 import { authApi } from '@/shared/api';
 import { ROUTES, WORKSPACE_COOKIE_NAME } from '@/shared/config';
+import { useEnterpriseSlots, type EnterpriseNavLink } from '@/shared/lib/enterprise-slots';
 import NavSection from '../main-navbar/nav-section';
 import { useInstanceConfig } from '@/entities/instance';
 import type { User, Workspace } from '@/entities';
@@ -103,11 +102,29 @@ const buildStatusPageSubLinks = (workspaceSlug: string, statusPageId: string | n
   }));
 };
 
+/** Inserts each enterprise link right after the core item it names in `after`. */
+const withExtraLinks = <T extends { name: string }>(
+  links: T[],
+  workspaceSlug: string,
+  extraLinks: EnterpriseNavLink[]
+) =>
+  links.flatMap((link) => [
+    link,
+    ...extraLinks
+      .filter((extra) => extra.after === link.name)
+      .map((extra) => ({
+        name: extra.name,
+        path: `/${workspaceSlug}/${extra.segment}`,
+        icon: extra.icon,
+      })),
+  ]);
+
 const buildMainMenu = (
   workspaceSlug: string,
   statusPageId: string | null,
   isCloud: boolean,
-  showLicense: boolean
+  showLicense: boolean,
+  extraLinks: EnterpriseNavLink[]
 ) => [
   {
     title: '',
@@ -133,22 +150,24 @@ const buildMainMenu = (
   },
   {
     title: 'System',
-    links: [
-      { name: 'Members', path: `/${workspaceSlug}/members`, icon: Users },
-      { name: 'Notifications', path: `/${workspaceSlug}/notifications`, icon: Bell },
-      { name: 'Alerting', path: `/${workspaceSlug}/alerting`, icon: Siren },
-      { name: 'Integrations', path: `/${workspaceSlug}/integrations`, icon: Plug },
-      { name: 'API keys', path: `/${workspaceSlug}/api-keys`, icon: KeyRound },
-      { name: 'Audit log', path: `/${workspaceSlug}/audit-log`, icon: ScrollText },
-      ...(isCloud
-        ? [{ name: 'Billing', path: `/${workspaceSlug}/billing`, icon: CreditCard }]
-        : []),
-      { name: 'Profile', path: `/${workspaceSlug}/profile`, icon: UserRound },
-      { name: 'Settings', path: `/${workspaceSlug}/settings`, icon: Settings },
-      ...(showLicense
-        ? [{ name: 'License', path: `/${workspaceSlug}/settings/license`, icon: BadgeCheck }]
-        : []),
-    ],
+    links: withExtraLinks(
+      [
+        { name: 'Members', path: `/${workspaceSlug}/members`, icon: Users },
+        { name: 'Notifications', path: `/${workspaceSlug}/notifications`, icon: Bell },
+        { name: 'Alerting', path: `/${workspaceSlug}/alerting`, icon: Siren },
+        { name: 'API keys', path: `/${workspaceSlug}/api-keys`, icon: KeyRound },
+        ...(isCloud
+          ? [{ name: 'Billing', path: `/${workspaceSlug}/billing`, icon: CreditCard }]
+          : []),
+        { name: 'Profile', path: `/${workspaceSlug}/profile`, icon: UserRound },
+        { name: 'Settings', path: `/${workspaceSlug}/settings`, icon: Settings },
+        ...(showLicense
+          ? [{ name: 'License', path: `/${workspaceSlug}/settings/license`, icon: BadgeCheck }]
+          : []),
+      ],
+      workspaceSlug,
+      extraLinks
+    ),
   },
 ];
 
@@ -185,6 +204,7 @@ const AppSidebar = ({
   const pathname = usePathname();
   const router = useRouter();
   const { isCloud } = useInstanceConfig();
+  const { navLinks } = useEnterpriseSlots();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [currentWorkspaceId, setCurrentWorkspaceId] = useState(selectedWorkspaceId);
@@ -228,7 +248,13 @@ const AppSidebar = ({
   }, [pathname, selectedWorkspaceSlug]);
 
   const showLicense = !isCloud && currentUser?.role === 'ADMIN';
-  const mainMenu = buildMainMenu(selectedWorkspaceSlug, statusPageId, isCloud, showLicense);
+  const mainMenu = buildMainMenu(
+    selectedWorkspaceSlug,
+    statusPageId,
+    isCloud,
+    showLicense,
+    navLinks
+  );
   const accountMenu = buildAccountMenu(selectedWorkspaceSlug, isCloud);
 
   const handleSignOut = async () => {

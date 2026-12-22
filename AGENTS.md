@@ -190,8 +190,12 @@ Each app has its own `.env`; every new variable also goes into `.env.example` wi
 **Self-hosted rules.** `DEPLOYMENT_MODE` is not `selfHosted` in integration capabilities — the
 latter means self-hosted *issue trackers*. The edition-state holder (`core/lib/edition-state.ts`)
 has one writer, `EditionStateRefresher`. Check a license feature with `hasFeature` or
-`@RequiresFeature` + `FeatureGuard`, never by reading the edition. `proprietary/` directories are
-for new enterprise features only (`LICENSE_PROPRIETARY.md`).
+`@RequiresFeature` + `FeatureGuard`, never by reading the edition. `proprietary/` directories
+(`LICENSE_PROPRIETARY.md`) hold the audit log and issue-tracker integrations plus new enterprise
+features; escalation/on-call stay in the core. The core imports `proprietary/` only from
+`app.module.ts` (`ENTERPRISE_MODULES`) and `apps/web/src/app/**`; shared seams are `core/audit/`,
+`IntegrationTargetService` in `notifications/` and web `shared/lib/enterprise-slots`. Details:
+`docs/conventions.md`.
 
 Dev infra: `infra/docker/docker-compose.yml`. Regional worker: `docker-compose.worker.yml`
 (see `infra/docker/regional-workers.md`). App images install the whole monorepo and deliberately
