@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { getErrorMessage, notificationRuleApi } from '@/shared/api';
-import { useAllIntegrationTargets } from '@/entities/integration';
+import { useEnterpriseSlots } from '@/shared/lib/enterprise-slots';
 import type {
   CreateNotificationRulePayload,
   UpdateNotificationRulePayload,
@@ -22,7 +22,8 @@ export const useNotificationRules = () => {
     queryKey: RULES_QUERY_KEY,
     queryFn: () => notificationRuleApi.list(),
   });
-  const integrationTargetsQuery = useAllIntegrationTargets();
+  const { useIssueTrackerTargetOptions } = useEnterpriseSlots();
+  const { options: integrationTargets } = useIssueTrackerTargetOptions();
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: RULES_QUERY_KEY });
 
@@ -86,7 +87,7 @@ export const useNotificationRules = () => {
 
   return {
     rules,
-    integrationTargets: integrationTargetsQuery.data ?? [],
+    integrationTargets,
     isLoading: query.isLoading,
     create: createMutation.mutateAsync,
     update: (id: string, payload: UpdateNotificationRulePayload) =>

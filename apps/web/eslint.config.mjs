@@ -24,4 +24,21 @@ export default [
       ],
     },
   },
+  {
+    // proprietary/ slices import downwards only: never core features/ or widgets/ (@/proprietary/... is fine)
+    files: ['src/proprietary/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/features', '@/features/**', '@/widgets', '@/widgets/**'],
+              message: 'proprietary/ may import only @/entities, @/shared and @/proprietary/....',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];

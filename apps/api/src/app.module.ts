@@ -33,8 +33,6 @@ import { StatusPageModule } from './status-page/status-page.module';
 import { SslModule } from './ssl/ssl.module';
 import { ApiKeyModule } from './api-key/api-key.module';
 import { HeartbeatModule } from './heartbeat/heartbeat.module';
-import { AuditLogModule } from './audit-log/audit-log.module';
-import { IntegrationsModule } from './integrations/integrations.module';
 import { InstanceModule } from './instance/instance.module';
 import { LicenseModule } from './license/license.module';
 import { ENTERPRISE_MODULES } from './proprietary';
@@ -73,8 +71,6 @@ import { ENTERPRISE_MODULES } from './proprietary';
     SslModule,
     ApiKeyModule,
     HeartbeatModule,
-    AuditLogModule,
-    IntegrationsModule,
     InstanceModule,
     ...(isSelfHosted() ? [LicenseModule] : []),
     ...ENTERPRISE_MODULES,

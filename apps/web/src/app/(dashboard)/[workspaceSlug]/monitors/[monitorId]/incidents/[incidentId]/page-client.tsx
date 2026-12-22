@@ -10,8 +10,8 @@ import {
   IncidentDetailsPageHeader,
   IncidentDetailsSidebar,
   IncidentDetailsSummaryCard,
-  IncidentExternalIssuesCard,
 } from '@/widgets/incidents';
+import { IncidentExternalIssuesCard } from '@/proprietary/widgets/incident-external-issues';
 
 interface IncidentDetailsPageClientProps {
   workspaceSlug: string;

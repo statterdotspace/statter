@@ -7,6 +7,7 @@ import { NO_INDEX_PAGE, ROUTES } from '@/shared/config';
 import { TimezoneProvider } from '@/shared/lib/date';
 import { OnboardingGuide } from '@/widgets/onboarding/ui/onboarding-guide';
 import { GridBackground } from '@/shared/ui/grid-background';
+import { AppEnterpriseSlotsProvider } from '@/app/enterprise-slots-provider';
 
 export const metadata = NO_INDEX_PAGE;
 
@@ -37,29 +38,31 @@ export default async function AppLayout({ children, params }: AppLayoutProps) {
   const selectedWorkspaceSlug = selectedWorkspace.slug;
 
   return (
-    <TimezoneProvider timezone={currentUser.timezone}>
-      <div className="flex h-screen w-full gap-2 overflow-hidden bg-muted p-2 shadow-sm">
-        <WorkspaceContextInit workspaceId={selectedWorkspaceId} />
-        <AppSidebar
-          workspaces={workspaces}
-          selectedWorkspaceId={selectedWorkspaceId}
-          selectedWorkspaceSlug={selectedWorkspaceSlug}
-          currentUser={currentUser}
-        />
-        <div className="relative isolate flex flex-1 flex-col overflow-hidden rounded-xl bg-background">
-          <GridBackground />
-          <LicenseBanner
-            workspaceSlug={selectedWorkspaceSlug}
-            isAdmin={currentUser.role === 'ADMIN'}
+    <AppEnterpriseSlotsProvider>
+      <TimezoneProvider timezone={currentUser.timezone}>
+        <div className="flex h-screen w-full gap-2 overflow-hidden bg-muted p-2 shadow-sm">
+          <WorkspaceContextInit workspaceId={selectedWorkspaceId} />
+          <AppSidebar
+            workspaces={workspaces}
+            selectedWorkspaceId={selectedWorkspaceId}
+            selectedWorkspaceSlug={selectedWorkspaceSlug}
+            currentUser={currentUser}
           />
-          {children}
+          <div className="relative isolate flex flex-1 flex-col overflow-hidden rounded-xl bg-background">
+            <GridBackground />
+            <LicenseBanner
+              workspaceSlug={selectedWorkspaceSlug}
+              isAdmin={currentUser.role === 'ADMIN'}
+            />
+            {children}
+          </div>
+          <OnboardingGuide
+            workspaceId={selectedWorkspaceId}
+            workspaceSlug={selectedWorkspaceSlug}
+            userId={currentUser.id}
+          />
         </div>
-        <OnboardingGuide
-          workspaceId={selectedWorkspaceId}
-          workspaceSlug={selectedWorkspaceSlug}
-          userId={currentUser.id}
-        />
-      </div>
-    </TimezoneProvider>
+      </TimezoneProvider>
+    </AppEnterpriseSlotsProvider>
   );
 }

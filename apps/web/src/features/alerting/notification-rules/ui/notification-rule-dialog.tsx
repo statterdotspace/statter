@@ -27,7 +27,7 @@ import {
   type NotificationConfig,
 } from '@/entities/notification';
 import type { EscalationPolicy } from '@/entities/escalation-policy';
-import type { IntegrationTarget } from '@/entities/integration';
+import type { IssueTrackerTargetOption } from '@/shared/lib/enterprise-slots';
 import type { CreateNotificationRulePayload, NotificationRule } from '@/entities/notification-rule';
 import { Button } from '@statter/ui/components/button';
 import { Checkbox } from '@statter/ui/components/checkbox';
@@ -51,7 +51,6 @@ import {
 } from '@statter/ui/components/select';
 import { Switch } from '@statter/ui/components/switch';
 import { MultiSelect } from '@statter/ui/components/multi-select';
-import { integrationProviderMeta } from '@/entities/integration';
 import { SelectGroup } from '@statter/ui/components';
 
 /** The select cannot hold an empty value, so "no ladder" needs a sentinel. */
@@ -63,7 +62,7 @@ interface NotificationRuleDialogProps {
   /** Absent when creating. */
   rule?: NotificationRule | null;
   notifications: NotificationConfig[];
-  integrationTargets: IntegrationTarget[];
+  integrationTargets: IssueTrackerTargetOption[];
   policies: EscalationPolicy[];
   onSubmit: (payload: CreateNotificationRulePayload) => Promise<unknown>;
   isSaving: boolean;
@@ -331,9 +330,7 @@ const NotificationRuleDialog = ({
                 id="rule-integration-targets"
                 options={integrationTargets.map((target) => ({
                   value: target.id,
-                  label: target.provider
-                    ? `${target.name} · ${integrationProviderMeta[target.provider].name}`
-                    : target.name,
+                  label: target.label,
                 }))}
                 value={form.integrationTargetIds}
                 onValueChange={(next) => patch({ integrationTargetIds: next })}

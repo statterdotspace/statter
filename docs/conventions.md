@@ -55,12 +55,20 @@ layers only; a feature never imports a feature.
 - Core is Apache 2.0. `apps/api/src/proprietary/` and `apps/web/src/proprietary/` are source-available
   ([LICENSE_PROPRIETARY.md](../LICENSE_PROPRIETARY.md)); production use needs a commercial agreement.
   One image ships both; the runtime gate is the license.
-- New enterprise features go into `proprietary/`. License verification, `FeatureGuard` and the
-  `license` module are core. Existing enterprise features (audit log, integrations,
-  escalation/on-call) stay in place and are gated by `FeatureGuard`/tier, not moved.
-- Import rule (ESLint `no-restricted-imports`): API — only `app.module.ts` imports
-  `./proprietary` (`ENTERPRISE_MODULES`); web — only `src/app/**`. Inside `proprietary/` web uses
-  FSD slices that import downwards only.
+- New enterprise features go into `proprietary/`. The audit log and issue-tracker integrations
+  already live there (`apps/api/src/proprietary/{audit-log,integrations}` and the matching web
+  slices). License verification, `FeatureGuard`, the `license` module, TypeORM entities, migrations,
+  billing capability matrices, `LicenseFeature` and escalation/on-call stay in the core.
+- Seams: the audit vocabulary and event (`AuditLogAction`, `AUDIT_RECORD_EVENT`, `buildAuditEvent`)
+  are in `core/audit/`, so core controllers emit audit events without importing `proprietary/`;
+  `IntegrationTargetService` is in `notifications/services/`; on the web, sidebar links and the
+  issue-tracker options in the rule dialog come from `shared/lib/enterprise-slots`, filled by
+  `src/proprietary/slots.ts` via `app/enterprise-slots-provider.tsx`.
+- Import rule: API — only `app.module.ts` imports `./proprietary` (`ENTERPRISE_MODULES`) and
+  `proprietary/` never imports `app.module`; web — only `src/app/**` imports `@/proprietary/...`,
+  and inside `proprietary/` slices import downwards only (`@/entities`, `@/shared`,
+  `@/proprietary/...`), never core `@/features` or `@/widgets`. ESLint reports it, but
+  `only-warn` downgrades that to a warning, so `yarn check:licenses` is the hard check.
 - Every `.ts`/`.tsx` under `proprietary/` starts with
   `// SPDX-License-Identifier: LicenseRef-Statter-Proprietary`, and no file outside has it.
   Check with `yarn check:licenses`.
