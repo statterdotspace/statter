@@ -171,6 +171,7 @@ services:
       api:
         condition: service_healthy
     environment:
+      DEPLOYMENT_MODE: self-hosted
       INTERNAL_API_URL: http://api:4000/api
     healthcheck:
       test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:4001/',{redirect:'manual'}).then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))\""]

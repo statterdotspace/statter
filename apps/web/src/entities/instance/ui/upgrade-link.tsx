@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useInstanceConfig } from '../model/use-instance-config';
+import { useDeploymentMode } from '../model/deployment-mode';
 
 interface UpgradeLinkProps {
   workspaceSlug?: string;
@@ -10,7 +10,7 @@ interface UpgradeLinkProps {
 }
 
 const UpgradeLink = ({ workspaceSlug, className, children }: UpgradeLinkProps) => {
-  const { isCloud } = useInstanceConfig();
+  const { isCloud } = useDeploymentMode();
 
   const section = isCloud ? 'billing' : 'settings/license';
   const href = workspaceSlug ? `/${workspaceSlug}/${section}` : `/${section}`;

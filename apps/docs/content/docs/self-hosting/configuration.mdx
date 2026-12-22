@@ -159,7 +159,7 @@ a service outside the compose stack.
 
 | Variable                          | Service            | Value in the stack                    |
 | --------------------------------- | ------------------ | ------------------------------------- |
-| `DEPLOYMENT_MODE`                 | api, scheduler, worker | `self-hosted`                     |
+| `DEPLOYMENT_MODE`                 | api, scheduler, worker, web | `self-hosted`                |
 | `FRONTEND_URL`                    | api                | Public app URL (CORS and links)       |
 | `TRUST_PROXY_HOPS`                | api                | `1` (Caddy is the one proxy in front) |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | api, scheduler | The `database` service |

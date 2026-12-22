@@ -60,7 +60,7 @@ import { authApi } from '@/shared/api';
 import { ROUTES, WORKSPACE_COOKIE_NAME } from '@/shared/config';
 import { useEnterpriseSlots, type EnterpriseNavLink } from '@/shared/lib/enterprise-slots';
 import NavSection from '../main-navbar/nav-section';
-import { useInstanceConfig } from '@/entities/instance';
+import { useDeploymentMode } from '@/entities/instance';
 import type { User, Workspace } from '@/entities';
 
 interface AppSidebarProps {
@@ -203,7 +203,7 @@ const AppSidebar = ({
 }: AppSidebarProps) => {
   const pathname = usePathname();
   const router = useRouter();
-  const { isCloud } = useInstanceConfig();
+  const { isCloud } = useDeploymentMode();
   const { navLinks } = useEnterpriseSlots();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);

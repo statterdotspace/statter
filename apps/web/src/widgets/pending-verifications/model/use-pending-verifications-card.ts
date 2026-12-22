@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { userApi } from '@/shared/api';
-import { useInstanceConfig } from '@/entities/instance';
+import { useDeploymentMode, useInstanceConfig } from '@/entities/instance';
 import { usePendingVerifications } from '@/entities/pending-verification';
 
 const TICK_MS = 1000;
@@ -16,7 +16,8 @@ const formatRemaining = (expiresAt: string, now: number): string => {
 
 /** Elsewhere the card (and its polling) stays off. */
 const usePendingVerificationsCard = () => {
-  const { isCloud, mailConfigured } = useInstanceConfig();
+  const { isCloud } = useDeploymentMode();
+  const { mailConfigured } = useInstanceConfig({ enabled: !isCloud });
   const userQuery = useQuery({ queryKey: ['user-me'], queryFn: () => userApi.getMe() });
   const isVisible = !isCloud && !mailConfigured && userQuery.data?.role === 'ADMIN';
 

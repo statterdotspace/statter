@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useParams } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
 import { buttonVariants } from '@statter/ui/components/button';
-import { UpgradeLink, useInstanceConfig } from '@/entities/instance';
+import { UpgradeLink, useDeploymentMode } from '@/entities/instance';
 import { cn } from '@/shared/lib/utils';
 
 interface PlanGateProps {
@@ -19,7 +19,7 @@ interface PlanGateProps {
 /** Preview a paid feature with an accessible upgrade action above it. */
 const PlanGate = ({ plan, title, description, children, preview, className }: PlanGateProps) => {
   const { workspaceSlug } = useParams<{ workspaceSlug: string }>();
-  const { isCloud } = useInstanceConfig();
+  const { isCloud } = useDeploymentMode();
   if (!plan) return <>{children}</>;
 
   return (
