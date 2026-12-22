@@ -3,13 +3,20 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { MaintenanceWindowOrm } from '@statter/database';
 import { isMaintenanceWindowActiveAt } from '@statter/utils';
 import { Equal, IsNull, LessThanOrEqual, MoreThanOrEqual, Or, Repository } from 'typeorm';
-import { MaintenanceWindowsFilter } from './dto/request/list-maintenance-windows-query.dto';
+import {
+  MaintenanceWindowSortField,
+  MaintenanceWindowsFilter,
+} from './dto/request/list-maintenance-windows-query.dto';
 
 interface ListParams {
   page: number;
   perPage: number;
   monitorId?: string;
   filter?: MaintenanceWindowsFilter;
+  startsFrom?: string;
+  startsTo?: string;
+  sortBy?: MaintenanceWindowSortField;
+  sortOrder?: 'ASC' | 'DESC';
 }
 
 @Injectable()
@@ -126,6 +133,18 @@ export class MaintenanceWindowService {
         query.orderBy('mw.startsAt', 'DESC');
     }
 
+    if (params.startsFrom) {
+      query.andWhere('mw.startsAt >= :startsFrom', { startsFrom: params.startsFrom });
+    }
+    if (params.startsTo) {
+      query.andWhere('mw.startsAt <= :startsTo', { startsTo: params.startsTo });
+    }
+
+    // An explicit sort overrides the per-status default ordering above.
+    if (params.sortBy) {
+      query.orderBy(`mw.${params.sortBy}`, params.sortOrder ?? 'DESC');
+    }
+
     const skip = (params.page - 1) * params.perPage;
     const [data, total] = await query.skip(skip).take(params.perPage).getManyAndCount();
 
@@ -139,5 +158,4 @@ export class MaintenanceWindowService {
       },
     };
   }
-
 }

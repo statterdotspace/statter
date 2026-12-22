@@ -1,19 +1,47 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import type { MaintenanceWindowsFilter } from '@/entities/maintenance-window';
+import {
+  maintenanceWindowDateRange,
+  type MaintenanceWindowDatePreset,
+  type MaintenanceWindowSortField,
+  type MaintenanceWindowsFilter,
+} from '@/entities/maintenance-window';
 import { getErrorMessage, maintenanceWindowApi, monitorApi } from '@/shared/api';
+
+const PER_PAGE = 15;
 
 export const useMaintenanceWindowsList = () => {
   const queryClient = useQueryClient();
-  const [filter, setFilter] = useState<MaintenanceWindowsFilter>('all');
+  const [page, setPage] = useState(1);
+  const [filter, setFilterState] = useState<MaintenanceWindowsFilter>('all');
+
+  const [datePreset, setDatePresetState] = useState<MaintenanceWindowDatePreset>('any');
+  const [sortBy, setSortBy] = useState<MaintenanceWindowSortField>('startsAt');
+  const [sortOrder, setSortOrder] = useState<'ASC' | 'DESC'>('DESC');
 
   const listQuery = useQuery({
-    queryKey: ['maintenance-windows', filter],
-    queryFn: () => maintenanceWindowApi.list({ filter, perPage: 100 }),
+    queryKey: ['maintenance-windows', filter, datePreset, sortBy, sortOrder, page],
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      maintenanceWindowApi.list({
+        filter,
+        page,
+        perPage: PER_PAGE,
+        sortBy,
+        sortOrder,
+        ...maintenanceWindowDateRange(datePreset),
+      }),
   });
+
+  const meta = listQuery.data?.meta ?? null;
+
+  // Deleting the last item on a page can leave `page` past the end.
+  useEffect(() => {
+    if (meta && page > meta.totalPages) setPage(meta.totalPages);
+  }, [meta, page]);
 
   const monitorsQuery = useQuery({
     queryKey: ['monitors', 'for-maintenance-list'],
@@ -30,8 +58,27 @@ export const useMaintenanceWindowsList = () => {
   });
 
   return {
+    page,
+    perPage: PER_PAGE,
+    setPage,
+    meta,
     filter,
-    setFilter,
+    setFilter: (value: MaintenanceWindowsFilter) => {
+      setFilterState(value);
+      setPage(1);
+    },
+    datePreset,
+    setDatePreset: (value: MaintenanceWindowDatePreset) => {
+      setDatePresetState(value);
+      setPage(1);
+    },
+    sortBy,
+    sortOrder,
+    setSort: (by: MaintenanceWindowSortField, order: 'ASC' | 'DESC') => {
+      setSortBy(by);
+      setSortOrder(order);
+      setPage(1);
+    },
     windows: listQuery.data?.data ?? [],
     isLoading: listQuery.isLoading,
     monitorsById: new Map((monitorsQuery.data?.data ?? []).map((m) => [m.id, m])),

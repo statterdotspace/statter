@@ -69,7 +69,10 @@ export class MaintenanceWindowController {
 
   @Post()
   @UseGuards(WorkspaceWriteGuard, BodyMonitorExistsGuard)
-  @ApiOperation({ summary: 'Create a maintenance window', description: 'Schedules a one-off or recurring maintenance window. Requires write access.' })
+  @ApiOperation({
+    summary: 'Create a maintenance window',
+    description: 'Schedules a one-off or recurring maintenance window. Requires write access.',
+  })
   @ApiCreatedResponse({ type: MaintenanceWindowResponseDto })
   async create(
     @CurrentWorkspace() workspace: WorkspaceOrm,
@@ -104,10 +107,7 @@ export class MaintenanceWindowController {
    * Validates the recurrence-specific fields for the chosen rule and returns the
    * ORM columns to persist, blanking the fields that don't apply to it.
    */
-  private buildRecurrenceFields(
-    recurrence: 'once' | 'weekly' | 'monthly',
-    dto: RecurrenceInput
-  ) {
+  private buildRecurrenceFields(recurrence: 'once' | 'weekly' | 'monthly', dto: RecurrenceInput) {
     if (recurrence === 'once') {
       if (!dto.endsAt) throw new BadRequestException('endsAt is required for one-off windows');
       return {
@@ -151,19 +151,27 @@ export class MaintenanceWindowController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List maintenance windows', description: 'Paginated maintenance windows for the workspace, filterable by monitor and status.' })
+  @ApiOperation({
+    summary: 'List maintenance windows',
+    description:
+      'Paginated maintenance windows for the workspace, filterable by monitor and status.',
+  })
   @ApiPaginatedResponse(MaintenanceWindowResponseDto)
   async list(
     @CurrentWorkspace() workspace: WorkspaceOrm,
     @Query() query: ListMaintenanceWindowsQueryDto
   ) {
-    const { page, perPage, filter, monitorId } = query;
+    const { page, perPage, filter, monitorId, startsFrom, startsTo, sortBy, sortOrder } = query;
 
     const result = await this.service.findManyByWorkspaceId(workspace.id, {
       page,
       perPage,
       monitorId,
       filter,
+      startsFrom,
+      startsTo,
+      sortBy,
+      sortOrder,
     });
 
     return toPaginatedDto(MaintenanceWindowResponseDto, result);
@@ -184,7 +192,11 @@ export class MaintenanceWindowController {
   @Patch(':id')
   @UseGuards(WorkspaceWriteGuard, MaintenanceWindowExistsGuard, BodyMonitorExistsGuard)
   @ApiParam({ name: 'id', format: 'uuid', description: 'Maintenance window id.' })
-  @ApiOperation({ summary: 'Update a maintenance window', description: 'Updates fields and, when the schedule changes, re-normalises the recurrence rule. Requires write access.' })
+  @ApiOperation({
+    summary: 'Update a maintenance window',
+    description:
+      'Updates fields and, when the schedule changes, re-normalises the recurrence rule. Requires write access.',
+  })
   @ApiOkResponse({ type: MaintenanceWindowResponseDto })
   async update(
     @Param('id', ParseUUIDPipe) _id: string,
@@ -219,7 +231,10 @@ export class MaintenanceWindowController {
   @Delete(':id')
   @UseGuards(WorkspaceWriteGuard, MaintenanceWindowExistsGuard)
   @ApiParam({ name: 'id', format: 'uuid', description: 'Maintenance window id.' })
-  @ApiOperation({ summary: 'Delete a maintenance window', description: 'Deletes the maintenance window. Requires write access.' })
+  @ApiOperation({
+    summary: 'Delete a maintenance window',
+    description: 'Deletes the maintenance window. Requires write access.',
+  })
   @ApiOkResponse({ type: SuccessResponseDto })
   async remove(
     @Param('id', ParseUUIDPipe) _id: string,

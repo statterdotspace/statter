@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
+import { IsDateString, IsEnum, IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 
 export enum MaintenanceWindowsFilter {
   ALL = 'all',
@@ -7,6 +7,9 @@ export enum MaintenanceWindowsFilter {
   UPCOMING = 'upcoming',
   PAST = 'past',
 }
+
+export const MAINTENANCE_WINDOW_SORT_FIELDS = ['startsAt', 'endsAt', 'name', 'createdAt'] as const;
+export type MaintenanceWindowSortField = (typeof MAINTENANCE_WINDOW_SORT_FIELDS)[number];
 
 export class ListMaintenanceWindowsQueryDto {
   @IsOptional()
@@ -29,4 +32,20 @@ export class ListMaintenanceWindowsQueryDto {
   @IsOptional()
   @IsEnum(MaintenanceWindowsFilter)
   filter?: MaintenanceWindowsFilter;
+
+  @IsOptional()
+  @IsDateString()
+  startsFrom?: string;
+
+  @IsOptional()
+  @IsDateString()
+  startsTo?: string;
+
+  @IsOptional()
+  @IsIn(MAINTENANCE_WINDOW_SORT_FIELDS)
+  sortBy?: MaintenanceWindowSortField;
+
+  @IsOptional()
+  @IsIn(['ASC', 'DESC'])
+  sortOrder?: 'ASC' | 'DESC';
 }

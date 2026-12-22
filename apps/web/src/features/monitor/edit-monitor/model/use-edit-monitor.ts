@@ -86,6 +86,7 @@ const useEditMonitor = ({ monitorId, onClose }: UseEditMonitorOptions) => {
   });
 
   const handleCancel = () => {
+    form.reset(monitor ? mapMonitorToFormValues(monitor) : editMonitorDefaults);
     onClose();
   };
 

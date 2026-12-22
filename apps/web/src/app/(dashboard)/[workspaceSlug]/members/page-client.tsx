@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getErrorMessage, workspaceApi } from '@/shared/api';
 import {
   PageContainer,
@@ -38,6 +38,7 @@ const MembersPageClient = () => {
 
   const membersQuery = useQuery({
     queryKey: ['workspace-members', page, MEMBERS_PAGE_SIZE],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       workspaceApi.listMembers({
         page,
@@ -109,6 +110,7 @@ const MembersPageClient = () => {
         <WorkspaceMembersSettings
           rows={membersQuery.data?.data ?? []}
           meta={membersQuery.data?.meta}
+          page={page}
           isLoading={membersQuery.isLoading}
           processingRowId={processingRowId}
           onRevoke={openDeleteDialog}

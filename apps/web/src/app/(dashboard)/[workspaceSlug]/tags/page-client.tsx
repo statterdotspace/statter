@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/features/tag';
 import { useTags } from '@/entities/tag';
 import { Button } from '@statter/ui/components/button';
+import { ListFooterBar } from '@/shared/ui/list-footer-bar';
 import {
   PageContainer,
   PageContent,
@@ -21,12 +22,25 @@ import {
 } from '@/shared/ui/page-wrapper';
 import { TagList } from '@/widgets/tags';
 
+const PER_PAGE = 25;
+
 const TagsPageClient = () => {
   const params = useParams<{ workspaceSlug: string }>();
   const tagsQuery = useTags();
   const [createOpen, setCreateOpen] = useState(false);
   const editTag = useEditTag();
   const deleteTag = useDeleteTag();
+  const [page, setPage] = useState(1);
+
+  const tags = tagsQuery.data ?? [];
+  const totalPages = Math.max(1, Math.ceil(tags.length / PER_PAGE));
+  const pageTags = tags.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
+  useEffect(() => {
+    if (page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [page, totalPages]);
 
   return (
     <PageContainer>
@@ -44,12 +58,24 @@ const TagsPageClient = () => {
         </PageDescription>
 
         <TagList
-          tags={tagsQuery.data ?? []}
+          tags={pageTags}
           isLoading={tagsQuery.isLoading}
           workspaceSlug={params.workspaceSlug}
           onEdit={editTag.openForEdit}
           onDelete={deleteTag.openForDelete}
         />
+
+        {tags.length > 0 ? (
+          <ListFooterBar
+            selectedCount={0}
+            itemLabel="tags"
+            page={page}
+            perPage={PER_PAGE}
+            total={tags.length}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
+        ) : null}
       </PageContent>
 
       <CreateTagDialog open={createOpen} onOpenChange={setCreateOpen} />

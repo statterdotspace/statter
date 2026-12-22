@@ -136,7 +136,7 @@ const OnCallSchedulesCard = ({ hideTitle = false }: OnCallSchedulesCardProps = {
               key={schedule.id}
               id={alertingRowId('rotation', schedule.id)}
               className={cn(
-                'group flex items-start gap-3 rounded-2xl border border-border px-4 py-3 transition-all hover:border-border hover:bg-muted/50',
+                'group flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3 transition-all hover:border-border hover:bg-muted/50',
                 ALERTING_ROW_FOCUS_CLASS
               )}
             >
