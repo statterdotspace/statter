@@ -15,3 +15,4 @@ export * from './sql';
 export * from './deployment';
 export * from './secret-compare';
 export * from './email';
+export * from './worker-endpoints';

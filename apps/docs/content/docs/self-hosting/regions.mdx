@@ -54,6 +54,8 @@ A monitor with several regions (multi-region checks) is an Enterprise feature
    WORKER_ENDPOINTS=eu=http://worker:4100,us=http://203.0.113.10:4100
    ```
 
+   A malformed value stops the scheduler at start with an error naming the bad entry.
+
    ```bash
    docker compose -f infra/docker/docker-compose.selfhosted.yml up -d scheduler
    ```
