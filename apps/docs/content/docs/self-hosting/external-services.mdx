@@ -4,40 +4,25 @@ description: Use a managed or existing PostgreSQL and Redis instead of the bundl
 icon: Database
 ---
 
-By default Statter runs PostgreSQL and Redis in Docker, next to the other services. You can point
-it at your own instead: a managed service (Amazon RDS, Neon, Supabase, Upstash, ...) or a server
-you already run. Each one is independent: an external database with the bundled Redis works, and
-the other way round.
+By default PostgreSQL and Redis run as containers next to the other services. You can use your
+own instead: a managed service such as Amazon RDS, Neon, Supabase or Upstash, or a server you
+already run. The two are independent; an external database with the bundled Redis works, and the
+other way round.
 
-## How it is configured
+| Variable           | Bundled (default)          | External                                      |
+| ------------------ | -------------------------- | --------------------------------------------- |
+| `DATABASE_URL`     | empty                      | `postgres://user:password@host:5432/db?...`   |
+| `REDIS_URL`        | empty                      | `redis://:password@host:6379` or `rediss://…` |
+| `COMPOSE_PROFILES` | `bundled-db,bundled-redis` | Without the profile of the external service   |
+| `STATTER_CA_FILE`  | empty                      | Host path of a PEM bundle, for a private CA   |
 
-Two settings in `.env`, plus the compose profiles that start the bundled containers:
+The installer and `statter configure` keep `COMPOSE_PROFILES` in step with the URLs. If you edit
+`.env` by hand, keep `bundled-db` while `DATABASE_URL` is empty, and drop it once it is set.
 
-| Variable           | Bundled (default)            | External                                         |
-| ------------------ | ---------------------------- | ------------------------------------------------ |
-| `DATABASE_URL`     | empty                        | `postgres://user:password@host:5432/db?...`       |
-| `REDIS_URL`        | empty                        | `redis://:password@host:6379` or `rediss://...`   |
-| `COMPOSE_PROFILES` | `bundled-db,bundled-redis`   | without the profile of the external one (may be empty) |
-| `STATTER_CA_FILE`  | empty                        | Host path of a PEM bundle, only for a private CA  |
+## Connect during installation
 
-With `DATABASE_URL` empty the API and scheduler connect to the bundled `database` service with
-`POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB`; with `REDIS_URL` empty the API uses the
-bundled `redis` service with `REDIS_PASSWORD`. Those four variables are only used by the bundled
-services, and the installer does not write them for an external one.
-
-<Callout type="warn">
-  Keep `COMPOSE_PROFILES` in step with the URLs. `bundled-db` must be listed while `DATABASE_URL`
-  is empty (otherwise the API cannot resolve `database`), and should be dropped once it is set
-  (otherwise an unused Postgres keeps running). Compose reads `COMPOSE_PROFILES` from `.env`, so
-  `docker compose up`, `ps`, `logs` and `statter upgrade` all follow it. Docker Compose 2.20.2 or
-  newer is needed (the API's dependency on the bundled services is optional).
-</Callout>
-
-## With the installer
-
-Pick **Advanced → Database & cache** on the installer screens and paste the URLs; Enter keeps the
-bundled service. Without the screens, pass the URLs in the environment. They hold passwords, so the
-installer never accepts them as arguments (those show up in the process list):
+In the installer, choose **Advanced → Database & cache** and paste the URLs. Without the screens,
+pass them as environment variables; the installer never accepts them as arguments:
 
 ```bash
 export STATTER_DATABASE_URL='postgres://statter:s%40cret@db.example.com:5432/statter?sslmode=verify-full'
@@ -46,42 +31,75 @@ curl -sSLo install.sh https://statter.space/install.sh
 sudo --preserve-env=STATTER_DATABASE_URL,STATTER_REDIS_URL bash install.sh --yes --admin-email you@example.com
 ```
 
-The installer checks each URL before it writes anything, writes `DATABASE_URL`, `REDIS_URL` and
-`COMPOSE_PROFILES` into `.env` (mode `600`), and tries a TCP connection to each server from a
-throwaway container. An unreachable server is a warning, not a stop: a firewall rule may still be
-on its way. The URLs never appear in the installer's output or log; `statter status` shows the
-host and port only.
+The installer validates each URL before it writes anything and tries to reach each server. An
+unreachable server is a warning, not an error, in case a firewall rule is still on its way. The
+URLs never appear in the output; `statter status` shows only the host and port.
 
-## URL rules
+## Move an existing instance
 
-- **Scheme:** `postgres://` or `postgresql://`; `redis://` or `rediss://` (TLS).
-- **Not `localhost` or `127.0.0.1`.** Inside a container that is the container itself. Use the
-  server's address; for a server on the Docker host use `host.docker.internal` (the compose file
-  maps it on Linux too) and make the server listen on an address containers can reach, not only
-  on `127.0.0.1`.
-- **Percent-encode special characters** of the user name and password: `@` → `%40`, `:` → `%3A`,
-  `/` → `%2F`, `?` → `%3F`, `#` → `%23`, `%` → `%25`, space → `%20`, `$` → `%24`. A URL where it is
-  unclear where the password ends is refused, not guessed. Most providers already give an encoded
-  URL.
-- PostgreSQL needs a password and the database name at the end. The port defaults to 5432 / 6379.
+`statter configure` switches the connection but does not copy data. Copy it first:
+
+1. Back up the current database:
+
+   ```bash
+   statter backup
+   ```
+
+2. Restore the dump into the new server. `statter backup` writes `database.dump` into
+   `backups/statter-<date>/`:
+
+   ```bash
+   pg_restore --no-owner -d "$NEW_DATABASE_URL" /opt/statter/backups/statter-<date>/database.dump
+   ```
+
+3. Switch Statter to the new server, on the **Database & cache** screen of `statter configure`, or:
+
+   ```bash
+   sudo --preserve-env=STATTER_DATABASE_URL statter configure --yes
+   ```
+
+   This sets `DATABASE_URL` and `COMPOSE_PROFILES` and restarts the API and scheduler.
+4. When everything works, stop the old `database` container. Remove its volume much later.
+
+`statter configure --yes --bundled-database` switches back, and it does not copy data either.
+
+## Write the URL
+
+- **Scheme:** `postgres://` or `postgresql://`; `redis://`, or `rediss://` for TLS.
+- **No `localhost` or `127.0.0.1`.** Inside a container that is the container itself. For a server
+  on the Docker host, use `host.docker.internal`, and make that server listen on an address
+  containers can reach.
+- **PostgreSQL** needs a password and the database name at the end. Ports default to 5432 and 6379.
+- **Percent-encode** special characters in the user name and password. Most providers already give
+  an encoded URL. A URL where it is unclear where the password ends is refused.
+
+| Character | Write   |
+| --------- | ------- |
+| `@`       | `%40`   |
+| `:`       | `%3A`   |
+| `/`       | `%2F`   |
+| `?`       | `%3F`   |
+| `#`       | `%23`   |
+| `%`       | `%25`   |
+| `$`       | `%24`   |
+| space     | `%20`   |
 
 ## TLS
 
 Managed databases almost always require TLS.
 
-**PostgreSQL.** Add `sslmode` to the URL. `verify-full` encrypts and checks the certificate and the
-host name against the public CAs (Node.js's list). `require` and `verify-ca` behave the same in
-Statter (the `pg` driver treats them as `verify-full`). `no-verify` encrypts without checking the
-certificate; the installer warns about it, and it is open to a man in the middle.
+**PostgreSQL.** Add `sslmode` to the URL. `verify-full` encrypts and checks the certificate and
+hostname against the public CAs. `require` and `verify-ca` behave the same as `verify-full` in
+Statter. `no-verify` encrypts without checking the certificate, which leaves the connection open to
+a man-in-the-middle; the installer warns about it.
 
 **Redis.** Use `rediss://`. The certificate is checked.
 
-**A private CA** (Amazon RDS, a self-signed server): download the CA bundle to the host and set
-`STATTER_CA_FILE` to its absolute path, e.g. `STATTER_CA_FILE=/opt/statter/rds-global-bundle.pem`.
-It is mounted read-only into the API and scheduler and added to the trusted CAs
-(`NODE_EXTRA_CA_CERTS`) for both PostgreSQL and Redis. Then `sslmode=verify-full` works.
+**Private CA** (Amazon RDS, a self-signed server). Download the CA bundle to the host and set
+`STATTER_CA_FILE` to its absolute path, for example `/opt/statter/global-bundle.pem`. The API and
+scheduler then trust it for both PostgreSQL and Redis, and `sslmode=verify-full` works.
 
-## Examples
+## Provider examples
 
 ```bash
 # Amazon RDS (CA bundle: https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem)
@@ -91,7 +109,7 @@ STATTER_CA_FILE=/opt/statter/global-bundle.pem
 # Neon
 DATABASE_URL=postgresql://statter:PASSWORD@ep-cool-name-123456.eu-central-1.aws.neon.tech/statter?sslmode=verify-full
 
-# Supabase (session pooler, port 5432; not the transaction pooler on 6543)
+# Supabase: the session pooler on port 5432, not the transaction pooler on 6543
 DATABASE_URL=postgresql://postgres.abcdefgh:PASSWORD@aws-0-eu-central-1.pooler.supabase.com:5432/postgres?sslmode=verify-full
 
 # Upstash
@@ -105,60 +123,38 @@ DATABASE_URL=postgres://statter:PASSWORD@host.docker.internal:5432/statter
 
 **PostgreSQL**
 
-- PostgreSQL 17 is the bundled and tested version; older major versions are not tested.
-- An empty database and a user that owns it: the API runs the migrations on every start
-  (`CREATE TABLE`, `CREATE INDEX`, `CREATE TYPE`, `ALTER TABLE`). On connecting, TypeORM also runs
-  `CREATE EXTENSION IF NOT EXISTS "uuid-ossp"` (the tables use `uuid_generate_v4()`); where the
-  user cannot create extensions, create it once as an administrator.
+- Version 17 is bundled and tested. Older major versions are not tested.
+- An empty database and a user that owns it. The API runs migrations on every start and needs to
+  create tables, indexes and types.
+- The `uuid-ossp` extension. The API creates it if missing; if the user is not allowed to, create
+  it once as an administrator.
 - A session-mode connection. Transaction poolers (PgBouncer in transaction mode, Supabase on port
   6543) break migrations and prepared statements.
 
 **Redis**
 
-- Redis 6.2 or newer (for `GETDEL`), or a compatible service (Valkey, Upstash, ElastiCache). Statter only uses plain
-  keys with expiry and sets (`GET`, `SET … PX NX`, `INCR`, `PEXPIRE`, `GETDEL`, `SADD`, …): no
-  pub/sub, streams, Lua scripts or keyspace notifications, so `notify-keyspace-events` is not
-  needed. Keys are prefixed with `statter:`.
-- What it holds is short-lived (login codes, rate limits, OAuth state). Losing it signs nobody out
-  of the database, but pending codes have to be requested again.
-
-## When the connection fails
-
-The API retries the database connection for about half a minute and then exits; Docker restarts
-it. The installer then shows the last lines of the API log, with passwords masked. Typical
-messages:
-
-| Message in `docker compose logs api` | Cause |
-| ------------------------------------ | ----- |
-| `getaddrinfo ENOTFOUND <host>` | Wrong host name, or `bundled-db` is missing from `COMPOSE_PROFILES` while `DATABASE_URL` is empty |
-| `connect ECONNREFUSED` / `ETIMEDOUT` | Nothing listens there, or a firewall / security group blocks the server |
-| `password authentication failed` | Wrong user or password (check the percent-encoding) |
-| `self-signed certificate` / `unable to verify the first certificate` | A private CA: set `STATTER_CA_FILE` |
-| `no pg_hba.conf entry ... no encryption` | The server requires TLS: add `?sslmode=verify-full` |
-| `permission denied for schema public` / `to create extension` | The user may not create tables or the extension (see Requirements) |
+- Redis 6.2 or newer, or a compatible service such as Valkey, Upstash or ElastiCache. Statter uses
+  plain keys with expiry and sets, prefixed with `statter:`. It needs no pub/sub, streams, Lua
+  scripts or keyspace notifications.
+- Redis holds only short-lived data. Losing it signs nobody out; pending one-time codes have to be
+  requested again.
 
 ## Backups
 
-<Callout type="warn">
-  `statter upgrade` dumps the bundled database before it upgrades. It does **not** dump an external
-  one: use your provider's snapshots or point-in-time recovery, or run `pg_dump` yourself before
-  an upgrade (new releases may run migrations). On a terminal the upgrade asks whether you have a
-  recent backup. Keep `.env` with your backups: `MONITOR_SECRETS_KEY` and
-  `INTEGRATION_SECRETS_KEYS` are needed to read the data.
-</Callout>
-
-`statter backup` dumps an external database too, from a throwaway client container of the server's
-major version, with TLS as the api uses it; `statter restore` loads such a dump back. See
+`statter backup` and `statter restore` work with an external database too. `statter upgrade`
+does not dump an external database, so take a snapshot with your provider before you upgrade. See
 [Backups and operations](/docs/self-hosting/backups#external-database).
 
-## Switching an existing instance
+## Troubleshooting
 
-1. Dump the bundled database: `statter upgrade` does it, or
-   `docker compose exec -T database sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > statter.dump`.
-2. Restore it into the new server: `pg_restore --no-owner -d "$URL" statter.dump`.
-3. `statter configure` → **Database & cache** → External, or without questions
-   `sudo --preserve-env=STATTER_DATABASE_URL statter configure --yes`. It sets `DATABASE_URL` and
-   `COMPOSE_PROFILES` together and restarts the API and scheduler. It does **not** copy data, which is
-   why steps 1 and 2 come first; going back (`statter configure --yes --bundled-database`) does not
-   copy it either.
-4. When everything works, remove the old container and, much later, its volume.
+The API retries the database connection for about half a minute, then exits, and Docker restarts
+it. Read the reason with `statter logs api`:
+
+| Message                                                    | Cause                                                              |
+| ---------------------------------------------------------- | ------------------------------------------------------------------ |
+| `getaddrinfo ENOTFOUND <host>`                             | Wrong hostname, or `bundled-db` is missing from `COMPOSE_PROFILES` while `DATABASE_URL` is empty |
+| `connect ECONNREFUSED` or `ETIMEDOUT`                      | Nothing listens there, or a firewall or security group blocks it    |
+| `password authentication failed`                           | Wrong user or password. Check the percent-encoding                 |
+| `self-signed certificate`, `unable to verify the first certificate` | A private CA: set `STATTER_CA_FILE`                       |
+| `no pg_hba.conf entry ... no encryption`                   | The server requires TLS: add `?sslmode=verify-full`                |
+| `permission denied for schema public`, `to create extension` | The user cannot create tables or the extension. See [Requirements](#requirements) |

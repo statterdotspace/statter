@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { EnumUserRole } from '@statter/database';
 import { resetDeploymentModeForTests } from '@statter/utils';
@@ -68,11 +69,24 @@ describe('InstanceBootstrapTask', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it('skips when the credentials are incomplete', async () => {
+  it('skips and warns when the credentials are incomplete and no user exists', async () => {
     setMode('self-hosted');
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
     const { task, create } = build({ 'deployment.bootstrapAdminEmail': 'admin@example.com' });
     await task.onApplicationBootstrap();
     expect(create).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('must both be set'));
+    warn.mockRestore();
+  });
+
+  it('stays quiet about a lone email once a user exists', async () => {
+    setMode('self-hosted');
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
+    const { task, create } = build({ 'deployment.bootstrapAdminEmail': 'admin@example.com' }, 1);
+    await task.onApplicationBootstrap();
+    expect(create).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('rejects a short password without echoing it', async () => {
