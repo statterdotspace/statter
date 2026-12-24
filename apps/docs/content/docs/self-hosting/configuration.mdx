@@ -1,235 +1,247 @@
 ---
 title: Configuration
-description: Every environment variable of the self-hosted stack.
+description: Change the settings of a self-hosted instance, and every environment variable.
 icon: Settings
 ---
 
-All settings live in `.env`, next to the compose file (`/opt/statter/.env`, or `infra/docker/.env`
-in a clone). The template with comments is `.env.selfhosted.example`; the installer (or
-`scripts/selfhosted-init.sh`) fills in the secrets for you.
+Every setting lives in `.env` next to the compose file: `/opt/statter/.env`, or
+`infra/docker/.env` in a clone. The installer generates it from `.env.selfhosted.example`, which
+documents each variable.
 
-## Changing settings later: `statter configure`
+Change settings with the `statter` command rather than by hand. It saves a copy of `.env` first,
+has the API validate the change, rolls back what the API rejects and restarts only the services
+that read the changed keys.
 
-The settings of the installer's **Advanced** screens (reverse proxy, ports, file storage, workers,
-database and Redis) are changed with one command that walks the same screens again:
+| To change                                                    | Use                                                              |
+| ------------------------------------------------------------ | ---------------------------------------------------------------- |
+| Reverse proxy, ports, storage, workers, database and Redis   | [`statter configure`](#change-settings-with-statter-configure)   |
+| Domain                                                       | [`statter domain set`](/docs/self-hosting/reverse-proxy#change-the-domain) |
+| File storage only                                            | [`statter storage set`](/docs/self-hosting/storage)              |
+| License                                                      | [`statter license activate`](/docs/self-hosting/licensing#activate-a-license) |
+| Any other variable                                           | [`statter config set`](#change-any-variable-with-statter-config) |
+| Mail, Google and GitHub sign-in, open registration           | [Settings → Instance](#settings-in-the-dashboard) in the dashboard |
+| Version                                                      | [`statter upgrade`](/docs/self-hosting/upgrade)                  |
 
-```bash
-statter configure                  # or: sudo bash /opt/statter/install.sh configure
-```
+## Change settings with `statter configure`
 
-Each group first shows what is set now ("Reverse proxy: behind yours (https://statter.example.com),
-trusted 172.16.0.0/12, hops 1") and asks **Change this?**; Enter means No. Inside a group every field
-offers the current value, so Enter keeps it. Secrets (the S3 secret key, the passwords in
-`DATABASE_URL` / `REDIS_URL`) are never shown: Enter keeps them, typing replaces them, and turning
-storage off or going back to the bundled database clears them. Related keys change together: behind
-your own proxy that is `PROXY_MODE`, `APP_SCHEME`, `TRUSTED_PROXIES`, `TRUST_PROXY_HOPS`,
-`HTTP_PORT` and `PUBLIC_PORT`; for the database `DATABASE_URL` and `COMPOSE_PROFILES`.
-
-Before anything is written you see the changes (was → new, secrets as `••• (changed)`) and the
-services that restart, and confirm (No by default). Then `.env` is saved as `.env.bak.<date>`,
-rewritten (mode `600`), only the affected services are restarted and the command waits until the
-stack is healthy. If a service does not come up, its last log lines are shown and `.env` stays as
-written: the message names the backup and the command to go back, for example
+`statter configure` walks the installer's Advanced groups again, with your current values as
+defaults:
 
 ```bash
-cp -p /opt/statter/.env.bak.20260101-120000 /opt/statter/.env && cd /opt/statter && docker compose up -d --no-build worker scheduler
+statter configure
 ```
 
-Without a terminal, or with `--yes`, only what you pass changes, with the installer's flags and
-variables: `--behind-proxy`, `--trusted-proxies`, `--proxy-hops`, `--public-scheme`,
-`--bind-address`, `--http-port`, `--https-port`, `--worker-region`, `--worker-concurrency`,
-`--allow-private-targets`, `--s3-*`, `STATTER_DATABASE_URL`, `STATTER_REDIS_URL`,
-`STATTER_S3_SECRET_KEY`, plus `--direct` (no proxy of your own any more), `--no-private-targets`,
-`--no-storage`, `--bundled-database` and `--bundled-redis`. `--dry-run` only prints the changes.
+Each group shows what is set now and asks **Change this?** (Enter means No). Inside a group, Enter
+keeps a field's current value. Secrets are never shown: Enter keeps them, and typing replaces them.
+
+Before anything is written, you see each change (old and new value, secrets hidden) and the
+services that will restart, and you confirm. `configure` then saves `.env` as `.env.bak.<date>`,
+restarts the affected services and waits until the stack is healthy. If a service does not come up,
+it shows that service's last log lines and the command that restores the backup.
+
+It asks for an extra confirmation before risky changes: a new public address, other ports,
+leaving your own reverse proxy, a `/0` range in the trusted proxies, and moving the database or
+Redis.
+
+<Callout type="warn">
+  Moving between the bundled and an external PostgreSQL, in either direction, does not copy any
+  data. The API starts on whatever the new database holds, even if it is empty.
+  [Copy the data first](/docs/self-hosting/external-services#move-an-existing-instance).
+</Callout>
+
+### Without questions
+
+When you pass options, `configure` skips the screens and changes only those settings. It still
+asks you to confirm on a terminal; `--yes` confirms for you. `configure` takes the
+installer's flags for the Advanced settings (`--behind-proxy`, `--trusted-proxies`,
+`--proxy-hops`, `--public-scheme`, `--allow-any-proxy`, `--bind-address`, `--http-port`,
+`--https-port`, `--worker-region`, `--worker-concurrency`, `--allow-private-targets` and the
+`--s3-*` flags), described in [Installation](/docs/self-hosting/installation#install-without-questions),
+and the `STATTER_DATABASE_URL`, `STATTER_REDIS_URL` and `STATTER_S3_SECRET_KEY` variables. These
+flags undo a setting:
+
+| Flag                   | What it does                                               |
+| ---------------------- | ---------------------------------------------------------- |
+| `--direct`             | Stops using your own reverse proxy; Caddy faces the internet |
+| `--no-private-targets` | Blocks monitors from private addresses again               |
+| `--no-storage`         | Turns file uploads off and clears the bucket keys          |
+| `--bundled-database`   | Goes back to the bundled PostgreSQL                        |
+| `--bundled-redis`      | Goes back to the bundled Redis                             |
 
 ```bash
 statter configure --yes --worker-concurrency 20
-statter configure --yes --behind-proxy --trusted-proxies 172.16.0.0/12 --bind-address 127.0.0.1
-sudo --preserve-env=STATTER_DATABASE_URL statter configure --yes   # data is NOT copied, see below
+statter configure --dry-run --no-storage      # show the change, write nothing
 ```
 
-<Callout type="warn">
-  Moving between the bundled and an external PostgreSQL (either way) does **not** copy any data:
-  the API starts on whatever the new database holds, an empty one included. Copy it first with
-  `pg_dump` / `pg_restore` ([Switching an existing instance](/docs/self-hosting/external-services#switching-an-existing-instance)).
-  `configure` asks for an explicit Yes (without a terminal: `--yes`), as it does for a new public
-  address, other ports, leaving your reverse proxy and `0.0.0.0/0` in `TRUSTED_PROXIES`
-  (`--allow-any-proxy`). Letting monitors reach private networks has its own SSRF warning.
-</Callout>
-
-Not part of `configure`: the domain (`statter domain set <host> --check-dns`), the version
-(`statter upgrade`), the generated secrets and the first administrator. `statter status` shows the
-result.
-
-## Change settings with `statter config`
+## Change any variable with `statter config`
 
 ```bash
-statter config list                       # KEY=VALUE, secrets shown as ********
+statter config list                           # every KEY=VALUE, secrets masked
 statter config get APP_DOMAIN
-statter config set WORKER_CONCURRENCY=20 WORKER_ALLOW_PRIVATE_TARGETS=true
+statter config set WORKER_CONCURRENCY 20
 printf '%s\n' "$TOKEN" | statter config set --stdin LICENSE_KEY
-statter config unset LICENSE_KEY
+statter config unset CADDY_ACCESS_LOG         # back to the default
 ```
 
-A change makes a copy `.env.bak.<date>` (mode `600`, the last 10 are kept), is written atomically,
-is checked by the API's start-up rules (a rejected change is rolled back and the problems are
-listed) and then restarts only the services that read the key: for example `AWS_*` restarts the
-API, a domain change restarts the proxy, API, web and status, `WORKER_*` the worker and scheduler.
-`--no-restart` prints the command instead; `--dry-run` shows the change and touches nothing.
+`set` also takes `KEY=VALUE` pairs, several at once. The restart depends on the key: for example
+`AWS_*` restarts the API, `APP_*` restarts the proxy, API, web and status, and `WORKER_*` restarts
+the worker and scheduler.
 
-A key that neither the template nor the compose file mentions is refused with a
-"Did you mean …" hint (`--allow-unknown` overrides). Some keys are protected:
+| Option            | What it does                                                               |
+| ----------------- | -------------------------------------------------------------------------- |
+| `--stdin`         | `set`: reads the value from the first line of stdin, keeping it out of the process list |
+| `--reveal`        | `get`: shows a secret                                                      |
+| `--allow-unknown` | Accepts a key that neither the template nor the compose file mentions      |
+| `--force`         | Allows changing `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` and `REDIS_PASSWORD` |
+| `--yes`           | Confirms changing `JWT_SECRET`, `INTERNAL_API_KEY`, `MONITOR_SECRETS_KEY` or `INTEGRATION_SECRETS_KEYS` |
 
-- `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `REDIS_PASSWORD` are only read when the
-  volume is first created; changing them later locks the stack out of its data, so they need `--force`.
-- `JWT_SECRET`, `INTERNAL_API_KEY`, `MONITOR_SECRETS_KEY` and `INTEGRATION_SECRETS_KEYS` need
-  confirmation (`--yes`): sessions end, and data sealed with a replaced key becomes unreadable.
+The bundled database and Redis read their passwords only when their volume is first created, so
+changing them later locks the stack out of its data. Replacing a secret signs everyone out, and
+data sealed with a replaced key can no longer be read.
 
-Prefer the dedicated commands for what they cover: `statter configure`, `statter domain set`,
-`statter storage set`, `statter license activate`.
+### Edit `.env` by hand
 
-Mail, "Sign in with Google/GitHub" and open registration are **not** `.env` settings:
-they are stored in the database and edited in the dashboard under **Settings → Instance**
-(see [Email](/docs/self-hosting/email)).
+If you edit `.env` yourself, apply it with `statter restart`, or with
+`docker compose -f infra/docker/docker-compose.selfhosted.yml up -d` in a clone.
 
-Editing `.env` by hand works too. Then apply it with
-`docker compose -f infra/docker/docker-compose.selfhosted.yml up -d`.
+## Settings in the dashboard
 
-## Startup checks
+Mail, "Sign in with Google/GitHub" and open registration are stored in the database, not in `.env`.
+An administrator edits them in **Settings → Instance**. See [Email](/docs/self-hosting/email) for
+mail. The OAuth callback URL, `<app URL>/api/auth/<provider>/callback`, is shown on that page.
 
-With `DEPLOYMENT_MODE=self-hosted` the API refuses to start, and says why, when a secret is
-missing, a placeholder (anything containing `change-me`, or `secret`, `password`, …), too short
-or malformed. The scheduler and worker run the same check for `INTERNAL_API_KEY`. The error names
+## Ports
+
+Without a domain, Statter listens on port 7828 (the letters "STAT" on a phone keypad) and reserves
+7829 for HTTPS, so it does not collide with a web server on 80 and 443. With a domain, it uses 80
+and 443, because Let's Encrypt validates certificates over them.
+
+To use another port without a domain:
+
+```bash
+statter configure --yes --http-port 9100 --https-port 9101
+```
+
+This restarts `caddy`, `api`, `web` and `status`. `statter domain set <host>` on a quick-start
+instance moves it to ports 80 and 443. Prebuilt images need no rebuild for a port change; if you
+built the images yourself, rebuild `web` to update its page metadata.
+
+## Variable reference
+
+### Secrets
+
+The API refuses to start when a secret is missing, still a placeholder (such as `change-me`), too
+short or malformed. The scheduler and worker check `INTERNAL_API_KEY` the same way. The error names
 the variable, never its value.
 
-| Variable                   | Rule                                                           |
-| -------------------------- | -------------------------------------------------------------- |
-| `JWT_SECRET`               | At least 32 characters                                         |
-| `INTERNAL_API_KEY`         | At least 32 characters, identical on api, scheduler and worker |
-| `MONITOR_SECRETS_KEY`      | 32 random bytes, base64 (`openssl rand -base64 32`)            |
-| `INTEGRATION_SECRETS_KEYS` | `kid:base64key` entries, comma-separated; every key is 32 bytes, base64 |
-
-## Addresses and proxy
-
-| Variable          | Required | Default            | Description                                                              |
-| ----------------- | -------- | ------------------ | ------------------------------------------------------------------------ |
-| `APP_SCHEME`      | No       | `http`             | The scheme browsers use. `http` for plain HTTP, `https` for automatic certificates, or, with `PROXY_MODE=behind`, for TLS at your own proxy |
-| `APP_DOMAIN`      | No       | `localhost`        | Hostname of the dashboard and API. Hostname only, no scheme or port       |
-| `STATUS_DOMAIN`   | No       | `status.localhost` | Hostname of the shared status page host; also the CNAME target for custom domains |
-| `HTTP_PORT`       | No       | `7828` without a domain, `80` with one | Host port mapped to the proxy's port 80. The installer writes the value for the mode |
-| `HTTPS_PORT`      | No       | `7829` without a domain, `443` with one | Host port mapped to the proxy's port 443 |
-| `PUBLIC_PORT`     | No       | `7828` without a domain, empty with one | Port appended to public URLs. Must match `HTTP_PORT` (`https`: `HTTPS_PORT`) whenever it is not 80/443. Behind your own proxy: the port that proxy serves on, normally empty |
-| `PROXY_MODE`      | No       | `direct`           | `direct`: Caddy faces the internet. `behind`: [your own reverse proxy](/docs/self-hosting/reverse-proxy#behind-your-own-reverse-proxy) terminates TLS and forwards plain HTTP to Caddy, which issues no certificates |
-| `TRUSTED_PROXIES` | With `behind` | empty         | Addresses / CIDRs of your proxy as Caddy sees them, space-separated (`172.18.0.1/32 10.0.0.0/8`), or `private_ranges`. Only these may set `X-Forwarded-For/-Proto/-Host`. Never `0.0.0.0/0`: then any client can forge its IP |
-| `TRUST_PROXY_HOPS`| No       | `1`                | Proxies in front of the API: Caddy plus yours (one proxy of your own = `2`). 0–10; the API refuses to start otherwise |
-| `BIND_ADDRESS`    | No       | empty = every interface | Address the proxy's ports are published on. `127.0.0.1` when your own proxy runs on the same machine |
-| `CADDY_ACCESS_LOG`| No       | `discard`          | `stdout` logs every request in `docker compose logs caddy`, with `client_ip` |
-
-The installer and `scripts/selfhosted-init.sh` always write these three; the compose file's own
-fallback (80/443) only applies to a `.env` that omits them. `--http-port <n>` sets `HTTP_PORT` and
-`PUBLIC_PORT` to `n` and `HTTPS_PORT` to `n+1`, unless `--https-port <m>` picks it.
-`--behind-proxy` writes `PROXY_MODE=behind`, the trust settings and an empty `PUBLIC_PORT` (see
-[Installation](/docs/self-hosting/installation)).
-
-## Secrets and database
-
-| Variable                   | Required | Default   | Description                                                      |
-| -------------------------- | -------- | --------- | ---------------------------------------------------------------- |
-| `JWT_SECRET`               | Yes      | —         | Signs session tokens                                             |
-| `INTERNAL_API_KEY`         | Yes      | —         | Authenticates scheduler → worker, worker → API and the proxy's certificate check |
-| `MONITOR_SECRETS_KEY`      | Yes      | —         | Encrypts database monitor passwords and the stored license key   |
-| `INTEGRATION_SECRETS_KEYS` | Yes      | —         | Encrypts issue tracker tokens, webhook secrets and the instance settings secrets (mail, OAuth). The first entry seals; keep older keys listed until nothing sealed with them is left |
-
-## Database and Redis
-
-| Variable            | Required | Default                    | Description                                                      |
-| ------------------- | -------- | -------------------------- | ---------------------------------------------------------------- |
-| `COMPOSE_PROFILES`  | Yes      | `bundled-db,bundled-redis` | Which bundled services run. Drop a profile when its service is external |
-| `DATABASE_URL`      | No       | empty = bundled            | External PostgreSQL: `postgres://user:password@host:5432/db?sslmode=verify-full` |
-| `REDIS_URL`         | No       | empty = bundled            | External Redis: `redis://:password@host:6379`, `rediss://` for TLS |
-| `STATTER_CA_FILE`   | No       | empty                      | Host path of a PEM bundle for a private CA (e.g. Amazon RDS)    |
-| `POSTGRES_USER`     | Bundled  | `statter`                  | User of the bundled PostgreSQL                                   |
-| `POSTGRES_PASSWORD` | Bundled  | —                          | Password of the bundled PostgreSQL                               |
-| `POSTGRES_DB`       | Bundled  | `statter`                  | Database of the bundled PostgreSQL                               |
-| `REDIS_PASSWORD`    | Bundled  | —                          | Password of the bundled Redis                                    |
-
-See [External database and Redis](/docs/self-hosting/external-services).
+| Variable                   | Rule                                                        | What it does                                         |
+| -------------------------- | ----------------------------------------------------------- | ---------------------------------------------------- |
+| `JWT_SECRET`               | At least 32 characters                                      | Signs session tokens                                 |
+| `INTERNAL_API_KEY`         | At least 32 characters, the same on api, scheduler and workers | Authenticates scheduler → worker, worker → API and the proxy's certificate check |
+| `MONITOR_SECRETS_KEY`      | 32 random bytes, base64 (`openssl rand -base64 32`)         | Encrypts monitor passwords and the stored license key |
+| `INTEGRATION_SECRETS_KEYS` | `kid:base64key` entries, comma-separated; each key 32 bytes | Encrypts issue tracker tokens, webhook secrets and the mail and OAuth secrets of Settings → Instance |
 
 <Callout type="warn">
-  Back up `MONITOR_SECRETS_KEY` together with the database. Without it, stored monitor passwords
-  and the license key cannot be decrypted.
+  Back up `.env` together with the database. Without the same `MONITOR_SECRETS_KEY` and
+  `INTEGRATION_SECRETS_KEYS`, stored monitor passwords, integration tokens, the license and the
+  mail and sign-in secrets cannot be decrypted.
 </Callout>
 
-## Access
+To rotate the integration key, put a new entry first (`k2:…,k1:…`) and restart the API. The first
+entry seals new secrets; keep the old one listed until nothing sealed with it is left.
 
-| Variable                   | Required | Default | Description                                                              |
-| -------------------------- | -------- | ------- | ------------------------------------------------------------------------ |
-| `BOOTSTRAP_ADMIN_EMAIL`    | No       | empty   | Email of the administrator created on the first start of an empty database |
-| `BOOTSTRAP_ADMIN_PASSWORD` | No       | empty   | Its password, at least 12 characters. Both variables must be set         |
+### Addresses and proxy
 
-Open registration, mail and OAuth sign-in (Google, GitHub) are configured in **Settings → Instance**
-in the dashboard, not here. The provider callback URL is `<app URL>/api/auth/<provider>/callback`
-and is shown in the dashboard.
+| Variable           | Default                                 | What it does                                                         |
+| ------------------ | --------------------------------------- | -------------------------------------------------------------------- |
+| `APP_SCHEME`       | `http`                                  | The scheme browsers use. `https` turns on automatic certificates, or, with `PROXY_MODE=behind`, means TLS ends at your proxy |
+| `APP_DOMAIN`       | `localhost`                             | Hostname of the dashboard and API, without scheme or port            |
+| `STATUS_DOMAIN`    | `status.localhost`                      | Hostname of the status pages; also the CNAME target for custom domains |
+| `HTTP_PORT`        | `7828` without a domain, `80` with one  | Host port for Caddy's HTTP                                           |
+| `HTTPS_PORT`       | `7829` without a domain, `443` with one | Host port for Caddy's HTTPS                                          |
+| `PUBLIC_PORT`      | `7828` without a domain, empty with one | Port added to public URLs. Must match `HTTP_PORT` (or `HTTPS_PORT` with `https`) when that is not 80/443. Empty behind your own proxy |
+| `PROXY_MODE`       | `direct`                                | `direct`: Caddy faces the internet. `behind`: [your own proxy](/docs/self-hosting/reverse-proxy#run-behind-your-own-reverse-proxy) terminates TLS |
+| `TRUSTED_PROXIES`  | empty                                   | Your proxy's addresses or CIDRs, space-separated, or `private_ranges`. Required with `behind` |
+| `TRUST_PROXY_HOPS` | `1`                                     | Proxies in front of the API, Caddy included (0–10)                   |
+| `BIND_ADDRESS`     | every interface                         | Address Caddy's ports are published on                               |
+| `CADDY_ACCESS_LOG` | `discard`                               | `stdout` logs every request to `docker compose logs caddy`           |
 
-## Storage
+The installer writes the ports for you. The compose file's own fallback (80 and 443) applies only
+to a `.env` without them.
 
-| Variable                | Required | Default                | Description                                                         |
-| ----------------------- | -------- | ---------------------- | ------------------------------------------------------------------- |
-File uploads are optional and off by default. Prefer `statter storage set` over editing these by hand.
+### Database and Redis
 
-| Variable                | Required | Default                | Description                                                         |
-| ----------------------- | -------- | ---------------------- | ------------------------------------------------------------------- |
-| `AWS_S3_BUCKET`         | For uploads | empty               | Bucket name. Uploads are disabled without bucket and keys            |
-| `AWS_REGION`            | No       | `us-east-1`            | S3 region                                                           |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | For uploads | empty | Credentials of a key limited to the bucket                        |
-| `AWS_ENDPOINT`          | No       | empty                  | S3 API URL of a store that is not AWS S3. Empty = AWS S3             |
-| `AWS_PUBLIC_ENDPOINT`   | No       | empty                  | Address uploads are signed for (what browsers reach). Empty = the endpoint, or AWS S3     |
-| `AWS_PUBLIC_FILE_BASE_URL` | No    | empty                  | Base URL of file links when reads use another address than uploads (R2 custom domain, CloudFront). Empty = built from the endpoint |
-| `AWS_FORCE_PATH_STYLE`  | No       | `false`                | Bucket in the URL path instead of the host name. Most non-AWS stores need `true` |
+| Variable            | Default                    | What it does                                                         |
+| ------------------- | -------------------------- | -------------------------------------------------------------------- |
+| `COMPOSE_PROFILES`  | `bundled-db,bundled-redis` | Which bundled services run                                           |
+| `DATABASE_URL`      | empty (bundled)            | [External PostgreSQL](/docs/self-hosting/external-services)          |
+| `REDIS_URL`         | empty (bundled)            | External Redis                                                       |
+| `STATTER_CA_FILE`   | empty                      | Host path of a PEM bundle for a private CA                           |
+| `POSTGRES_USER`     | `statter`                  | User of the bundled PostgreSQL                                       |
+| `POSTGRES_PASSWORD` | generated                  | Password of the bundled PostgreSQL                                   |
+| `POSTGRES_DB`       | `statter`                  | Database of the bundled PostgreSQL                                   |
+| `REDIS_PASSWORD`    | generated                  | Password of the bundled Redis                                        |
 
-See [Storage](/docs/self-hosting/storage).
+### First administrator
 
-## Regions and checks
+| Variable                   | Default | What it does                                                          |
+| -------------------------- | ------- | --------------------------------------------------------------------- |
+| `BOOTSTRAP_ADMIN_EMAIL`    | empty   | Administrator created on the first start of an empty database         |
+| `BOOTSTRAP_ADMIN_PASSWORD` | empty   | Its password, at least 12 characters. Both variables must be set      |
 
-| Variable                       | Required | Default                   | Description                                                      |
-| ------------------------------ | -------- | ------------------------- | ---------------------------------------------------------------- |
-| `WORKER_REGION`                | No       | `eu`                      | Region of the bundled worker: `eu`, `ua`, `us` or `asia`         |
-| `WORKER_ENDPOINTS`             | No       | `<WORKER_REGION>=http://worker:4100` | `region=baseUrl` pairs, comma-separated, read by the scheduler |
-| `WORKER_CONCURRENCY`           | No       | `10`                      | Checks one worker runs in parallel (the installer accepts 1–200) |
-| `WORKER_ALLOW_PRIVATE_TARGETS` | No       | `false`                   | `true` lets monitors check private network addresses: your LAN, other containers, cloud metadata (`169.254.169.254`). Whoever can create a monitor can then probe that network (SSRF) |
+### File storage
 
-See [Regions](/docs/self-hosting/regions).
+Uploads are off until `AWS_S3_BUCKET` and the keys are set. Use
+[`statter storage set`](/docs/self-hosting/storage) instead of editing these.
 
-## Retention and license
+| Variable                                     | Default     | What it does                                                    |
+| -------------------------------------------- | ----------- | --------------------------------------------------------------- |
+| `AWS_S3_BUCKET`                              | empty       | Bucket name                                                     |
+| `AWS_REGION`                                 | `us-east-1` | Bucket region                                                   |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | empty       | A key limited to the bucket                                     |
+| `AWS_ENDPOINT`                               | empty       | S3 API URL of a store that is not AWS S3                        |
+| `AWS_PUBLIC_ENDPOINT`                        | empty       | Address uploads are signed for. Empty: the endpoint             |
+| `AWS_PUBLIC_FILE_BASE_URL`                   | empty       | Base URL of file links when reads use another address than uploads |
+| `AWS_FORCE_PATH_STYLE`                       | `false`     | Bucket in the URL path instead of the hostname                  |
 
-| Variable                 | Required | Default | Description                                                           |
-| ------------------------ | -------- | ------- | --------------------------------------------------------------------- |
-| `RETENTION_HISTORY_DAYS` | No       | `365`   | Enterprise only: days of history kept. Community is fixed at 30. Integer ≥ 1 |
-| `LICENSE_KEY`            | No       | empty   | Activates a license on the first start. Prefer Settings → License. See [Licensing](/docs/self-hosting/licensing) |
+### Regions and checks
 
-## Image selection
+| Variable                       | Default                              | What it does                                              |
+| ------------------------------ | ------------------------------------ | --------------------------------------------------------- |
+| `WORKER_REGION`                | `eu`                                 | Region of the bundled worker: `eu`, `ua`, `us` or `asia`  |
+| `WORKER_ENDPOINTS`             | `<WORKER_REGION>=http://worker:4100` | `region=baseUrl` pairs, comma-separated, for the scheduler |
+| `WORKER_CONCURRENCY`           | `10`                                 | Checks a worker runs at once                              |
+| `WORKER_ALLOW_PRIVATE_TARGETS` | `false`                              | Lets monitors reach private addresses. See [Regions](/docs/self-hosting/regions#monitor-private-networks) |
 
-| Variable               | Default                  | Description                                          |
-| ---------------------- | ------------------------ | ---------------------------------------------------- |
-| `STATTER_IMAGE_PREFIX` | `statter`                | Image name prefix: `<prefix>-api`, `<prefix>-web`, … |
-| `STATTER_VERSION`      | `local`                  | Image tag                                            |
+### Retention and license
 
-## Set by the compose file
+| Variable                 | Default | What it does                                                         |
+| ------------------------ | ------- | -------------------------------------------------------------------- |
+| `RETENTION_HISTORY_DAYS` | `365`   | Enterprise only: days of history to keep (an integer, at least 1). Community keeps 30 |
+| `LICENSE_KEY`            | empty   | Activates a license on start. See [Licensing](/docs/self-hosting/licensing#activate-a-license) |
 
-These are wired inside the compose file; you normally do not touch them. They matter when you run
-a service outside the compose stack.
+### Images
 
-| Variable                          | Service            | Value in the stack                    |
-| --------------------------------- | ------------------ | ------------------------------------- |
-| `DEPLOYMENT_MODE`                 | api, scheduler, worker, web | `self-hosted`                |
-| `FRONTEND_URL`                    | api                | Public app URL (CORS and links)       |
-| `DATABASE_URL`                    | api, scheduler     | `DATABASE_URL` from `.env`, or the bundled `database` service |
-| `REDIS_URL`                       | api                | `REDIS_URL` from `.env`, or the bundled `redis` service |
-| `NODE_EXTRA_CA_CERTS`             | api, scheduler     | `/etc/statter/ca.pem` when `STATTER_CA_FILE` is set |
-| `STATUS_PAGE_PUBLIC_BASE_URL`     | api                | Public status host URL                |
-| `STATUS_PAGE_EDGE_HOSTNAME`       | api                | `STATUS_DOMAIN`; shown to users as the CNAME target |
-| `INTEGRATION_WEBHOOK_BASE_URL`, `INTEGRATION_CALLBACK_BASE_URL` | api | Public app URL |
-| `WORKER_PORT`                     | worker             | `4100`                                |
-| `WORKER_API_BASE_URL`             | worker             | `http://api:4000/api`                 |
-| `INTERNAL_API_URL`                | web, status        | `http://api:4000/api` (server-side rendering) |
-| `NEXT_PUBLIC_API_URL`             | web, status (build)| `/api`                                |
+| Variable               | Default   | What it does                                        |
+| ---------------------- | --------- | --------------------------------------------------- |
+| `STATTER_IMAGE_PREFIX` | `statter` | Image name prefix: `<prefix>-api`, `<prefix>-web`, … |
+| `STATTER_VERSION`      | `local`   | Image tag. `statter upgrade` sets it                |
+
+### Set by the compose file
+
+You do not set these. They matter only if you run a service outside the compose stack.
+
+| Variable                                                        | Service                     | Value in the stack                                  |
+| --------------------------------------------------------------- | --------------------------- | --------------------------------------------------- |
+| `DEPLOYMENT_MODE`                                               | api, scheduler, worker, web | `self-hosted`                                       |
+| `FRONTEND_URL`                                                  | api                         | Public app URL (CORS and links)                     |
+| `DATABASE_URL`                                                  | api, scheduler              | `DATABASE_URL` from `.env`, or the bundled `database` |
+| `REDIS_URL`                                                     | api                         | `REDIS_URL` from `.env`, or the bundled `redis`     |
+| `NODE_EXTRA_CA_CERTS`                                           | api, scheduler              | `/etc/statter/ca.pem` when `STATTER_CA_FILE` is set |
+| `STATUS_PAGE_PUBLIC_BASE_URL`                                   | api                         | Public status host URL                              |
+| `STATUS_PAGE_EDGE_HOSTNAME`                                     | api                         | `STATUS_DOMAIN`, shown as the CNAME target          |
+| `INTEGRATION_WEBHOOK_BASE_URL`, `INTEGRATION_CALLBACK_BASE_URL` | api                         | Public app URL                                      |
+| `WORKER_PORT`                                                   | worker                      | `4100`                                              |
+| `WORKER_API_BASE_URL`                                           | worker                      | `http://api:4000/api`                               |
+| `INTERNAL_API_URL`                                              | web, status                 | `http://api:4000/api` (server-side rendering)       |
+| `NEXT_PUBLIC_API_URL`                                           | web, status (build)         | `/api`                                              |
