@@ -1,5 +1,5 @@
 import { Resend } from 'resend';
-import { safeErrorCode } from '../../../../cli/lib/safe-error-code';
+import { safeErrorCode } from '../../../lib/safe-error-code';
 import { ResendTransport } from './resend.transport';
 
 jest.mock('resend');

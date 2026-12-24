@@ -1,8 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { AuthController } from './auth.controller';
-import { GoogleOAuthStrategy } from './strategies/google.strategy';
-import { GithubOAuthStrategy } from './strategies/github.strategy';
 import { UsersModule } from '../users/users.module';
 import { JwtModule } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -18,7 +16,7 @@ import { RolesGuard } from './guards/roles.guard';
 import { WorkspaceModule } from '../workspace/workspace.module';
 import { VerificationCodeService } from './services/verification-code.service';
 import { AuthListener } from './listeners/auth.listener';
-import { oauthStrategyProvider } from './strategies/oauth-strategy.provider';
+import { OAuthStrategyRegistry } from './strategies/oauth-strategy.registry';
 import { InvitationsModule } from '../invitations/invitations.module';
 
 @Module({
@@ -45,8 +43,7 @@ import { InvitationsModule } from '../invitations/invitations.module';
     UserExistsGuard,
     RegistrationOpenGuard,
     RolesGuard,
-    oauthStrategyProvider(GoogleOAuthStrategy, 'google'),
-    oauthStrategyProvider(GithubOAuthStrategy, 'github'),
+    OAuthStrategyRegistry,
     VerificationCodeService,
     AuthListener,
     // GitlabOAuthStrategy

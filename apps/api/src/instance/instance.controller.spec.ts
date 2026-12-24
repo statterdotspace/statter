@@ -1,5 +1,7 @@
 import { LicenseFeature } from '@statter/utils';
 import { ConfigService } from '@nestjs/config';
+import { settingsFromConfig } from '../core/modules/instance-settings/lib/settings-from-config';
+import type { InstanceSettingsProvider } from '../core/modules/instance-settings/instance-settings.provider';
 import { setEditionState } from '../core/lib/edition-state';
 import { useDeploymentMode } from '../core/lib/test-mode';
 import { StorageService } from '../core/modules/storage/storage.service';
@@ -17,6 +19,7 @@ const controllerWith = (
   const countAll = jest.fn().mockResolvedValue(users);
   const controller = new InstanceController(
     configService,
+    { snapshot: () => settingsFromConfig(configService) } as unknown as InstanceSettingsProvider,
     { countAll } as unknown as UsersService,
     { isEnabled: uploads } as unknown as StorageService
   );

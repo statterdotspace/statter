@@ -51,6 +51,7 @@ import { VerificationCodeService } from './services/verification-code.service';
 import { OAuthProfile } from './types/oauth.types';
 import { UserNotExistsGuard } from './guards/user-not-exist.guard';
 import { UserNotVerifiedGuard } from './guards/user-not-verified.guard';
+import { InstanceSettingsProvider } from '../core/modules/instance-settings/instance-settings.provider';
 import { isMailConfigured } from '../core/modules/mailer/is-mail-configured';
 import { SWAGGER_TAGS } from '../core/swagger/swagger.tags';
 import { SuccessResponseDto } from '../core/swagger/success-response.dto';
@@ -69,6 +70,7 @@ export class AuthController {
     private readonly invitationsService: InvitationsService,
     private readonly verificationCodeService: VerificationCodeService,
     private readonly configService: ConfigService,
+    private readonly settings: InstanceSettingsProvider,
     private readonly eventEmitter: EventEmitter2
   ) {
     this.frontendUrl = this.configService.getOrThrow<string>('app.frontendUrl');
@@ -99,7 +101,7 @@ export class AuthController {
     // Self-hosted without outgoing mail cannot deliver a login code (the owner would read it from
     // the API log), so 2FA is skipped there and the password alone signs in. This lowers security
     // only for instances that have no mail configured; with mail, 2FA works as before.
-    const canDeliverCodes = isCloud() || isMailConfigured(this.configService);
+    const canDeliverCodes = isCloud() || isMailConfigured(this.settings.snapshot().mail);
     if (user.isTwoFactorEnabled && canDeliverCodes) {
       await this.eventEmitter.emitAsync(LOGIN_TWO_FACTOR_VERIFICATION_REQUIRED_EVENT, {
         identifier: user.email,
@@ -341,7 +343,7 @@ export class AuthController {
     const userCount = await this.usersService.countAll();
     return isRegistrationOpen({
       isCloud: false,
-      openByConfig: !!this.configService.get<boolean>('deployment.registrationOpen'),
+      openByConfig: this.settings.snapshot().registrationOpen,
       userCount,
       hasPendingInvite:
         userCount > 0 && (await this.invitationsService.existsPendingByEmail(email, new Date())),

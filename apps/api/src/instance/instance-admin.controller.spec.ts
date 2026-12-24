@@ -1,18 +1,19 @@
-import { ConfigService } from '@nestjs/config';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { EnumUserRole } from '@statter/database';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { ROLES_METADATA_KEY } from '../auth/constants/metadata.constants';
 import { VerificationCodeService } from '../auth/services/verification-code.service';
+import { fakeSettingsProvider } from '../core/modules/instance-settings/testing/fake-settings';
 import { SelfHostedOnlyGuard } from '../core/guards/self-hosted-only.guard';
 import { InstanceAdminController } from './instance-admin.controller';
 
 const build = (mailDriver: string) => {
   const entries = [{ email: 'a@example.com', code: '123456', expiresAt: new Date('2026-01-01') }];
   const listDisplayCodes = jest.fn().mockResolvedValue(entries);
-  const values: Record<string, unknown> = { 'mail.driver': mailDriver, 'mail.smtp.host': 'smtp.x' };
   const controller = new InstanceAdminController(
-    { get: (key: string) => values[key] } as unknown as ConfigService,
+    fakeSettingsProvider({
+      mail: { driver: mailDriver as 'smtp' | 'log', smtp: { host: 'smtp.x' } },
+    }).provider,
     { listDisplayCodes } as unknown as VerificationCodeService
   );
   return { controller, listDisplayCodes };

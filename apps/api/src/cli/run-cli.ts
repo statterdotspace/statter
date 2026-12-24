@@ -6,14 +6,11 @@ import {
   deactivateLicenseCommand,
   licenseStatusCommand,
 } from './commands/license.commands';
-import { mailStatusCommand, sendTestMailCommand } from './commands/mail.commands';
 import { validateEnvCommand } from './commands/validate-env.command';
-import { safeErrorCode } from './lib/safe-error-code';
+import { safeErrorCode } from '../core/lib/safe-error-code';
 
 const COMMANDS: Record<string, CliCommand> = {
   'validate-env': validateEnvCommand,
-  'send-test-mail': sendTestMailCommand,
-  'mail-status': mailStatusCommand,
   'reset-admin-password': resetAdminPasswordCommand,
   'list-admins': listAdminsCommand,
   'license-status': licenseStatusCommand,

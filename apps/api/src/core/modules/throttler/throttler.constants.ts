@@ -17,3 +17,18 @@ export const LICENSE_THROTTLE = {
 export const LICENSE_READ_THROTTLE = {
   default: { limit: 60, ttl: MINUTE_MS, getTracker: userTracker },
 };
+
+/** Instance settings changes (mail, OAuth, registration): tight, per user. */
+export const INSTANCE_SETTINGS_THROTTLE = {
+  default: { limit: 10, ttl: MINUTE_MS, getTracker: userTracker },
+};
+
+/** Reading the instance settings: looser, still per user. */
+export const INSTANCE_SETTINGS_READ_THROTTLE = {
+  default: { limit: 60, ttl: MINUTE_MS, getTracker: userTracker },
+};
+
+/** Test email: every call opens a connection to a configured host, so only a few per minute. */
+export const MAIL_TEST_THROTTLE = {
+  default: { limit: 3, ttl: MINUTE_MS, getTracker: userTracker },
+};

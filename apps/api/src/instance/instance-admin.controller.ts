@@ -1,5 +1,4 @@
 import { Controller, Get, UseGuards } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { ApiForbiddenResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import { EnumUserRole } from '@statter/database';
@@ -7,6 +6,7 @@ import { toDto } from '@statter/utils';
 import { Auth } from '../auth/decorators/auth.decorator';
 import { VerificationCodeService } from '../auth/services/verification-code.service';
 import { SelfHostedOnlyGuard } from '../core/guards/self-hosted-only.guard';
+import { InstanceSettingsProvider } from '../core/modules/instance-settings/instance-settings.provider';
 import { isMailConfigured } from '../core/modules/mailer/is-mail-configured';
 import { DEFAULT_THROTTLE } from '../core/modules/throttler/throttler.constants';
 import { ApiAuth } from '../core/swagger/swagger.decorators';
@@ -20,7 +20,7 @@ import { PendingVerificationResponseDto } from './dto/response/pending-verificat
 @Controller('instance')
 export class InstanceAdminController {
   constructor(
-    private readonly configService: ConfigService,
+    private readonly settings: InstanceSettingsProvider,
     private readonly verificationCodeService: VerificationCodeService
   ) {}
 
@@ -34,7 +34,7 @@ export class InstanceAdminController {
   @ApiOkResponse({ type: [PendingVerificationResponseDto] })
   @ApiForbiddenResponse({ description: 'Caller is not an instance administrator.' })
   async getPendingVerifications() {
-    if (isMailConfigured(this.configService)) return [];
+    if (isMailConfigured(this.settings.snapshot().mail)) return [];
 
     const codes = await this.verificationCodeService.listDisplayCodes();
     return codes.map((entry) => toDto(PendingVerificationResponseDto, entry));

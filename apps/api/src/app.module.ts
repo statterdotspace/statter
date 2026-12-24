@@ -20,6 +20,7 @@ import { RedisService } from './core/modules/redis/redis.service';
 import { RedisThrottlerStorage } from './core/modules/throttler/redis-throttler.storage';
 import { DEFAULT_THROTTLE } from './core/modules/throttler/throttler.constants';
 import { MailerModule } from './core/modules/mailer/mailer.module';
+import { InstanceSettingsModule } from './core/modules/instance-settings/instance-settings.module';
 import { InvitationsModule } from './invitations/invitations.module';
 import { MembersModule } from './members/members.module';
 import { PreferencesModule } from './preferences/preferences.module';
@@ -51,6 +52,7 @@ import { ENTERPRISE_MODULES } from './proprietary';
         storage: new RedisThrottlerStorage(redisService),
       }),
     }),
+    InstanceSettingsModule,
     MailerModule,
     StorageModule,
     UsersModule,

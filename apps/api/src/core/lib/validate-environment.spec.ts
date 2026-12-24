@@ -9,8 +9,8 @@ const goodEnv = (): NodeJS.ProcessEnv => ({
   INTERNAL_API_KEY: randomBytes(32).toString('hex'),
   MONITOR_SECRETS_KEY: key(),
   INTEGRATION_SECRETS_KEYS: `k1:${key()},k0:${key()}`,
-  DB_PASSWORD: randomBytes(24).toString('hex'),
-  REDIS_PASSWORD: randomBytes(24).toString('hex'),
+  DATABASE_URL: `postgres://statter:${randomBytes(24).toString('hex')}@database:5432/statter`,
+  REDIS_URL: `redis://:${randomBytes(24).toString('hex')}@redis:6379`,
 });
 
 describe('validateEnvironment', () => {
@@ -66,6 +66,14 @@ describe('validateEnvironment', () => {
     expect(() => validateEnvironment({ ...goodEnv(), JWT_SECRET: value })).toThrow(/JWT_SECRET/);
   });
 
+  it('accepts a missing or valid TRUST_PROXY_HOPS and rejects a malformed one', () => {
+    setMode('self-hosted');
+    expect(() => validateEnvironment({ ...goodEnv(), TRUST_PROXY_HOPS: '2' })).not.toThrow();
+    expect(() => validateEnvironment({ ...goodEnv(), TRUST_PROXY_HOPS: 'abc' })).toThrow(
+      /TRUST_PROXY_HOPS must be a whole number from 0 to 10/
+    );
+  });
+
   it('rejects a malformed keyring', () => {
     setMode('self-hosted');
     expect(() => validateEnvironment({ ...goodEnv(), INTEGRATION_SECRETS_KEYS: key() })).toThrow(
@@ -102,20 +110,54 @@ describe('validateEnvironment', () => {
     ).toThrow(/INTEGRATION_SECRETS_KEYS .*trivial key/);
   });
 
-  it('requires non-placeholder database and redis passwords in self-hosted', () => {
+  it('requires a DATABASE_URL with a real password in self-hosted', () => {
     setMode('self-hosted');
-    expect(() => validateEnvironment({ ...goodEnv(), DB_PASSWORD: '' })).toThrow(
-      /DB_PASSWORD is not set/
+    expect(() => validateEnvironment({ ...goodEnv(), DATABASE_URL: '' })).toThrow(
+      /DATABASE_URL is not set/
     );
-    expect(() => validateEnvironment({ ...goodEnv(), REDIS_PASSWORD: 'change-me' })).toThrow(
-      /REDIS_PASSWORD is a placeholder/
-    );
+    expect(() =>
+      validateEnvironment({ ...goodEnv(), DATABASE_URL: 'postgres://statter@db:5432/statter' })
+    ).toThrow(/DATABASE_URL has no password/);
+    expect(() =>
+      validateEnvironment({ ...goodEnv(), DATABASE_URL: 'postgres://statter:secret@db/statter' })
+    ).toThrow(/DATABASE_URL has a placeholder password/);
+    expect(() =>
+      validateEnvironment({ ...goodEnv(), REDIS_URL: 'redis://:change-me@redis:6379' })
+    ).toThrow(/REDIS_URL is a placeholder/);
   });
 
-  it('allows Redis without a password', () => {
+  it('checks the scheme and never prints the URL', () => {
     setMode('self-hosted');
-    expect(() => validateEnvironment({ ...goodEnv(), REDIS_PASSWORD: '' })).not.toThrow();
-    const { REDIS_PASSWORD: _omitted, ...withoutRedis } = goodEnv();
+    const url = 'mysql://u:hunter2-but-long@db:3306/statter';
+    let message = '';
+    try {
+      validateEnvironment({ ...goodEnv(), DATABASE_URL: url, REDIS_URL: 'http://cache:6379' });
+    } catch (error) {
+      message = (error as Error).message;
+    }
+    expect(message).toContain('DATABASE_URL must start with postgres:// or postgresql://');
+    expect(message).toContain('REDIS_URL must start with redis:// or rediss://');
+    expect(message).not.toContain('hunter2');
+  });
+
+  it('accepts TLS URLs and %-encoded passwords', () => {
+    setMode('self-hosted');
+    expect(() =>
+      validateEnvironment({
+        ...goodEnv(),
+        DATABASE_URL: 'postgresql://app:p%40ss%3Aw0rd%2F9x7q@db.example.com:5432/statter?sslmode=verify-full',
+        REDIS_URL: 'rediss://default:Zk3%23qL9%40mP2v@cache.example.com:6380/0',
+      })
+    ).not.toThrow();
+    expect(() =>
+      validateEnvironment({ ...goodEnv(), DATABASE_URL: 'postgres://u:%E0%A4%A@db/statter' })
+    ).toThrow(/broken %-escape/);
+  });
+
+  it('allows Redis without a password, or no REDIS_URL at all', () => {
+    setMode('self-hosted');
+    expect(() => validateEnvironment({ ...goodEnv(), REDIS_URL: 'redis://redis:6379' })).not.toThrow();
+    const { REDIS_URL: _omitted, ...withoutRedis } = goodEnv();
     expect(() => validateEnvironment(withoutRedis)).not.toThrow();
   });
 });

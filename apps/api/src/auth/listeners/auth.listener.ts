@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { isSelfHosted } from '@statter/utils';
 import { OnEvent } from '@nestjs/event-emitter';
+import { InstanceSettingsProvider } from '../../core/modules/instance-settings/instance-settings.provider';
 import { MailerService } from '../../core/modules/mailer/mailer.service';
 import { isMailConfigured } from '../../core/modules/mailer/is-mail-configured';
 import { VerificationType } from '../constants/verification.constants';
@@ -17,7 +17,7 @@ export class AuthListener {
   constructor(
     private readonly verificationCodeService: VerificationCodeService,
     private readonly mailerService: MailerService,
-    private readonly configService: ConfigService
+    private readonly settings: InstanceSettingsProvider
   ) {}
 
   @OnEvent(REGISTRATION_VERIFICATION_REQUIRED_EVENT)
@@ -27,7 +27,7 @@ export class AuthListener {
     const showToOwner =
       event.type === VerificationType.EMAIL &&
       isSelfHosted() &&
-      !isMailConfigured(this.configService);
+      !isMailConfigured(this.settings.snapshot().mail);
 
     const code = await this.verificationCodeService.create(event.identifier, event.type, {
       showToOwner,

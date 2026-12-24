@@ -8,6 +8,7 @@
     "**/*.test.ts",
     "src/core/lib/test-mode.ts",
     "src/license/testing/**",
+    "src/core/modules/instance-settings/testing/**",
     "jest.config.ts",
     "jest.setup.ts",
     "eslint.config.mjs"

@@ -1,7 +1,7 @@
 import type { ConfigService } from '@nestjs/config';
 import { EXIT } from '../constants/cli.constants';
 import { CliFailure, type CliContext, type CliDatabase } from '../cli.types';
-import { safeErrorCode } from './safe-error-code';
+import { safeErrorCode } from '../../core/lib/safe-error-code';
 
 export const withDatabase = async <T>(
   { deps }: CliContext,
