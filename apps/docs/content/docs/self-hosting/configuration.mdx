@@ -8,12 +8,64 @@ All settings live in `.env`, next to the compose file (`/opt/statter/.env`, or `
 in a clone). The template with comments is `.env.selfhosted.example`; the installer (or
 `scripts/selfhosted-init.sh`) fills in the secrets for you.
 
+## Changing settings later: `statter configure`
+
+The settings of the installer's **Advanced** screens (reverse proxy, ports, file storage, workers,
+database and Redis) are changed with one command that walks the same screens again:
+
+```bash
+statter configure                  # or: sudo bash /opt/statter/install.sh configure
+```
+
+Each group first shows what is set now ("Reverse proxy: behind yours (https://statter.example.com),
+trusted 172.16.0.0/12, hops 1") and asks **Change this?**; Enter means No. Inside a group every field
+offers the current value, so Enter keeps it. Secrets (the S3 secret key, the passwords in
+`DATABASE_URL` / `REDIS_URL`) are never shown: Enter keeps them, typing replaces them, and turning
+storage off or going back to the bundled database clears them. Related keys change together: behind
+your own proxy that is `PROXY_MODE`, `APP_SCHEME`, `TRUSTED_PROXIES`, `TRUST_PROXY_HOPS`,
+`HTTP_PORT` and `PUBLIC_PORT`; for the database `DATABASE_URL` and `COMPOSE_PROFILES`.
+
+Before anything is written you see the changes (was → new, secrets as `••• (changed)`) and the
+services that restart, and confirm (No by default). Then `.env` is saved as `.env.bak.<date>`,
+rewritten (mode `600`), only the affected services are restarted and the command waits until the
+stack is healthy. If a service does not come up, its last log lines are shown and `.env` stays as
+written: the message names the backup and the command to go back, for example
+
+```bash
+cp -p /opt/statter/.env.bak.20260101-120000 /opt/statter/.env && cd /opt/statter && docker compose up -d --no-build worker scheduler
+```
+
+Without a terminal, or with `--yes`, only what you pass changes, with the installer's flags and
+variables: `--behind-proxy`, `--trusted-proxies`, `--proxy-hops`, `--public-scheme`,
+`--bind-address`, `--http-port`, `--https-port`, `--worker-region`, `--worker-concurrency`,
+`--allow-private-targets`, `--s3-*`, `STATTER_DATABASE_URL`, `STATTER_REDIS_URL`,
+`STATTER_S3_SECRET_KEY`, plus `--direct` (no proxy of your own any more), `--no-private-targets`,
+`--no-storage`, `--bundled-database` and `--bundled-redis`. `--dry-run` only prints the changes.
+
+```bash
+statter configure --yes --worker-concurrency 20
+statter configure --yes --behind-proxy --trusted-proxies 172.16.0.0/12 --bind-address 127.0.0.1
+sudo --preserve-env=STATTER_DATABASE_URL statter configure --yes   # data is NOT copied, see below
+```
+
+<Callout type="warn">
+  Moving between the bundled and an external PostgreSQL (either way) does **not** copy any data:
+  the API starts on whatever the new database holds, an empty one included. Copy it first with
+  `pg_dump` / `pg_restore` ([Switching an existing instance](/docs/self-hosting/external-services#switching-an-existing-instance)).
+  `configure` asks for an explicit Yes (without a terminal: `--yes`), as it does for a new public
+  address, other ports, leaving your reverse proxy and `0.0.0.0/0` in `TRUSTED_PROXIES`
+  (`--allow-any-proxy`). Letting monitors reach private networks has its own SSRF warning.
+</Callout>
+
+Not part of `configure`: the domain (`statter domain set <host> --check-dns`), the version
+(`statter upgrade`), the generated secrets and the first administrator. `statter status` shows the
+result.
+
 ## Change settings with `statter config`
 
 ```bash
 statter config list                       # KEY=VALUE, secrets shown as ********
-statter config get MAIL_DRIVER
-statter config set REGISTRATION_OPEN true
+statter config get APP_DOMAIN
 statter config set WORKER_CONCURRENCY=20 WORKER_ALLOW_PRIVATE_TARGETS=true
 printf '%s\n' "$TOKEN" | statter config set --stdin LICENSE_KEY
 statter config unset LICENSE_KEY
@@ -21,7 +73,7 @@ statter config unset LICENSE_KEY
 
 A change makes a copy `.env.bak.<date>` (mode `600`, the last 10 are kept), is written atomically,
 is checked by the API's start-up rules (a rejected change is rolled back and the problems are
-listed) and then restarts only the services that read the key: for example `MAIL_*` restarts the
+listed) and then restarts only the services that read the key: for example `AWS_*` restarts the
 API, a domain change restarts the proxy, API, web and status, `WORKER_*` the worker and scheduler.
 `--no-restart` prints the command instead; `--dry-run` shows the change and touches nothing.
 
@@ -33,8 +85,12 @@ A key that neither the template nor the compose file mentions is refused with a
 - `JWT_SECRET`, `INTERNAL_API_KEY`, `MONITOR_SECRETS_KEY` and `INTEGRATION_SECRETS_KEYS` need
   confirmation (`--yes`): sessions end, and data sealed with a replaced key becomes unreadable.
 
-Prefer the dedicated commands for what they cover: `statter mail setup`, `statter domain set`,
-`statter storage set`, `statter oauth set`, `statter license activate`.
+Prefer the dedicated commands for what they cover: `statter configure`, `statter domain set`,
+`statter storage set`, `statter license activate`.
+
+Mail, "Sign in with Google/GitHub" and open registration are **not** `.env` settings:
+they are stored in the database and edited in the dashboard under **Settings → Instance**
+(see [Email](/docs/self-hosting/email)).
 
 Editing `.env` by hand works too. Then apply it with
 `docker compose -f infra/docker/docker-compose.selfhosted.yml up -d`.
@@ -57,15 +113,23 @@ the variable, never its value.
 
 | Variable          | Required | Default            | Description                                                              |
 | ----------------- | -------- | ------------------ | ------------------------------------------------------------------------ |
-| `APP_SCHEME`      | No       | `http`             | `http` for plain HTTP, `https` for automatic certificates                |
+| `APP_SCHEME`      | No       | `http`             | The scheme browsers use. `http` for plain HTTP, `https` for automatic certificates, or, with `PROXY_MODE=behind`, for TLS at your own proxy |
 | `APP_DOMAIN`      | No       | `localhost`        | Hostname of the dashboard and API. Hostname only, no scheme or port       |
 | `STATUS_DOMAIN`   | No       | `status.localhost` | Hostname of the shared status page host; also the CNAME target for custom domains |
 | `HTTP_PORT`       | No       | `7828` without a domain, `80` with one | Host port mapped to the proxy's port 80. The installer writes the value for the mode |
 | `HTTPS_PORT`      | No       | `7829` without a domain, `443` with one | Host port mapped to the proxy's port 443 |
-| `PUBLIC_PORT`     | No       | `7828` without a domain, empty with one | Port appended to public URLs. Must match `HTTP_PORT` (`https`: `HTTPS_PORT`) whenever it is not 80/443 |
+| `PUBLIC_PORT`     | No       | `7828` without a domain, empty with one | Port appended to public URLs. Must match `HTTP_PORT` (`https`: `HTTPS_PORT`) whenever it is not 80/443. Behind your own proxy: the port that proxy serves on, normally empty |
+| `PROXY_MODE`      | No       | `direct`           | `direct`: Caddy faces the internet. `behind`: [your own reverse proxy](/docs/self-hosting/reverse-proxy#behind-your-own-reverse-proxy) terminates TLS and forwards plain HTTP to Caddy, which issues no certificates |
+| `TRUSTED_PROXIES` | With `behind` | empty         | Addresses / CIDRs of your proxy as Caddy sees them, space-separated (`172.18.0.1/32 10.0.0.0/8`), or `private_ranges`. Only these may set `X-Forwarded-For/-Proto/-Host`. Never `0.0.0.0/0`: then any client can forge its IP |
+| `TRUST_PROXY_HOPS`| No       | `1`                | Proxies in front of the API: Caddy plus yours (one proxy of your own = `2`). 0–10; the API refuses to start otherwise |
+| `BIND_ADDRESS`    | No       | empty = every interface | Address the proxy's ports are published on. `127.0.0.1` when your own proxy runs on the same machine |
+| `CADDY_ACCESS_LOG`| No       | `discard`          | `stdout` logs every request in `docker compose logs caddy`, with `client_ip` |
 
 The installer and `scripts/selfhosted-init.sh` always write these three; the compose file's own
-fallback (80/443) only applies to a `.env` that omits them. `--port <n>` sets them to `n`, `n+1`, `n`.
+fallback (80/443) only applies to a `.env` that omits them. `--http-port <n>` sets `HTTP_PORT` and
+`PUBLIC_PORT` to `n` and `HTTPS_PORT` to `n+1`, unless `--https-port <m>` picks it.
+`--behind-proxy` writes `PROXY_MODE=behind`, the trust settings and an empty `PUBLIC_PORT` (see
+[Installation](/docs/self-hosting/installation)).
 
 ## Secrets and database
 
@@ -74,11 +138,22 @@ fallback (80/443) only applies to a `.env` that omits them. `--port <n>` sets th
 | `JWT_SECRET`               | Yes      | —         | Signs session tokens                                             |
 | `INTERNAL_API_KEY`         | Yes      | —         | Authenticates scheduler → worker, worker → API and the proxy's certificate check |
 | `MONITOR_SECRETS_KEY`      | Yes      | —         | Encrypts database monitor passwords and the stored license key   |
-| `INTEGRATION_SECRETS_KEYS` | Yes      | —         | Encrypts issue tracker tokens and webhook secrets. The first entry seals; keep older keys listed until nothing sealed with them is left |
-| `POSTGRES_USER`            | No       | `statter` | PostgreSQL user                                                  |
-| `POSTGRES_PASSWORD`        | Yes      | —         | PostgreSQL password                                              |
-| `POSTGRES_DB`              | No       | `statter` | PostgreSQL database                                              |
-| `REDIS_PASSWORD`           | Yes      | —         | Redis password                                                   |
+| `INTEGRATION_SECRETS_KEYS` | Yes      | —         | Encrypts issue tracker tokens, webhook secrets and the instance settings secrets (mail, OAuth). The first entry seals; keep older keys listed until nothing sealed with them is left |
+
+## Database and Redis
+
+| Variable            | Required | Default                    | Description                                                      |
+| ------------------- | -------- | -------------------------- | ---------------------------------------------------------------- |
+| `COMPOSE_PROFILES`  | Yes      | `bundled-db,bundled-redis` | Which bundled services run. Drop a profile when its service is external |
+| `DATABASE_URL`      | No       | empty = bundled            | External PostgreSQL: `postgres://user:password@host:5432/db?sslmode=verify-full` |
+| `REDIS_URL`         | No       | empty = bundled            | External Redis: `redis://:password@host:6379`, `rediss://` for TLS |
+| `STATTER_CA_FILE`   | No       | empty                      | Host path of a PEM bundle for a private CA (e.g. Amazon RDS)    |
+| `POSTGRES_USER`     | Bundled  | `statter`                  | User of the bundled PostgreSQL                                   |
+| `POSTGRES_PASSWORD` | Bundled  | —                          | Password of the bundled PostgreSQL                               |
+| `POSTGRES_DB`       | Bundled  | `statter`                  | Database of the bundled PostgreSQL                               |
+| `REDIS_PASSWORD`    | Bundled  | —                          | Password of the bundled Redis                                    |
+
+See [External database and Redis](/docs/self-hosting/external-services).
 
 <Callout type="warn">
   Back up `MONITOR_SECRETS_KEY` together with the database. Without it, stored monitor passwords
@@ -91,23 +166,10 @@ fallback (80/443) only applies to a `.env` that omits them. `--port <n>` sets th
 | -------------------------- | -------- | ------- | ------------------------------------------------------------------------ |
 | `BOOTSTRAP_ADMIN_EMAIL`    | No       | empty   | Email of the administrator created on the first start of an empty database |
 | `BOOTSTRAP_ADMIN_PASSWORD` | No       | empty   | Its password, at least 12 characters. Both variables must be set         |
-| `REGISTRATION_OPEN`        | No       | `false` | `true` lets anyone register. Otherwise only the first user and invited emails can |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No | empty | Enables "Sign in with Google" (`statter oauth set google`). Callback: `<app URL>/api/auth/google/callback` |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | No | empty | Enables GitHub sign-in (`statter oauth set github`). Callback: `<app URL>/api/auth/github/callback` |
-| `GOOGLE_REDIRECT_URI`, `GITHUB_REDIRECT_URI` | No | the callback above | Only when the provider must see a different URL |
 
-## Mail
-
-| Variable         | Required     | Default | Description                                                           |
-| ---------------- | ------------ | ------- | --------------------------------------------------------------------- |
-| `MAIL_DRIVER`    | No           | `resend` in the API; `log` in the compose file and the template | `resend`, `smtp` or `log`. See [Email](/docs/self-hosting/email) |
-| `MAIL_FROM_EMAIL`| For resend/smtp | `noreply@example.com` in the template | Sender address                                       |
-| `RESEND_API_KEY` | With `resend`| empty   | Resend API key                                                        |
-| `SMTP_HOST`      | With `smtp`  | empty   | SMTP server                                                           |
-| `SMTP_PORT`      | No           | `587`   | SMTP port                                                             |
-| `SMTP_SECURE`    | No           | `false` | `true` for implicit TLS (port 465); `false` uses STARTTLS             |
-| `SMTP_REQUIRE_TLS` | No         | `true`  | With `SMTP_SECURE=false`: require STARTTLS. `false` allows a plain-text server (not recommended) |
-| `SMTP_USER`, `SMTP_PASSWORD` | No | empty | SMTP credentials                                                    |
+Open registration, mail and OAuth sign-in (Google, GitHub) are configured in **Settings → Instance**
+in the dashboard, not here. The provider callback URL is `<app URL>/api/auth/<provider>/callback`
+and is shown in the dashboard.
 
 ## Storage
 
@@ -133,8 +195,8 @@ See [Storage](/docs/self-hosting/storage).
 | ------------------------------ | -------- | ------------------------- | ---------------------------------------------------------------- |
 | `WORKER_REGION`                | No       | `eu`                      | Region of the bundled worker: `eu`, `ua`, `us` or `asia`         |
 | `WORKER_ENDPOINTS`             | No       | `<WORKER_REGION>=http://worker:4100` | `region=baseUrl` pairs, comma-separated, read by the scheduler |
-| `WORKER_CONCURRENCY`           | No       | `10`                      | Checks one worker runs in parallel                               |
-| `WORKER_ALLOW_PRIVATE_TARGETS` | No       | `false`                   | `true` lets monitors check private network addresses             |
+| `WORKER_CONCURRENCY`           | No       | `10`                      | Checks one worker runs in parallel (the installer accepts 1–200) |
+| `WORKER_ALLOW_PRIVATE_TARGETS` | No       | `false`                   | `true` lets monitors check private network addresses: your LAN, other containers, cloud metadata (`169.254.169.254`). Whoever can create a monitor can then probe that network (SSRF) |
 
 See [Regions](/docs/self-hosting/regions).
 
@@ -161,9 +223,9 @@ a service outside the compose stack.
 | --------------------------------- | ------------------ | ------------------------------------- |
 | `DEPLOYMENT_MODE`                 | api, scheduler, worker, web | `self-hosted`                |
 | `FRONTEND_URL`                    | api                | Public app URL (CORS and links)       |
-| `TRUST_PROXY_HOPS`                | api                | `1` (Caddy is the one proxy in front) |
-| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME` | api, scheduler | The `database` service |
-| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | api  | The `redis` service                    |
+| `DATABASE_URL`                    | api, scheduler     | `DATABASE_URL` from `.env`, or the bundled `database` service |
+| `REDIS_URL`                       | api                | `REDIS_URL` from `.env`, or the bundled `redis` service |
+| `NODE_EXTRA_CA_CERTS`             | api, scheduler     | `/etc/statter/ca.pem` when `STATTER_CA_FILE` is set |
 | `STATUS_PAGE_PUBLIC_BASE_URL`     | api                | Public status host URL                |
 | `STATUS_PAGE_EDGE_HOSTNAME`       | api                | `STATUS_DOMAIN`; shown to users as the CNAME target |
 | `INTEGRATION_WEBHOOK_BASE_URL`, `INTEGRATION_CALLBACK_BASE_URL` | api | Public app URL |

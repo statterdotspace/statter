@@ -142,7 +142,7 @@ or `enterprise` (a signed license key carrying `LicenseFeature`s and optional li
 **Self-hosted sign-up.** The first user on an empty instance (`UsersService.createAsFirstAdmin`:
 transaction + `pg_advisory_xact_lock`, `countAll()` inside) is ADMIN and verified at once, and
 `register` signs them in with cookies, no verification step. Later users verify by email code. With
-no mail configured (`MAIL_DRIVER=log`) registration codes are neither mailed nor logged: the plaintext is
+no mail configured (the mail driver is `log`, set in Settings → Instance) registration codes are neither mailed nor logged: the plaintext is
 kept in Redis (`verification:display:email:<email>` + the index set `verification:display-index`,
 5-minute TTL, removed on confirm/re-issue/exhausted attempts) and the admin reads it at
 `GET /instance/pending-verifications` (Members page); login 2FA is skipped in that mode.
@@ -201,7 +201,12 @@ domains). The edge answers 404 for `/api/internal/*` and `/api/notifications/int
 (`/api/checks/internal` stays open for remote workers, behind the key), and Caddy sets the security
 headers (nosniff, Referrer-Policy; the dashboard also `frame-ancestors 'none'` and, over https,
 HSTS); status hosts expose only `/api/public/status-pages/*`. Variables come from `infra/docker/.env`, template `.env.selfhosted.example`, generated
-by `scripts/selfhosted-init.sh`. The API runs migrations on start (`migrationsRun`, compiled by
+by `scripts/selfhosted-init.sh` (from a clone) or `scripts/install.sh`. `install.sh` is a bootstrap:
+the installer lives in `scripts/lib/install-*.sh`, the `statter` command (`scripts/statter.sh`) in
+`scripts/lib/cli-*.sh`, the shared helpers and the single list of release assets in
+`scripts/lib/selfhosted-common.sh`. A release publishes all of them flat next to `SHA256SUMS`;
+`install.sh` run without a clone downloads its modules from the release, verifies every one and
+only then sources them. The API runs migrations on start (`migrationsRun`, compiled by
 `yarn build:migrations` in `Dockerfile.api`). Caddy's `ask` cannot send headers, so it probes a
 loopback listener in the same Caddyfile that adds `x-internal-api-key`. `publish-images.yml.skip`
 builds multi-arch images to GHCR. User docs: `apps/docs/content/docs/self-hosting/`.

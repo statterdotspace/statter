@@ -47,7 +47,18 @@ curl -sSL https://statter.space/install.sh | sudo bash -s -- \
 | Option | Meaning |
 | ------ | ------- |
 | `--domain <host>` | Public hostname. Enables HTTPS with automatic certificates, derives `status.<host>` and takes ports 80 and 443. Default: none, plain HTTP on `http://localhost:7828` |
-| `--port <n>` | Without a domain: serve on `http://localhost:<n>` instead of 7828 (1024–65534; `n+1` is published too). Cannot be combined with `--domain`. Only for a new `.env` |
+| `--http-port <n>` | Without a domain: serve on `http://localhost:<n>` instead of 7828 (1024–65535). Cannot be combined with `--domain`. Only for a new `.env`, like every option below |
+| `--https-port <n>` | Without a domain: the HTTPS port the proxy publishes too. Default: the HTTP port + 1 |
+| `--behind-proxy` | [Your own reverse proxy](/docs/self-hosting/reverse-proxy#behind-your-own-reverse-proxy) (nginx, Cloudflare, AWS ALB, Traefik, …) terminates TLS and forwards plain HTTP: Caddy issues no certificates and listens on `--http-port` (default 7828). Needs `--domain` and `--trusted-proxies` |
+| `--trusted-proxies <list>` | With `--behind-proxy`: addresses / CIDRs of your proxy as Statter sees them, comma-separated (`172.18.0.1/32,10.0.0.0/8`, or `private_ranges`). Required |
+| `--allow-any-proxy` | Accept `0.0.0.0/0` or `::/0` in `--trusted-proxies`. Any client can then forge its IP and get around rate limits; not recommended |
+| `--proxy-hops <n>` | With `--behind-proxy`: proxies between clients and Statter, 1–9 (default 1; 2 = e.g. Cloudflare in front of your nginx) |
+| `--public-scheme <s>` | With `--behind-proxy`: `https` (default) or `http`, what browsers use |
+| `--bind-address <ip>` | IPv4 address the proxy's ports are published on (default every interface; `127.0.0.1` when your proxy runs on the same machine) |
+| `--worker-region <r>` | Region of the bundled worker: `eu` (default), `ua`, `us` or `asia` |
+| `--worker-concurrency <n>` | Checks the bundled worker runs at once, 1–200 (default 10) |
+| `--allow-private-targets` | Let monitors reach private addresses (LAN, other containers, cloud metadata). Whoever can create a monitor can then probe that network; off by default |
+| `--s3-bucket <name>`, `--s3-region`, `--s3-endpoint`, `--s3-public-endpoint`, `--s3-path-style`, `--s3-access-key-id` | File uploads to an S3-compatible bucket, as `statter storage set` ([Storage](/docs/self-hosting/storage)). The secret key comes from `STATTER_S3_SECRET_KEY` |
 | `--admin-email <email>` | The first administrator. A password is generated and shown once |
 | `--no-bootstrap-admin` | Skip it knowingly: the first person to register becomes the administrator |
 | `--version <x.y.z\|latest>` | Release to install. Default: the latest |
@@ -58,6 +69,29 @@ curl -sSL https://statter.space/install.sh | sudo bash -s -- \
 
 With a public domain and `--yes`, the installer refuses to continue without `--admin-email` (or
 `--no-bootstrap-admin`): otherwise whoever reaches the server first could claim the administrator role.
+
+Secrets are never taken as arguments, because those show up in the process list. They come from the
+environment (keep them across `sudo` with `--preserve-env`):
+
+| Variable | Meaning |
+| -------- | ------- |
+| `STATTER_DATABASE_URL` | An external PostgreSQL instead of the bundled one ([External database and Redis](/docs/self-hosting/external-services)) |
+| `STATTER_REDIS_URL` | An external Redis instead of the bundled one |
+| `STATTER_S3_SECRET_KEY` | The secret access key for `--s3-access-key-id` |
+
+On the installer screens, **Advanced** asks for the same settings in groups (Reverse proxy,
+Network, Storage, Workers, Database & cache). Each group opens with a Yes/No question whose default
+is No, so Enter skips it; secrets are typed without being shown. **Reverse proxy** ("Are you hosting
+this instance behind a reverse proxy?") then asks for the domain (if not given yet), the public
+scheme, the port and listen address of Statter, how many proxies stand in front, and the addresses
+to trust; a `/0` range needs a separate confirmation. It replaces the Network group.
+
+```bash
+# nginx on the same machine terminates TLS for statter.example.com and forwards to 127.0.0.1:7828
+curl -sSL https://statter.space/install.sh | sudo bash -s -- --yes \
+  --domain statter.example.com --admin-email you@example.com \
+  --behind-proxy --bind-address 127.0.0.1 --trusted-proxies 172.16.0.0/12
+```
 
 The installer also copies itself to the install directory, so later commands do not need the
 download: `sudo bash /opt/statter/install.sh status`, `upgrade` and `forget-admin-password`.
@@ -72,11 +106,10 @@ when that directory is not writable the installer prints the `ln` command to run
 ```bash
 statter help                              # all commands, with examples
 statter status | upgrade | forget-admin-password   # the installer's commands
-statter mail setup                        # outgoing email
+statter configure                         # the Advanced screens again: proxy, ports, storage, ...
 statter domain set statter.example.com    # hostname, HTTPS, DNS records to create
 statter storage set                       # optional bucket for avatars and logos
-statter config set REGISTRATION_OPEN true # any other setting
-statter oauth set github --client-id ... --client-secret-stdin
+statter config set WORKER_CONCURRENCY 20  # any other .env setting
 printf '%s\n' "$KEY" | statter license activate
 statter admin reset-password you@example.com
 ```
@@ -88,7 +121,8 @@ checked by the API, is undone when the API rejects it, and then restarts only th
 Secrets are read from stdin or a hidden prompt, never from arguments, and never printed.
 
 Running the installer again keeps your `.env` and its secrets; it only refreshes the files and the
-version. `--force` writes a new `.env` (the old one is saved next to it), which replaces the
+version, and ignores the Advanced options: change those with `statter configure`
+([Changing settings later](/docs/self-hosting/configuration#changing-settings-later-statter-configure)). `--force` writes a new `.env` (the old one is saved next to it), which replaces the
 encryption keys.
 
 ### From a clone
@@ -102,6 +136,28 @@ cd statter
 scripts/install.sh --local --dry-run   # look first
 scripts/install.sh --local
 ```
+
+Building and installing can be separate steps. `--build-only` builds the five images
+(`statter-api`, `statter-web`, `statter-worker`, `statter-scheduler`, `statter-status`, all tagged
+`:local`) with the BuildKit cache and stops: it starts nothing and does not create or change `.env`.
+A later `--local` run finds these images and starts from them without building. It does not check
+whether the code changed since, so pass `--rebuild` to build again:
+
+```bash
+scripts/install.sh --local --build-only   # build only
+scripts/install.sh --local                # install from the images built above
+scripts/install.sh --local --rebuild      # build again, then install
+```
+
+A release install (without `--local`) never builds: it pulls the published images.
+
+If the installer has to write a new `.env` without the old database password (for example, after
+`.env` was deleted) while the database volume of an earlier installation still exists, the new
+password would not match that volume. (`--force` keeps `POSTGRES_PASSWORD` from the `.env` it
+replaces, so this does not apply to it.) The installer
+stops and offers to restore the previous `.env` from a `.env.bak.*` backup, or to delete the volume.
+It deletes nothing unless you confirm on the terminal, or pass `--reset-data --yes`, which **deletes
+all data in that volume**.
 
 ## Quick start on localhost, by hand
 
@@ -135,9 +191,9 @@ or another local service. It listens on 7828 (the letters "STAT" on a phone keyp
 7829 for HTTPS, which plain HTTP never uses. With a domain the ports are 80 and 443, because
 Let's Encrypt validates certificates over them.
 
-- Before the first start, pick another port: `scripts/selfhosted-init.sh --port 9100` or
-  `install.sh --port 9100` (the URL becomes `http://localhost:9100`).
-- Afterwards, change it in `.env`: `statter config set HTTP_PORT 9100 HTTPS_PORT 9101 PUBLIC_PORT 9100`.
+- Before the first start, pick other ports: `scripts/selfhosted-init.sh --http-port 9100` or
+  `install.sh --http-port 9100 --https-port 9443` (the URL becomes `http://localhost:9100`).
+- Afterwards, change it with `statter configure` (or `statter configure --http-port 9100 --https-port 9101`).
   This restarts `caddy`, `api`, `web` and `status`.
 - `statter domain set <host>` on a quick start resets the ports to 80 and 443 and clears
   `PUBLIC_PORT`.
@@ -171,7 +227,7 @@ The other ways, pick one:
 
 - **Register in the browser.** On an empty instance, the first person to register becomes the
   administrator **immediately and without email verification**, and is signed in right away. After
-  that, registration closes unless `REGISTRATION_OPEN=true` (invited emails can always register).
+  that, registration closes unless an administrator opens it in Settings → Instance (invited emails can always register).
 - **Bootstrap from the environment.** Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`
   (at least 12 characters) in `infra/docker/.env` before the first start. The account is created
   on an empty database and is already verified. Remove `BOOTSTRAP_ADMIN_PASSWORD` from `.env` after
@@ -185,9 +241,9 @@ The other ways, pick one:
 </Callout>
 
 Everyone who registers after the first administrator confirms their email with a one-time code.
-Without mail configured (the default `MAIL_DRIVER=log`), nothing is sent: those codes appear to the
+Until mail is configured (the default is the `log` driver), nothing is sent: those codes appear to the
 administrator on the **Members** page under "Pending verifications", to pass on to the person. Sign-in
-needs only the password in that mode; with [SMTP or Resend](/docs/self-hosting/email) configured,
+needs only the password in that mode; with [SMTP or Resend](/docs/self-hosting/email) configured in Settings → Instance,
 codes are emailed and two-factor sign-in works as usual. Other messages (such as license codes) are still
 written to the API log:
 

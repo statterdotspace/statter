@@ -54,11 +54,11 @@ can carry its own limits for monitors, members and history.
 
 ## Requirements
 
-- A host with a recent Docker Engine and the Compose plugin v2 (`docker compose`).
+- A host with a recent Docker Engine and the Compose plugin 2.20.2 or newer (`docker compose`).
 - Enough memory to build the images from source: the Next.js builds are the heavy part. Running
   the stack afterwards needs far less.
 - Ports 7828 and 7829 free on the host for the quick start without a domain (changeable with
-  `--port`). With a domain name, ports 80 and 443 must be free and reachable from the internet so
+  `--http-port` / `--https-port`). With a domain name, ports 80 and 443 must be free and reachable from the internet so
   certificates can be issued.
 
 ## Next steps

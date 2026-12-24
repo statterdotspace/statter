@@ -1,6 +1,6 @@
 ---
 title: Reverse proxy and domains
-description: How Caddy routes traffic, issues certificates and serves custom status page domains.
+description: How Caddy routes traffic, issues certificates, serves custom status page domains and works behind your own reverse proxy.
 icon: Globe
 ---
 
@@ -28,7 +28,7 @@ Caddy also sets `X-Content-Type-Options: nosniff` and `Referrer-Policy:
 strict-origin-when-cross-origin` on every host. The dashboard adds `frame-ancestors 'none'` and,
 with `APP_SCHEME=https`, `Strict-Transport-Security`.
 
-## Two modes
+## Three modes
 
 **HTTP only** (`APP_SCHEME=http`, the default; port 7828 unless you chose another). No
 certificates, no DNS required. Use it on
@@ -43,13 +43,166 @@ the two names on first use and renews it. Requirements:
 3. The `caddy_data` volume is kept: it stores the certificates, and losing it makes Caddy request
    new ones, which can hit Let's Encrypt rate limits.
 
+**Behind your own reverse proxy** (`PROXY_MODE=behind`). nginx, Cloudflare, an AWS ALB, Traefik
+or Nginx Proxy Manager terminates TLS and forwards plain HTTP to Caddy, which issues no
+certificates. See [below](#behind-your-own-reverse-proxy).
+
 The plain-HTTP quick start already publishes Caddy on 7828 and 7829, not on 80 and 443. If you
 want other ports (or ports 80 and 443 are taken in HTTPS mode), set `HTTP_PORT` and `HTTPS_PORT`
 and set `PUBLIC_PORT` to the port browsers use. Certificates are only issued while Let's Encrypt
-can reach Caddy on 80 and 443, for instance through a port forward. Putting a second proxy in front of Caddy is not
-covered by the bundled setup: the API trusts exactly one proxy hop (`TRUST_PROXY_HOPS=1`), so
-client IP addresses, and with them per-client rate limits, would be wrong unless you also
-configure Caddy's `trusted_proxies` and raise that value in the compose file.
+can reach Caddy on 80 and 443, for instance through a port forward.
+
+## Behind your own reverse proxy
+
+Use this when something else already owns ports 80/443 or the certificates: an nginx serving other
+sites, a load balancer, Cloudflare, Traefik. Your proxy terminates TLS and forwards to Caddy over
+plain HTTP; Caddy keeps routing (`/api`, the status host, the 404 for internal routes) but requests
+no certificates.
+
+### Settings
+
+The installer writes them with `--behind-proxy` (or **Advanced → Reverse proxy** on its screens):
+
+```bash
+sudo bash install.sh --yes --domain statter.example.com --admin-email you@example.com \
+  --behind-proxy --bind-address 127.0.0.1 --trusted-proxies 172.16.0.0/12
+```
+
+| Variable | Behind a proxy | Why |
+| -------- | -------------- | --- |
+| `PROXY_MODE` | `behind` | Caddy serves `http://APP_DOMAIN`, `http://STATUS_DOMAIN` and any other host over plain HTTP; no Let's Encrypt, no on-demand certificates |
+| `APP_SCHEME` | `https` | The scheme **browsers** use. Links in emails, OAuth callbacks, the CORS origin, `NEXT_PUBLIC_APP_URL`, the status page base URL and HSTS all follow it |
+| `PUBLIC_PORT` | empty | Your proxy serves on 443, so public URLs carry no port |
+| `HTTP_PORT` | e.g. `7828` | Where Caddy is published; your proxy forwards here. `HTTPS_PORT` is still published by the compose file but nothing listens on it: keep it off 443 |
+| `BIND_ADDRESS` | `127.0.0.1` if the proxy runs on this machine | Nobody can then reach Caddy around your proxy |
+| `TRUSTED_PROXIES` | your proxy's addresses | Required. Only these may set `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`; anyone else's are replaced |
+| `TRUST_PROXY_HOPS` | `2` | Proxies in front of the API: yours plus Caddy. `3` with Cloudflare in front of your nginx |
+
+Change them later with `statter configure` (the same **Reverse proxy** screen, your current values
+as defaults), or without questions:
+
+```bash
+statter configure --yes --behind-proxy --trusted-proxies 172.16.0.0/12 --bind-address 127.0.0.1
+statter configure --yes --direct     # back to Caddy facing the internet (80/443 for a domain)
+```
+
+It sets every key above together, asks before it changes the address or the ports, and restarts
+only what reads them. The domain itself comes first, with `statter domain set <host>` (in this mode
+it keeps your ports and prints what your proxy has to forward instead of DNS records for this server).
+
+### Which addresses to trust
+
+`TRUSTED_PROXIES` takes IPv4/IPv6 addresses and CIDRs, space-separated, as **Caddy** sees the
+connection, which is not always your proxy's public address:
+
+- Proxy on the same machine, connecting to `127.0.0.1:7828`: Docker forwards it from the gateway
+  of the compose network, an address in `172.16.0.0/12` (sometimes `192.168.0.0/16`). Trust that
+  range, and publish only on loopback (`BIND_ADDRESS=127.0.0.1`).
+- Proxy in another container on the same Docker network: its container address or the network's
+  subnet.
+- Proxy or load balancer on another host: its private address (an AWS ALB: the VPC subnets).
+- `private_ranges` trusts every private network (`10/8`, `172.16/12`, `192.168/16`, `fd00::/8`,
+  loopback). Fine when only your proxy can reach Caddy.
+
+To see the address, set `CADDY_ACCESS_LOG=stdout` (`statter config set CADDY_ACCESS_LOG stdout`),
+send a request through your proxy and read `remote_ip` in `docker compose logs caddy`. Turn it off
+again with `statter config unset CADDY_ACCESS_LOG`.
+
+<Callout type="warn">
+Never trust `0.0.0.0/0` or `::/0`. Then every client may send its own `X-Forwarded-For`: it can pose
+as any address, get around the per-IP rate limits on sign-in and one-time codes, and pass IP
+allowlists of status pages. The installer accepts a `/0` only after a separate confirmation
+(`--allow-any-proxy`).
+</Callout>
+
+How the client IP is found: your proxy appends the client to `X-Forwarded-For`; Caddy keeps that
+header only from `TRUSTED_PROXIES` (otherwise it replaces it with the peer address) and appends
+your proxy; the API (`trust proxy` = `TRUST_PROXY_HOPS`) skips that many hops from the right. A
+forged entry the client put in front is never reached, and a request that goes around your proxy
+straight to Caddy is counted under its real address.
+
+### What your proxy must do
+
+- Forward `APP_DOMAIN`, `STATUS_DOMAIN` and every custom status page domain to Caddy with the
+  **original `Host` header**: Caddy routes by it.
+- Set `X-Forwarded-For` (append the client) and `X-Forwarded-Proto: https`.
+- Pass WebSocket upgrades for `/socket.io/` (live dashboard updates).
+- Not cache `/api/*`.
+
+nginx:
+
+```nginx
+map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name statter.example.com status.statter.example.com;
+    ssl_certificate     /etc/letsencrypt/live/statter.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/statter.example.com/privkey.pem;
+
+    location / {
+        proxy_pass http://127.0.0.1:7828;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 1h;   # Socket.IO keeps its connection open
+    }
+}
+```
+
+Traefik (file provider; Traefik sets `X-Forwarded-*` and passes WebSockets on its own):
+
+```yaml
+http:
+  routers:
+    statter:
+      rule: Host(`statter.example.com`) || Host(`status.statter.example.com`)
+      entryPoints: [websecure]
+      tls: { certResolver: letsencrypt }
+      service: statter
+  services:
+    statter:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: http://127.0.0.1:7828
+```
+
+Cloudflare Tunnel (`cloudflared` on the same machine; it connects from `127.0.0.1` through Docker's
+gateway, so trust as for a local proxy, with `TRUST_PROXY_HOPS=2`):
+
+```yaml
+ingress:
+  - hostname: statter.example.com
+    service: http://127.0.0.1:7828
+  - hostname: status.statter.example.com
+    service: http://127.0.0.1:7828
+  - service: http_status:404
+```
+
+Cloudflare's orange-cloud proxy in front of your own nginx is two proxies: `TRUST_PROXY_HOPS=3`.
+nginx must then accept connections only from Cloudflare's address ranges (firewall, or nginx
+`allow`/`deny`): a client that goes around Cloudflare to nginx could otherwise forge one hop.
+
+### Checking it
+
+```bash
+curl -sI https://statter.example.com/api/health          # 200 through your proxy
+curl -sI https://statter.example.com/api/internal/x      # 404: internal routes stay closed
+```
+
+- Sign in: when the session cookie is kept and you are not bounced to `http://`, `Host` and
+  `X-Forwarded-Proto` arrive.
+- The client IP: with `CADDY_ACCESS_LOG=stdout`, `client_ip` in `docker compose logs caddy` must be
+  your own public address, not your proxy's. A request sent around your proxy with a forged header
+  (`curl -H 'X-Forwarded-For: 1.2.3.4' http://<server>:7828/api/health -H 'Host: statter.example.com'`
+  from a host that is not trusted) must show the real address. The API uses the same chain with
+  `TRUST_PROXY_HOPS`; where your license has them, the IP in the audit log and IP-restricted status
+  pages confirm it.
 
 ## Custom domains for status pages
 
@@ -62,7 +215,8 @@ Custom domains are an Enterprise feature (`status_page_custom_domain`). The flow
 2. The API checks both records every ten minutes (and on demand with **Check DNS now**).
 3. When a visitor opens the domain, Caddy asks the API whether that hostname belongs to a
    verified, published page. Only then does it request a certificate, so nobody can point an
-   arbitrary domain at your server and make it issue certificates for it.
+   arbitrary domain at your server and make it issue certificates for it. (Not with
+   `PROXY_MODE=behind`, see below.)
 4. The status app resolves the hostname to the right page.
 
 The question to the API is `GET /api/internal/status-pages/allowed-domain?domain=<host>` and
@@ -73,6 +227,12 @@ and no certificate is issued.
 
 For HTTPS of custom domains, ports 80 and 443 must be open and `APP_SCHEME` can be either value.
 Custom domains need real DNS, so they cannot be verified on `localhost`.
+
+Behind your own reverse proxy Caddy issues no certificates, so the on-demand check above is not
+used. Verification still works (the CNAME points at `STATUS_DOMAIN`, which resolves to your proxy),
+but your proxy must accept those hostnames, hold certificates for them, and forward them to Caddy
+with their `Host`: for example Cloudflare for SaaS, or a certificate per domain on nginx/Traefik.
+The check endpoint is internal and stays unreachable from outside.
 
 ## Checking the configuration
 
