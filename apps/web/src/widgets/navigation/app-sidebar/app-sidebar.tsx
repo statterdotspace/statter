@@ -21,6 +21,7 @@ import {
   Palette,
   Plus,
   Settings,
+  Server,
   ShieldCheck,
   Siren,
   Sun,
@@ -161,6 +162,11 @@ const buildMainMenu = (
           : []),
         { name: 'Profile', path: `/${workspaceSlug}/profile`, icon: UserRound },
         { name: 'Settings', path: `/${workspaceSlug}/settings`, icon: Settings },
+        ...(showLicense
+          ? [
+              { name: 'Instance', path: `/${workspaceSlug}/settings/instance`, icon: Server },
+            ]
+          : []),
         ...(showLicense
           ? [{ name: 'License', path: `/${workspaceSlug}/settings/license`, icon: BadgeCheck }]
           : []),

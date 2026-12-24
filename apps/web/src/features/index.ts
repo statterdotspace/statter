@@ -7,3 +7,4 @@ export * from './status-page';
 export * from './incident';
 export * from './alerting';
 export * from './license';
+export * from './instance-settings';
