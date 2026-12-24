@@ -13,8 +13,8 @@ t_list_masks_secrets() {
   assert_contains "$OUT" "STATUS_DOMAIN=status.localhost"
   assert_not_contains "$OUT" "$(env_value JWT_SECRET)"
   assert_not_contains "$OUT" "$(env_value MONITOR_SECRETS_KEY)"
-  assert_contains "$OUT" "SMTP_PASSWORD=" "an empty secret is shown as empty"
-  assert_not_contains "$OUT" "SMTP_PASSWORD=********"
+  assert_contains "$OUT" "BOOTSTRAP_ADMIN_PASSWORD=" "an empty secret is shown as empty"
+  assert_not_contains "$OUT" "BOOTSTRAP_ADMIN_PASSWORD=********"
 }
 
 t_get_masks_until_reveal() {
@@ -30,9 +30,9 @@ t_get_masks_until_reveal() {
 
 t_set_writes_backs_up_and_restarts_only_api() {
   before
-  st config set MAIL_FROM_EMAIL ops@example.com
+  st config set AWS_REGION eu-west-1
   assert_rc 0
-  assert_env MAIL_FROM_EMAIL ops@example.com
+  assert_env AWS_REGION eu-west-1
   assert_file_mode 600 "$ENV_F"
   assert_eq 1 "$(backup_count)"
   assert_file_mode 600 "$STATTER_HOME/$(backups)"
@@ -43,24 +43,24 @@ t_set_writes_backs_up_and_restarts_only_api() {
 }
 
 t_set_accepts_key_equals_value_and_several_pairs() {
-  st config set MAIL_FROM_EMAIL=ops@example.com WORKER_CONCURRENCY 20 REGISTRATION_OPEN=true
+  st config set AWS_REGION=eu-west-1 WORKER_CONCURRENCY 20 RETENTION_HISTORY_DAYS=90
   assert_rc 0
-  assert_env MAIL_FROM_EMAIL ops@example.com
+  assert_env AWS_REGION eu-west-1
   assert_env WORKER_CONCURRENCY 20
-  assert_env REGISTRATION_OPEN true
+  assert_env RETENTION_HISTORY_DAYS 90
   assert_eq 1 "$(backup_count)" "one backup per command"
   assert_log ' up -d api worker scheduler$'
 }
 
 t_unknown_key_gets_a_suggestion() {
   before
-  st config set SMTP_HOSTT smtp.example.com
+  st config set WORKER_CONCURENCY 20
   assert_rc 1
-  assert_contains "$ERR" "unknown key SMTP_HOSTT"
-  assert_contains "$ERR" "Did you mean SMTP_HOST?"
+  assert_contains "$ERR" "unknown key WORKER_CONCURENCY"
+  assert_contains "$ERR" "Did you mean WORKER_CONCURRENCY?"
   assert_env_unchanged
   assert_eq 0 "$(backup_count)"
-  st config set SMTP_REQUIRE_TLS false
+  st config set AWS_PUBLIC_FILE_BASE_URL https://files.example.com
   assert_rc 0 "keys that only the compose file mentions are known"
   st config set TOTALLY_CUSTOM x
   assert_rc 1
@@ -80,17 +80,17 @@ t_invalid_names_and_values_are_rejected() {
   before
   st config set lowercase x
   assert_rc 2
-  st config set MAIL_FROM_EMAIL "$(printf 'a@example.com\nJWT_SECRET=evil')"
+  st config set AWS_REGION "$(printf 'a@example.com\nJWT_SECRET=evil')"
   assert_rc 1
   assert_contains "$ERR" "line break"
-  st config set MAIL_FROM_EMAIL "$(printf 'a@example.com\rX=1')"
+  st config set AWS_REGION "$(printf 'a@example.com\rX=1')"
   assert_rc 1
-  st config set SMTP_PASSWORD 'pa$word'
+  st config set AWS_SECRET_ACCESS_KEY 'pa$word'
   assert_rc 1
   assert_contains "$ERR" '"$"'
-  st config set SMTP_PASSWORD 'pa #word'
+  st config set AWS_SECRET_ACCESS_KEY 'pa #word'
   assert_rc 1
-  st config set MAIL_FROM_EMAIL
+  st config set AWS_REGION
   assert_rc 2
   assert_env_unchanged
   assert_eq 0 "$(backup_count)"
@@ -98,10 +98,10 @@ t_invalid_names_and_values_are_rejected() {
 
 t_dry_run_changes_nothing_and_masks() {
   before
-  st config set SMTP_PASSWORD topsecretvalue MAIL_FROM_EMAIL ops@example.com --dry-run
+  st config set AWS_SECRET_ACCESS_KEY topsecretvalue AWS_REGION eu-west-1 --dry-run
   assert_rc 0
   assert_contains "$OUT" "[dry-run]"
-  assert_contains "$OUT" "MAIL_FROM_EMAIL"
+  assert_contains "$OUT" "AWS_REGION"
   assert_contains "$OUT" "********"
   assert_not_contains "$OUT" "topsecretvalue"
   assert_not_contains "$ERR" "topsecretvalue"
@@ -112,12 +112,12 @@ t_dry_run_changes_nothing_and_masks() {
 
 t_value_from_stdin_stays_out_of_argv() {
   with_stdin "hunter2-from-stdin"
-  st config set --stdin SMTP_PASSWORD
+  st config set --stdin AWS_SECRET_ACCESS_KEY
   assert_rc 0
-  assert_env SMTP_PASSWORD hunter2-from-stdin
+  assert_env AWS_SECRET_ACCESS_KEY hunter2-from-stdin
   assert_not_contains "$(cat "$STUB_DIR/log")" "hunter2-from-stdin"
   assert_not_contains "$OUT$ERR" "hunter2-from-stdin"
-  st config set --stdin SMTP_PASSWORD
+  st config set --stdin AWS_SECRET_ACCESS_KEY
   assert_rc 2 "an empty stdin is a usage error"
 }
 
@@ -179,9 +179,6 @@ t_backups_rotate_to_ten() {
 }
 
 t_restart_map() {
-  st config set MAIL_DRIVER smtp
-  assert_log ' up -d api$'
-  : >"$STUB_DIR/log"
   st config set APP_DOMAIN statter.example.com
   assert_log ' up -d caddy api web status$'
   : >"$STUB_DIR/log"
@@ -192,9 +189,6 @@ t_restart_map() {
   assert_log ' up -d worker scheduler$'
   : >"$STUB_DIR/log"
   st config set AWS_S3_BUCKET my-bucket
-  assert_log ' up -d api$'
-  : >"$STUB_DIR/log"
-  st config set GITHUB_CLIENT_ID abc
   assert_log ' up -d api$'
   : >"$STUB_DIR/log"
   # An .env left by a version that shipped MinIO must not make the restart name a service that is gone.
@@ -208,10 +202,10 @@ t_restart_map() {
 t_rejected_settings_are_rolled_back() {
   before
   stub_rc cli-validate-env 1
-  stub_err cli-validate-env "- SMTP_HOST must be set when MAIL_DRIVER=smtp"
-  st config set MAIL_DRIVER smtp
+  stub_err cli-validate-env "- WORKER_CONCURRENCY must be a positive integer"
+  st config set WORKER_CONCURRENCY abc
   assert_rc 1
-  assert_contains "$ERR" "- SMTP_HOST must be set"
+  assert_contains "$ERR" "- WORKER_CONCURRENCY must be a positive integer"
   assert_contains "$ERR" "restored"
   assert_env_unchanged
   assert_file_mode 600 "$ENV_F"
@@ -219,28 +213,28 @@ t_rejected_settings_are_rolled_back() {
 }
 
 t_no_restart_prints_the_command() {
-  st config set MAIL_FROM_EMAIL ops@example.com --no-restart
+  st config set AWS_REGION eu-west-1 --no-restart
   assert_rc 0
   assert_no_log ' up -d'
   assert_contains "$OUT" "up -d api"
-  assert_env MAIL_FROM_EMAIL ops@example.com
+  assert_env AWS_REGION eu-west-1
 }
 
 t_without_docker_settings_are_saved_unvalidated() {
   stub_rc version 1
-  st config set MAIL_FROM_EMAIL ops@example.com
+  st config set AWS_REGION eu-west-1
   assert_rc 0
-  assert_env MAIL_FROM_EMAIL ops@example.com
+  assert_env AWS_REGION eu-west-1
   assert_contains "$OUT" "Docker is not available"
   assert_no_log ' up -d'
 }
 
 t_unset_removes_and_ignores_missing() {
-  st config set GITHUB_CLIENT_ID abc --no-restart
-  st config unset GITHUB_CLIENT_ID
+  st config set AWS_ACCESS_KEY_ID abc --no-restart
+  st config unset AWS_ACCESS_KEY_ID
   assert_rc 0
-  assert_eq "" "$(grep '^GITHUB_CLIENT_ID=' "$ENV_F" || true)"
-  st config unset GITHUB_CLIENT_ID
+  assert_eq "" "$(grep '^AWS_ACCESS_KEY_ID=' "$ENV_F" || true)"
+  st config unset AWS_ACCESS_KEY_ID
   assert_rc 0
   assert_contains "$OUT" "Nothing to change"
   st config unset POSTGRES_PASSWORD

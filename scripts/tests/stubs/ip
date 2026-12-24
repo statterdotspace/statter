@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# `ip -o addr show` without looking at the machine: one interface address per line of
+# $STUB_DIR/addrs (none without the file), in iproute2's one-line format.
+[ "${1:-} ${2:-} ${3:-}" = "-o addr show" ] || exit 1
+printf '%s\n' '1: lo    inet 127.0.0.1/8 scope host lo\       valid_lft forever preferred_lft forever'
+if [ -f "${STUB_DIR:-/nonexistent}/addrs" ]; then
+  while IFS= read -r a; do
+    [ -n "$a" ] || continue
+    case "$a" in *:*) f=inet6 ;; *) f=inet ;; esac
+    printf '2: eth0    %s %s/24 scope global eth0\       valid_lft forever preferred_lft forever\n' "$f" "$a"
+  done <"$STUB_DIR/addrs"
+fi
+exit 0

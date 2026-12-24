@@ -4,22 +4,19 @@
 t_help_lists_commands() {
   st help
   assert_rc 0
-  for c in config mail domain oauth license admin upgrade version; do assert_contains "$OUT" "$c"; done
+  for c in config domain license admin upgrade version; do assert_contains "$OUT" "$c"; done
   assert_contains "$OUT" "Examples"
 }
 
 t_every_command_has_help() {
   local c
-  for c in config mail domain oauth license admin install upgrade status forget-admin-password; do
+  for c in config domain license admin install upgrade status configure forget-admin-password; do
     st "$c" --help
     assert_rc 0 "$c --help"
     assert_contains "$OUT" "Usage" "$c --help"
     st help "$c"
     assert_rc 0 "help $c"
   done
-  st mail setup --help
-  assert_rc 0
-  assert_contains "$OUT" "--password-stdin"
 }
 
 t_no_arguments_is_a_usage_error() {
@@ -34,16 +31,12 @@ t_unknown_command_is_a_usage_error() {
   assert_contains "$ERR" "unknown command: frobnicate"
   st config frobnicate
   assert_rc 2
-  st mail
-  assert_rc 2
   st help frobnicate
   assert_rc 2
 }
 
 t_unknown_option_is_a_usage_error() {
   st config list --bogus
-  assert_rc 2
-  st mail status --bogus
   assert_rc 2
 }
 
@@ -82,10 +75,10 @@ t_clone_layout_is_supported() {
   cp "$STATTER_HOME/.env.selfhosted.example" "$SB/clone/infra/docker/"
   cp -R "$STATTER_HOME/lib" "$SB/clone/scripts/lib"
   cp "$STATTER_HOME/statter.sh" "$SB/clone/scripts/"
-  NO_STATTER_HOME=1 run "$BASH" "$SB/clone/scripts/statter.sh" config set REGISTRATION_OPEN true
+  NO_STATTER_HOME=1 run "$BASH" "$SB/clone/scripts/statter.sh" config set WORKER_CONCURRENCY 20
   assert_rc 0
-  assert_eq "true" "$(grep '^REGISTRATION_OPEN=' "$SB/clone/infra/docker/.env" | cut -d= -f2)"
-  assert_log "--project-directory $SB/clone/infra/docker --env-file $SB/clone/infra/docker/.env -f $SB/clone/infra/docker/docker-compose.selfhosted.yml up -d api\$"
+  assert_eq "20" "$(grep '^WORKER_CONCURRENCY=' "$SB/clone/infra/docker/.env" | cut -d= -f2)"
+  assert_log "--project-directory $SB/clone/infra/docker --env-file $SB/clone/infra/docker/.env -f $SB/clone/infra/docker/docker-compose.selfhosted.yml up -d worker scheduler\$"
 }
 
 t_upgrade_and_status_hand_over_to_install_sh() {

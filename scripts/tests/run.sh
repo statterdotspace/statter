@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests of scripts/statter.sh and scripts/install.sh. Not part of `turbo test` or pre-commit.
 #   yarn test:scripts                       # all files
-#   bash scripts/tests/run.sh test-mail     # files whose name contains the argument
+#   bash scripts/tests/run.sh test-config   # files whose name contains the argument
 #   STATTER_TEST_BASH=/bin/bash bash scripts/tests/run.sh   # another bash (3.2 on macOS)
 #
 # Hermetic: every test works in a throwaway sandbox (HOME, TMPDIR, STATTER_HOME and
@@ -22,7 +22,7 @@ if [ "$(id -u)" -eq 0 ] && [ -e /opt/statter ]; then
   echo "Refusing to run as root next to a real /opt/statter installation." >&2
   exit 2
 fi
-unset STATTER_TTY STATTER_SKIP_DOCKER STATTER_RELEASE_BASE STATTER_REPO STATTER_IMAGE_PREFIX STATTER_SMTP_PASSWORD
+unset STATTER_TTY STATTER_SKIP_DOCKER STATTER_RELEASE_BASE STATTER_REPO STATTER_IMAGE_PREFIX
 
 git_state() { git -C "$REPO_ROOT" status --porcelain 2>/dev/null || true; }
 in_git=false

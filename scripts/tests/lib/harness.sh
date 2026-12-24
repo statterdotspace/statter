@@ -73,15 +73,6 @@ POSTGRES_DB=statter
 REDIS_PASSWORD=change-me
 BOOTSTRAP_ADMIN_EMAIL=
 BOOTSTRAP_ADMIN_PASSWORD=
-REGISTRATION_OPEN=false
-MAIL_DRIVER=log
-MAIL_FROM_EMAIL=noreply@example.com
-RESEND_API_KEY=
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=
-SMTP_PASSWORD=
 AWS_S3_BUCKET=
 AWS_REGION=us-east-1
 AWS_ACCESS_KEY_ID=
@@ -93,10 +84,6 @@ WORKER_REGION=eu
 WORKER_CONCURRENCY=10
 # RETENTION_HISTORY_DAYS=
 # LICENSE_KEY=
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-GITHUB_CLIENT_ID=
-GITHUB_CLIENT_SECRET=
 EOF
 }
 
@@ -188,6 +175,25 @@ stub_err() { printf '%s\n' "$2" >"$STUB_DIR/err.$1"; }
 
 backups() { ls -1A "$STATTER_HOME" | grep -E '^\.env\.bak\.' || true; }
 backup_count() { backups | grep -c . || true; }
+
+# make_lib: $SB/install-lib.sh, install.sh without its last line (main "$@") plus its modules from
+# scripts/lib, so a test can call the functions of the installer.
+make_lib() {
+  [ "$(tail -n 1 "$SCRIPTS_DIR/install.sh")" = 'main "$@"' ] || fail "install.sh no longer ends with main \"\$@\""
+  sed '$d' "$SCRIPTS_DIR/install.sh" >"$SB/install-lib.sh"
+  printf 'boot_load "%s/lib"\n' "$SCRIPTS_DIR" >>"$SB/install-lib.sh"
+}
+
+# make_release <dir>: the files of a release, flat, as the workflow publishes them.
+make_release() {
+  local r="$1" f
+  mkdir -p "$r"
+  cp "$STATTER_HOME/docker-compose.yml" "$r/docker-compose.selfhosted.yml"
+  cp "$STATTER_HOME/Caddyfile.selfhosted" "$r/"
+  cp "$STATTER_HOME/.env.selfhosted.example" "$r/env.selfhosted.example"
+  cp "$SCRIPTS_DIR/selfhosted-init.sh" "$SCRIPTS_DIR/install.sh" "$SCRIPTS_DIR/statter.sh" "$SCRIPTS_DIR"/lib/*.sh "$r/"
+  (cd "$r" && for f in *; do printf '%s  %s\n' "$(openssl dgst -sha256 -r "$f" | cut -d' ' -f1)" "$f"; done >"$SB/SHA256SUMS" && mv "$SB/SHA256SUMS" SHA256SUMS)
+}
 
 run_tests() {
   local fn pass=0 failed=0 file

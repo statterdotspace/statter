@@ -1,4 +1,22 @@
 #!/usr/bin/env bash
-for a in "$@"; do n="$a"; done
-grep -Fxq "$n" "$STUB_DIR/dns-ok" 2>/dev/null && echo 192.0.2.1
+# The last argument is the name; a type (A, AAAA) may come before it.
+# $STUB_DIR/dns-ok: names that resolve to 192.0.2.1 (A, or no type given).
+# $STUB_DIR/dns.<name>: "A <address>" / "AAAA <address>" lines, answered by type.
+# $STUB_DIR/dig-timeout: every query times out, as dig reports it (exit 9).
+# Every call is appended to $STUB_DIR/dig.calls.
+printf '%s\n' "$*" >>"$STUB_DIR/dig.calls"
+type=""
+for a in "$@"; do
+  case "$a" in A | AAAA) type="$a" ;; esac
+  n="$a"
+done
+if [ -f "$STUB_DIR/dig-timeout" ]; then
+  echo ";; connection timed out; no servers could be reached"
+  exit 9
+fi
+if [ -f "$STUB_DIR/dns.$n" ]; then
+  awk -v t="${type:-A}" '$1 == t {print $2}' "$STUB_DIR/dns.$n"
+  exit 0
+fi
+if [ "$type" != AAAA ]; then grep -Fxq "$n" "$STUB_DIR/dns-ok" 2>/dev/null && echo 192.0.2.1; fi
 exit 0

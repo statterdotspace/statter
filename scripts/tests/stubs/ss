@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# `ss -ltn` without looking at the machine: the ports listed in $STUB_DIR/busy-ports (one per line)
+# are listening, nothing else is. Keeps the port check independent of what runs on the host.
+printf '%s\n' 'State  Recv-Q Send-Q Local Address:Port Peer Address:Port'
+if [ -f "${STUB_DIR:-/nonexistent}/busy-ports" ]; then
+  while IFS= read -r p; do
+    [ -n "$p" ] && printf 'LISTEN 0      4096         0.0.0.0:%s       0.0.0.0:*\n' "$p"
+  done <"$STUB_DIR/busy-ports"
+fi
+exit 0
