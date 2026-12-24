@@ -103,7 +103,7 @@ forget_plain() {
   fi
   forget_remove
   dc up -d api || die "could not restart the api"
-  say "The api was recreated without the password. A one-line warning about BOOTSTRAP_ADMIN_* in its log is expected; remove BOOTSTRAP_ADMIN_EMAIL too if you like."
+  say "The api was recreated without the password. BOOTSTRAP_ADMIN_EMAIL stays in .env; it does nothing once the account exists."
 }
 
 forget_screens() {
@@ -139,7 +139,7 @@ forget_screens() {
   else
     tui_block_add "${C_BOLD}${C_GREEN}The administrator password is no longer in .env.${C_OFF}"
   fi
-  tui_block_add "${C_DIM}BOOTSTRAP_ADMIN_EMAIL stays; a line about it in the api log is expected.${C_OFF}"
+  tui_block_add "${C_DIM}BOOTSTRAP_ADMIN_EMAIL stays in .env; it does nothing once the account exists.${C_OFF}"
   tui_block_add "${C_DIM}Forgot the password later? statter admin reset-password $email${C_OFF}"
   tui_block_add ""
   tui_block_add "${C_DIM}Hit Enter or Return.${C_OFF}"

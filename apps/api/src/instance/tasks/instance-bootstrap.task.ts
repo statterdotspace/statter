@@ -26,14 +26,16 @@ export class InstanceBootstrapTask implements OnApplicationBootstrap {
     const password = this.configService.get<string>('deployment.bootstrapAdminPassword');
     if (!email && !password) return;
 
+    // Once an account exists the variables do nothing, so a lone email left behind by
+    // `statter forget-admin-password` is not worth a warning.
+    if ((await this.usersService.countAll()) > 0) return;
+
     if (!email || !password) {
       this.logger.warn(
         'BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD must both be set; skipping bootstrap.'
       );
       return;
     }
-
-    if ((await this.usersService.countAll()) > 0) return;
 
     if (!EMAIL_PATTERN.test(email)) {
       throw new Error('BOOTSTRAP_ADMIN_EMAIL is not a valid email address');
