@@ -1,15 +1,17 @@
 import { ExecutionContext, Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { AuthGuard } from '@nestjs/passport';
+import { OAuthStrategyRegistry } from '../strategies/oauth-strategy.registry';
 
 @Injectable()
 export class GoogleAuthGuard extends AuthGuard('google') {
-  constructor(private readonly configService: ConfigService) {
+  constructor(private readonly registry: OAuthStrategyRegistry) {
     super();
   }
 
   canActivate(context: ExecutionContext) {
-    if (!this.configService.get<string>('oauth.google.clientId')) throw new NotFoundException();
+    // Enabled in the settings *and* complete (client id + secret); anything else is not offered.
+    this.registry.sync();
+    if (!this.registry.isActive('google')) throw new NotFoundException();
     return super.canActivate(context);
   }
 }

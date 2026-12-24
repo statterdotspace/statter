@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2034 # the globals of the `statter` command, read by the other cli-*.sh modules
 # Source it, do not run it.
 # Written for bash 3.2+ (macOS) and does not rely on the caller's `set -e`.
 
@@ -18,15 +19,7 @@ COMPOSE_FILE=""
 ENV_FILE=""
 TEMPLATE=""
 
-TTY_OPEN=false
-REPLY_VALUE=""
 STDIN_VALUE=""
-
-say() { printf '%s\n' "$*"; }
-warn() { printf 'WARNING: %s\n' "$*" >&2; }
-die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
-plan() { printf '[dry-run] %s\n' "$*"; }
-usage_error() { printf 'ERROR: %s\nRun "%s --help" for usage.\n' "$1" "$CLI_CONTEXT" >&2; exit 2; }
 
 # Sets CLI_SHIFT to the number of arguments consumed.
 cli_take_common() {
@@ -98,37 +91,10 @@ cli_require_home() {
   exit 1
 }
 
-# Questions go through the terminal, so they work when stdin carries a secret.
-# STATTER_TTY lets a test feed answers from a file.
-cli_tty_ready() {
-  local dev="${STATTER_TTY:-/dev/tty}"
-  [ "$ASSUME_YES" = true ] && return 1
-  if [ "$TTY_OPEN" != true ]; then
-    { : <"$dev"; } 2>/dev/null || return 1
-    exec 3<"$dev"
-    TTY_OPEN=true
-  fi
-  return 0
-}
-
-cli_ask() { # <prompt> [default]: answer in REPLY_VALUE
-  REPLY_VALUE=""
-  if [ -n "${2:-}" ]; then printf '%s [%s] ' "$1" "$2" >&2; else printf '%s ' "$1" >&2; fi
-  IFS= read -r REPLY_VALUE <&3 || REPLY_VALUE=""
-  [ -n "$REPLY_VALUE" ] || REPLY_VALUE="${2:-}"
-}
-
-cli_ask_secret() { # <prompt>: answer in REPLY_VALUE, not echoed
-  REPLY_VALUE=""
-  printf '%s ' "$1" >&2
-  IFS= read -r -s REPLY_VALUE <&3 || REPLY_VALUE=""
-  printf '\n' >&2
-}
-
 cli_confirm() {
   [ "$ASSUME_YES" = true ] && return 0
-  cli_tty_ready || return 1
-  cli_ask "$1 [y/N]"
+  tty_open || return 1
+  ask "$1 [y/N]"
   case "$REPLY_VALUE" in y | Y | yes | YES) return 0 ;; *) return 1 ;; esac
 }
 
@@ -138,6 +104,15 @@ cli_read_stdin_line() {
   IFS= read -r STDIN_VALUE || [ -n "$STDIN_VALUE" ] || return 1
   STDIN_VALUE="${STDIN_VALUE%$'\r'}"
   [ -n "$STDIN_VALUE" ]
+}
+
+# <var> <value from the flag> <current value> <prompt> <ask?>
+cli_resolve() {
+  local val="$2"
+  if [ -z "$val" ]; then
+    if [ "$5" = true ]; then ask "$4" "$3"; val="$REPLY_VALUE"; else val="$3"; fi
+  fi
+  printf -v "$1" '%s' "$val"
 }
 
 cli_valid_key() { printf '%s' "$1" | grep -Eq '^[A-Z][A-Z0-9_]*$'; }
@@ -155,6 +130,7 @@ cli_value_problem() {
 
 cli_is_secret() {
   case "$1" in
+    DATABASE_URL | REDIS_URL) return 0 ;; # they carry the password
     *_PUBLIC_*) return 1 ;;
     *SECRET* | *PASSWORD* | *KEY* | *TOKEN*) return 0 ;;
   esac
@@ -165,17 +141,4 @@ cli_mask() { # <key> <value>
   if [ -n "$2" ] && cli_is_secret "$1"; then printf '********'; else printf '%s' "$2"; fi
 }
 
-cli_env_get() { statter_env_get "$ENV_FILE" "$1"; }
-
 cli_lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
-
-cli_public_port_suffix() {
-  local p
-  p="$(cli_env_get PUBLIC_PORT)"
-  [ -n "$p" ] && printf ':%s' "$p"
-  return 0
-}
-
-cli_app_url() {
-  printf '%s://%s%s' "$(cli_env_get APP_SCHEME | sed 's/^$/http/')" "$(cli_env_get APP_DOMAIN | sed 's/^$/localhost/')" "$(cli_public_port_suffix)"
-}

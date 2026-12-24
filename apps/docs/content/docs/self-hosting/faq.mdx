@@ -11,7 +11,7 @@ icon: CircleHelp
 | `macOS is only supported with --local or --dry-run` | The installer targets Linux servers. On a Mac, use `scripts/install.sh --local` from a clone |
 | `docker is not installed` | Install Docker, or re-run with `--install-docker` (uses `get.docker.com`) |
 | `cannot talk to the Docker daemon` | Start Docker, and run the installer as root (`sudo`) or as a user in the `docker` group |
-| `port 7828 is already in use` (any port) | Without a domain the quick start uses 7828 and 7829. Re-run the installer with `--port <n>` (`n` and `n+1` must be free), or on an existing install: `statter config set HTTP_PORT <n> HTTPS_PORT <n+1> PUBLIC_PORT <n>` |
+| `port 7828 is already in use` (any port) | Without a domain the quick start uses 7828 and 7829. Re-run the installer with `--http-port <n> --https-port <m>` (both must be free), or on an existing install: `statter configure` (Network group) |
 | `port 80 is already in use` | With a domain, certificates need ports 80 and 443 free. Stop the other web server |
 | `a public domain needs --admin-email` | Pass `--admin-email you@example.com`, or `--no-bootstrap-admin` if you accept that the first person to register becomes the administrator |
 | `checksum mismatch for …` | A downloaded file differs from the release's `SHA256SUMS`. Nothing was installed. Retry; if it persists, do not proceed and report it |
@@ -67,14 +67,14 @@ there is no data to keep.
 
 ## I do not receive emails
 
-The default `MAIL_DRIVER=log` sends nothing. Registration codes for new users are shown to the
+Until mail is configured, the `log` driver is used and sends nothing. Registration codes for new users are shown to the
 administrator on the Members page ("Pending verifications"); other codes and invitation links are in the API log:
 
 ```bash
 docker compose -f infra/docker/docker-compose.selfhosted.yml logs api | grep "email not sent"
 ```
 
-For real mail run `statter mail setup` (see [Email](/docs/self-hosting/email)). With `smtp` or `resend` configured, look for
+For real mail open **Settings → Instance** in the dashboard (see [Email](/docs/self-hosting/email)). With `smtp` or `resend` configured, look for
 `Failed to send email` in the same log: a wrong sender address or an unverified domain is the usual
 reason.
 
@@ -93,7 +93,7 @@ yourself, so nobody else can claim the role.
 ## "Registration is closed"
 
 A self-hosted instance accepts sign-ups only while it has no users (the first one becomes the administrator
-without verification), for invited emails, or when you set `REGISTRATION_OPEN=true`. To add people
+without verification), for invited emails, or when an administrator turns on open registration in **Settings → Instance**. To add people
 without opening registration, invite them from the dashboard.
 
 ## The first administrator is not created from `BOOTSTRAP_ADMIN_*`

@@ -81,9 +81,10 @@ cli_restore_env() {
 cli_services_for_key() {
   case "$1" in
     APP_* | STATUS_* | HTTP* | PUBLIC_PORT) printf 'caddy api web status' ;;
-    RETENTION_HISTORY_DAYS) printf 'api scheduler' ;;
+    PROXY_MODE | TRUSTED_PROXIES | BIND_ADDRESS | CADDY_*) printf 'caddy' ;;
+    RETENTION_HISTORY_DAYS | DATABASE_URL | STATTER_CA_FILE | COMPOSE_PROFILES) printf 'api scheduler' ;;
     WORKER_*) printf 'worker scheduler' ;;
-    MAIL_* | SMTP_* | RESEND_API_KEY | GOOGLE_* | GITHUB_* | REGISTRATION_OPEN | BOOTSTRAP_* | LICENSE_KEY | AWS_*) printf 'api' ;;
+    BOOTSTRAP_* | LICENSE_KEY | AWS_*) printf 'api' ;;
     *) printf 'api' ;;
   esac
 }
@@ -110,7 +111,7 @@ cli_restart() { # <services>
   fi
   say "Restarting: $svcs"
   # shellcheck disable=SC2086
-  cli_dc up -d $svcs || { say "Settings are saved, but 'up -d $svcs' failed; backup: ${CLI_BACKUP:-none}" >&2; return 1; }
+  dc up -d $svcs || { say "Settings are saved, but 'up -d $svcs' failed; backup: ${CLI_BACKUP:-none}" >&2; return 1; }
 }
 
 cfg_reset() { CFG_KEYS=(); CFG_VALS=(); CFG_ACTS=(); CFG_OLDS=(); }
@@ -122,7 +123,7 @@ cfg_drop_noops() {
   local i k v a nk=() nv=() na=() no=() cur
   for ((i = 0; i < ${#CFG_KEYS[@]}; i++)); do
     k="${CFG_KEYS[$i]}"; v="${CFG_VALS[$i]}"; a="${CFG_ACTS[$i]}"
-    cur="$(cli_env_get "$k")"
+    cur="$(env_get "$k")"
     if [ "$a" = set ] && [ "$cur" = "$v" ] && grep -q "^$k=" "$ENV_FILE" 2>/dev/null; then continue; fi
     if [ "$a" = unset ] && ! grep -q "^$k=" "$ENV_FILE" 2>/dev/null; then continue; fi
     nk+=("$k"); nv+=("$v"); na+=("$a"); no+=("$cur")
@@ -186,10 +187,11 @@ cfg_check_protected() { # <key>
       fi
       return 0
       ;;
+    DATABASE_URL) why="the api and scheduler move to that database: copy the data there first (pg_dump / pg_restore), and keep COMPOSE_PROFILES in step (bundled-db only while DATABASE_URL is empty)" ;;
     JWT_SECRET) why="every signed-in session becomes invalid" ;;
     INTERNAL_API_KEY) why="api, scheduler, worker and every remote regional worker must all get the same new value" ;;
     MONITOR_SECRETS_KEY) why="stored monitor passwords and the license token sealed with the old key become unreadable" ;;
-    INTEGRATION_SECRETS_KEYS) why="integration tokens sealed with a key you remove from the list become unreadable (keep old keys listed after the new first one)" ;;
+    INTEGRATION_SECRETS_KEYS) why="integration tokens and instance settings secrets (mail, OAuth) sealed with a key you remove from the list become unreadable (keep old keys listed after the new first one)" ;;
     *) return 0 ;;
   esac
   warn "changing $1: $why"
@@ -236,13 +238,15 @@ Options:
   --no-restart       do not restart services; print the command
   --dir <path>       installation directory (default: STATTER_HOME, the script directory, /opt/statter, ~/statter)
 
+Mail, Google/GitHub sign-in and registration are not .env settings: edit them in the web UI
+(Settings → Instance).
+
 A change makes a copy .env.bak.<date> (the last 10 are kept), is checked by the API and
 undone when it is rejected; then only the affected services are restarted.
 
 Examples:
   statter config list
-  statter config set REGISTRATION_OPEN true
-  statter config set WORKER_CONCURRENCY=20
+  statter config set WORKER_CONCURRENCY 20
   printf '%s\n' "$TOKEN" | statter config set --stdin LICENSE_KEY
 EOF
 }
@@ -340,7 +344,7 @@ cmd_config() {
       k="${POS[0]}"
       cli_valid_key "$k" || usage_error "'$k' is not a valid key"
       grep -q "^$k=" "$ENV_FILE" || { printf 'ERROR: %s is not set in %s\n' "$k" "$ENV_FILE" >&2; exit 1; }
-      v="$(cli_env_get "$k")"
+      v="$(env_get "$k")"
       if [ "$reveal" = true ]; then printf '%s\n' "$v"; else printf '%s\n' "$(cli_mask "$k" "$v")"; fi
       ;;
     set)

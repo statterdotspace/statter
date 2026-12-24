@@ -1,0 +1,22 @@
+{"id":"web","text":"Pulling"}
+{"id":"box","text":"Pulling"}
+{"id":"9994ea1088e3","parent_id":"web","text":"Pulling fs layer"}
+{"id":"d3282d7e6b76","parent_id":"web","text":"Pulling fs layer"}
+{"id":"c60e446e49a0","parent_id":"web","text":"Pulling fs layer"}
+{"id":"6e771e15690e","parent_id":"web","text":"Pulling fs layer"}
+{"id":"a4ce1202d746","parent_id":"web","text":"Pulling fs layer"}
+{"id":"37aca2470cda","parent_id":"web","text":"Pulling fs layer"}
+{"id":"1ab010a06338","parent_id":"web","text":"Pulling fs layer"}
+{"id":"e6557c42ebea","parent_id":"web","text":"Pulling fs layer"}
+{"id":"821d9dafb26d","parent_id":"box","text":"Pulling fs layer"}
+{"id":"c60e446e49a0","parent_id":"web","text":"Downloading","status":"[==================================================\u003e]  1.786MB/1.786MB","current":1785759,"total":1785759,"percent":100}
+{"id":"821d9dafb26d","parent_id":"box","text":"Download complete","percent":100}
+{"id":"821d9dafb26d","parent_id":"box","text":"Pull complete","percent":100}
+{"id":"c60e446e49a0","parent_id":"web","text":"Download complete","percent":100}
+{"id":"a4ce1202d746","parent_id":"web","text":"Download complete","percent":100}
+{"id":"box","text":"Pulled"}
+{"id":"e6557c42ebea","parent_id":"web","text":"Download complete","percent":100}
+{"id":"d3282d7e6b76","parent_id":"web","text":"Download complete","percent":100}
+{"id":"9994ea1088e3","parent_id":"web","text":"Downloading","status":"[======\u003e                                            ]  2.097MB/16.03MB","current":2097152,"total":16025223,"percent":13}
+{"id":"9994ea1088e3","parent_id":"web","text":"Downloading","status":"[===================\u003e                               ]  6.291MB/16.03MB","current":6291456,"total":16025223,"percent":39}
+{"id":"1ab010a06338","parent_id":"web","text":"Download complete","percent":100}

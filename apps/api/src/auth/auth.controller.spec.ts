@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { EnumUserRole, UserOrm } from '@statter/database';
 import { resetDeploymentModeForTests } from '@statter/utils';
+import { fakeSettingsProvider } from '../core/modules/instance-settings/testing/fake-settings';
 import { InvitationsService } from '../invitations/invitations.service';
 import { UsersService } from '../users/users.service';
 import { WorkspaceService } from '../workspace/workspace.service';
@@ -41,17 +42,10 @@ const setup = (
     { findFirstByUserId: jest.fn().mockResolvedValue(null) } as unknown as WorkspaceService,
     { existsPendingByEmail: jest.fn().mockResolvedValue(false) } as unknown as InvitationsService,
     verification as unknown as VerificationCodeService,
-    {
-      getOrThrow: () => 'http://localhost:3000',
-      get: (key: string) =>
-        key === 'mail.driver'
-          ? opts.mail
-            ? 'smtp'
-            : 'log'
-          : key === 'mail.smtp.host'
-            ? 'smtp.x'
-            : false,
-    } as unknown as ConfigService,
+    { getOrThrow: () => 'http://localhost:3000' } as unknown as ConfigService,
+    fakeSettingsProvider({
+      mail: opts.mail ? { driver: 'smtp', smtp: { host: 'smtp.x' } } : { driver: 'log' },
+    }).provider,
     { emitAsync } as unknown as EventEmitter2
   );
   return { controller, usersService, verification, emitAsync, response };

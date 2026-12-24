@@ -1,13 +1,87 @@
 #!/usr/bin/env bash
 # Logs every call and never talks to a daemon.
 # Configure per call kind with files in $STUB_DIR:  rc.<key>, out.<key>, err.<key>.
-# Keys: version, info, inspect, ps, config, up, pull, and cli-<command> for `exec|run … cli.js <command>`.
+# Keys: version, info, inspect, ps, config, up, pull, ls, and cli-<command> for `exec|run … cli.js <command>`.
+# Progress: `compose --progress <mode>` exits with rc.progress when that file exists (a compose
+# without the flag); otherwise progress.<key>-<mode> (e.g. progress.pull-json, progress.up-plain)
+# is written to stderr line by line, STUB_DELAY seconds apart (default 0).
+# `ps --format …` prints out.ps-format.1, .2, … on successive calls (the last one repeats).
 # Stdin is read when the call has -T; only its length and SHA-256 are logged, never the content.
+# `docker ps` prints $STUB_DIR/out.docker-ps (the Ports column), nothing without it.
+# Volumes: $STUB_DIR/volumes holds one name per line; `volume ls -q` prints it, `volume rm <v>`
+# drops the line (fails when it is not there).
+# Images: $STUB_DIR/images holds one name per line; `image inspect <a> <b> …` fails unless every
+# one is there, `image ls --format … <a>` prints "2 hours ago" for a listed one, `image rm <a>`
+# drops it; `ps --filter ancestor=<image>` prints $STUB_DIR/image-users.<image>. A successful
+# `compose build` adds the five statter-*:local images.
+# `compose config --services|--images` are the keys config-services / config-images (a default
+# list without out.*). A database step of backup/restore (an argument statter-op-<step>) is the key
+# op-<step>; `run -e NAME` logs ENV NAME=<value>, for PGPASSWORD only set/unset.
 : "${STUB_DIR:?STUB_DIR is not set}"
 log="$STUB_DIR/log"
 printf 'ARGV %s\n' "$*" >>"$log"
 
+case "${1:-} ${2:-}" in
+  "volume ls")
+    [ -f "$STUB_DIR/volumes" ] && cat "$STUB_DIR/volumes"
+    exit 0
+    ;;
+  "volume rm")
+    grep -qxF "${3:-}" "$STUB_DIR/volumes" 2>/dev/null || { echo "Error: no such volume: ${3:-}" >&2; exit 1; }
+    grep -vxF "$3" "$STUB_DIR/volumes" >"$STUB_DIR/volumes.new" || true
+    mv "$STUB_DIR/volumes.new" "$STUB_DIR/volumes"
+    echo "$3"
+    exit 0
+    ;;
+  "image inspect")
+    shift 2
+    for a in "$@"; do
+      case "$a" in -*) continue ;; esac
+      grep -qxF "$a" "$STUB_DIR/images" 2>/dev/null || { echo "Error: No such image: $a" >&2; exit 1; }
+    done
+    echo "[]"
+    exit 0
+    ;;
+  "image ls")
+    for a in "$@"; do last="$a"; done
+    grep -qxF "$last" "$STUB_DIR/images" 2>/dev/null && echo "2 hours ago"
+    exit 0
+    ;;
+  "image rm")
+    grep -vxF "${3:-}" "$STUB_DIR/images" >"$STUB_DIR/images.new" 2>/dev/null || true
+    mv "$STUB_DIR/images.new" "$STUB_DIR/images"
+    exit 0
+    ;;
+esac
+
+# `run -e NAME` takes the value from this environment: logged, except a password (only "set").
+prev=""
+for a in "$@"; do
+  if [ "$prev" = -e ]; then
+    case "$a" in
+      *=*) printf 'ENV %s\n' "$a" >>"$log" ;;
+      PGPASSWORD) printf 'ENV PGPASSWORD=%s\n' "$([ -n "${PGPASSWORD:-}" ] && echo set || echo unset)" >>"$log" ;;
+      *) printf 'ENV %s=%s\n' "$a" "$(printenv "$a")" >>"$log" ;;
+    esac
+  fi
+  prev="$a"
+done
+
+# `docker ps --filter ancestor=<image>`: the containers in $STUB_DIR/image-users.<image> (none without).
+if [ "${1:-}" = ps ] && case " $* " in *" ancestor="*) true ;; *) false ;; esac; then
+  for a in "$@"; do case "$a" in ancestor=*) img="${a#ancestor=}" ;; esac; done
+  [ -f "$STUB_DIR/image-users.$img" ] && cat "$STUB_DIR/image-users.$img"
+  exit 0
+fi
+
+# `docker ps` (not `compose ps`): the published ports of running containers, from out.docker-ps.
+if [ "${1:-}" = ps ] && case " $* " in *"{{.Ports}}"*) true ;; *) false ;; esac; then
+  [ -f "$STUB_DIR/out.docker-ps" ] && cat "$STUB_DIR/out.docker-ps"
+  exit 0
+fi
+
 key=""
+progress=""
 case "${1:-}" in
   info) key=info ;;
   inspect) key=inspect ;;
@@ -15,6 +89,7 @@ case "${1:-}" in
     shift
     while [ $# -gt 0 ]; do
       case "$1" in
+        --progress) progress="${2:-}"; shift 2 ;;
         --project-directory | --env-file | -f | -p | --profile) shift 2 ;;
         --*) shift ;;
         *) break ;;
@@ -33,13 +108,46 @@ case "${1:-}" in
     ;;
   *) key="${1:-}" ;;
 esac
+# Database steps of `statter backup|restore` name themselves: sh -c '<script>' statter-op-<step>.
+for a in "$@"; do
+  case "$a" in statter-op-*) key="op-${a#statter-op-}" ;; esac
+done
+if [ "$key" = config ]; then
+  for a in "$@"; do
+    case "$a" in --services) key=config-services ;; --images) key=config-images ;; esac
+  done
+fi
+
+if [ -n "$progress" ] && [ -f "$STUB_DIR/rc.progress" ]; then
+  echo "unknown flag: --progress" >&2
+  exit "$(cat "$STUB_DIR/rc.progress")"
+fi
 
 has_t=false
-for a in "$@"; do [ "$a" = -T ] && has_t=true; done
+has_format=false
+for a in "$@"; do
+  [ "$a" = -T ] && has_t=true
+  [ "$a" = --format ] && has_format=true
+done
 if [ "$has_t" = true ] && [ ! -t 0 ]; then
   data="$(cat)"
   sha="$(printf '%s' "$data" | openssl dgst -sha256 -r | cut -d' ' -f1)"
   printf 'STDIN %s len=%s sha=%s\n' "$key" "${#data}" "$sha" >>"$log"
+fi
+
+if [ "$key" = ps ] && [ "$has_format" = true ] && [ -f "$STUB_DIR/out.ps-format.1" ]; then
+  n=$(( $(cat "$STUB_DIR/ps-format.count" 2>/dev/null || echo 0) + 1 ))
+  echo "$n" >"$STUB_DIR/ps-format.count"
+  while [ "$n" -gt 1 ] && [ ! -f "$STUB_DIR/out.ps-format.$n" ]; do n=$((n - 1)); done
+  cat "$STUB_DIR/out.ps-format.$n"
+  exit 0
+fi
+
+if [ -n "$progress" ] && [ -f "$STUB_DIR/progress.$key-$progress" ]; then
+  while IFS= read -r line; do
+    printf '%s\n' "$line" >&2
+    if [ -n "${STUB_DELAY:-}" ]; then sleep "$STUB_DELAY"; fi
+  done <"$STUB_DIR/progress.$key-$progress"
 fi
 
 [ -f "$STUB_DIR/err.$key" ] && cat "$STUB_DIR/err.$key" >&2
@@ -51,7 +159,18 @@ else
     inspect) echo healthy ;;
     version) echo "Docker Compose version stub" ;;
     cli-validate-env) echo ok ;;
+    config-services) printf '%s\n' database redis api scheduler worker web status caddy ;;
+    config-images) printf '%s\n' postgres:17-alpine redis:7-alpine statter-api:local statter-scheduler:local statter-worker:local statter-web:local statter-status:local caddy:2-alpine ;;
+    op-dump) echo "PGDMP-stub-archive" ;;
+    op-version) echo 170012 ;;
+    op-tables) echo 12 ;;
+    op-migration | op-dump-migration) echo "1797974176179 AddInstanceSettings" ;;
   esac
 fi
 if [ -f "$STUB_DIR/rc.$key" ]; then exit "$(cat "$STUB_DIR/rc.$key")"; fi
+if [ "$key" = build ]; then
+  for s in api scheduler worker web status; do
+    grep -qxF "statter-$s:local" "$STUB_DIR/images" 2>/dev/null || echo "statter-$s:local" >>"$STUB_DIR/images"
+  done
+fi
 exit 0

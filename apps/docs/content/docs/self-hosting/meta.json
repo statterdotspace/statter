@@ -12,9 +12,11 @@
     "reverse-proxy",
     "email",
     "storage",
+    "external-services",
     "regions",
     "---Operations---",
     "upgrade",
+    "backups",
     "licensing",
     "faq"
   ]

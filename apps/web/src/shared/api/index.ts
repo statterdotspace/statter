@@ -8,6 +8,7 @@ export { authApi } from './auth-api';
 export { billingApi } from './billing-api';
 export { instanceApi, CLOUD_INSTANCE_CONFIG } from './instance-api';
 export { licenseApi } from './license-api';
+export { instanceSettingsApi } from './instance-settings-api';
 export { notificationsApi } from './notifications-api';
 export { workspaceApi } from './workspace-api';
 export { tagApi } from './tag-api';

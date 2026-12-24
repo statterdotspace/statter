@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #   scripts/selfhosted-init.sh                    # quick start: http://localhost:7828
-#   scripts/selfhosted-init.sh --port 9100        # quick start on another port (not with --domain)
+#   scripts/selfhosted-init.sh --http-port 9100   # quick start on another port (HTTPS: --https-port, default 9101; not with --domain)
 #   scripts/selfhosted-init.sh --domain statter.example.com   # ports 80 and 443
 #   scripts/selfhosted-init.sh --admin-email you@example.com   # first administrator, password shown once
 #   scripts/selfhosted-init.sh --force            # overwrite an existing .env (app secrets change, DB/Redis passwords are kept)
@@ -24,82 +24,62 @@ OUTPUT="$DEFAULT_OUTPUT"
 FORCE=false
 DOMAIN=""
 ADMIN_EMAIL=""
-PORT=""
+HTTP_PORT=""
+HTTPS_PORT=""
 
 usage() {
-  echo "Usage: $0 [--domain <host> | --port <n>] [--admin-email <email>] [--force] [--output <path>]" >&2
+  echo "Usage: $0 [--domain <host> | --http-port <n> [--https-port <n>]] [--admin-email <email>] [--force] [--output <path>]"
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --force) FORCE=true ;;
-    --domain)
-      [ $# -ge 2 ] || { usage; exit 2; }
-      DOMAIN="$2"
-      shift
-      ;;
-    --admin-email)
-      [ $# -ge 2 ] || { usage; exit 2; }
-      ADMIN_EMAIL="$2"
-      shift
-      ;;
-    --port)
-      [ $# -ge 2 ] || { usage; exit 2; }
-      PORT="$2"
-      shift
-      ;;
-    --output)
-      [ $# -ge 2 ] || { usage; exit 2; }
-      OUTPUT="$2"
+    --domain | --admin-email | --http-port | --https-port | --output)
+      [ $# -ge 2 ] || usage_error "$1 needs a value"
+      case "$1" in
+        --domain) DOMAIN="$2" ;;
+        --admin-email) ADMIN_EMAIL="$2" ;;
+        --http-port) HTTP_PORT="$2" ;;
+        --https-port) HTTPS_PORT="$2" ;;
+        --output) OUTPUT="$2" ;;
+      esac
       shift
       ;;
     -h | --help)
       usage
       exit 0
       ;;
-    *)
-      usage
-      exit 2
-      ;;
+    *) usage_error "unknown option: $1" ;;
   esac
   shift
 done
 
-command -v openssl >/dev/null 2>&1 || { echo "openssl is required" >&2; exit 1; }
-[ -f "$TEMPLATE" ] || { echo "Template not found: $TEMPLATE" >&2; exit 1; }
+have openssl || die "openssl is required"
+[ -f "$TEMPLATE" ] || die "template not found: $TEMPLATE"
 
 if [ -e "$OUTPUT" ] && [ "$FORCE" != true ]; then
-  echo "$OUTPUT already exists. Re-run with --force to overwrite it." >&2
-  echo "Note: new secrets cannot decrypt data sealed with the old ones (monitor passwords, license)." >&2
-  exit 1
+  die "$OUTPUT already exists. Re-run with --force to overwrite it (new secrets cannot decrypt data sealed with the old ones: monitor passwords, license)."
 fi
 
-if [ -n "$DOMAIN" ] && ! statter_valid_domain "$DOMAIN"; then
-  echo "--domain must be a bare hostname (no scheme, port or path)" >&2
-  exit 2
+if [ -n "$DOMAIN" ] && ! statter_valid_domain "$DOMAIN"; then usage_error "--domain must be a bare hostname (no scheme, port or path)"; fi
+if [ -n "$HTTP_PORT$HTTPS_PORT" ] && [ -n "$DOMAIN" ]; then
+  usage_error "--http-port / --https-port cannot be combined with --domain: certificates are issued over ports 80 and 443"
 fi
-if [ -n "$PORT" ] && [ -n "$DOMAIN" ]; then
-  echo "--port cannot be combined with --domain: certificates are issued over ports 80 and 443" >&2
-  exit 2
-fi
-if [ -n "$PORT" ] && ! statter_valid_port "$PORT"; then
-  echo "--port must be a number from 1024 to 65534 (HTTPS uses the next port)" >&2
-  exit 2
-fi
-if [ -n "$ADMIN_EMAIL" ] && ! statter_valid_email "$ADMIN_EMAIL"; then
-  echo "--admin-email is not a valid email address" >&2
-  exit 2
-fi
+for p in "$HTTP_PORT" "$HTTPS_PORT"; do
+  if [ -n "$p" ] && ! statter_valid_port "$p"; then usage_error "--http-port / --https-port must be a number from 1024 to 65535"; fi
+done
+if [ -n "$HTTP_PORT" ] && [ "$HTTP_PORT" = "$HTTPS_PORT" ]; then usage_error "--http-port and --https-port must differ"; fi
+if [ -n "$ADMIN_EMAIL" ] && ! statter_valid_email "$ADMIN_EMAIL"; then usage_error "--admin-email is not a valid email address"; fi
 
 ADMIN_PASSWORD=""
 if [ -n "$ADMIN_EMAIL" ]; then ADMIN_PASSWORD="$(statter_admin_password)"; fi
 
-statter_render_env "$TEMPLATE" "$OUTPUT" "$DOMAIN" "$ADMIN_EMAIL" "$ADMIN_PASSWORD" "" "" "$PORT"
+statter_render_env "$TEMPLATE" "$OUTPUT" "$DOMAIN" "$ADMIN_EMAIL" "$ADMIN_PASSWORD" "" "" "$HTTP_PORT" "$HTTPS_PORT"
 
 echo "Wrote $OUTPUT (mode 600). Secrets were generated and are not shown."
 if [ "$STATTER_KEPT_PASSWORDS" = true ]; then
   echo "Kept the existing POSTGRES_PASSWORD and REDIS_PASSWORD (they only apply to a new volume)."
-  echo "WARNING: MONITOR_SECRETS_KEY and INTEGRATION_SECRETS_KEYS changed; stored monitor passwords, integrations and the license cannot be decrypted."
+  warn "MONITOR_SECRETS_KEY and INTEGRATION_SECRETS_KEYS changed; stored monitor passwords, integrations and the license cannot be decrypted."
 fi
 echo
 echo "Next:"
@@ -114,7 +94,7 @@ fi
 # Warnings go to stderr so they stay visible when stdout is redirected.
 {
   echo
-  echo "WARNING: MAIL_DRIVER=log: login/OTP codes are printed to docker compose logs api; configure SMTP/Resend before real use."
+  echo "NOTE: until mail is set up (Settings → Instance after the first sign-in), login/OTP codes are printed to docker compose logs api."
   if [ -z "$ADMIN_EMAIL" ]; then
     echo "Tip: re-run with --admin-email <you@example.com> (or set BOOTSTRAP_ADMIN_EMAIL and BOOTSTRAP_ADMIN_PASSWORD in $OUTPUT"
     echo "before the first start), so the first administrator is you and not whoever registers first."

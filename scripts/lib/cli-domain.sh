@@ -8,6 +8,9 @@ Usage: statter domain set <host> [options]
 Points the instance at a hostname: sets APP_SCHEME, APP_DOMAIN and STATUS_DOMAIN together, then
 restarts caddy, api, web and status.
 
+Behind your own reverse proxy (PROXY_MODE=behind) APP_SCHEME is the scheme browsers use at that
+proxy, which holds the certificates; Caddy keeps listening on HTTP_PORT and requests none.
+
 Options:
   --http                 plain HTTP, no certificates (default: https with automatic certificates)
   --status-domain <h>    default status.<host>
@@ -34,7 +37,7 @@ domain_resolves() {
 
 domain_set() {
   local host="" status_d="" scheme=https check=false public_port="" port_given=false
-  local name rc http_port https_port cur_http cur_https cur_public reset_ports=false url_port
+  local name rc http_port https_port cur_http cur_https cur_public reset_ports=false url_port behind=false
   CLI_CONTEXT="statter domain set"
   POS=()
   while [ $# -gt 0 ]; do
@@ -62,15 +65,16 @@ domain_set() {
   [ "$host" = localhost ] && scheme=http
   if [ "$port_given" = true ]; then
     [ "$public_port" = none ] && public_port=""
-    if [ -n "$public_port" ]; then mail_valid_port "$public_port" || usage_error "'$public_port' is not a valid port"; fi
+    if [ -n "$public_port" ]; then statter_valid_tcp_port "$public_port" || usage_error "'$public_port' is not a valid port"; fi
   else
-    public_port="$(cli_env_get PUBLIC_PORT)"
+    public_port="$(env_get PUBLIC_PORT)"
   fi
 
-  cur_http="$(cli_env_get HTTP_PORT)"; cur_https="$(cli_env_get HTTPS_PORT)"; cur_public="$(cli_env_get PUBLIC_PORT)"
-  # Only the quick-start layout (PUBLIC_PORT = HTTP_PORT, HTTPS_PORT = HTTP_PORT + 1) is reset: ports
-  # an operator chose behind their own proxy stay.
-  if [ "$scheme" = https ] && [ "$port_given" != true ] && printf '%s' "$cur_http" | grep -Eq '^[0-9]+$' \
+  cur_http="$(env_get HTTP_PORT)"; cur_https="$(env_get HTTPS_PORT)"; cur_public="$(env_get PUBLIC_PORT)"
+  [ "$(env_get PROXY_MODE)" = behind ] && behind=true
+  # Only the quick-start layout (PUBLIC_PORT = HTTP_PORT, HTTPS_PORT = HTTP_PORT + 1) is reset, and
+  # never behind your own proxy: 80/443 belong to that proxy there.
+  if [ "$scheme" = https ] && [ "$behind" != true ] && [ "$port_given" != true ] && printf '%s' "$cur_http" | grep -Eq '^[0-9]+$' \
     && [ "$cur_public" = "$cur_http" ] && [ "$cur_https" = "$((cur_http + 1))" ]; then
     reset_ports=true
   fi
@@ -99,31 +103,46 @@ domain_set() {
   say
   say "Dashboard: $scheme://$host${url_port:+:$url_port}"
   say
-  say "Create these DNS records (A, or AAAA for IPv6) pointing at this server's public IP address:"
-  for name in "$host" "$status_d"; do say "  $name"; done
-  if [ "$scheme" = https ]; then
-    say "Ports $http_port and $https_port must be reachable from the internet; Caddy requests the certificates once the names resolve."
-  else
-    say "Plain HTTP: no certificates. Ports $http_port and $https_port must be reachable, and browsers must resolve the names."
-  fi
+  domain_dns_advice "$host" "$status_d" "$scheme" "$behind" "$http_port" "$https_port"
   if [ "$MODE" = clone ]; then
     say "web and status inline the public URL at build time; rebuild them to update it:  $(cli_dc_hint) up -d --build web status"
   fi
-
-  if [ "$check" = true ]; then
-    say
-    say "DNS check (local resolver):"
-    for name in "$host" "$status_d"; do
-      rc=0
-      domain_resolves "$name" || rc=$?
-      case "$rc" in
-        0) say "  ok       $name" ;;
-        1) say "  missing  $name" ;;
-        *) say "  skipped  $name (no getent, dig or host on this machine)" ;;
-      esac
-    done
-  fi
+  [ "$check" != true ] || domain_check_dns "$host" "$status_d"
   return 0
+}
+
+# domain_dns_advice <host> <status host> <scheme> <behind proxy> <http port> <https port>
+domain_dns_advice() {
+  if [ "$4" = true ]; then
+    say "Behind your reverse proxy (PROXY_MODE=behind): point DNS for these names at your proxy, and have it"
+    say "forward them to this server, port $5 (plain HTTP):"
+    say "  $1"; say "  $2"
+    say "The certificates are your proxy's; Caddy requests none. It must pass on the Host header,"
+    say "X-Forwarded-For, X-Forwarded-Proto and WebSocket upgrades for /socket.io/."
+  else
+    say "Create these DNS records (A, or AAAA for IPv6) pointing at this server's public IP address:"
+    say "  $1"; say "  $2"
+    if [ "$3" = https ]; then
+      say "Ports $5 and $6 must be reachable from the internet; Caddy requests the certificates once the names resolve."
+    else
+      say "Plain HTTP: no certificates. Ports $5 and $6 must be reachable, and browsers must resolve the names."
+    fi
+  fi
+}
+
+domain_check_dns() { # <name>...: what the local resolver says about each
+  local name rc
+  say
+  say "DNS check (local resolver):"
+  for name in "$@"; do
+    rc=0
+    domain_resolves "$name" || rc=$?
+    case "$rc" in
+      0) say "  ok       $name" ;;
+      1) say "  missing  $name" ;;
+      *) say "  skipped  $name (no getent, dig or host on this machine)" ;;
+    esac
+  done
 }
 
 cmd_domain() {

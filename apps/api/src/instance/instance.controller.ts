@@ -6,6 +6,7 @@ import { getSelfHostedTier } from '../billing/helpers/get-effective-plan';
 import { hasFeature } from '../billing/helpers/has-feature';
 import { getEditionState } from '../core/lib/edition-state';
 import { isRegistrationOpen } from '../auth/lib/registration-policy';
+import { InstanceSettingsProvider } from '../core/modules/instance-settings/instance-settings.provider';
 import { isMailConfigured } from '../core/modules/mailer/is-mail-configured';
 import { StorageService } from '../core/modules/storage/storage.service';
 import { UsersService } from '../users/users.service';
@@ -17,6 +18,7 @@ import { InstanceConfigResponseDto } from './dto/response/instance-config-respon
 export class InstanceController {
   constructor(
     private readonly configService: ConfigService,
+    private readonly settings: InstanceSettingsProvider,
     private readonly usersService: UsersService,
     private readonly storageService: StorageService
   ) {}
@@ -30,8 +32,7 @@ export class InstanceController {
   @ApiOkResponse({ type: InstanceConfigResponseDto })
   async getConfig() {
     const mode = this.configService.getOrThrow<DeploymentMode>('deployment.mode');
-    const isConfigured = (provider: 'google' | 'github' | 'gitlab') =>
-      !!this.configService.get<string>(`oauth.${provider}.clientId`);
+    const settings = this.settings.snapshot();
 
     const isCloud = mode === 'cloud';
     const userCount = isCloud ? null : await this.usersService.countAll();
@@ -40,9 +41,10 @@ export class InstanceController {
       deploymentMode: mode,
       edition: isCloud ? 'cloud' : getEditionState().edition,
       oauthProviders: {
-        google: isConfigured('google'),
-        github: isConfigured('github'),
-        gitlab: isConfigured('gitlab'),
+        google: settings.oauth.google.enabled,
+        github: settings.oauth.github.enabled,
+        // GitLab is not wired in yet; it still follows the environment.
+        gitlab: !!this.configService.get<string>('oauth.gitlab.clientId'),
       },
       // Cloud links keep using the web's NEXT_PUBLIC_STATUS_URL: the config default is a localhost URL.
       statusPageBaseUrl: isCloud
@@ -52,11 +54,11 @@ export class InstanceController {
         isCloud ||
         isRegistrationOpen({
           isCloud: false,
-          openByConfig: !!this.configService.get<boolean>('deployment.registrationOpen'),
+          openByConfig: settings.registrationOpen,
           userCount: userCount ?? 0,
         }),
       needsBootstrap: userCount === 0,
-      mailConfigured: isMailConfigured(this.configService),
+      mailConfigured: isMailConfigured(settings.mail),
       uploadsEnabled: this.storageService.isEnabled,
       features: this.getFeatures(isCloud),
     });

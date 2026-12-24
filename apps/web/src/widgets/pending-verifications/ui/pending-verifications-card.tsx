@@ -1,11 +1,12 @@
 'use client';
 
+import Link from 'next/link';
 import { Copy, RefreshCw } from 'lucide-react';
 import { Button } from '@statter/ui/components/button';
 import { usePendingVerificationsCard } from '../model/use-pending-verifications-card';
 
 const PendingVerificationsCard = () => {
-  const { isVisible, items, isLoading, isRefreshing, refresh, copyCode } =
+  const { isVisible, settingsHref, items, isLoading, isRefreshing, refresh, copyCode } =
     usePendingVerificationsCard();
 
   if (!isVisible) return null;
@@ -16,7 +17,10 @@ const PendingVerificationsCard = () => {
         <div>
           <h2 className="text-sm font-medium">Pending verifications</h2>
           <p className="text-xs text-muted-foreground">
-            Outgoing email is not configured, so give each person their code yourself.
+            Outgoing email is not configured, so give each person their code yourself.{' '}
+            <Link href={settingsHref} className="underline underline-offset-2">
+              Configure email
+            </Link>
           </p>
         </div>
         <Button

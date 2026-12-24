@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { userApi } from '@/shared/api';
@@ -17,6 +18,7 @@ const formatRemaining = (expiresAt: string, now: number): string => {
 /** Elsewhere the card (and its polling) stays off. */
 const usePendingVerificationsCard = () => {
   const { isCloud } = useDeploymentMode();
+  const { workspaceSlug } = useParams<{ workspaceSlug: string }>();
   const { mailConfigured } = useInstanceConfig({ enabled: !isCloud });
   const userQuery = useQuery({ queryKey: ['user-me'], queryFn: () => userApi.getMe() });
   const isVisible = !isCloud && !mailConfigured && userQuery.data?.role === 'ADMIN';
@@ -45,6 +47,7 @@ const usePendingVerificationsCard = () => {
 
   return {
     isVisible,
+    settingsHref: `/${workspaceSlug}/settings/instance`,
     items,
     isLoading: query.isLoading,
     isRefreshing: query.isFetching,

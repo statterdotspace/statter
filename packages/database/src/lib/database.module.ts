@@ -34,6 +34,7 @@ import {
   IncidentExternalIssueOrm,
   IntegrationDeliveryOrm,
   InstanceLicenseOrm,
+  InstanceSettingsOrm,
 } from '../entities';
 
 @Module({
@@ -42,11 +43,7 @@ import {
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         type: 'postgres',
-        host: configService.getOrThrow('database.host'),
-        port: configService.getOrThrow('database.port'),
-        username: configService.getOrThrow('database.username'),
-        password: configService.getOrThrow('database.password'),
-        database: configService.getOrThrow('database.database'),
+        url: configService.getOrThrow('database.url'),
         entities: [
           UserOrm,
           WorkspaceOrm,
@@ -79,6 +76,7 @@ import {
           IncidentExternalIssueOrm,
           IntegrationDeliveryOrm,
           InstanceLicenseOrm,
+          InstanceSettingsOrm,
         ],
         autoLoadEntities: true,
         migrations: [join(__dirname, '..', 'migrations', '*.js')],

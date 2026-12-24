@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# The `statter` command: this file parses the command and dispatches; the commands are in
+# lib/cli-*.sh, sourced in the order of STATTER_CLI_LIBS (lib/selfhosted-common.sh).
 # Secrets (passwords, API keys, license keys) are read from stdin or a hidden prompt and are never
 # accepted as arguments or printed. Exit codes: 0 ok, 1 failed, 2 usage error.
 set -u
@@ -16,14 +18,17 @@ resolve_self() {
 }
 resolve_self
 
-for module in selfhosted-common cli-core cli-api cli-config cli-mail cli-domain cli-storage cli-oauth cli-license cli-admin; do
-  if [ ! -f "$SCRIPT_DIR/lib/$module.sh" ]; then
-    printf 'ERROR: %s/lib/%s.sh is missing; run "install.sh upgrade" to restore it.\n' "$SCRIPT_DIR" "$module" >&2
+# selfhosted-common.sh first: it lists the other modules (STATTER_CLI_LIBS).
+cli_source() { # <module>
+  if [ ! -f "$SCRIPT_DIR/lib/$1" ]; then
+    printf 'ERROR: %s/lib/%s is missing; run "install.sh upgrade" to restore it.\n' "$SCRIPT_DIR" "$1" >&2
     exit 1
   fi
   # shellcheck disable=SC1090
-  . "$SCRIPT_DIR/lib/$module.sh"
-done
+  . "$SCRIPT_DIR/lib/$1"
+}
+cli_source selfhosted-common.sh
+for module in $STATTER_CLI_LIBS; do cli_source "$module"; done
 
 cli_help() {
   cat <<'EOF'
@@ -36,27 +41,36 @@ Setup and operation
   upgrade                 upgrade to the latest release (--version x.y.z for a specific one)
   status                  show services, version and address
   forget-admin-password   remove BOOTSTRAP_ADMIN_PASSWORD from .env after the first sign-in
+  start|stop|restart [service…]   start (and wait until healthy), stop, or recreate after a change
+  logs [service…] [-f] [--tail N] the logs of the services
+  backup [--include-env] [--keep N]   dump the database (bundled or external) into backups/
+  restore <backup>        replace the database with a backup (asks; saves the current one first)
+  uninstall [--purge-data]  remove the containers; data volumes and .env stay unless asked
 
 Configuration
+  configure                   change reverse proxy, ports, storage, workers, database & cache
+                              later: the install screens again, current values as defaults
   config list|get|set|unset   read and change any .env setting safely
-  mail setup|status|test      outgoing mail (SMTP or Resend), with a test message
   domain set <host>           public hostname, HTTPS and the DNS records to create
   storage set|status|unset    optional S3-compatible bucket for file uploads
-  oauth set|unset|status      Google and GitHub sign-in
   license status|activate|deactivate
   admin list|reset-password <email>
 
   help [command]          this text, or the help of one command
   version                 installed version
 
+Mail, sign-in providers and registration are set in the web UI: Settings → Instance.
 Every command accepts --dir <path>, --yes, --dry-run, --no-restart and --help.
 The installation is found through --dir, STATTER_HOME, the script's directory, /opt/statter, ~/statter.
 
 Examples
-  statter mail setup
   statter domain set statter.example.com --check-dns
   printf '%s\n' "$SECRET" | statter storage set --bucket my-bucket --access-key-id AKIA... --secret-key-stdin
-  statter config set REGISTRATION_OPEN true
+  statter backup --keep 7
+  statter logs api -f
+  statter configure
+  statter configure --yes --worker-concurrency 20
+  statter config set WORKER_CONCURRENCY 20
   printf '%s\n' "$KEY" | statter license activate
   statter upgrade
 EOF
@@ -67,6 +81,17 @@ help_delegated() { # <command>
     install) say "Usage: statter install [--domain <host>] [--admin-email <email>] [--version <x.y.z>] [--dir <path>] [--yes] [--dry-run]" ;;
     upgrade) say "Usage: statter upgrade [--version <x.y.z|latest>] [--no-backup] [--dry-run] [--dir <path>]" ;;
     status) say "Usage: statter status [--dir <path>]" ;;
+    configure)
+      say "Usage: statter configure [--yes] [--dry-run] [--dir <path>] [Advanced options]"
+      say "Without options, on a terminal: the Advanced groups of the installer with the current values as"
+      say "defaults (Enter keeps them). With options (and --yes, or without a terminal) only those change:"
+      say "  --behind-proxy --trusted-proxies <cidrs> --proxy-hops <n> --public-scheme <s> --bind-address <ip>"
+      say "  --direct --http-port <n> --https-port <n> --worker-region <r> --worker-concurrency <n>"
+      say "  --allow-private-targets | --no-private-targets   --s3-* | --no-storage"
+      say "  --bundled-database --bundled-redis; secrets only in STATTER_DATABASE_URL, STATTER_REDIS_URL,"
+      say "  STATTER_S3_SECRET_KEY. The changes are shown first; .env is backed up, only the affected"
+      say "  services restart. Moving the database or Redis does NOT copy data."
+      ;;
     forget-admin-password) say "Usage: statter forget-admin-password [--dry-run] [--dir <path>]" ;;
   esac
   say "Runs install.sh $1 from the installation; 'install.sh --help' lists every option."
@@ -113,7 +138,7 @@ cmd_version() {
   done
   if [ "$WANT_HELP" = true ]; then say "Usage: statter version [--dir <path>]"; exit 0; fi
   if cli_find_home; then
-    v="$(cli_env_get STATTER_VERSION)"
+    v="$(env_get STATTER_VERSION)"
     say "statter ${v:-local} ($HOME_DIR)"
   else
     say "statter (no installation found)"
@@ -129,25 +154,30 @@ main() {
       case "${1:-}" in
         "") cli_help ;;
         config) help_config ;;
-        mail) help_mail ;;
         domain) help_domain ;;
         storage) help_storage ;;
-        oauth) help_oauth ;;
         license) help_license ;;
         admin) help_admin ;;
-        install | upgrade | status | forget-admin-password) help_delegated "$1" ;;
+        start | stop | restart | logs) help_ops "$1" ;;
+        backup) help_backup ;;
+        restore) help_restore ;;
+        uninstall) help_uninstall ;;
+        install | upgrade | status | configure | forget-admin-password) help_delegated "$1" ;;
         *) printf 'ERROR: no help for "%s"\n' "$1" >&2; exit 2 ;;
       esac
       ;;
     version | --version | -V) shift; cmd_version "$@" ;;
-    install | upgrade | status | forget-admin-password) shift; cmd_delegate "$cmd" "$@" ;;
+    install | upgrade | status | configure | forget-admin-password) shift; cmd_delegate "$cmd" "$@" ;;
     config) shift; cmd_config "$@" ;;
-    mail) shift; cmd_mail "$@" ;;
     domain) shift; cmd_domain "$@" ;;
     storage) shift; cmd_storage "$@" ;;
-    oauth) shift; cmd_oauth "$@" ;;
     license) shift; cmd_license "$@" ;;
     admin) shift; cmd_admin "$@" ;;
+    start | stop | restart) shift; cmd_ops "$cmd" "$@" ;;
+    logs) shift; cmd_logs "$@" ;;
+    backup) shift; cmd_backup "$@" ;;
+    restore) shift; cmd_restore "$@" ;;
+    uninstall) shift; cmd_uninstall "$@" ;;
     *)
       printf 'ERROR: unknown command: %s\nRun "statter help" for the list.\n' "$cmd" >&2
       exit 2

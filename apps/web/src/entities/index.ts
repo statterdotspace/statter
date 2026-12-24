@@ -3,6 +3,7 @@ export * from './billing';
 export * from './instance';
 export * from './pending-verification';
 export * from './license';
+export * from './instance-settings';
 export * from './check';
 export * from './incident';
 export * from './notification';

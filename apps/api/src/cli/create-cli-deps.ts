@@ -4,7 +4,6 @@ import { NestFactory } from '@nestjs/core';
 import { serverConfig } from '@statter/config';
 import * as database from '@statter/database';
 import { DataSource, getMetadataArgsStorage, type DataSourceOptions } from 'typeorm';
-import { createMailTransport } from '../core/modules/mailer/transports/create-mail-transport';
 import { LicenseServerClient } from '../license/lib/license-server.client';
 import type { CliDatabase, CliDeps } from './cli.types';
 
@@ -27,11 +26,7 @@ const openDatabase = async (config: ConfigService): Promise<CliDatabase> => {
 
   const dataSource = new DataSource({
     type: 'postgres',
-    host: config.getOrThrow('database.host'),
-    port: config.getOrThrow('database.port'),
-    username: config.getOrThrow('database.username'),
-    password: config.getOrThrow('database.password'),
-    database: config.getOrThrow('database.database'),
+    url: config.getOrThrow('database.url'),
     entities,
     // Schema changes belong to the API's start-up, never to an operator command.
     synchronize: false,
@@ -50,7 +45,6 @@ export const createCliDeps = (): CliDeps => ({
   env: process.env,
   now: () => new Date(),
   loadConfig,
-  createMailTransport,
   openDatabase,
   licenseServer: new LicenseServerClient(),
   generatePassword: () => randomBytes(GENERATED_PASSWORD_BYTES).toString('hex'),

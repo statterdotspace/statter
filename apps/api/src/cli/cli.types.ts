@@ -1,7 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import type { InstanceLicenseOrm, UserOrm } from '@statter/database';
 import type { Repository } from 'typeorm';
-import type { MailTransport } from '../core/modules/mailer/transports/mail-transport.interface';
 import type { LicenseServerClient } from '../license/lib/license-server.client';
 import { EXIT } from './constants/cli.constants';
 
@@ -23,11 +22,9 @@ export interface CliDeps {
   env: NodeJS.ProcessEnv;
   now(): Date;
   loadConfig(): Promise<ConfigService>;
-  createMailTransport(config: ConfigService): MailTransport;
   openDatabase(config: ConfigService): Promise<CliDatabase>;
   licenseServer: Pick<LicenseServerClient, 'call'>;
   generatePassword(): string;
-  mailTimeoutMs?: number;
 }
 
 export interface CliContext {

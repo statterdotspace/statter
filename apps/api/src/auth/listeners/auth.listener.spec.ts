@@ -1,5 +1,5 @@
-import { ConfigService } from '@nestjs/config';
 import { resetDeploymentModeForTests } from '@statter/utils';
+import { fakeSettingsProvider } from '../../core/modules/instance-settings/testing/fake-settings';
 import { MailerService } from '../../core/modules/mailer/mailer.service';
 import { VerificationType } from '../constants/verification.constants';
 import { VerificationCodeService } from '../services/verification-code.service';
@@ -8,11 +8,12 @@ import { AuthListener } from './auth.listener';
 const build = (mailDriver = 'smtp') => {
   const send = jest.fn().mockResolvedValue(undefined);
   const create = jest.fn().mockResolvedValue('123456');
-  const values: Record<string, unknown> = { 'mail.driver': mailDriver, 'mail.smtp.host': 'smtp.x' };
   const listener = new AuthListener(
     { create } as unknown as VerificationCodeService,
     { send } as unknown as MailerService,
-    { get: (key: string) => values[key] } as unknown as ConfigService
+    fakeSettingsProvider({
+      mail: { driver: mailDriver as 'smtp' | 'log', smtp: { host: 'smtp.x' } },
+    }).provider
   );
   return { listener, send, create };
 };

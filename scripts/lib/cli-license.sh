@@ -58,7 +58,7 @@ cmd_license() {
       if [ ! -t 0 ]; then
         if cli_read_stdin_line; then key="$STDIN_VALUE"; fi
       fi
-      if [ -z "$key" ] && cli_tty_ready; then cli_ask_secret "License key:"; key="$REPLY_VALUE"; fi
+      if [ -z "$key" ] && tty_open; then ask_secret "License key:"; key="$REPLY_VALUE"; fi
       [ -n "$key" ] || usage_error "no license key: pipe it in (printf '%s\\n' \"\$KEY\" | statter license activate) or run on a terminal"
       case "$key" in *[[:space:]]*) usage_error "the license key must not contain whitespace" ;; esac
       if [ "$DRY_RUN" = true ]; then plan "would activate the license (key read, ${#key} characters; sent to the API on stdin)"; return 0; fi

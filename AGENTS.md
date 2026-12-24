@@ -20,8 +20,8 @@ yarn turbo run build --filter=api               # one workspace
 yarn turbo run build --affected                 # only what changed vs base branch
 yarn migration:generate packages/database/src/migrations/<Name>
 yarn migration:run      # only with the user's permission
-scripts/install.sh      # self-hosted one-line installer (also `upgrade`, `status`, `forget-admin-password`; `--local --dry-run` to try); shared logic in scripts/lib/selfhosted-common.sh
-scripts/statter.sh      # `statter` command for self-hosted installs (config, mail, domain, oauth, license, admin; modules scripts/lib/cli-*.sh); `yarn test:scripts` runs its hermetic tests (not in turbo/pre-commit)
+scripts/install.sh      # self-hosted one-line installer (also `upgrade`, `status`, `configure`, `forget-admin-password`; `--local --dry-run` to try); only a bootstrap: the installer is scripts/lib/install-*.sh (read from disk in a clone, downloaded + checked against SHA256SUMS under curl | bash); shared helpers and the one release-asset list (STATTER_INSTALL_LIBS / STATTER_CLI_LIBS / STATTER_TOP_ASSETS) in scripts/lib/selfhosted-common.sh
+scripts/statter.sh      # `statter` command for self-hosted installs (configure = install.sh configure, config, domain, storage, license, admin, start/stop/restart/logs, backup/restore, uninstall; modules scripts/lib/cli-*.sh); a new module goes into the asset list, which the release workflow and `test-syntax.sh` check; `yarn test:scripts` runs its hermetic tests (not in turbo/pre-commit)
 ```
 
 NestJS apps build with `nest build`, web apps with `next build`, `@statter/*` libs with
@@ -177,12 +177,26 @@ Each app has its own `.env`; every new variable also goes into `.env.example` wi
 - **worker**: `WORKER_REGION`, `WORKER_PORT`, `WORKER_API_BASE_URL`, `INTERNAL_API_KEY`, plus
   `WORKER_CONCURRENCY` (the one VPS-dependent knob). Retries and timeouts are constants.
 - **web**: `NEXT_PUBLIC_API_URL` (default `http://localhost:4000/api`).
-- **self-hosted** (`DEPLOYMENT_MODE=self-hosted`, default `cloud`): `REGISTRATION_OPEN`,
+- **api / scheduler database and cache**: `DATABASE_URL` (`postgres://…`, TLS via `?sslmode=`) and
+  `REDIS_URL` (api only; `redis://`, `rediss://` for TLS). No `DB_HOST`/`REDIS_HOST`-style parts.
+- **self-hosted** (`DEPLOYMENT_MODE=self-hosted`, default `cloud`):
   `BOOTSTRAP_ADMIN_EMAIL`/`BOOTSTRAP_ADMIN_PASSWORD`, `RETENTION_HISTORY_DAYS`, `LICENSE_KEY`
-  (fallback; the UI path is Settings → License), `MAIL_DRIVER=resend|smtp|log` + `SMTP_*`,
-  S3-compatible storage `AWS_ENDPOINT`/`AWS_PUBLIC_ENDPOINT`/`AWS_FORCE_PATH_STYLE`. The API
+  (fallback; the UI path is Settings → License), S3-compatible storage
+  `AWS_ENDPOINT`/`AWS_PUBLIC_ENDPOINT`/`AWS_FORCE_PATH_STYLE`. Mail, OAuth (Google/GitHub) and
+  registration live in the database (`instance_settings`) and are edited only in Settings → Instance
+  (the env is not read for them); their secrets are sealed with `INTEGRATION_SECRETS_KEYS`. The API
   refuses to start unless `JWT_SECRET` and `INTERNAL_API_KEY` are ≥32 chars,
   `MONITOR_SECRETS_KEY` is 32 bytes base64 and `INTEGRATION_SECRETS_KEYS` is `kid:base64`.
+  Bundled vs external Postgres/Redis: empty `DATABASE_URL`/`REDIS_URL` = the bundled `database`/`redis`
+  services, which run only with `COMPOSE_PROFILES` `bundled-db`/`bundled-redis` (in `.env`; the api's
+  `depends_on` is `required: false`, so Compose ≥ 2.20.2); `POSTGRES_*`/`REDIS_PASSWORD` are for the
+  bundled ones only; `STATTER_CA_FILE` mounts a private CA (`NODE_EXTRA_CA_CERTS`). Behind the
+  operator's own reverse proxy: `PROXY_MODE=behind` (Caddy serves plain HTTP, issues no
+  certificates; `APP_SCHEME` stays the public scheme for URLs/HSTS), `TRUSTED_PROXIES` (CIDRs Caddy
+  takes `X-Forwarded-*` from; required, `/0` only with explicit consent), `TRUST_PROXY_HOPS` (Caddy +
+  external proxies, api validates 0–10), `BIND_ADDRESS`, `CADDY_ACCESS_LOG`. The installer
+  takes `STATTER_DATABASE_URL`/`STATTER_REDIS_URL`/`STATTER_S3_SECRET_KEY` from the environment,
+  never as arguments, and does not dump an external database on upgrade.
   Compose: `infra/docker/docker-compose.selfhosted.yml` + `.env.selfhosted.example`, secrets via
   `scripts/selfhosted-init.sh`; the compose-level variables (`APP_DOMAIN`, `STATUS_DOMAIN`, …) are
   in the docs (`apps/docs/content/docs/self-hosting/configuration.mdx`).

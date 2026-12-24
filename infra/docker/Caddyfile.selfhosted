@@ -4,6 +4,13 @@
 	on_demand_tls {
 		ask http://127.0.0.1:2020/allowed-domain
 	}
+	# X-Forwarded-For/-Proto/-Host are taken over only from these addresses (your own reverse
+	# proxy); from anyone else Caddy replaces them, so a client cannot forge its IP. Empty = nobody.
+	# Strict: the client IP is the right-most address that is not trusted, as the API counts it.
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES}
+		trusted_proxies_strict
+	}
 }
 
 # Loopback only, never exposed.
@@ -66,13 +73,22 @@ http://127.0.0.1:2020 {
 (statter_headers_dashboard) {
 	import statter_headers_common
 	header Content-Security-Policy "frame-ancestors 'none'"
-	# HSTS is sent only when the site is really served over HTTPS.
+	# HSTS is sent only when browsers really reach the site over HTTPS (APP_SCHEME is the public
+	# scheme, also behind your own proxy).
 	@https expression "{$APP_SCHEME:http}" == "https"
 	header @https Strict-Transport-Security "max-age=31536000"
 }
 
-{$APP_SCHEME:http}://{$APP_DOMAIN:localhost} {
+# CADDY_ACCESS_LOG=stdout shows each request in `docker compose logs caddy`, client_ip included.
+(statter_access_log) {
+	log {
+		output {$CADDY_ACCESS_LOG:discard}
+	}
+}
+
+(statter_dashboard) {
 	encode zstd gzip
+	import statter_access_log
 	import statter_headers_dashboard
 	import statter_api
 
@@ -82,8 +98,9 @@ http://127.0.0.1:2020 {
 }
 
 # /api/public/status-pages/* is routed here too: the status app is built with a relative API URL.
-{$APP_SCHEME:http}://{$STATUS_DOMAIN:status.localhost} {
+(statter_status) {
 	encode zstd gzip
+	import statter_access_log
 	import statter_headers_common
 	import statter_public_api
 
@@ -92,11 +109,8 @@ http://127.0.0.1:2020 {
 	}
 }
 
-# Any host that is not ours is a customer's status page domain.
-https:// {
-	tls {
-		on_demand
-	}
+(statter_custom_domain) {
+	import statter_access_log
 	import statter_headers_common
 	import statter_public_api
 
@@ -105,7 +119,45 @@ https:// {
 	}
 }
 
-# Port 80 for those domains: ACME challenges are answered by Caddy before this runs.
-http:// {
-	redir https://{host}{uri} permanent
+# PROXY_MODE=direct: Caddy faces the internet and, with APP_SCHEME=https, issues the certificates.
+(statter_sites_direct) {
+	{$APP_SCHEME:http}://{$APP_DOMAIN:localhost} {
+		import statter_dashboard
+	}
+
+	{$APP_SCHEME:http}://{$STATUS_DOMAIN:status.localhost} {
+		import statter_status
+	}
+
+	# Any host that is not ours is a customer's status page domain.
+	https:// {
+		tls {
+			on_demand
+		}
+		import statter_custom_domain
+	}
+
+	# Port 80 for those domains: ACME challenges are answered by Caddy before this runs.
+	http:// {
+		redir https://{host}{uri} permanent
+	}
 }
+
+# PROXY_MODE=behind: your own reverse proxy terminates TLS and sends plain HTTP here; Caddy issues
+# no certificates. Customer status page domains work only when that proxy forwards them (with
+# their Host) and holds their certificates itself.
+(statter_sites_behind) {
+	http://{$APP_DOMAIN:localhost} {
+		import statter_dashboard
+	}
+
+	http://{$STATUS_DOMAIN:status.localhost} {
+		import statter_status
+	}
+
+	http:// {
+		import statter_custom_domain
+	}
+}
+
+import statter_sites_{$PROXY_MODE:direct}

@@ -3,7 +3,6 @@ import { EnumUserRole, type InstanceLicenseOrm, type UserOrm } from '@statter/da
 import { resetDeploymentModeForTests } from '@statter/utils';
 import * as bcrypt from 'bcrypt';
 import { resetEditionState } from '../core/lib/edition-state';
-import type { MailTransport } from '../core/modules/mailer/transports/mail-transport.interface';
 import { LicenseServerError } from '../license/lib/license-server.client';
 import { openLicenseToken } from '../license/lib/license-token-codec';
 import {
@@ -17,38 +16,20 @@ import { runCli } from './run-cli';
 
 const NOW = new Date('2030-01-01T00:00:00.000Z');
 const SECRETS_KEY = Buffer.from('0123456789abcdef0123456789abcdef').toString('base64');
-const SMTP_PASSWORD = 'smtp-super-secret-pw';
 const GENERATED_PASSWORD = 'f'.repeat(16) + 'e'.repeat(16);
 const VALID_ENV: NodeJS.ProcessEnv = {
   DEPLOYMENT_MODE: 'self-hosted',
   JWT_SECRET: 'jwt-' + 'abcdefghijklmnopqrstuvwxyz0123456789',
   INTERNAL_API_KEY: 'int-' + 'zyxwvutsrqponmlkjihgfedcba9876543210',
-  DB_PASSWORD: 'db-pass-1234',
+  DATABASE_URL: 'postgres://statter:db-pass-1234@database:5432/statter',
   MONITOR_SECRETS_KEY: SECRETS_KEY,
   INTEGRATION_SECRETS_KEYS: `k1:${Buffer.from('fedcba9876543210fedcba9876543210').toString('base64')}`,
 };
 
-const configOf = (
-  mail: Record<string, unknown> = {},
-  monitorSecrets: Record<string, unknown> = {}
-) =>
+const configOf = (monitorSecrets: Record<string, unknown> = {}) =>
   new ConfigService({
-    mail: {
-      driver: 'smtp',
-      resendApiKey: '',
-      fromEmail: 'noreply@example.com',
-      smtp: {
-        host: 'smtp.example.com',
-        port: 587,
-        secure: false,
-        requireTls: true,
-        user: 'mailer',
-        password: SMTP_PASSWORD,
-      },
-      ...mail,
-    },
     monitorSecrets: { key: SECRETS_KEY, ...monitorSecrets },
-    database: { host: 'db', port: 5432, username: 'u', password: 'db-secret-pw', database: 'd' },
+    database: { url: 'postgres://u:db-secret-pw@db:5432/d' },
   });
 
 const user = (overrides: Partial<UserOrm> = {}) =>
@@ -80,7 +61,6 @@ const setup = (
     users?: UserOrm[];
     row?: InstanceLicenseOrm;
     stdin?: string;
-    transport?: Partial<MailTransport>;
     call?: jest.Mock;
     openDatabaseError?: Error;
     env?: NodeJS.ProcessEnv;
@@ -112,11 +92,6 @@ const setup = (
   const close = jest.fn().mockResolvedValue(undefined);
   const db = { users: usersRepo, licenses: licensesRepo, close } as unknown as CliDatabase;
 
-  const transport: MailTransport = {
-    send: jest.fn().mockResolvedValue(undefined),
-    sendMany: jest.fn().mockResolvedValue(undefined),
-    ...options.transport,
-  };
   const call = options.call ?? jest.fn().mockResolvedValue({ ok: true });
   const openDatabase = jest.fn(async () => {
     if (options.openDatabaseError) throw options.openDatabaseError;
@@ -127,11 +102,9 @@ const setup = (
     env: options.env ?? VALID_ENV,
     now: () => NOW,
     loadConfig: async () => options.config ?? configOf(),
-    createMailTransport: jest.fn(() => transport),
     openDatabase,
     licenseServer: { call },
     generatePassword: () => GENERATED_PASSWORD,
-    mailTimeoutMs: 20,
   };
 
   const out: string[] = [];
@@ -149,7 +122,6 @@ const setup = (
   return {
     run,
     deps,
-    transport,
     usersRepo,
     licensesRepo,
     close,
@@ -191,7 +163,7 @@ describe('runCli', () => {
     });
 
     it('rejects unknown flags without echoing them', async () => {
-      const result = await setup().run('mail-status', '--secret=hunter2-value');
+      const result = await setup().run('list-admins', '--secret=hunter2-value');
       expect(result.code).toBe(2);
       expect(result.all).not.toContain('hunter2-value');
     });
@@ -225,7 +197,7 @@ describe('runCli', () => {
       const env = {
         ...VALID_ENV,
         JWT_SECRET: 'changeme',
-        DB_PASSWORD: undefined,
+        DATABASE_URL: undefined,
         MONITOR_SECRETS_KEY: 'bm90LWEta2V5',
       };
       const result = await setup({ env }).run('validate-env');
@@ -241,123 +213,6 @@ describe('runCli', () => {
       const ctx = setup();
       await ctx.run('validate-env');
       expect(ctx.openDatabase).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('mail-status', () => {
-    it('prints key=value lines without secrets', async () => {
-      const result = await setup().run('mail-status');
-      expect(result.code).toBe(0);
-      expect(result.out.split('\n')).toEqual([
-        'driver=smtp',
-        'from=noreply@example.com',
-        'smtp_host=smtp.example.com',
-        'smtp_port=587',
-        'smtp_secure=false',
-        'smtp_require_tls=true',
-        'configured=true',
-      ]);
-      expect(result.all).not.toContain(SMTP_PASSWORD);
-    });
-
-    it('is not configured for the log driver or a missing host', async () => {
-      expect(
-        (await setup({ config: configOf({ driver: 'log' }) }).run('mail-status')).out
-      ).toContain('configured=false');
-      const noHost = configOf({
-        smtp: { host: '', port: 587, secure: false, requireTls: true, user: '', password: '' },
-      });
-      expect((await setup({ config: noHost }).run('mail-status')).out).toContain(
-        'configured=false'
-      );
-    });
-
-    it('exits 3 on an invalid configuration', async () => {
-      const ctx = setup();
-      ctx.deps.loadConfig = async () => {
-        throw new Error('Invalid MAIL_DRIVER "x"');
-      };
-      const result = await runCli(['mail-status'], ctx.deps, {
-        readStdin: async () => '',
-        out: jest.fn(),
-        err: jest.fn(),
-      });
-      expect(result).toBe(3);
-    });
-  });
-
-  describe('send-test-mail', () => {
-    it('sends the test message and reports the driver', async () => {
-      const ctx = setup();
-      const result = await ctx.run('send-test-mail', '--to', 'ops@example.com');
-      expect(result).toMatchObject({ code: 0, out: 'sent via smtp to ops@example.com' });
-      expect(ctx.transport.send).toHaveBeenCalledWith(
-        expect.objectContaining({
-          to: 'ops@example.com',
-          subject: 'Statter test email',
-          text: 'This is a test message from your Statter instance.',
-        })
-      );
-    });
-
-    it('exits 3 for the log driver without sending', async () => {
-      const ctx = setup({ config: configOf({ driver: 'log' }) });
-      const result = await ctx.run('send-test-mail', '--to', 'ops@example.com');
-      expect(result).toMatchObject({ code: 3, err: 'MAIL_DRIVER=log does not deliver mail' });
-      expect(ctx.transport.send).not.toHaveBeenCalled();
-    });
-
-    it('exits 3 when the driver has no credentials', async () => {
-      const ctx = setup({ config: configOf({ driver: 'resend', resendApiKey: '' }) });
-      const result = await ctx.run('send-test-mail', '--to', 'ops@example.com');
-      expect(result.code).toBe(3);
-      expect(ctx.transport.send).not.toHaveBeenCalled();
-    });
-
-    it.each([
-      [[]],
-      [['--to', 'not-an-email']],
-      [['--to', 'a b@example.com']],
-      [['--to', `${'a'.repeat(250)}@example.com`]],
-    ])('rejects a missing or invalid address %j with exit 2', async (flags: string[]) => {
-      const ctx = setup();
-      const result = await ctx.run('send-test-mail', ...flags);
-      expect(result.code).toBe(2);
-      expect(ctx.transport.send).not.toHaveBeenCalled();
-    });
-
-    it('shows only the error code and never credentials', async () => {
-      const ctx = setup({
-        transport: {
-          send: jest.fn().mockRejectedValue(
-            Object.assign(new Error(`Invalid login: 535 mailer:${SMTP_PASSWORD}`), {
-              code: 'EAUTH',
-            })
-          ),
-        },
-      });
-      const result = await ctx.run('send-test-mail', '--to', 'ops@example.com');
-      expect(result).toMatchObject({ code: 1, err: 'Failed to send: EAUTH' });
-      expect(result.all).not.toContain(SMTP_PASSWORD);
-    });
-
-    it('does not trust a code that looks like a message', async () => {
-      const ctx = setup({
-        transport: {
-          send: jest
-            .fn()
-            .mockRejectedValue(Object.assign(new Error('x'), { code: `bad ${SMTP_PASSWORD}` })),
-        },
-      });
-      const result = await ctx.run('send-test-mail', '--to', 'ops@example.com');
-      expect(result.err).toBe('Failed to send: unknown');
-      expect(result.all).not.toContain(SMTP_PASSWORD);
-    });
-
-    it('times out a transport that never answers', async () => {
-      const ctx = setup({ transport: { send: jest.fn(() => new Promise<void>(() => undefined)) } });
-      const result = await ctx.run('send-test-mail', '--to', 'ops@example.com');
-      expect(result).toMatchObject({ code: 1, err: 'Failed to send: ETIMEDOUT' });
     });
   });
 
@@ -522,10 +377,7 @@ describe('runCli', () => {
       it('reports a stored token that cannot be decrypted', async () => {
         const activated = setup({ stdin: `${licenseKey()}\n` });
         await activated.run('activate-license', '--key-stdin');
-        const wrongKey = configOf(
-          {},
-          { key: Buffer.from('ffffffffffffffffffffffffffffffff').toString('base64') }
-        );
+        const wrongKey = configOf({ key: Buffer.from('ffffffffffffffffffffffffffffffff').toString('base64') });
         const result = await setup({ row: activated.row(), config: wrongKey }).run(
           'license-status'
         );
@@ -639,7 +491,7 @@ describe('runCli', () => {
 
       it('exits 3 when the secrets key is missing and saves nothing', async () => {
         const key = licenseKey();
-        const ctx = setup({ stdin: `${key}\n`, config: configOf({}, { key: undefined }) });
+        const ctx = setup({ stdin: `${key}\n`, config: configOf({ key: undefined }) });
         const result = await ctx.run('activate-license', '--key-stdin');
         expect(result.code).toBe(3);
         expect(result.all).not.toContain(key);

@@ -32,7 +32,9 @@ statter storage status
 
 `statter storage set` writes the `AWS_*` variables, has the API check them, and restarts the API
 only; a rejected setting is rolled back. The secret key is read from stdin or a hidden prompt,
-never from an argument. Run `statter storage set` without flags to be asked one value at a time.
+never from an argument. Run `statter storage set` without flags to be asked one value at a time,
+or `statter configure` for the installer's **Storage** screen with the current values as defaults
+(the secret is never shown; Enter keeps it, and "Turn uploads off" clears the bucket and its keys).
 
 | Option                   | Meaning                                                                       |
 | ------------------------ | ----------------------------------------------------------------------------- |

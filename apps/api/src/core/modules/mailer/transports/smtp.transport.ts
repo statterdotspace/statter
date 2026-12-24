@@ -1,5 +1,6 @@
-import { createTransport, type Transporter } from 'nodemailer';
+import { createTransport } from 'nodemailer';
 import type { SendMailPayload } from '../mailer.types';
+import { resolveSmtpHost } from '../smtp-host-guard';
 import type { MailTransport } from './mail-transport.interface';
 
 const SMTP_TIMEOUT_MS = 10_000;
@@ -15,14 +16,21 @@ export interface SmtpTransportOptions {
 }
 
 export class SmtpTransport implements MailTransport {
-  private readonly transporter: Transporter;
-
   constructor(
-    options: SmtpTransportOptions,
-    private readonly fromEmail: string
-  ) {
-    this.transporter = createTransport({
-      host: options.host,
+    private readonly options: SmtpTransportOptions,
+    private readonly fromEmail: string,
+    private readonly resolveHost: (host: string) => Promise<string> = resolveSmtpHost
+  ) {}
+
+  /**
+   * Resolves and vets the host on every send, then connects to that very address; `servername`
+   * keeps SNI and certificate checks on the configured name.
+   */
+  private async createTransporter() {
+    const { options } = this;
+    return createTransport({
+      host: await this.resolveHost(options.host),
+      servername: options.host,
       port: options.port,
       secure: options.secure,
       requireTLS: !options.secure && (options.requireTls ?? true),
@@ -34,7 +42,8 @@ export class SmtpTransport implements MailTransport {
   }
 
   async send(payload: SendMailPayload): Promise<void> {
-    await this.transporter.sendMail({
+    const transporter = await this.createTransporter();
+    await transporter.sendMail({
       from: this.fromEmail,
       to: payload.to,
       subject: payload.subject,

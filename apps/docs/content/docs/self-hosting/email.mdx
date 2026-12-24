@@ -5,51 +5,21 @@ icon: Mail
 ---
 
 Statter sends email for sign-in and registration codes, invitations, alert notifications and
-license changes. Choose a driver with `MAIL_DRIVER`.
+license changes. Mail is configured in the dashboard, not in `.env`.
 
-## Set it up with one command
+## Set it up in the dashboard
 
-```bash
-statter mail setup
-```
+1. Open Statter and sign in as an administrator.
+2. Go to **Settings → Instance → Mail**.
+3. Pick a driver, fill in the fields and save. Use the **Send test message** button to check them.
 
-Without flags it asks for the provider, the sender address, the server and the credentials one by
-one (the current `.env` values are the defaults, secrets are typed hidden). Without a terminal,
-give everything as flags and pipe the secret in:
+The change applies at once, with no restart. Secrets (SMTP password, Resend API key) are stored
+encrypted with `INTEGRATION_SECRETS_KEYS` and are never shown again; leave the field empty to keep
+the stored one.
 
-```bash
-printf '%s\n' "$SMTP_PASSWORD" | statter mail setup \
-  --provider smtp --host smtp.example.com --port 465 \
-  --user statter@example.com --from statter@example.com \
-  --password-stdin --test-to you@example.com
-```
+## Drivers
 
-The command writes the settings to `.env` (after saving a copy as `.env.bak.<date>`), lets the API
-check them, restarts only the API, waits until it is healthy and sends a **test message** to
-`--test-to` (default: `BOOTSTRAP_ADMIN_EMAIL`). If the test fails you are asked whether to keep the
-settings; without a terminal (or with `--yes`) `.env` is restored from the copy and the API is
-restarted with the old settings. Add `--keep-on-failure` to keep them anyway. Resend:
-`--provider resend --from <address> --api-key-stdin`.
-
-Secrets are never accepted as arguments (they would show up in the process list): use
-`--password-stdin`, `--api-key-stdin`, the `STATTER_SMTP_PASSWORD` environment variable or the
-hidden prompt. A password containing `$`, `#` after a space, a leading quote or a line break
-cannot be stored in `.env` safely and is refused.
-
-```bash
-statter mail status                      # current settings, no secrets
-statter mail test you@example.com        # send a test message again
-statter mail setup --dry-run ...         # show what would change; writes nothing
-```
-
-The sections below list the variables that `statter mail setup` sets, in case you prefer to edit
-`.env` yourself.
-
-## `log` — no mail server (default)
-
-```bash
-MAIL_DRIVER=log
-```
+### `log`: no mail server (default)
 
 Nothing is sent. Each message is written to the API log with its recipient, subject and body, so
 you can read sign-in codes and invitation links there:
@@ -63,44 +33,36 @@ docker compose -f infra/docker/docker-compose.selfhosted.yml logs api | grep "em
   production. Anyone who can read the API log can sign in as any user.
 </Callout>
 
-## `smtp`
+### `smtp`
+
+Fields: sender address, host, port, user, password and the connection type.
+
+| Port | Connection                   |
+| ---- | ---------------------------- |
+| 587  | STARTTLS (the usual choice)  |
+| 465  | Implicit TLS                 |
+
+The sender address has to be one your SMTP provider lets you send from. With STARTTLS the API
+requires TLS and does not fall back to plain text; for a server without TLS, for example a relay on
+a private network, switch "Require TLS" off (not recommended elsewhere).
+
+### `resend`
+
+Fields: sender address and API key. Uses the [Resend](https://resend.com) API. The sender domain
+must be verified in Resend.
+
+If mail does not arrive, check `logs api` for `Failed to send email`.
+
+## Locked out by wrong settings
+
+If a broken mail setup stops you from signing in (a sign-in code that never arrives), switch the
+driver back to `log` directly in the database, then fix the settings in the dashboard:
 
 ```bash
-MAIL_DRIVER=smtp
-MAIL_FROM_EMAIL=statter@example.com
-SMTP_HOST=smtp.example.com
-SMTP_PORT=587
-SMTP_SECURE=false
-SMTP_USER=statter@example.com
-SMTP_PASSWORD=...
+docker compose -f infra/docker/docker-compose.selfhosted.yml exec database \
+  psql -U <user> -d <db> -c "UPDATE instance_settings SET mail_driver='log' WHERE id=1;"
 ```
 
-| Port | `SMTP_SECURE` | Connection                   |
-| ---- | ------------- | ---------------------------- |
-| 587  | `false`       | STARTTLS (the usual choice)  |
-| 465  | `true`        | Implicit TLS                 |
-
-`SMTP_HOST` must be set. `MAIL_FROM_EMAIL` has to be an address your SMTP provider lets you send
-from. `statter mail setup` picks `SMTP_SECURE=true` for port 465 and `false` otherwise.
-
-With `SMTP_SECURE=false` the API requires STARTTLS (`SMTP_REQUIRE_TLS=true`, the default) and does not
-fall back to plain text. For a server without TLS, for example a relay on a private network, run
-`statter mail setup --no-require-tls` or set `SMTP_REQUIRE_TLS=false`.
-
-## `resend`
-
-```bash
-MAIL_DRIVER=resend
-MAIL_FROM_EMAIL=statter@your-verified-domain.com
-RESEND_API_KEY=re_...
-```
-
-Uses the [Resend](https://resend.com) API. The sender domain must be verified in Resend.
-
-## Applying and testing
-
-If you edited `.env` by hand, run `statter config set` for the same keys instead, or restart the API
-yourself (`docker compose -f infra/docker/docker-compose.selfhosted.yml up -d api`), then run
-`statter mail test you@example.com`. The quickest end-to-end test is **Sign in**: a code arrives by
-email, or appears in the log with the `log` driver. If mail does not arrive, check `logs api` for
-`Failed to send email`.
+`<user>` and `<db>` are `POSTGRES_USER` and `POSTGRES_DB` from `.env` (both `statter` by default).
+The API picks the change up within 30 seconds, with no restart. While the driver is `log`,
+sign-in needs only the password (no email code) and codes appear in the API log.

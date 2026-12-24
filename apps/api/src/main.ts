@@ -7,6 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import { AppModule } from './app.module';
 import { setupSwagger } from './core/swagger/setup-swagger';
 import { validateEnvironment } from './core/lib/validate-environment';
+import { trustProxyHops } from './core/lib/trust-proxy-hops';
 
 async function bootstrap() {
   validateEnvironment();
@@ -19,8 +20,8 @@ async function bootstrap() {
   const frontendUrl = configService.get<string>('app.frontendUrl') ?? 'http://localhost:3000';
   const port = Number(process.env['API_PORT'] ?? 4000);
 
-  const trustProxyHops = Number(process.env['TRUST_PROXY_HOPS'] ?? 0);
-  if (trustProxyHops > 0) app.set('trust proxy', trustProxyHops);
+  const proxyHops = trustProxyHops();
+  if (proxyHops > 0) app.set('trust proxy', proxyHops);
 
   app.use(cookieParser());
   app.enableCors({ origin: frontendUrl, credentials: true });

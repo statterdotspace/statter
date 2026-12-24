@@ -43,21 +43,18 @@ Examples:
 EOF
 }
 
-storage_valid_bucket() { printf '%s' "$1" | grep -Eq '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'; }
-storage_valid_url() { printf '%s' "$1" | grep -Eq '^https?://[^[:space:]/][^[:space:]]*$'; }
-storage_valid_file_url() { storage_valid_url "$1" && ! printf '%s' "$1" | grep -q '[?#]'; }
-storage_valid_region() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9-]+$'; }
+storage_valid_file_url() { statter_valid_url "$1" && ! printf '%s' "$1" | grep -q '[?#]'; }
 
 storage_status() {
   local bucket region endpoint public fileurl style key secret on=disabled
-  bucket="$(cli_env_get AWS_S3_BUCKET)"
-  region="$(cli_env_get AWS_REGION)"
-  endpoint="$(cli_env_get AWS_ENDPOINT)"
-  public="$(cli_env_get AWS_PUBLIC_ENDPOINT)"
-  fileurl="$(cli_env_get AWS_PUBLIC_FILE_BASE_URL)"
-  style="$(cli_env_get AWS_FORCE_PATH_STYLE)"
-  key="$(cli_env_get AWS_ACCESS_KEY_ID)"
-  secret="$(cli_env_get AWS_SECRET_ACCESS_KEY)"
+  bucket="$(env_get AWS_S3_BUCKET)"
+  region="$(env_get AWS_REGION)"
+  endpoint="$(env_get AWS_ENDPOINT)"
+  public="$(env_get AWS_PUBLIC_ENDPOINT)"
+  fileurl="$(env_get AWS_PUBLIC_FILE_BASE_URL)"
+  style="$(env_get AWS_FORCE_PATH_STYLE)"
+  key="$(env_get AWS_ACCESS_KEY_ID)"
+  secret="$(env_get AWS_SECRET_ACCESS_KEY)"
   # The same condition the API uses to create its S3 client.
   if [ -n "$bucket" ] && [ -n "$key" ] && [ -n "$secret" ]; then on=enabled; fi
   say "uploads:         $on"
@@ -102,15 +99,15 @@ storage_set() {
     secret="$STDIN_VALUE"
   fi
 
-  cur_endpoint="$(cli_env_get AWS_ENDPOINT)"
-  cur_public="$(cli_env_get AWS_PUBLIC_ENDPOINT)"
-  cur_style="$(cli_env_get AWS_FORCE_PATH_STYLE)"
-  if [ -z "$bucket" ] && cli_tty_ready; then interactive=true; fi
+  cur_endpoint="$(env_get AWS_ENDPOINT)"
+  cur_public="$(env_get AWS_PUBLIC_ENDPOINT)"
+  cur_style="$(env_get AWS_FORCE_PATH_STYLE)"
+  if [ -z "$bucket" ] && tty_open; then interactive=true; fi
 
-  mail_resolve bucket "$bucket" "$(cli_env_get AWS_S3_BUCKET)" "Bucket name:" "$interactive"
-  mail_resolve region "$region" "$(cli_env_get AWS_REGION)" "Region (R2: auto):" "$interactive"
+  cli_resolve bucket "$bucket" "$(env_get AWS_S3_BUCKET)" "Bucket name:" "$interactive"
+  cli_resolve region "$region" "$(env_get AWS_REGION)" "Region (R2: auto):" "$interactive"
   region="${region:-us-east-1}"
-  mail_resolve endpoint "$endpoint" "$cur_endpoint" "S3 endpoint URL (none = AWS S3):" "$interactive"
+  cli_resolve endpoint "$endpoint" "$cur_endpoint" "S3 endpoint URL (none = AWS S3):" "$interactive"
   [ "$endpoint" != none ] || endpoint=""
   [ "$endpoint" = "$cur_endpoint" ] || endpoint_given=true
   endpoint="${endpoint%/}"
@@ -119,14 +116,14 @@ storage_set() {
   if [ "$public_given" != true ]; then
     if [ "$endpoint_given" = true ]; then public="$endpoint"; else public="$cur_public"; fi
     if [ "$interactive" = true ]; then
-      cli_ask "Public endpoint, as browsers see it (none = same as endpoint):" "${public:-none}"
+      ask "Public endpoint, as browsers see it (none = same as endpoint):" "${public:-none}"
       public="$REPLY_VALUE"
     fi
   fi
   [ "$public" != none ] || public=""
   public="${public%/}"
 
-  mail_resolve fileurl "$fileurl" "$(cli_env_get AWS_PUBLIC_FILE_BASE_URL)" "Public file base URL (none = built from the endpoint):" "$interactive"
+  cli_resolve fileurl "$fileurl" "$(env_get AWS_PUBLIC_FILE_BASE_URL)" "Public file base URL (none = built from the endpoint):" "$interactive"
   [ "$fileurl" != none ] || fileurl=""
   fileurl="${fileurl%/}"
 
@@ -136,55 +133,63 @@ storage_set() {
     else
       style="${cur_style:-$([ -n "$endpoint" ] && echo true || echo false)}"
     fi
-    if [ "$interactive" = true ]; then cli_ask "Path-style addressing (true or false):" "$style"; style="$REPLY_VALUE"; fi
+    if [ "$interactive" = true ]; then ask "Path-style addressing (true or false):" "$style"; style="$REPLY_VALUE"; fi
   fi
 
-  mail_resolve key "$key" "$(cli_env_get AWS_ACCESS_KEY_ID)" "Access key id:" "$interactive"
-  if [ -z "$secret" ] && cli_tty_ready; then
-    if [ "$interactive" = true ] || [ -z "$(cli_env_get AWS_SECRET_ACCESS_KEY)" ]; then
-      cli_ask_secret "Secret access key (Enter keeps the current one):"
+  cli_resolve key "$key" "$(env_get AWS_ACCESS_KEY_ID)" "Access key id:" "$interactive"
+  if [ -z "$secret" ] && tty_open; then
+    if [ "$interactive" = true ] || [ -z "$(env_get AWS_SECRET_ACCESS_KEY)" ]; then
+      ask_secret "Secret access key (Enter keeps the current one):"
       secret="$REPLY_VALUE"
     fi
   fi
 
-  [ -n "$bucket" ] || usage_error "--bucket is required"
-  storage_valid_bucket "$bucket" || usage_error "'$bucket' is not a valid bucket name (3-63 characters: a-z, 0-9, '.' and '-')"
-  storage_valid_region "$region" || usage_error "'$region' is not a valid region"
-  if [ -n "$endpoint" ]; then storage_valid_url "$endpoint" || usage_error "--endpoint must be an http(s) URL without spaces"; fi
-  if [ -n "$public" ]; then storage_valid_url "$public" || usage_error "--public-endpoint must be an http(s) URL without spaces"; fi
-  if [ -n "$fileurl" ]; then storage_valid_file_url "$fileurl" || usage_error "--public-file-url must be an http(s) URL without spaces, '?' or '#'"; fi
-  case "$style" in true | false) ;; *) usage_error "--path-style must be true or false" ;; esac
-  [ -n "$key" ] || usage_error "an access key id is needed: --access-key-id"
-  if [ -z "$secret" ] && [ -z "$(cli_env_get AWS_SECRET_ACCESS_KEY)" ]; then
-    usage_error "a secret access key is needed: --secret-key-stdin or a terminal"
-  fi
-  local v problem
-  for v in "$endpoint" "$public" "$fileurl" "$key" "$secret"; do
-    problem="$(cli_value_problem "$v")"
-    [ -z "$problem" ] || die "a storage setting $problem; pick another value"
-  done
-  case "$key$secret" in *[[:space:]]*) die "the access key id and the secret must not contain spaces" ;; esac
-
-  cfg_reset
-  cfg_add_set AWS_S3_BUCKET "$bucket"
-  cfg_add_set AWS_REGION "$region"
-  cfg_add_set AWS_ENDPOINT "$endpoint"
-  cfg_add_set AWS_PUBLIC_ENDPOINT "$public"
-  cfg_add_set AWS_PUBLIC_FILE_BASE_URL "$fileurl"
-  cfg_add_set AWS_FORCE_PATH_STYLE "$style"
-  cfg_add_set AWS_ACCESS_KEY_ID "$key"
-  [ -z "$secret" ] || cfg_add_set AWS_SECRET_ACCESS_KEY "$secret"
-
+  storage_validate "$bucket" "$region" "$endpoint" "$public" "$fileurl" "$style" "$key" "$secret"
+  storage_stage "$bucket" "$region" "$endpoint" "$public" "$fileurl" "$style" "$key" "$secret"
   cfg_commit || rc=$?
   [ "$rc" -eq 0 ] || { [ "$rc" -eq 2 ] && return 0; exit "$rc"; }
 
-  origin="$(cli_app_url)"
+  origin="$(app_url)"
   say
   say "Uploads are enabled for bucket $bucket. The bucket still needs, on the storage side:"
   say "  - public read (GetObject only, no listing) for the prefixes users/ and workspaces/"
   say "  - CORS: allow PUT (and GET, HEAD) from $origin"
   say "Example policy and CORS rules: https://statter.space/docs/self-hosting/storage"
   return 0
+}
+
+# storage_validate <bucket> <region> <endpoint> <public endpoint> <file url> <path style> <key> <secret>
+storage_validate() {
+  local v problem
+  [ -n "$1" ] || usage_error "--bucket is required"
+  statter_valid_bucket "$1" || usage_error "'$1' is not a valid bucket name (3-63 characters: a-z, 0-9, '.' and '-')"
+  statter_valid_s3_region "$2" || usage_error "'$2' is not a valid region"
+  if [ -n "$3" ]; then statter_valid_url "$3" || usage_error "--endpoint must be an http(s) URL without spaces"; fi
+  if [ -n "$4" ]; then statter_valid_url "$4" || usage_error "--public-endpoint must be an http(s) URL without spaces"; fi
+  if [ -n "$5" ]; then storage_valid_file_url "$5" || usage_error "--public-file-url must be an http(s) URL without spaces, '?' or '#'"; fi
+  case "$6" in true | false) ;; *) usage_error "--path-style must be true or false" ;; esac
+  [ -n "$7" ] || usage_error "an access key id is needed: --access-key-id"
+  if [ -z "$8" ] && [ -z "$(env_get AWS_SECRET_ACCESS_KEY)" ]; then
+    usage_error "a secret access key is needed: --secret-key-stdin or a terminal"
+  fi
+  for v in "$3" "$4" "$5" "$7" "$8"; do
+    problem="$(cli_value_problem "$v")"
+    [ -z "$problem" ] || die "a storage setting $problem; pick another value"
+  done
+  case "$7$8" in *[[:space:]]*) die "the access key id and the secret must not contain spaces" ;; esac
+}
+
+# storage_stage <the same arguments>: the changes for cfg_commit
+storage_stage() {
+  cfg_reset
+  cfg_add_set AWS_S3_BUCKET "$1"
+  cfg_add_set AWS_REGION "$2"
+  cfg_add_set AWS_ENDPOINT "$3"
+  cfg_add_set AWS_PUBLIC_ENDPOINT "$4"
+  cfg_add_set AWS_PUBLIC_FILE_BASE_URL "$5"
+  cfg_add_set AWS_FORCE_PATH_STYLE "$6"
+  cfg_add_set AWS_ACCESS_KEY_ID "$7"
+  [ -z "$8" ] || cfg_add_set AWS_SECRET_ACCESS_KEY "$8"
 }
 
 storage_unset() {

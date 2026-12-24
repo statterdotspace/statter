@@ -81,11 +81,14 @@ jobs:
           cp infra/docker/docker-compose.selfhosted.yml release-assets/
           cp infra/docker/Caddyfile.selfhosted release-assets/
           cp infra/docker/.env.selfhosted.example release-assets/env.selfhosted.example
-          cp scripts/selfhosted-init.sh scripts/install.sh release-assets/
-          cp scripts/lib/selfhosted-common.sh release-assets/
-          cp scripts/statter.sh release-assets/
-          cp scripts/lib/cli-*.sh release-assets/
+          cp scripts/selfhosted-init.sh scripts/install.sh scripts/statter.sh release-assets/
+          cp scripts/lib/*.sh release-assets/
           for script in release-assets/*.sh; do bash -n "$script"; done
+          # Every file install.sh downloads (the one list is in scripts/lib/selfhosted-common.sh).
+          . scripts/lib/selfhosted-common.sh
+          for f in $(statter_release_assets); do
+            [ -f "release-assets/$f" ] || { echo "missing release asset: $f" >&2; exit 1; }
+          done
           cd release-assets
           sha256sum * > SHA256SUMS
 

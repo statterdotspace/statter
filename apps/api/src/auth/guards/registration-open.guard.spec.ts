@@ -1,6 +1,6 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { resetDeploymentModeForTests } from '@statter/utils';
+import { fakeSettingsProvider } from '../../core/modules/instance-settings/testing/fake-settings';
 import { InvitationsService } from '../../invitations/invitations.service';
 import { UsersService } from '../../users/users.service';
 import { RegistrationOpenGuard } from './registration-open.guard';
@@ -14,7 +14,7 @@ const build = (opts: { openByConfig?: boolean; users?: number; invite?: boolean 
   const countAll = jest.fn().mockResolvedValue(opts.users ?? 0);
   const existsPendingByEmail = jest.fn().mockResolvedValue(opts.invite ?? false);
   const guard = new RegistrationOpenGuard(
-    { get: () => opts.openByConfig ?? false } as unknown as ConfigService,
+    fakeSettingsProvider({ registrationOpen: opts.openByConfig ?? false }).provider,
     { countAll } as unknown as UsersService,
     { existsPendingByEmail } as unknown as InvitationsService
   );
