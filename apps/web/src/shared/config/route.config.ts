@@ -2,6 +2,7 @@ export const ROUTES = {
   SIGN_IN: '/sign-in',
   SIGN_UP: '/sign-up',
   CREATE_WORKSPACE: '/create-workspace',
+  SESSION_EXPIRED: '/session-expired',
 } as const;
 
 export const DOCS = {
