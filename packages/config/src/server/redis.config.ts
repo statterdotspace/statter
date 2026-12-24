@@ -1,9 +1,7 @@
 import { registerAs } from '@nestjs/config';
 
+// redis://[:password@]host:6379[/db]; rediss:// for TLS (the certificate is verified).
 export default registerAs('redis', () => ({
-  host: process.env['REDIS_HOST'] ?? 'localhost',
-  port: Number(process.env['REDIS_PORT'] ?? 6379),
-  password: process.env['REDIS_PASSWORD'] ?? '',
-  db: Number(process.env['REDIS_DB'] ?? 0),
+  url: process.env['REDIS_URL'] ?? 'redis://localhost:6379',
   keyPrefix: process.env['REDIS_KEY_PREFIX'] ?? 'statter:',
 }));

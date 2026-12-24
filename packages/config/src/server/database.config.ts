@@ -1,9 +1,6 @@
 import { registerAs } from '@nestjs/config';
 
+// postgres://user:password@host:5432/db; TLS through the URL (?sslmode=verify-full), as `pg` reads it.
 export default registerAs('database', () => ({
-  host: process.env['DB_HOST'],
-  port: Number(process.env['DB_PORT']),
-  username: process.env['DB_USER'],
-  password: process.env['DB_PASSWORD'],
-  database: process.env['DB_NAME'],
+  url: process.env['DATABASE_URL'],
 }));

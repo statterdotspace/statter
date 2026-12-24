@@ -33,3 +33,4 @@ export * from './integration-target.entity';
 export * from './incident-external-issue.entity';
 export * from './integration-delivery.entity';
 export * from './instance-license.entity';
+export * from './instance-settings.entity';
