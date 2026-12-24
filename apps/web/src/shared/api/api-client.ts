@@ -105,12 +105,20 @@ const attachAuthRefresh = (instance: AxiosInstance): void => {
       const originalRequest = error.config as RetriableRequest | undefined;
       const url = originalRequest?.url ?? '';
 
+      const isExpiredSession = error.response?.status === 401 && !url.includes('/auth/');
+
+      // The proxy renews an expired session before a page renders, so a 401 that still reaches a
+      // server component means the access token itself is invalid: drop the session.
+      if (typeof window === 'undefined' && isExpiredSession) {
+        const { redirect } = await import('next/navigation');
+        redirect(ROUTES.SESSION_EXPIRED);
+      }
+
       const shouldRefresh =
         typeof window !== 'undefined' &&
-        error.response?.status === 401 &&
+        isExpiredSession &&
         !!originalRequest &&
-        !originalRequest._isRetry &&
-        !url.includes('/auth/');
+        !originalRequest._isRetry;
 
       if (!shouldRefresh) {
         return Promise.reject(error);

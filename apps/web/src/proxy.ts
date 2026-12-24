@@ -4,7 +4,7 @@ import { AUTH_COOKIE_NAME, ENV_CONFIG, ROUTES } from '@/shared/config';
 const AUTH_ROUTES: string[] = [ROUTES.SIGN_IN, ROUTES.SIGN_UP];
 
 /** Routes that must stay reachable without an authenticated session. */
-const PUBLIC_ROUTES: string[] = [...AUTH_ROUTES, '/invites'];
+const PUBLIC_ROUTES: string[] = [...AUTH_ROUTES, ROUTES.SESSION_EXPIRED, '/invites'];
 
 const matchesRoute = (pathname: string, routes: string[]): boolean =>
   routes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
