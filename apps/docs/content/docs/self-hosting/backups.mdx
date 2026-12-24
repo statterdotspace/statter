@@ -4,151 +4,150 @@ description: Start, stop and read the logs of a self-hosted instance, back it up
 icon: DatabaseBackup
 ---
 
-The `statter` command (see [Installation](/docs/self-hosting/installation)) runs these on the
-server. Each takes `--dir <path>` (default: `STATTER_HOME`, then the installation the command
-belongs to), `--dry-run` (only print what would happen) and `--help`.
+You run these commands on the server with [`statter`](/docs/self-hosting/installation#the-statter-command).
 
-## Start, stop, restart, logs
+| Command                          | What it does                                                                |
+| -------------------------------- | --------------------------------------------------------------------------- |
+| `statter status`                 | Shows the services, the installed version and the dashboard address         |
+| `statter start [service…]`       | Starts the services from the images already on the server and waits until they are healthy |
+| `statter stop [service…]`        | Stops the containers. Containers, network and data stay                     |
+| `statter restart [service…]`     | Recreates the containers so a changed `.env` applies, then waits            |
+| `statter logs [service…]`        | Shows the last 100 lines of the logs                                        |
+| `statter backup`                 | Dumps the database, bundled or external, into `backups/`                    |
+| `statter restore <backup>`       | Replaces the database with a backup                                         |
+| `statter uninstall`              | Removes the containers. Data volumes and `.env` stay                        |
+
+## Start, stop and read logs
 
 ```bash
-statter start                 # every service, from the images already there; waits until healthy
-statter stop                  # stop the containers; containers, network and data volumes stay
-statter restart api           # recreate the api so a changed .env applies, then wait
-statter logs api -f           # follow the api log
+statter restart api                       # recreate one service
+statter logs api -f                       # follow the API log
 statter logs --tail 500 --since 1h scheduler worker
 ```
 
-- `start` is `docker compose up -d --no-build` (it never pulls or builds) and waits up to
-  `STATTER_WAIT_TIMEOUT` seconds (default 300) for every service to be healthy.
-- `restart` recreates the containers (`up -d --force-recreate`) instead of `docker compose restart`,
-  which would keep the old environment. A named service is recreated alone (`--no-deps`).
-- `logs` shows the last 100 lines (`--tail N` or `all`). Without a service it asks on a terminal
-  (Enter shows all of them). Service names are the ones of the active compose profiles: with an
-  external database there is no `database` service.
+- `start` never builds or pulls images. It waits up to `STATTER_WAIT_TIMEOUT` seconds (default 300).
+- `restart` without a service name recreates the whole stack; with one, only that service.
+- `logs` takes `-f`, `--tail N` (or `all`) and `--since` (`10m`, `2h` or a date). Without a service
+  name it asks on a terminal; Enter shows every service.
+- Service names follow your setup: with an external database there is no `database` service.
 
 ## What to back up
 
-| What | Where | How |
-| --- | --- | --- |
-| Database | the `postgres_data` volume, or your external server | `statter backup` |
-| `.env` | the installation directory | `statter backup --include-env`, or copy it yourself |
-| Uploaded images | your S3 bucket | your storage provider ([Storage](/docs/self-hosting/storage#backups)) |
-| Redis | the `redis_data` volume, or your external Redis | not needed (see below) |
+| What            | Where                                           | How                                                   |
+| --------------- | ----------------------------------------------- | ----------------------------------------------------- |
+| Database        | The `postgres_data` volume, or your own server  | `statter backup`                                      |
+| `.env`          | The installation directory                      | `statter backup --include-env`, or copy it yourself   |
+| Uploaded images | Your S3 bucket                                  | Your storage provider                                 |
+| Redis           | The `redis_data` volume, or your own Redis      | Not needed                                            |
 
 <Callout type="warn">
-  `.env` holds `MONITOR_SECRETS_KEY`, `INTEGRATION_SECRETS_KEYS` and `JWT_SECRET`. Without the same
-  `MONITOR_SECRETS_KEY` and `INTEGRATION_SECRETS_KEYS` a restored database still works, but stored
-  monitor passwords, integration tokens, the activated license and the mail / sign-in
-  secrets of **Settings → Instance** cannot be decrypted. Keep `.env` with the dumps, somewhere as
-  safe as a password manager.
+  Keep `.env` with the database dumps, somewhere as safe as a password manager. Without the same
+  `MONITOR_SECRETS_KEY` and `INTEGRATION_SECRETS_KEYS`, a restored database still works, but stored
+  monitor passwords, integration tokens, the license and the mail and sign-in secrets cannot be
+  decrypted.
 </Callout>
 
-**Redis** holds only short-lived data: rate limit counters, one-time sign-in codes and their
-cooldowns, OAuth and integration state for a sign-in in progress, Telegram connect links, cached
-GitHub installation tokens and recent webhook delivery IDs. Sessions are signed tokens in cookies
-and do not live in Redis. Losing it means that a code or link sent in the last few minutes has to be requested
-again and the rate limits start over; nothing else is lost.
+Redis holds only short-lived data: rate limit counters, one-time codes, sign-ins in progress and
+caches. Sessions are signed cookies and do not live in Redis. If you lose it, codes and links sent
+in the last few minutes have to be requested again, and nothing else is lost.
 
 ## Back up
 
 ```bash
-statter backup                       # asks whether to add .env (Enter = yes)
+statter backup                            # asks whether to include .env (Enter = yes)
 statter backup --include-env --keep 7
 statter backup --output /mnt/backups/statter-$(date +%F)
 ```
 
-A backup is a directory `backups/statter-<date>/` in the installation (mode `700`, files `600`):
+| Option          | What it does                                                         |
+| --------------- | -------------------------------------------------------------------- |
+| `--include-env` | Adds a copy of `.env` without asking. Without a terminal, `.env` is left out unless you pass this |
+| `--keep N`      | Then deletes all but the newest `N` backups in `backups/`            |
+| `--output <dir>` | Writes the backup to a new or empty directory instead               |
 
-- `database.dump`: `pg_dump -Fc` (custom format), the same format as the `backup-<date>.dump` that
-  `statter upgrade` writes, so `statter restore` takes either;
-- `database.dump.sha256`: its checksum (`sha256sum -c database.dump.sha256` works);
-- `manifest.txt`: date, Statter version, database, newest migration; no secrets;
-- `.env`: only with `--include-env` or when you answer yes. Without a terminal and without the flag
-  it is left out and the summary says so.
+Each backup is a directory `backups/statter-<date>/` (mode `700`) containing:
 
-`--keep N` then deletes all but the newest `N` `statter-*` backups in `backups/`. Safety copies made
-by `statter restore` (`pre-restore-<date>.dump`) are never rotated; delete them yourself.
+| File                   | Contents                                                       |
+| ---------------------- | -------------------------------------------------------------- |
+| `database.dump`        | The database, in `pg_dump` custom format                       |
+| `database.dump.sha256` | Its checksum. Check it with `sha256sum -c database.dump.sha256` |
+| `manifest.txt`         | Date, Statter version, database and newest migration. No secrets |
+| `.env`                 | Only with `--include-env`, or when you answer yes              |
 
-Every night at 03:30, keeping a week (cron of root, or of the user that installed Statter):
+### Schedule backups
+
+To back up every night at 03:30 and keep a week, add this to root's crontab (or that of the user
+who installed Statter):
 
 ```bash
 30 3 * * * /usr/local/bin/statter backup --keep 7 >>/var/log/statter-backup.log 2>&1
 ```
 
-Copy `backups/` and `.env` off the server as well: a backup on the same disk does not survive the
-disk.
+Copy `backups/` and `.env` to another machine as well. A backup on the same disk does not survive
+the loss of that disk.
 
 ### External database
 
-With `DATABASE_URL` set, the dump runs in a throwaway `postgres:<major>-alpine` container whose
-major version is the server's (`pg_dump` refuses a newer server, and an older `pg_restore` cannot
-read a newer archive). The container reaches the server as the api does (`host.docker.internal`
-included). The connection goes into the `PG*` variables of that container; the password is never a
-command argument and is never printed.
+With `DATABASE_URL` set, `statter backup` runs `pg_dump` in a temporary `postgres` container of the
+same major version as your server. It reaches the server the way the API does, follows the
+`sslmode` of `DATABASE_URL` and trusts `STATTER_CA_FILE`. The password is never passed as an
+argument or printed.
 
-TLS follows `sslmode` the way the api (node-postgres) reads it, which is stricter than `libpq`:
-
-| `sslmode` in `DATABASE_URL` | api | backup client |
-| --- | --- | --- |
-| none | no TLS | `prefer` |
-| `disable` | no TLS | `disable` |
-| `prefer`, `require`, `verify-ca`, `verify-full`, `ssl=true` | TLS, certificate and host checked | `verify-full` |
-| `no-verify` | TLS, nothing checked | `require` |
-| `uselibpqcompat=true&sslmode=…` | the libpq meaning | the same |
-
-The certificate is checked against the system CAs plus `STATTER_CA_FILE` (as `NODE_EXTRA_CA_CERTS`
-does for the api); `sslrootcert=/etc/statter/ca.pem` uses only that file. Client certificates
-(`sslcert` / `sslkey`) and other `sslrootcert` paths are refused: dump such a database with your
-own `pg_dump`, or rely on your provider's snapshots and point-in-time recovery. When the client
-cannot connect, the command shows libpq's reason (address, firewall, TLS) and makes no backup.
+Client certificates (`sslcert`, `sslkey`) and custom `sslrootcert` paths are not supported. For
+such a database, use your own `pg_dump` or your provider's snapshots and point-in-time recovery.
 
 ## Restore
 
 ```bash
 statter restore /opt/statter/backups/statter-20260101-033000
-statter restore /opt/statter/backup-20260101-120000.dump      # a dump of statter upgrade
+statter restore /opt/statter/backup-20260101-120000.dump       # a dump from statter upgrade
 ```
 
-`statter restore` **replaces** the current database; everything written since the backup is lost.
+`statter restore` replaces the current database. Everything written since the backup is lost.
 
-1. It checks that the file is a `pg_dump -Fc` archive and, when there is a `.sha256` next to it,
-   the checksum.
-2. It names the database and the number of tables in it and asks you to type the database name.
-   Without a terminal it needs `--yes`, and `--force` as well when the database has tables.
-3. It dumps the current database to `backups/pre-restore-<date>.dump` and stops if that fails.
-4. It stops `api`, `scheduler` and `worker`, then in **one transaction** drops the `public` schema
-   and loads the dump (`pg_restore --no-owner --no-acl`). Any error, a truncated file included,
-   rolls the transaction back and the database stays as it was.
-5. It starts the stack and waits. The api applies the migrations the dump does not have yet, so a
-   backup of an **older** version restores as it is. A backup made by a **newer** version has a
-   schema this version does not know: the command warns; upgrade to that version first
-   (`statter upgrade --version <x.y.z>`), then restore.
+1. It checks the file, and its checksum when a `.sha256` is next to it.
+2. It shows the database and its number of tables, and asks you to type the database name.
+   Without a terminal it needs `--yes`, plus `--force` when the database has tables.
+3. It saves the current database to `backups/pre-restore-<date>.dump`, and stops if that fails.
+4. It stops `api`, `scheduler` and `worker`, and restores in a single transaction. Any error,
+   including a truncated file, leaves the database as it was.
+5. It starts the stack. The API applies any migrations the backup is missing.
 
-Dropping the schema, rather than `pg_restore --clean`, also removes tables that a newer schema has
-and the dump does not. `--no-owner` and `--no-acl` make every object belong to the user the api
-connects as, so a dump of the bundled database restores into an external server and back.
+A backup from an older version restores as it is. A backup from a newer version has a schema this
+version does not know: upgrade to that version first (`statter upgrade --version <x.y.z>`), then
+restore. Dumps of the bundled database restore into an external server and back.
 
-`.env` is never changed. If the backup contains one and you restore on a new machine, copy
-`MONITOR_SECRETS_KEY` and `INTEGRATION_SECRETS_KEYS` (or the whole file) yourself, then
-`statter restart`.
+`--keep` never deletes `pre-restore-*.dump` files; remove them yourself. `statter restore` never
+changes `.env`.
+
+## Move to a new server
+
+1. On the old server, run `statter backup --include-env` and copy the backup directory to the new
+   server.
+2. On the new server, [install](/docs/self-hosting/installation) the same Statter version
+   (`--version <x.y.z>`).
+3. Copy `MONITOR_SECRETS_KEY` and `INTEGRATION_SECRETS_KEYS` from the backup's `.env` into the
+   new `.env`. Do not copy the whole file: the new bundled database was created with the new
+   `POSTGRES_PASSWORD`.
+4. Restore the backup: `statter restore <backup directory>`. It restarts the stack with the copied
+   keys.
+5. Point DNS at the new server.
 
 ## Uninstall
 
 ```bash
-statter uninstall                    # containers and network go; data volumes and .env stay
-statter uninstall --dry-run --purge-data
+statter uninstall                         # containers and network go; data and .env stay
+statter uninstall --dry-run --purge-data  # see what would be deleted
 ```
 
-`statter uninstall` runs `docker compose down` **without** `-v` and removes the `statter` link in
-`/usr/local/bin` (or `STATTER_BIN_DIR`) when it points at this installation. It lists what stayed:
-the data volumes by name, `.env`, `backups/` and the installation directory. `statter start` from the
-installation directory brings the same instance back.
+`statter uninstall` runs `docker compose down` without `-v` and removes the `statter` link when it
+points at this installation. It then lists what stayed: the data volumes, `.env`, `backups/` and
+the installation directory. Installing again into the same directory continues with the same data.
 
-- `--purge-data` also deletes the data volumes: every monitor, check and user is gone. On a terminal
-  it first offers `statter backup`, then lists the volumes and wants the project name (or `DELETE`)
-  typed; without a terminal it needs `--yes`. An external database or Redis is never touched.
-- `--purge-images` also deletes the `statter-*` images of this installation, except those other
-  containers still use (every local build shares `statter-*:local`).
+| Option           | What it does                                                               |
+| ---------------- | -------------------------------------------------------------------------- |
+| `--purge-data`   | Also deletes the data volumes (database, Redis, certificates). Offers a backup first, then asks you to type the project name or `DELETE`; without a terminal it needs `--yes` |
+| `--purge-images` | Also deletes this installation's `statter-*` images, unless other containers use them |
 
-The installation directory is never deleted: remove it yourself (`rm -rf /opt/statter`) once you no
-longer need `.env` and the backups in it.
+An external database or Redis is never touched. The installation directory is never deleted:
+remove it yourself (`rm -rf /opt/statter`) once you no longer need `.env` and the backups in it.

@@ -1,121 +1,77 @@
 ---
 title: Upgrade
-description: Update a self-hosted instance, back up first, and roll back.
+description: Upgrade a self-hosted instance, and roll back if needed.
 icon: RefreshCw
 ---
 
-## Upgrade with the installer
-
-If you installed with `install.sh`, one command does the whole upgrade:
+## Upgrade
 
 ```bash
-sudo statter upgrade                    # to the latest release
-sudo statter upgrade --version 1.1.0
+sudo statter upgrade                      # to the latest release
+sudo statter upgrade --version 1.1.0      # to a specific release
 ```
 
-`statter upgrade` runs the installed `install.sh upgrade`, which is also available as
-`sudo bash /opt/statter/install.sh upgrade`. The upgrade refreshes the `statter` command too.
+| Option                      | What it does                                         |
+| --------------------------- | ---------------------------------------------------- |
+| `--version <x.y.z\|latest>` | Release to upgrade to. Default: `latest`             |
+| `--no-backup`               | Skips the database dump                              |
+| `--dry-run`                 | Prints the steps and changes nothing                 |
 
-It offers a `pg_dump` of the bundled database into the install directory (`backup-<date>.dump`,
-mode `600`; skip with `--no-backup`; an external database is not dumped, see
-[External database and Redis](/docs/self-hosting/external-services#backups)), downloads the files of the release, verifies them against `SHA256SUMS`, sets
-`STATTER_VERSION` in `.env`, pulls the images, restarts the changed services and waits until they
-are healthy. It lists settings that the new `.env` template has and your `.env` lacks (defaults
-apply). If the backup fails, nothing is changed. Your `.env` and its secrets are never rewritten.
+`statter upgrade`:
 
-`statter status` shows the running services, the installed version and the dashboard address.
+1. Downloads the release and verifies every file against its `SHA256SUMS`.
+2. Offers to dump the bundled database to `backup-<date>.dump` in the installation directory. If
+   the dump fails, it stops and changes nothing.
+3. Replaces `docker-compose.yml`, `Caddyfile.selfhosted`, the installer and the `statter` command.
+   If `docker-compose.yml` changed, the previous one is saved as `docker-compose.yml.bak`.
+4. Sets `STATTER_VERSION` in `.env`. Your other settings and secrets stay as they are.
+5. Pulls the new images, restarts the changed services and waits until they are healthy.
 
-The sections below describe the same steps by hand.
-
-## Upgrading from a version with the bundled MinIO
-
-The bundled MinIO is gone: the official MinIO images are no longer published, so the stack could
-not start. File uploads are now optional and use a bucket you provide
-([Storage](/docs/self-hosting/storage)).
-
-- Your Docker volume `statter-selfhosted_minio_data` stays on disk and is no longer used. If it holds
-  avatars or logos you want to keep, copy them into the new bucket before you remove the volume
-  (for example with `mc mirror` against a temporary MinIO of your own).
-- Until you configure a bucket, `AWS_ENDPOINT` and `AWS_S3_BUCKET` in your `.env` still point at the
-  removed `minio` service and uploads fail. Run `statter storage set` with your bucket, or
-  `statter storage unset` to disable uploads.
-- Replace `COMPOSE_PROFILES=storage` with `COMPOSE_PROFILES=bundled-db,bundled-redis` (the bundled
-  database and Redis only start with these profiles). You can delete `MINIO_ROOT_USER`, `MINIO_ROOT_PASSWORD`, `MINIO_IMAGE`,
-  `MINIO_MC_IMAGE` and `STORAGE_DOMAIN` from `.env`. They are harmless if left, and the `storage.<domain>`
-  DNS record is not needed any more.
+If the new release adds settings that your `.env` does not have, the upgrade lists them. Their
+defaults apply; change them with `statter config set`.
 
 ## Before you upgrade
 
-Back up the database. Migrations run automatically on start and are not reverted by going back
-to an older image. For an external database use your provider's snapshots or `pg_dump "$DATABASE_URL"`.
+- Read the release notes of the version you are moving to.
+- New releases may run database migrations when the API starts. Going back to the old version
+  does not undo them, so keep the backup.
+- With an [external database](/docs/self-hosting/external-services), no dump is made. Take a
+  snapshot with your provider or run `statter backup` first. On a terminal, the upgrade asks
+  whether you have a recent backup.
+
+## Roll back
+
+1. Set `STATTER_VERSION` in `/opt/statter/.env` back to the previous version.
+2. If the upgrade saved `docker-compose.yml.bak`, copy it back over `docker-compose.yml`.
+3. If the new version ran migrations, restore the dump taken before the upgrade. This also starts
+   the stack on the old version:
+
+   ```bash
+   statter restore /opt/statter/backup-20260101-120000.dump
+   ```
+
+   If the schema did not change, `statter start` is enough.
+
+## Upgrade a Compose install by hand
+
+If you run the stack [directly with Docker Compose](/docs/self-hosting/installation#run-docker-compose-directly),
+back up the database first (`scripts/statter.sh backup` works in a clone too), then:
 
 ```bash
-docker compose -f infra/docker/docker-compose.selfhosted.yml exec -T database \
-  sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > statter-$(date +%F).dump
-```
-
-Keep `infra/docker/.env` with the dump, in particular `MONITOR_SECRETS_KEY` and
-`INTEGRATION_SECRETS_KEYS`: the data is not readable without them. Read the release notes of the
-version you are moving to.
-
-<Callout type="info">
-  Mail, Google/GitHub sign-in and open registration are stored in the database and edited in
-  **Settings → Instance**. To rotate the key that seals those secrets, put a new pair in
-  `INTEGRATION_SECRETS_KEYS` (`k2:…,k1:…`), restart the API, and remove `k1` once nothing needs it.
-</Callout>
-
-## Upgrade
-
-**Building from source:**
-
-```bash
+# Building from source
 git pull
 docker compose -f infra/docker/docker-compose.selfhosted.yml up -d --build
 ```
 
-**Prebuilt images:** set `STATTER_VERSION` in `infra/docker/.env` to the new version, then:
-
 ```bash
+# Prebuilt images: set STATTER_VERSION in infra/docker/.env first
 docker compose -f infra/docker/docker-compose.selfhosted.yml pull
 docker compose -f infra/docker/docker-compose.selfhosted.yml up -d --no-build
 ```
 
-Compose recreates the changed services. The API applies pending database migrations on startup
-(they are compiled into the image), and the other application services wait for the API to be
-healthy before they start. Follow it with:
+Compose recreates the changed services, and the API applies pending migrations on start. Compare
+`infra/docker/.env.selfhosted.example` with your `.env` for new settings; any you leave out use
+their defaults.
 
-```bash
-docker compose -f infra/docker/docker-compose.selfhosted.yml logs -f api
-```
-
-Check that `docker compose ... ps` shows every service `healthy`.
-
-<Callout type="info">
-  New variables are added to `infra/docker/.env.selfhosted.example`. Compare it with your `.env`
-  after pulling and copy over what you need. Variables you leave out use the defaults.
-</Callout>
-
-## Roll back
-
-1. Stop the stack: `docker compose -f infra/docker/docker-compose.selfhosted.yml down` (without
-   `-v`, so volumes stay).
-2. Go back to the previous version: `git checkout <previous tag>`, or the previous
-   `STATTER_VERSION`.
-3. If the new version applied migrations, restore the dump taken before upgrading. An older
-   release does not know the newer schema, and migrations are never reverted automatically.
-
-```bash
-docker compose -f infra/docker/docker-compose.selfhosted.yml up -d database
-docker compose -f infra/docker/docker-compose.selfhosted.yml exec -T database \
-  sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < statter-YYYY-MM-DD.dump
-docker compose -f infra/docker/docker-compose.selfhosted.yml up -d
-```
-
-If the upgrade did not change the schema, going back to the old image is enough.
-
-## Regular backups
-
-Schedule `statter backup --include-env --keep 7` (bundled or external database, plus `.env`) and
-restore with `statter restore`: see [Backups and operations](/docs/self-hosting/backups). Redis
-holds only rate limit counters, one-time codes and caches; it needs no backup. Uploaded images live
-in your own bucket, which you back up with your storage provider.
+To roll back, check out the previous tag (or set the previous `STATTER_VERSION`), restore the
+backup if migrations ran, and start the stack again.

@@ -1,70 +1,72 @@
 ---
 title: Overview
-description: Run the whole Statter platform on your own server with Docker Compose.
+description: Run Statter on your own server with Docker Compose.
 icon: Server
 ---
 
-Statter can run on your own hardware. The self-hosted stack is the same code as the hosted
-product, started with `DEPLOYMENT_MODE=self-hosted`: no subscription billing, and a license
-instead of paid plans.
+Self-hosted Statter is the same platform as the hosted product, running on a server you control.
+There is no subscription billing: every instance starts on the free Community edition, and an
+Enterprise license unlocks more features and higher limits.
 
-## What you get
+## What runs on your server
 
-One Docker Compose file starts everything:
+One Docker Compose project starts every service:
 
-| Service     | Role                                                                   |
-| ----------- | ---------------------------------------------------------------------- |
-| `api`       | REST API. Runs database migrations on start                            |
-| `web`       | The dashboard                                                          |
-| `status`    | Public status pages                                                    |
-| `scheduler` | Decides which monitors are due, dispatches checks, rolls up and prunes |
-| `worker`    | Runs the checks from its region and reports results back               |
-| `database`  | PostgreSQL 17                                                          |
-| `redis`     | Redis 7 (rate limiting and shared state)                               |
-| `caddy`     | Reverse proxy with automatic HTTPS and custom domains for status pages |
+| Service     | Role                                                                    |
+| ----------- | ----------------------------------------------------------------------- |
+| `api`       | REST API. Runs database migrations on start                             |
+| `web`       | The dashboard                                                           |
+| `status`    | Public status pages                                                     |
+| `scheduler` | Decides which monitors are due, dispatches checks, rolls up and prunes  |
+| `worker`    | Runs the checks from its region and reports the results                 |
+| `database`  | PostgreSQL 17 (or [your own](/docs/self-hosting/external-services))     |
+| `redis`     | Redis 7 for rate limits and short-lived state (or your own)             |
+| `caddy`     | Reverse proxy with automatic HTTPS and custom status page domains       |
 
 The Slack and Telegram bots are not part of the self-hosted stack yet.
 
-## Community and Enterprise
-
-Every instance starts as **Community**, free under the Apache 2.0 license. An **Enterprise**
-license unlocks more features and removes the limits. See [Licensing](/docs/self-hosting/licensing)
-for how activation and validation work.
-
-| Capability                         | Community          | Enterprise                    |
-| ---------------------------------- | ------------------ | ----------------------------- |
-| Monitors                           | 50                 | License limit                 |
-| Members                            | 10                 | License limit                 |
-| Minimum check interval             | 60 seconds         | 30 seconds                    |
-| Check history                      | 30 days            | License limit, else `RETENTION_HISTORY_DAYS` (365 by default) |
-| Status pages                       | 3 per workspace    | Unlimited                     |
-| Heartbeat monitors                 | Included           | Included                      |
-| API keys                           | 5 per workspace    | 100 per workspace             |
-| Slack, Telegram and other chat channels | Included      | Included                      |
-| Multi-region checks                | One region         | Yes                           |
-| Audit log                          | No                 | Yes                           |
-| Single sign-on (SSO)               | No                 | Yes                           |
-| Status page custom domains         | No                 | Yes                           |
-| Status page white label            | No                 | Yes                           |
-| Escalation policies                | No                 | Yes                           |
-| Issue tracker integrations         | No                 | Yes                           |
-
-The exact numbers on your instance are shown in **Settings → License**. An Enterprise license
-can carry its own limits for monitors, members and history.
-
 ## Requirements
 
-- A host with a recent Docker Engine and the Compose plugin 2.20.2 or newer (`docker compose`).
-- Enough memory to build the images from source: the Next.js builds are the heavy part. Running
-  the stack afterwards needs far less.
-- Ports 7828 and 7829 free on the host for the quick start without a domain (changeable with
-  `--http-port` / `--https-port`). With a domain name, ports 80 and 443 must be free and reachable from the internet so
-  certificates can be issued.
+| What    | Requirement                                                                                  |
+| ------- | -------------------------------------------------------------------------------------------- |
+| Server  | Linux with root or `sudo`. macOS works only for trying a clone (`--local`)                   |
+| Memory  | About 2 GB of RAM                                                                            |
+| Docker  | Docker Engine with the Compose plugin 2.20.2 or newer. The installer can install Docker for you |
+| Tools   | `curl` and `openssl`                                                                         |
+| Ports   | Without a domain: 7828 and 7829. With a domain: 80 and 443, reachable from the internet. Behind your own reverse proxy: one port of your choice |
+| Domain  | Optional. With one, you create DNS records for `<domain>` and `status.<domain>`              |
+
+## Community and Enterprise
+
+Community is free under the Apache 2.0 license. Enterprise needs a license key; see
+[Licensing](/docs/self-hosting/licensing) for activation and what happens when a license ends.
+
+| Capability                              | Community       | Enterprise                                                    |
+| --------------------------------------- | --------------- | ------------------------------------------------------------- |
+| Monitors                                | 50              | License limit                                                 |
+| Members                                 | 10              | License limit                                                 |
+| Minimum check interval                  | 60 seconds      | 30 seconds                                                    |
+| Check history                           | 30 days         | License limit, else `RETENTION_HISTORY_DAYS` (365 by default) |
+| Status pages                            | 3 per workspace | Unlimited                                                     |
+| Heartbeat monitors                      | Included        | Included                                                      |
+| API keys                                | 5 per workspace | 100 per workspace                                             |
+| Slack, Telegram and other chat channels | Included        | Included                                                      |
+| Multi-region checks                     | One region      | Yes                                                           |
+| Audit log                               | No              | Yes                                                           |
+| Single sign-on (SSO)                    | No              | Yes                                                           |
+| Status page custom domains              | No              | Yes                                                           |
+| Status page white label                 | No              | Yes                                                           |
+| Escalation policies                     | No              | Yes                                                           |
+| Issue tracker integrations              | No              | Yes                                                           |
+
+**Settings → License** shows the exact limits of your instance. An Enterprise license can carry
+its own limits for monitors, members and history.
 
 ## Next steps
 
 <Cards>
-  <Card title="Installation" href="/docs/self-hosting/installation" description="Up and running in a few minutes." />
-  <Card title="Configuration" href="/docs/self-hosting/configuration" description="Every environment variable." />
-  <Card title="Licensing" href="/docs/self-hosting/licensing" description="Editions, activation and what is checked." />
+  <Card title="Installation" href="/docs/self-hosting/installation" description="Install with one command." />
+  <Card title="Configuration" href="/docs/self-hosting/configuration" description="Change settings with the statter command." />
+  <Card title="Reverse proxy and domains" href="/docs/self-hosting/reverse-proxy" description="HTTPS, DNS and running behind nginx or Cloudflare." />
+  <Card title="Backups and operations" href="/docs/self-hosting/backups" description="Back up, restore, start and stop." />
 </Cards>

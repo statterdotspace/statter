@@ -4,24 +4,16 @@ description: Optional S3-compatible storage for avatars, workspace logos and sta
 icon: HardDrive
 ---
 
-Statter stores uploaded images (user avatars, workspace logos, status page logos and favicons) in
-an S3-compatible bucket that **you provide**. Uploads are optional and **off by default**: without
-a bucket and keys the upload endpoints answer `501`, the dashboard hides the upload buttons, and
+Uploaded images (user avatars, workspace logos, status page logos and favicons) go to an
+S3-compatible bucket that you provide: AWS S3, Cloudflare R2, Backblaze B2, Wasabi, or your own
+MinIO. Uploads are off by default. Without a bucket, the dashboard hides the upload buttons and
 everything else works.
 
-<Callout type="info">
-  Statter no longer ships a storage server. The official MinIO images are not published any more,
-  so the bundled MinIO was removed. Use any external S3-compatible service, or your own MinIO if
-  you already run one.
-</Callout>
+Browsers upload straight to the bucket with a presigned URL from the API, and load the files from a
+public URL. Both use the same address unless you set a separate file URL, as Cloudflare R2 and
+CloudFront need.
 
-The browser uploads directly to the bucket with a presigned URL created by the API, and shows the
-files from a public URL. By default both use the same address (`AWS_PUBLIC_ENDPOINT`, or the
-endpoint), so it must be reachable from browsers. When the store serves reads from another address
-than it accepts uploads on (Cloudflare R2, S3 behind CloudFront), set `--public-file-url` too:
-uploads are still signed for the endpoint, while file links are built on the file URL.
-
-## Enable uploads
+## Turn on uploads
 
 ```bash
 printf '%s\n' "$SECRET_ACCESS_KEY" | statter storage set \
@@ -30,27 +22,28 @@ printf '%s\n' "$SECRET_ACCESS_KEY" | statter storage set \
 statter storage status
 ```
 
-`statter storage set` writes the `AWS_*` variables, has the API check them, and restarts the API
-only; a rejected setting is rolled back. The secret key is read from stdin or a hidden prompt,
-never from an argument. Run `statter storage set` without flags to be asked one value at a time,
-or `statter configure` for the installer's **Storage** screen with the current values as defaults
-(the secret is never shown; Enter keeps it, and "Turn uploads off" clears the bucket and its keys).
+`statter storage set` writes the `AWS_*` variables, has the API check them and restarts only the
+API. Run it without options to be asked one value at a time. Options you leave out keep their
+current value.
 
-| Option                   | Meaning                                                                       |
-| ------------------------ | ----------------------------------------------------------------------------- |
-| `--bucket`               | Bucket name (3-63 characters: `a-z`, `0-9`, `.`, `-`)                         |
-| `--region`               | Bucket region (default `us-east-1`)                                           |
-| `--endpoint`             | S3 API URL of a store that is not AWS S3; `none` switches back to AWS S3       |
-| `--public-endpoint`      | Address browsers use for uploads and file links (default: the endpoint)        |
-| `--public-file-url`      | Base of file links when reads use another address than uploads; `none` clears  |
-| `--path-style`           | `true` or `false`; default `true` when an endpoint is set, else `false`        |
-| `--access-key-id`        | Access key id                                                                 |
-| `--secret-key-stdin`     | Read the secret access key from the first line of stdin                        |
+| Option                          | Default                                 | What it does                                                    |
+| ------------------------------- | --------------------------------------- | --------------------------------------------------------------- |
+| `--bucket <name>`               | none                                    | Bucket name: 3–63 characters, `a-z`, `0-9`, `.` and `-`          |
+| `--region <name>`               | `us-east-1`                             | Bucket region                                                   |
+| `--endpoint <url\|none>`        | AWS S3                                  | S3 API URL of a store that is not AWS S3. `none` goes back to AWS S3 |
+| `--public-endpoint <url\|none>` | the endpoint                            | Address browsers upload to and load files from                  |
+| `--public-file-url <url\|none>` | built from the endpoint                 | Base of file links when reads use another address than uploads  |
+| `--path-style true\|false`      | `true` with an endpoint, else `false`   | Bucket in the URL path instead of the hostname                  |
+| `--access-key-id <id>`          | none                                    | Access key ID                                                   |
+| `--secret-key-stdin`            | asked on a terminal                     | Reads the secret access key from the first line of stdin        |
 
-Options you leave out keep their current value. To turn uploads off again:
+The secret key is never accepted as an argument. You can also change storage on the **Storage**
+screen of `statter configure`.
+
+To turn uploads off:
 
 ```bash
-statter storage unset                  # clears AWS_S3_BUCKET; files in the bucket stay
+statter storage unset                  # files in the bucket stay
 statter storage unset --forget-keys    # also clears the access key and secret
 ```
 
@@ -58,7 +51,7 @@ statter storage unset --forget-keys    # also clears the access key and secret
 
 Whichever service you use, the bucket needs three things.
 
-**1. A key limited to this bucket.** The API only needs to write, read and delete objects:
+**1. A key limited to this bucket.** The API only writes, reads and deletes objects:
 
 ```json
 {
@@ -73,12 +66,10 @@ Whichever service you use, the bucket needs three things.
 }
 ```
 
-Do not use your account's root keys, and do not give the key permission to list or delete the
-bucket itself.
+Do not use your account's root keys, and do not let the key list or delete the bucket.
 
-**2. Public read on two prefixes.** File links in the dashboard and on status pages point straight
-at the store. Open `GetObject` for `users/` (avatars) and `workspaces/` (logos, status page
-images) and nothing else, without listing:
+**2. Public read on two prefixes.** File links point straight at the store. Allow `GetObject` on
+`users/` (avatars) and `workspaces/` (logos and status page images), and nothing else:
 
 ```json
 {
@@ -97,10 +88,10 @@ images) and nothing else, without listing:
 }
 ```
 
-On AWS S3 this also needs _Block public access → Block public access to buckets and objects
-granted through new public bucket or access point policies_ switched off for the bucket.
+On AWS S3, also switch off _Block public access → Block public access to buckets and objects
+granted through new public bucket or access point policies_ for the bucket.
 
-**3. CORS for uploads.** The browser sends a `PUT` straight to the bucket from your app's address:
+**3. CORS for uploads.** The browser sends a `PUT` to the bucket from your dashboard's address:
 
 ```json
 [
@@ -113,23 +104,19 @@ granted through new public bucket or access point policies_ switched off for the
 ]
 ```
 
-Use your real `APP_SCHEME://APP_DOMAIN` (plus `:PUBLIC_PORT` if you set one) as the origin.
+Use your real `APP_SCHEME://APP_DOMAIN` as the origin, with `:PUBLIC_PORT` if you set one.
 
-## Examples
+## Provider examples
 
 ### AWS S3
 
-```bash
-printf '%s\n' "$SECRET" | statter storage set --bucket statter-files --region eu-central-1 \
-  --access-key-id AKIA... --secret-key-stdin
-```
-
-No endpoint is needed: the file links become `https://<bucket>.s3.<region>.amazonaws.com/...`.
+The [example above](#turn-on-uploads) is all AWS S3 needs. File links become
+`https://<bucket>.s3.<region>.amazonaws.com/...`.
 
 ### Backblaze B2 and Wasabi
 
-Create a public-readable bucket (B2: _Public_ bucket, or a Wasabi bucket policy as above) and an
-application key limited to it, then use the S3 endpoint of its region:
+Create a publicly readable bucket (a _Public_ bucket on B2, or the bucket policy above on Wasabi)
+and an application key limited to it. Then use the S3 endpoint of its region:
 
 ```bash
 printf '%s\n' "$SECRET" | statter storage set --bucket statter-files --region us-west-004 \
@@ -137,65 +124,56 @@ printf '%s\n' "$SECRET" | statter storage set --bucket statter-files --region us
   --access-key-id 004... --secret-key-stdin
 ```
 
-Wasabi: `--endpoint https://s3.eu-central-1.wasabisys.com --region eu-central-1`. Path-style
-addressing is on by default once an endpoint is set. Add the CORS rule above in the provider's
-console or with its S3 CORS API.
+For Wasabi, use `--endpoint https://s3.eu-central-1.wasabisys.com --region eu-central-1`. Add the
+CORS rule above in the provider's console or through its S3 CORS API.
 
 ### Cloudflare R2
 
-R2 needs two addresses. Presigned uploads work only on the S3 endpoint
-`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, while anonymous reads work only through a custom
-domain (or `r2.dev`), which does not accept S3 requests. That is why `--endpoint` and
-`--public-file-url` are separate.
+R2 needs two addresses: presigned uploads work only on the S3 endpoint, while public reads work
+only through a custom domain.
 
-1. Create a bucket (for example `statter-files`).
-2. Create an R2 API token with **Object Read & Write** permission, limited to this bucket only.
-   Note the access key id and secret.
+1. Create a bucket, for example `statter-files`.
+2. Create an R2 API token with **Object Read & Write** permission for this bucket only. Note the
+   access key ID and secret.
 3. Connect a custom domain to the bucket (_Settings → Custom Domains_), for example
-   `files.example.com`, for public reads. `r2.dev` is for development only: it is rate-limited and
-   not meant for production.
-4. Add a CORS policy to the bucket so the browser may `PUT` from your app's address:
+   `files.example.com`. `r2.dev` is rate-limited and meant for development only.
+4. Add a CORS policy that allows `PUT` from your dashboard's address:
 
-```json
-[
-  {
-    "AllowedOrigins": ["https://statter.example.com"],
-    "AllowedMethods": ["PUT"],
-    "AllowedHeaders": ["*"],
-    "MaxAgeSeconds": 3000
-  }
-]
-```
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://statter.example.com"],
+       "AllowedMethods": ["PUT"],
+       "AllowedHeaders": ["*"],
+       "MaxAgeSeconds": 3000
+     }
+   ]
+   ```
 
 5. Configure Statter:
 
-```bash
-printf '%s\n' "$SECRET" | statter storage set --bucket statter-files --region auto \
-  --endpoint https://<ACCOUNT_ID>.r2.cloudflarestorage.com \
-  --public-file-url https://files.example.com \
-  --access-key-id <id> --secret-key-stdin
-```
+   ```bash
+   printf '%s\n' "$SECRET" | statter storage set --bucket statter-files --region auto \
+     --endpoint https://<ACCOUNT_ID>.r2.cloudflarestorage.com \
+     --public-file-url https://files.example.com \
+     --access-key-id <id> --secret-key-stdin
+   ```
 
-File links become `https://files.example.com/users/...`: the bucket is not part of the path
-because the custom domain is bound to it. The public-read policy from the previous section does
-not apply to R2; the custom domain makes the bucket readable.
-
-<Callout type="info">
-  This setup follows Cloudflare's R2 documentation (presigned URLs, custom domains, CORS). It has
-  not been tried against a live R2 account.
-</Callout>
+File links become `https://files.example.com/users/...`, without the bucket name, because the
+custom domain is bound to the bucket. The custom domain makes the bucket readable, so the
+public-read policy does not apply to R2. This setup follows Cloudflare's R2 documentation and has
+not been tested against a live R2 account.
 
 ### S3 behind CloudFront
 
-The same split applies to a private S3 bucket served through a CDN: keep AWS credentials and the
-bucket's region as usual, and set `--public-file-url https://cdn.example.com` to the distribution
-domain. Uploads are signed for S3, links point at CloudFront (the distribution's origin path must
-map to the bucket root). The bucket still needs the CORS rule above.
+Keep the AWS credentials and the bucket's region as usual, and set
+`--public-file-url https://cdn.example.com` to the distribution's domain. Uploads go to S3, links
+point at CloudFront. The distribution's origin path must map to the bucket root, and the bucket
+still needs the CORS rule.
 
-### Your own S3-compatible server (MinIO and others)
+### Your own MinIO or other S3-compatible server
 
-If you already run MinIO or another S3-compatible server, point Statter at it. Browsers must reach
-the public endpoint, so put it behind your own proxy and certificate:
+Browsers must reach the public endpoint, so put the server behind your own proxy and certificate:
 
 ```bash
 printf '%s\n' "$SECRET" | statter storage set --bucket statter \
@@ -204,11 +182,10 @@ printf '%s\n' "$SECRET" | statter storage set --bucket statter \
   --access-key-id statter-api --secret-key-stdin
 ```
 
-The API signs upload URLs for the public endpoint's host, and the server rejects a signature
-computed for a different one, so your proxy must pass the `Host` header through unchanged. With
-MinIO, `mc anonymous set-json` applies the public-read policy above.
+Upload URLs are signed for the public endpoint's host, so your proxy must pass the `Host` header
+through unchanged. With MinIO, `mc anonymous set-json` applies the public-read policy above.
 
 ## Backups
 
-Statter keeps no copy of the files. They are images users can upload again, but include the bucket
-in your provider's backup or versioning if you care about them.
+Statter keeps no copy of the files. Users can upload them again, but if you want to keep them,
+turn on backups or versioning for the bucket with your provider.

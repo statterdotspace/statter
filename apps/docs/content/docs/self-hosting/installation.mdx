@@ -1,28 +1,30 @@
 ---
 title: Installation
-description: Start a self-hosted Statter instance with Docker Compose.
+description: Install a self-hosted Statter instance with one command.
 icon: Download
 ---
 
-## Install with one command
+## Install
 
-On a Linux server with root access (or `sudo`):
+On a Linux server, run:
 
 ```bash
 curl -sSL https://statter.space/install.sh | sudo bash
 ```
 
-The installer checks the server (RAM, free ports, Docker), asks for your domain and the
-email of the first administrator, downloads the release files into `/opt/statter`, generates every
-secret, starts the stack and waits until it is healthy. It finishes by printing the dashboard
-address, the DNS records to create and, **once**, the first administrator's generated password.
+The installer:
 
-If Docker is missing, the installer offers to install it with the official script from
-`https://get.docker.com` (only with your consent, or `--install-docker`).
+1. Checks the server: OS, RAM, free ports and Docker. If Docker is missing, it offers to install it
+   from `get.docker.com`.
+2. Asks for your domain and the email of the first administrator.
+3. Downloads the release into `/opt/statter`, verifies every file against the release's
+   `SHA256SUMS` and generates all secrets.
+4. Pulls the images, starts the stack and waits until every service is healthy.
+5. Prints the dashboard address, the DNS records to create and the administrator's password.
 
-### Read it before you run it
+The password is shown only once. Save it before you close the terminal.
 
-Piping a script into a root shell is a leap of faith. Download it, read it, then run it:
+To read the script before it runs as root, download it first:
 
 ```bash
 curl -sSLo install.sh https://statter.space/install.sh
@@ -30,291 +32,230 @@ less install.sh
 sudo bash install.sh
 ```
 
-The script never passes downloaded content to `eval`. It fetches the release files into a temporary
-directory, verifies them against the release's `SHA256SUMS` and only then moves them into place.
-The same files are attached to every [GitHub release](https://github.com/statterdotspace/statter/releases),
-so you can read the exact version you install.
+The same files are attached to every [GitHub release](https://github.com/statterdotspace/statter/releases).
 
-### Without questions
+## Express or Advanced
 
-```bash
-curl -sSL https://statter.space/install.sh | sudo bash -s -- \
-  --domain statter.example.com \
-  --admin-email you@example.com \
-  --version 1.0.0
-```
+After the domain and administrator questions, the installer offers two paths:
 
-| Option | Meaning |
-| ------ | ------- |
-| `--domain <host>` | Public hostname. Enables HTTPS with automatic certificates, derives `status.<host>` and takes ports 80 and 443. Default: none, plain HTTP on `http://localhost:7828` |
-| `--http-port <n>` | Without a domain: serve on `http://localhost:<n>` instead of 7828 (1024–65535). Cannot be combined with `--domain`. Only for a new `.env`, like every option below |
-| `--https-port <n>` | Without a domain: the HTTPS port the proxy publishes too. Default: the HTTP port + 1 |
-| `--behind-proxy` | [Your own reverse proxy](/docs/self-hosting/reverse-proxy#behind-your-own-reverse-proxy) (nginx, Cloudflare, AWS ALB, Traefik, …) terminates TLS and forwards plain HTTP: Caddy issues no certificates and listens on `--http-port` (default 7828). Needs `--domain` and `--trusted-proxies` |
-| `--trusted-proxies <list>` | With `--behind-proxy`: addresses / CIDRs of your proxy as Statter sees them, comma-separated (`172.18.0.1/32,10.0.0.0/8`, or `private_ranges`). Required |
-| `--allow-any-proxy` | Accept `0.0.0.0/0` or `::/0` in `--trusted-proxies`. Any client can then forge its IP and get around rate limits; not recommended |
-| `--proxy-hops <n>` | With `--behind-proxy`: proxies between clients and Statter, 1–9 (default 1; 2 = e.g. Cloudflare in front of your nginx) |
-| `--public-scheme <s>` | With `--behind-proxy`: `https` (default) or `http`, what browsers use |
-| `--bind-address <ip>` | IPv4 address the proxy's ports are published on (default every interface; `127.0.0.1` when your proxy runs on the same machine) |
-| `--worker-region <r>` | Region of the bundled worker: `eu` (default), `ua`, `us` or `asia` |
-| `--worker-concurrency <n>` | Checks the bundled worker runs at once, 1–200 (default 10) |
-| `--allow-private-targets` | Let monitors reach private addresses (LAN, other containers, cloud metadata). Whoever can create a monitor can then probe that network; off by default |
-| `--s3-bucket <name>`, `--s3-region`, `--s3-endpoint`, `--s3-public-endpoint`, `--s3-path-style`, `--s3-access-key-id` | File uploads to an S3-compatible bucket, as `statter storage set` ([Storage](/docs/self-hosting/storage)). The secret key comes from `STATTER_S3_SECRET_KEY` |
-| `--admin-email <email>` | The first administrator. A password is generated and shown once |
-| `--no-bootstrap-admin` | Skip it knowingly: the first person to register becomes the administrator |
-| `--version <x.y.z\|latest>` | Release to install. Default: the latest |
-| `--dir <path>` | Install directory. Default `/opt/statter` (`~/statter` without root) |
-| `--yes` | Never ask; use the flags and defaults |
-| `--install-docker` | Install Docker with `get.docker.com` when it is missing |
-| `--dry-run` | Print what would happen. Nothing is downloaded, written or started |
+| Path     | What it asks                                                                                       |
+| -------- | -------------------------------------------------------------------------------------------------- |
+| Express  | Nothing more. Installs with the defaults                                                           |
+| Advanced | Install directory, release, then the groups Reverse proxy, Network, Storage, Workers, and Database & cache |
 
-With a public domain and `--yes`, the installer refuses to continue without `--admin-email` (or
-`--no-bootstrap-admin`): otherwise whoever reaches the server first could claim the administrator role.
+Each Advanced group opens with a Yes/No question that defaults to No, so Enter skips it. Network
+(the ports) only appears without a domain; when you answer Yes to Reverse proxy, the port is asked
+there instead. Secrets are typed without being shown.
 
-Secrets are never taken as arguments, because those show up in the process list. They come from the
-environment (keep them across `sudo` with `--preserve-env`):
+You can change all of these later with [`statter configure`](/docs/self-hosting/configuration#change-settings-with-statter-configure).
 
-| Variable | Meaning |
-| -------- | ------- |
-| `STATTER_DATABASE_URL` | An external PostgreSQL instead of the bundled one ([External database and Redis](/docs/self-hosting/external-services)) |
-| `STATTER_REDIS_URL` | An external Redis instead of the bundled one |
-| `STATTER_S3_SECRET_KEY` | The secret access key for `--s3-access-key-id` |
+## Install without questions
 
-On the installer screens, **Advanced** asks for the same settings in groups (Reverse proxy,
-Network, Storage, Workers, Database & cache). Each group opens with a Yes/No question whose default
-is No, so Enter skips it; secrets are typed without being shown. **Reverse proxy** ("Are you hosting
-this instance behind a reverse proxy?") then asks for the domain (if not given yet), the public
-scheme, the port and listen address of Statter, how many proxies stand in front, and the addresses
-to trust; a `/0` range needs a separate confirmation. It replaces the Network group.
+Pass the answers as flags and add `--yes`:
 
 ```bash
-# nginx on the same machine terminates TLS for statter.example.com and forwards to 127.0.0.1:7828
 curl -sSL https://statter.space/install.sh | sudo bash -s -- --yes \
-  --domain statter.example.com --admin-email you@example.com \
-  --behind-proxy --bind-address 127.0.0.1 --trusted-proxies 172.16.0.0/12
+  --domain statter.example.com \
+  --admin-email you@example.com
 ```
 
-The installer also copies itself to the install directory, so later commands do not need the
-download: `sudo bash /opt/statter/install.sh status`, `upgrade` and `forget-admin-password`.
+With a domain and no terminal (or with `--yes`), the installer stops unless you pass
+`--admin-email` or `--no-bootstrap-admin`. Otherwise whoever reaches the server first could become
+the administrator.
 
-## The `statter` command
+| Flag                         | Default                              | What it does                                                                          |
+| ---------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------- |
+| `--domain <host>`            | none: `http://localhost:7828`        | Public hostname. Turns on HTTPS with automatic certificates, adds `status.<host>` and uses ports 80 and 443 |
+| `--admin-email <email>`      | none                                 | Creates the first administrator with a generated password                             |
+| `--no-bootstrap-admin`       | off                                  | Creates no administrator: the first person to register becomes one                    |
+| `--version <x.y.z\|latest>`  | `latest`                             | Release to install                                                                    |
+| `--dir <path>`               | `/opt/statter` (`~/statter` without root) | Install directory                                                                |
+| `--http-port <n>`            | `7828`                               | Without a domain: the HTTP port (1024–65535). Behind your own proxy: the port it forwards to |
+| `--https-port <n>`           | HTTP port + 1                        | Without a domain: the HTTPS port Caddy also publishes                                 |
+| `--behind-proxy`             | off                                  | [Your own reverse proxy](/docs/self-hosting/reverse-proxy#run-behind-your-own-reverse-proxy) terminates TLS. Needs `--domain` and `--trusted-proxies` |
+| `--trusted-proxies <list>`   | none                                 | With `--behind-proxy`: your proxy's addresses or CIDRs, comma-separated, or `private_ranges` |
+| `--proxy-hops <n>`           | `1`                                  | With `--behind-proxy`: proxies between clients and Statter, 1–9                        |
+| `--public-scheme <s>`        | `https`                              | With `--behind-proxy`: `https` or `http`, the scheme browsers use                      |
+| `--allow-any-proxy`          | off                                  | Accepts `0.0.0.0/0` or `::/0` in `--trusted-proxies`. Not recommended                   |
+| `--bind-address <ip>`        | every interface                      | IPv4 address Caddy's ports are published on, such as `127.0.0.1`                       |
+| `--worker-region <r>`        | `eu`                                 | Region of the bundled worker: `eu`, `ua`, `us` or `asia`                               |
+| `--worker-concurrency <n>`   | `10`                                 | Checks the bundled worker runs at once, 1–200                                          |
+| `--allow-private-targets`    | off                                  | Lets monitors reach private addresses. See [Regions](/docs/self-hosting/regions#monitor-private-networks) |
+| `--s3-bucket <name>`         | off                                  | Bucket for uploads. Needs `--s3-access-key-id` and `STATTER_S3_SECRET_KEY`              |
+| `--s3-region <name>`         | `us-east-1`                          | Bucket region                                                                          |
+| `--s3-endpoint <url>`        | AWS S3                               | S3 API URL of a store that is not AWS S3                                               |
+| `--s3-public-endpoint <url>` | the endpoint                         | Address browsers upload to                                                             |
+| `--s3-path-style true\|false` | `true` with an endpoint, else `false` | Path-style bucket addressing                                                       |
+| `--s3-access-key-id <id>`    | none                                 | Access key ID for the bucket                                                           |
+| `--yes`                      | off                                  | Never asks; uses the flags and defaults                                                |
+| `--install-docker`           | off                                  | Installs Docker from `get.docker.com` when it is missing                               |
+| `--dry-run`                  | off                                  | Prints what would happen. Downloads, writes and starts nothing                          |
 
-The installer also installs `statter`, a command that manages the instance so you do not edit
-`.env` by hand. It is linked as `/usr/local/bin/statter` (set `STATTER_BIN_DIR` to link it elsewhere;
-when that directory is not writable the installer prints the `ln` command to run). From a clone, use
-`scripts/statter.sh`.
+`--http-port` and `--https-port` cannot be combined with `--domain` unless you also pass
+`--behind-proxy`: Caddy needs ports 80 and 443 to get certificates.
+
+Secrets never go on the command line, where other users can see them in the process list. Pass
+them as environment variables, and keep them across `sudo` with `--preserve-env`:
+
+| Variable                | What it does                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `STATTER_DATABASE_URL`  | Uses [your own PostgreSQL](/docs/self-hosting/external-services) instead of the bundled one |
+| `STATTER_REDIS_URL`     | Uses your own Redis instead of the bundled one                                   |
+| `STATTER_S3_SECRET_KEY` | Secret access key for `--s3-access-key-id`                                       |
+
+## What is on the server
+
+| Path in `/opt/statter`                        | Contents                                                       |
+| --------------------------------------------- | -------------------------------------------------------------- |
+| `.env`                                        | Every setting and secret (mode `600`)                          |
+| `.env.bak.<date>`                             | Copies of `.env` saved before each change                      |
+| `.env.selfhosted.example`                     | The settings template, with comments                           |
+| `docker-compose.yml`, `Caddyfile.selfhosted`  | The stack                                                      |
+| `install.sh`, `statter.sh`, `lib/`            | The installer and the `statter` command                        |
+| `backups/`, `backup-<date>.dump`              | Database dumps from `statter backup` and `statter upgrade`     |
+
+### The `statter` command
+
+The installer links `/usr/local/bin/statter` to `/opt/statter/statter.sh`. You use it to manage the
+instance instead of editing `.env` by hand. In a clone, run it as `scripts/statter.sh`. If you
+installed with `sudo`, the files belong to root, so run `statter` with `sudo` as well.
 
 ```bash
-statter help                              # all commands, with examples
-statter status | upgrade | forget-admin-password   # the installer's commands
-statter configure                         # the Advanced screens again: proxy, ports, storage, ...
-statter domain set statter.example.com    # hostname, HTTPS, DNS records to create
-statter storage set                       # optional bucket for avatars and logos
-statter config set WORKER_CONCURRENCY 20  # any other .env setting
-printf '%s\n' "$KEY" | statter license activate
-statter admin reset-password you@example.com
+statter help              # every command, with examples
+statter status            # services, version and address
+statter help backup       # help for one command
 ```
 
-Every command takes `--dir <path>` (default: `STATTER_HOME`, the directory of the script,
-`/opt/statter`, `~/statter`), `--yes`, `--dry-run` (show what would change, touch nothing) and
-`--no-restart`. A change to `.env` first saves a copy `.env.bak.<date>` (the last 10 are kept), is
-checked by the API, is undone when the API rejects it, and then restarts only the services it affects.
-Secrets are read from stdin or a hidden prompt, never from arguments, and never printed.
+To link it somewhere else, set `STATTER_BIN_DIR` before you install. If that directory is not
+writable, the installer prints the `ln` command to run.
 
-Running the installer again keeps your `.env` and its secrets; it only refreshes the files and the
-version, and ignores the Advanced options: change those with `statter configure`
-([Changing settings later](/docs/self-hosting/configuration#changing-settings-later-statter-configure)). `--force` writes a new `.env` (the old one is saved next to it), which replaces the
-encryption keys.
+Every command accepts these options:
 
-### From a clone
+| Option         | What it does                                                                 |
+| -------------- | ---------------------------------------------------------------------------- |
+| `--dir <path>` | The installation. Default: `STATTER_HOME`, the script's directory, `/opt/statter`, `~/statter` |
+| `--yes`        | Confirms without asking                                                      |
+| `--dry-run`    | Shows what would change and touches nothing                                  |
+| `--no-restart` | Changes settings but prints the restart command instead of running it         |
+| `--help`       | Help for the command                                                         |
 
-To try a checkout, or when you build the images yourself, use the same script with `--local`. It
-uses the files of the clone, builds the images and needs no root:
+The commands are described where you need them: [Configuration](/docs/self-hosting/configuration),
+[Backups and operations](/docs/self-hosting/backups) and [Upgrade](/docs/self-hosting/upgrade).
+
+## Sign in for the first time
+
+With `--admin-email` (or an email typed on the installer's screen), the installer creates the first
+administrator with a generated 32-character password. It writes `BOOTSTRAP_ADMIN_EMAIL` and
+`BOOTSTRAP_ADMIN_PASSWORD` into `.env` and prints the password once.
+
+After you sign in, remove the password from `.env`:
+
+```bash
+statter forget-admin-password
+```
+
+It checks that the account exists, deletes `BOOTSTRAP_ADMIN_PASSWORD` and restarts the API.
+`BOOTSTRAP_ADMIN_EMAIL` stays in `.env`; it does nothing once the account exists.
+
+Without a bootstrap administrator, the first person to register in the browser becomes the
+administrator immediately, without email verification. After that, registration is closed except
+for invited emails, unless an administrator opens it in **Settings → Instance**.
+
+<Callout type="warn">
+  On a public domain, create the administrator with `--admin-email`, or register yourself right
+  after the start. Otherwise anyone who reaches the instance first can take the administrator role.
+</Callout>
+
+Until you [set up email](/docs/self-hosting/email), nothing is sent. New users' verification codes
+then appear to the administrator on the **Members** page under "Pending verifications", and sign-in
+needs only the password.
+
+## Run the installer again
+
+Running the installer on an existing installation keeps `.env` and its secrets. It refreshes the
+files and sets the version, and ignores the domain, port, proxy, storage, worker and database
+flags. Change those with [`statter configure`](/docs/self-hosting/configuration#change-settings-with-statter-configure)
+and [`statter domain set`](/docs/self-hosting/reverse-proxy#change-the-domain).
+
+`--force` writes a new `.env` and saves the old one next to it. It keeps the bundled database and
+Redis passwords but replaces the encryption keys, so stored monitor passwords and the activated
+license can no longer be read. Use it only on a new installation.
+
+If `.env` is gone but the database volume of an earlier installation still exists, a new password
+would not match that volume. The installer stops and offers to restore a `.env.bak.*` copy, or to
+delete the volume. It deletes nothing unless you confirm on the terminal or pass
+`--reset-data --yes`, which **deletes all data in that volume**.
+
+## Install from a clone
+
+To try a checkout, or to build the images yourself, run the installer from a clone with `--local`.
+It uses the clone's files, builds the images and does not need root:
 
 ```bash
 git clone https://github.com/statterdotspace/statter.git
 cd statter
-scripts/install.sh --local --dry-run   # look first
+scripts/install.sh --local --dry-run   # see what it would do
 scripts/install.sh --local
 ```
 
-Building and installing can be separate steps. `--build-only` builds the five images
-(`statter-api`, `statter-web`, `statter-worker`, `statter-scheduler`, `statter-status`, all tagged
-`:local`) with the BuildKit cache and stops: it starts nothing and does not create or change `.env`.
-A later `--local` run finds these images and starts from them without building. It does not check
-whether the code changed since, so pass `--rebuild` to build again:
+The settings live in `infra/docker/.env`, and the command is `scripts/statter.sh`.
+
+| Flag           | What it does                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| `--local`      | Uses the clone and builds the five `statter-*:local` images. Existing images are reused as they are |
+| `--build-only` | With `--local`: builds the images and stops. Starts nothing and does not touch `.env`             |
+| `--rebuild`    | With `--local`: builds the images again even when they exist                                      |
+
+`--local` does not notice code changes in images it already built, so pass `--rebuild` after you
+pull new code. An install without `--local` never builds; it pulls the published images.
+
+## Run Docker Compose directly
+
+You can skip the installer and run the stack from a clone:
 
 ```bash
-scripts/install.sh --local --build-only   # build only
-scripts/install.sh --local                # install from the images built above
-scripts/install.sh --local --rebuild      # build again, then install
-```
-
-A release install (without `--local`) never builds: it pulls the published images.
-
-If the installer has to write a new `.env` without the old database password (for example, after
-`.env` was deleted) while the database volume of an earlier installation still exists, the new
-password would not match that volume. (`--force` keeps `POSTGRES_PASSWORD` from the `.env` it
-replaces, so this does not apply to it.) The installer
-stops and offers to restore the previous `.env` from a `.env.bak.*` backup, or to delete the volume.
-It deletes nothing unless you confirm on the terminal, or pass `--reset-data --yes`, which **deletes
-all data in that volume**.
-
-## Quick start on localhost, by hand
-
-If you prefer to run the steps yourself:
-
-```bash
-git clone https://github.com/statterdotspace/statter.git
-cd statter
-
-# Writes infra/docker/.env with freshly generated secrets
-scripts/selfhosted-init.sh
-
-# Builds the images (the first build takes a while) and starts the stack
+scripts/selfhosted-init.sh             # writes infra/docker/.env with new secrets
 docker compose -f infra/docker/docker-compose.selfhosted.yml up -d --build
 ```
 
-Open [http://localhost:7828](http://localhost:7828). The first start runs the database migrations, so give
-the API a minute: `docker compose -f infra/docker/docker-compose.selfhosted.yml ps` shows every
-service as `healthy` when it is ready.
+Open `http://localhost:7828`. The first start runs the database migrations, so give the API a
+minute; `docker compose -f infra/docker/docker-compose.selfhosted.yml ps` shows every service as
+`healthy` when it is ready.
 
-<Callout type="info">
-  The quick start uses plain HTTP. The API sets its session cookies as `Secure`, which Chrome and
-  Firefox accept on `localhost` but Safari does not. For anything other than a local try-out, use
-  a domain with HTTPS — see below.
-</Callout>
+`selfhosted-init.sh` writes `.env` with mode `600`, never prints the secrets and refuses to
+overwrite an existing file without `--force`. It takes these options:
 
-### Why port 7828, and how to change it
+| Option                  | What it does                                                         |
+| ----------------------- | -------------------------------------------------------------------- |
+| `--domain <host>`       | HTTPS on ports 80 and 443, with `status.<host>`                      |
+| `--http-port <n>`       | Another quick-start port. `--https-port` defaults to the next one    |
+| `--admin-email <email>` | Creates the first administrator; the password is shown once          |
+| `--force`               | Overwrites `.env`. The encryption keys change; database and Redis passwords are kept |
 
-Without a domain Statter does not take ports 80 and 443, so it does not collide with a web server
-or another local service. It listens on 7828 (the letters "STAT" on a phone keypad) and reserves
-7829 for HTTPS, which plain HTTP never uses. With a domain the ports are 80 and 443, because
-Let's Encrypt validates certificates over them.
-
-- Before the first start, pick other ports: `scripts/selfhosted-init.sh --http-port 9100` or
-  `install.sh --http-port 9100 --https-port 9443` (the URL becomes `http://localhost:9100`).
-- Afterwards, change it with `statter configure` (or `statter configure --http-port 9100 --https-port 9101`).
-  This restarts `caddy`, `api`, `web` and `status`.
-- `statter domain set <host>` on a quick start resets the ports to 80 and 443 and clears
-  `PUBLIC_PORT`.
-
-The dashboard talks to the API through the relative path `/api`, so the port is not part of the
-built web image. `NEXT_PUBLIC_APP_URL`, which does contain it, only feeds page metadata (the
-Open Graph and Twitter image URLs). The prebuilt release images are built without it, so changing
-the port needs no rebuild. When you build the images yourself (`--local`, or the by-hand steps
-above), the current value is baked in at build time; add `--build web` to `up -d` to refresh it.
-
-`scripts/selfhosted-init.sh` creates `infra/docker/.env` with mode `600`, never prints the
-secrets, and refuses to overwrite an existing file unless you pass `--force`. Overwriting
-replaces the encryption keys: monitor passwords and a stored license sealed with the old
-`MONITOR_SECRETS_KEY` can no longer be read.
-
-## The first administrator
-
-With `--admin-email` (or when the installer asks for it) the first administrator is created for you:
-the installer writes `BOOTSTRAP_ADMIN_EMAIL` and a generated `BOOTSTRAP_ADMIN_PASSWORD` (32 random
-characters) into `.env`, and prints the password **once**, in a frame at the end. Save it then; it is
-not shown again. After you have signed in, remove it from `.env`:
+To use published images instead of building, set the image prefix and version in `.env`, then pull:
 
 ```bash
-sudo bash /opt/statter/install.sh forget-admin-password
-```
-
-The command deletes `BOOTSTRAP_ADMIN_PASSWORD` from `.env` (the email stays) and restarts only the
-API. Without it, the API logs a one-line warning about the missing password on every start.
-
-The other ways, pick one:
-
-- **Register in the browser.** On an empty instance, the first person to register becomes the
-  administrator **immediately and without email verification**, and is signed in right away. After
-  that, registration closes unless an administrator opens it in Settings → Instance (invited emails can always register).
-- **Bootstrap from the environment.** Set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD`
-  (at least 12 characters) in `infra/docker/.env` before the first start. The account is created
-  on an empty database and is already verified. Remove `BOOTSTRAP_ADMIN_PASSWORD` from `.env` after
-  the first start.
-
-<Callout type="warn">
-  On a fresh instance, whoever registers first becomes the administrator, with no verification.
-  If the instance is reachable on a public domain, set `BOOTSTRAP_ADMIN_EMAIL` and
-  `BOOTSTRAP_ADMIN_PASSWORD` before the first start, or register first yourself, so nobody else can
-  claim that role.
-</Callout>
-
-Everyone who registers after the first administrator confirms their email with a one-time code.
-Until mail is configured (the default is the `log` driver), nothing is sent: those codes appear to the
-administrator on the **Members** page under "Pending verifications", to pass on to the person. Sign-in
-needs only the password in that mode; with [SMTP or Resend](/docs/self-hosting/email) configured in Settings → Instance,
-codes are emailed and two-factor sign-in works as usual. Other messages (such as license codes) are still
-written to the API log:
-
-```bash
-docker compose -f infra/docker/docker-compose.selfhosted.yml logs api | grep "email not sent"
-```
-
-Set up real mail before you invite anyone: see [Email](/docs/self-hosting/email).
-
-## With a domain and HTTPS
-
-Point DNS records for two names at your server, all to the same address:
-
-| Name                    | Used for               |
-| ----------------------- | ---------------------- |
-| `statter.example.com`   | Dashboard and API      |
-| `status.statter.example.com` | Public status pages |
-
-On an installed instance, one command switches the domain, prints the records to create and
-restarts the proxy, API, web and status:
-
-```bash
-statter domain set statter.example.com --check-dns
-```
-
-`--check-dns` checks with the local resolver that the names resolve. `--http` keeps plain HTTP.
-
-When you set the stack up by hand, generate the configuration with the domain and start it:
-
-```bash
-scripts/selfhosted-init.sh --domain statter.example.com
-docker compose -f infra/docker/docker-compose.selfhosted.yml up -d --build
-```
-
-`--domain` sets `APP_SCHEME=https` and derives the other two names. Caddy requests and renews
-Let's Encrypt certificates automatically; ports 80 and 443 must be reachable from the internet.
-More in [Reverse proxy and domains](/docs/self-hosting/reverse-proxy).
-
-## Prebuilt images
-
-Instead of building, you can pull images from a registry. Set the prefix and version in
-`infra/docker/.env`, then pull and start without building:
-
-```bash
-# infra/docker/.env
+# in infra/docker/.env
 STATTER_IMAGE_PREFIX=ghcr.io/<owner>/statter
 STATTER_VERSION=1.0.0
+```
 
+```bash
 docker compose -f infra/docker/docker-compose.selfhosted.yml pull
 docker compose -f infra/docker/docker-compose.selfhosted.yml up -d --no-build
 ```
 
-<Callout type="warn">
-  `web` and `status` are Next.js apps and inline a few `NEXT_PUBLIC_*` values at build time. The
-  API URL is the relative `/api`, so prebuilt images work on any domain. The public app URL
-  (used for SEO metadata) and the status host list are baked in too: images built by CI carry the
-  defaults. Build locally if you need these set to your own domain.
-</Callout>
-
-## Everyday commands
-
-```bash
-# Alias for the rest of this page
-alias statter='docker compose -f infra/docker/docker-compose.selfhosted.yml'
-
-statter ps                 # service status
-statter logs -f api        # follow one service
-statter up -d              # apply changes to .env (recreates the affected services)
-statter down               # stop; data volumes are kept
-```
+The `web` and `status` images have a few values fixed at build time: the public app URL (used only
+for page metadata) and the status page hostnames. Published images carry the defaults, which work
+on any domain. Build the images yourself if you need these set to your own domain.
 
 <Callout type="warn">
-  `down -v` deletes the volumes, including the database. Only use it to start over from scratch.
+  `docker compose down -v` deletes the volumes, including the database. Use `statter stop` or
+  `docker compose down` without `-v` to stop the stack.
 </Callout>
+
+## Next steps
+
+- [Point a domain at the instance](/docs/self-hosting/reverse-proxy)
+- [Set up email](/docs/self-hosting/email)
+- [Schedule backups](/docs/self-hosting/backups#schedule-backups)

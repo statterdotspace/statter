@@ -6,133 +6,103 @@ icon: CircleHelp
 
 ## The installer stops with an error
 
+Run the installer with `--dry-run` to see every step without changing anything.
+
 | Message | What to do |
 | ------- | ---------- |
-| `macOS is only supported with --local or --dry-run` | The installer targets Linux servers. On a Mac, use `scripts/install.sh --local` from a clone |
-| `docker is not installed` | Install Docker, or re-run with `--install-docker` (uses `get.docker.com`) |
-| `cannot talk to the Docker daemon` | Start Docker, and run the installer as root (`sudo`) or as a user in the `docker` group |
-| `port 7828 is already in use` (any port) | Without a domain the quick start uses 7828 and 7829. Re-run the installer with `--http-port <n> --https-port <m>` (both must be free), or on an existing install: `statter configure` (Network group) |
-| `port 80 is already in use` | With a domain, certificates need ports 80 and 443 free. Stop the other web server |
-| `a public domain needs --admin-email` | Pass `--admin-email you@example.com`, or `--no-bootstrap-admin` if you accept that the first person to register becomes the administrator |
-| `checksum mismatch for …` | A downloaded file differs from the release's `SHA256SUMS`. Nothing was installed. Retry; if it persists, do not proceed and report it |
-| `could not find the latest release` / `could not download …` | No network access to GitHub, or that version has no release. Pass `--version x.y.z` |
-| `could not pull the images` | The images for that version are not published (or not public) on GHCR |
-| `--domain / --admin-email are ignored for an existing .env` | The installer never rewrites your secrets. Edit `.env` yourself, or `--force` on a new installation only |
-
-`install.sh --dry-run` prints every step without changing anything, which helps to find a problem
-before it happens.
+| `macOS is only supported with --local or --dry-run` | The installer targets Linux servers. On a Mac, run `scripts/install.sh --local` from a clone |
+| `docker is not installed` | Install Docker, or run again with `--install-docker` |
+| `cannot talk to the Docker daemon` | Start Docker, and run the installer as root or as a user in the `docker` group |
+| `Port 7828 is in use by another program` | Run again with free ports: `--http-port <n> --https-port <m>`. On an existing install, use `statter configure` |
+| `port 80 is already in use; certificates need 80 and 443 free` | With a domain, stop the other web server, or [run behind it](/docs/self-hosting/reverse-proxy#run-behind-your-own-reverse-proxy) |
+| `a public domain needs --admin-email` | Pass `--admin-email you@example.com`, or `--no-bootstrap-admin` if the first person to register may become the administrator |
+| `checksum mismatch for …` | A downloaded file does not match the release's `SHA256SUMS`, and nothing was installed. Try again; if it persists, stop and report it |
+| `could not find the latest release`, `could not download …` | The server cannot reach GitHub, or the version has no release. Pass `--version x.y.z` |
+| `could not pull the images` | The images for that version are not published, not public, or not built for this server's CPU architecture |
+| `the install options (…) are ignored for an existing .env` | The installer keeps your settings. Use `statter configure`, or `statter domain set` for the domain |
 
 ## I missed the generated administrator password
 
-While `BOOTSTRAP_ADMIN_PASSWORD` is still in `.env` (you have not run `forget-admin-password`), read
-it there. It is the account's password until you change it in the dashboard.
+Until you run `statter forget-admin-password`, the password is in `.env` as
+`BOOTSTRAP_ADMIN_PASSWORD`. It stays the account's password until you change it in the dashboard.
+If it is already gone, set a new one with `statter admin reset-password you@example.com`.
 
 ## A `statter` command fails
 
 | Message | What to do |
 | ------- | ---------- |
-| `no Statter installation found` | The command looks in `--dir`, `STATTER_HOME`, the directory of the script, `/opt/statter` and `~/statter` for `.env` and `docker-compose.yml`. Pass `--dir <path>` |
-| `unknown key X. Did you mean Y?` | A typo: the key is in neither the template nor the compose file. `--allow-unknown` stores it anyway |
-| `the API rejects the new settings` | The listed variables are invalid; `.env` was restored from the backup (`.env.bak.<date>`) |
-| `X is only read when the database/redis volume is first created` | Changing it would lock the stack out of its data. See `--force` in [Configuration](/docs/self-hosting/configuration) |
-| `this needs Docker with the compose plugin` | The command talks to the running API; run it on the server |
+| `no Statter installation found` | Pass `--dir <path>` or set `STATTER_HOME` |
+| `unknown key X. Did you mean Y?` | A typo: neither the template nor the compose file has this key. `--allow-unknown` stores it anyway |
+| `the API rejects the new settings` | The listed variables are invalid. `.env` was restored from its backup |
+| `X is only read when the database/redis volume is first created` | Changing it would lock the stack out of its data. See [Configuration](/docs/self-hosting/configuration#change-any-variable-with-statter-config) |
+| `this needs Docker with the compose plugin` | The command talks to the running API. Run it on the server |
 
-To undo a change, copy the latest `.env.bak.<date>` over `.env` and apply it with
-`docker compose -f infra/docker/docker-compose.selfhosted.yml up -d`.
+To undo a change by hand, copy the latest `.env.bak.<date>` over `.env` and run `statter restart`.
 
 ## The API container keeps restarting
 
-Read why:
+Read the reason with `statter logs api`.
 
-```bash
-docker compose -f infra/docker/docker-compose.selfhosted.yml logs api
-```
-
-**`Refusing to start with insecure configuration`** — a secret is missing, still a placeholder,
-too short or malformed. The message lists every offending variable by name (never the value):
+`Refusing to start with insecure configuration` means a secret is missing, still a placeholder,
+too short or malformed. The message names each variable:
 
 ```
   - JWT_SECRET must be at least 32 characters
   - MONITOR_SECRETS_KEY must be 32 bytes, base64-encoded
 ```
 
-Fix them with `statter config set` (it validates before it restarts), or in `.env` by hand and run `up -d`. Easiest: generate a fresh file with
-`scripts/selfhosted-init.sh --force` (this replaces **all** secrets, so only do it on a new
-installation). Required formats are in [Configuration](/docs/self-hosting/configuration).
+Fix them with `statter config set`, which validates before it restarts. The formats are in
+[Configuration](/docs/self-hosting/configuration#secrets).
 
-**Database errors at start** — the API waits for PostgreSQL to be healthy, but a wrong
-`POSTGRES_PASSWORD` after the volume was created is not fixed by changing `.env`: the password is
-set when the volume is first initialized. Reset it inside PostgreSQL, or remove the volume if
-there is no data to keep.
+Database errors after you changed `POSTGRES_PASSWORD`: the bundled database sets its password only
+when its volume is first created. Change it back, or reset the password inside PostgreSQL. With an
+external database, see [its troubleshooting table](/docs/self-hosting/external-services#troubleshooting).
 
-## I do not receive emails
+## Emails or sign-in codes do not arrive
 
-Until mail is configured, the `log` driver is used and sends nothing. Registration codes for new users are shown to the
-administrator on the Members page ("Pending verifications"); other codes and invitation links are in the API log:
-
-```bash
-docker compose -f infra/docker/docker-compose.selfhosted.yml logs api | grep "email not sent"
-```
-
-For real mail open **Settings → Instance** in the dashboard (see [Email](/docs/self-hosting/email)). With `smtp` or `resend` configured, look for
-`Failed to send email` in the same log: a wrong sender address or an unverified domain is the usual
-reason.
-
-## I cannot sign in: the OTP code never comes
-
-With the `log` driver (no mail configured) sign-in asks for the password only, so no code is needed. A
-new user's registration code is not emailed: ask the administrator, who sees it on the Members page.
-
-## Who becomes the administrator on a fresh instance?
-
-The first person to register on an empty instance becomes the administrator at once, **without email
-verification**. On a public domain, set `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` before
-the first start (then remove `BOOTSTRAP_ADMIN_PASSWORD` from the environment), or register first
-yourself, so nobody else can claim the role.
+Until you set up mail, nothing is sent. Sign-in then needs only the password, and new users'
+registration codes appear to the administrator on the **Members** page. Other messages are in the
+API log. See [Email](/docs/self-hosting/email).
 
 ## "Registration is closed"
 
-A self-hosted instance accepts sign-ups only while it has no users (the first one becomes the administrator
-without verification), for invited emails, or when an administrator turns on open registration in **Settings → Instance**. To add people
-without opening registration, invite them from the dashboard.
+After the first administrator, people can register only with an invitation, or when an
+administrator turns on open registration in **Settings → Instance**. Invite people from the
+dashboard.
 
 ## The first administrator is not created from `BOOTSTRAP_ADMIN_*`
 
-Both `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` must be set, the password must be at
-least 12 characters and not a placeholder such as `changeme`, and the database must have no users yet. If someone already registered, the
-variables are ignored.
+Both `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` must be set, the password must have at
+least 12 characters and not be a placeholder such as `changeme`, and the database must have no
+users yet. If someone has already registered, the variables are ignored.
 
-## I sign in but get logged out immediately, or the page loops
+## I sign in but get signed out at once, or the page loops
 
-Session cookies are marked `Secure`. Over plain HTTP, Chrome and Firefox allow that on
-`localhost` only; Safari does not, and neither works on a LAN address. Use `APP_SCHEME=https`
-with a domain.
+Session cookies are marked `Secure`. Over plain HTTP, Chrome and Firefox accept them only on
+`localhost`, and Safari not even there. Use a [domain with HTTPS](/docs/self-hosting/reverse-proxy).
 
 ## Uploads fail, or avatars do not show
 
-Uploads are off until you configure a bucket: run `statter storage status`, then
-`statter storage set`. If they are on but fail in the browser, check that `AWS_PUBLIC_ENDPOINT` is an
-address browsers can reach and that the bucket allows CORS `PUT` from your app address and public
-read on `users/` and `workspaces/`. Details in [Storage](/docs/self-hosting/storage).
+Run `statter storage status`. Uploads are off until you configure a bucket. If they are on but fail
+in the browser, check that the public endpoint is reachable from browsers, and that the bucket
+allows CORS `PUT` and public reads. See [Storage](/docs/self-hosting/storage#prepare-the-bucket).
 
 ## Monitors in my own network report as down
 
-Workers refuse private network addresses by default. Set `WORKER_ALLOW_PRIVATE_TARGETS=true` if
-the monitors target your LAN or other containers. See [Regions](/docs/self-hosting/regions).
+Workers refuse private addresses by default. See
+[Regions](/docs/self-hosting/regions#monitor-private-networks).
 
 ## Certificates are not issued
 
-Check `docker compose ... logs caddy`. With `APP_SCHEME=https`, DNS must point at the host and
-ports 80 and 443 must be open to the internet. For custom status page domains an Enterprise
-license with custom domains is required; without it the proxy refuses to issue certificates.
+Read `statter logs caddy`. DNS must point at the server and ports 80 and 443 must be open to the
+internet. Custom status page domains also need an Enterprise license that includes them.
 
 ## An Enterprise feature disappeared
 
-Open **Settings → License**. A state of `grace`, `offline_expired`, `expired` or `revoked` explains
-it, and [Licensing](/docs/self-hosting/licensing) lists what each means. Data is kept either way.
+Open **Settings → License**. The state there explains it; see
+[License states](/docs/self-hosting/licensing#license-states). No data is deleted.
 
-## Does it phone home?
+## Does Statter phone home?
 
-Only the license check, and only if you activated a license: a daily request carrying the license
-key and a random instance identifier. A Community instance without a key sends nothing to
-Statter.
+Only for the license check, and only with an activated license. See
+[What is checked](/docs/self-hosting/licensing#what-is-checked).
