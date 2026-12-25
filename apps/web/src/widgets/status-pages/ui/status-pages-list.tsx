@@ -1,7 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { ExternalLink, Globe, MoreHorizontal, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+  ExternalLink,
+  Globe,
+  MoreHorizontal,
+  ShieldCheck,
+  Trash2,
+  Activity,
+  Link2,
+  Check,
+} from 'lucide-react';
 import { useInstanceConfig } from '@/entities/instance';
 import type { StatusPage } from '@/entities/status-page';
 import { Badge } from '@statter/ui/components/badge';
@@ -31,6 +40,7 @@ import { SearchFilters } from '@/shared/ui/search-filters';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { CreateStatusPageDialog, PlanGate } from '@/features/status-page';
 import { useStatusPagesList } from '../model/use-status-pages-list';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface StatusPagesListProps {
   workspaceSlug: string;
@@ -83,8 +93,8 @@ const StatusPagesList = ({ workspaceSlug }: StatusPagesListProps) => {
         ) : list.statusPages.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Globe className="size-5" />
+              <EmptyMedia>
+                <EmptyIllustration icon={Globe} accents={[Activity, Link2, Check]} />
               </EmptyMedia>
               <EmptyTitle>
                 {list.hasFilters ? 'No matching status pages' : 'No status pages yet'}

@@ -44,6 +44,7 @@ import { cn } from '@/shared/lib/utils';
 import { ALERTING_ROW_FOCUS_CLASS, alertingRowId } from '../../flow/model/row-id';
 import { useEscalationPolicies } from '../model/use-escalation-policies';
 import { EscalationPolicyDialog } from './escalation-policy-dialog';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface EscalationPoliciesCardProps {
   notifications: NotificationConfig[];
@@ -115,8 +116,8 @@ const EscalationPoliciesCard = ({
         ) : policies.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Layers className="size-5" />
+              <EmptyMedia>
+                <EmptyIllustration icon={Layers} />
               </EmptyMedia>
               <EmptyTitle>No escalation policies yet</EmptyTitle>
               <EmptyDescription>

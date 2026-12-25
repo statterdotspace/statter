@@ -52,6 +52,7 @@ import {
 import { Switch } from '@statter/ui/components/switch';
 import { MultiSelect } from '@statter/ui/components/multi-select';
 import { SelectGroup } from '@statter/ui/components';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 /** The select cannot hold an empty value, so "no ladder" needs a sentinel. */
 const NO_POLICY = '__none__';
@@ -281,8 +282,8 @@ const NotificationRuleDialog = ({
             {notifications.length === 0 ? (
               <Empty>
                 <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <Bell className="size-5" />
+                  <EmptyMedia>
+                    <EmptyIllustration icon={Bell} className="w-24" />
                   </EmptyMedia>
                   <EmptyTitle>No destinations yet</EmptyTitle>
                   <EmptyDescription>

@@ -72,6 +72,7 @@ import {
 import { ALERTING_ROW_FOCUS_CLASS, alertingRowId } from '../../flow/model/row-id';
 import { useNotificationRules } from '../model/use-notification-rules';
 import { NotificationRuleDialog } from './notification-rule-dialog';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface NotificationRulesCardProps {
   notifications: NotificationConfig[];
@@ -133,8 +134,17 @@ const NotificationRulesCard = ({
   policies,
   hideTitle = false,
 }: NotificationRulesCardProps) => {
-  const { rules, integrationTargets, isLoading, create, update, remove, test, isSaving, testingId } =
-    useNotificationRules();
+  const {
+    rules,
+    integrationTargets,
+    isLoading,
+    create,
+    update,
+    remove,
+    test,
+    isSaving,
+    testingId,
+  } = useNotificationRules();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<NotificationRule | null>(null);
@@ -190,8 +200,8 @@ const NotificationRulesCard = ({
         ) : rules.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <ListFilter className="size-5" />
+              <EmptyMedia>
+                <EmptyIllustration icon={ListFilter} />
               </EmptyMedia>
               <EmptyTitle>No rules yet</EmptyTitle>
               <EmptyDescription>

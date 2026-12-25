@@ -27,6 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from '@statter/ui/components/table';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface MonitorIncidentsCardProps {
   incidents: Incident[];
@@ -84,9 +85,7 @@ const MonitorIncidentsCard = ({ incidents, isLoading }: MonitorIncidentsCardProp
               ) : incidents.length > 0 ? (
                 incidents.map((incident) => (
                   <TableRow key={incident.id}>
-                    <TableCell>
-                      {formatter.pattern(incident.startedAt, 'dayMonthTime')}
-                    </TableCell>
+                    <TableCell>{formatter.pattern(incident.startedAt, 'dayMonthTime')}</TableCell>
                     <TableCell className="tabular-nums">
                       {formatDuration(incident.startedAt, incident.resolvedAt)}
                     </TableCell>
@@ -103,9 +102,7 @@ const MonitorIncidentsCard = ({ incidents, isLoading }: MonitorIncidentsCardProp
                         {incident.status}
                       </Badge>
                     </TableCell>
-                    <TableCell>
-                      {formatter.pattern(incident.resolvedAt, 'dayMonthTime')}
-                    </TableCell>
+                    <TableCell>{formatter.pattern(incident.resolvedAt, 'dayMonthTime')}</TableCell>
                   </TableRow>
                 ))
               ) : (
@@ -113,8 +110,8 @@ const MonitorIncidentsCard = ({ incidents, isLoading }: MonitorIncidentsCardProp
                   <TableCell colSpan={5} className="text-center text-sm text-neutral-500">
                     <Empty>
                       <EmptyHeader>
-                        <EmptyMedia variant="icon">
-                          <TriangleAlert className="size-5" />
+                        <EmptyMedia>
+                          <EmptyIllustration icon={TriangleAlert} />
                         </EmptyMedia>
                         <EmptyTitle>No incidents yet</EmptyTitle>
                         <EmptyDescription>

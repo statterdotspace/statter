@@ -40,13 +40,16 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  nestedOverlay = false,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
+  /** Dim and blur the parent dialog too when this one opens inside it (Base UI skips nested backdrops). */
+  nestedOverlay?: boolean;
 }) {
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay forceRender={nestedOverlay} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(

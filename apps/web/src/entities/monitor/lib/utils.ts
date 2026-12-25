@@ -3,6 +3,8 @@ import type {
   DnsMonitorConfig,
   HeartbeatMonitorConfig,
   Monitor,
+  MonitorCreator,
+  MonitorHealth,
   SslMonitorConfig,
   TcpMonitorConfig,
 } from '../model/types';
@@ -81,4 +83,29 @@ export const formatDurationSeconds = (totalSeconds: number): string => {
   if (minutes) parts.push(`${minutes}m`);
   if (seconds && parts.length < 2) parts.push(`${seconds}s`);
   return parts.slice(0, 2).join(' ') || '0s';
+};
+
+export const getMonitorHealth = (
+  monitor: Pick<Monitor, 'status' | 'lastCheck' | 'lastStatus'>
+): MonitorHealth => {
+  if (monitor.status === 'paused') return 'paused';
+  if (monitor.status === 'disabled') return 'disabled';
+  const last = monitor.lastCheck?.status ?? monitor.lastStatus;
+  if (!last) return 'pending';
+  if (last === 'up') return 'up';
+  if (last === 'degraded') return 'degraded';
+  return 'down';
+};
+
+export const isMonitorHealthAlarming = (health: MonitorHealth): boolean =>
+  health === 'down' || health === 'degraded';
+
+/** "Jane Doe", falling back to the email when the profile has no name. */
+export const getMonitorCreatorName = (creator: MonitorCreator): string =>
+  [creator.firstName, creator.lastName].filter(Boolean).join(' ').trim() || creator.email;
+
+export const getMonitorCreatorInitials = (creator: MonitorCreator): string => {
+  const name = getMonitorCreatorName(creator);
+  const parts = name.split(/[\s@._-]+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
 };

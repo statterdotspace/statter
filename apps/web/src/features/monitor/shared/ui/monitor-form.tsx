@@ -18,6 +18,7 @@ import {
   DEFAULT_PING_PACKETS,
 } from '@statter/utils';
 import {
+  MonitorTypeIcon,
   monitorEnvironmentLabel,
   monitorEnvironmentOptions,
   monitorTypeDescription,
@@ -40,7 +41,6 @@ import { MonitorPreviewCard } from './monitor-preview-card';
 import { MonitorSettingsBar } from './monitor-settings-bar';
 import { MonitorSettingsDialog } from './monitor-settings-dialog';
 import { MonitorTargetFields } from './monitor-target-fields';
-import { MonitorTypeIcon } from './monitor-type-icon';
 import { MonitorCheckPanel } from './panels/monitor-check-panel';
 import { MonitorDependencyPanel } from './panels/monitor-dependency-panel';
 import { MonitorLatencyPanel } from './panels/monitor-latency-panel';

@@ -1,6 +1,9 @@
+import { Database, Globe, HeartPulse, Lock, Network, Radio, Route, Zap } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type {
   CreateMonitorPayload,
   MonitorEnvironment,
+  MonitorHealth,
   MonitorRegion,
   MonitorStatus,
   MonitorType,
@@ -31,6 +34,21 @@ export const monitorTypeLabel: Record<MonitorType, string> = {
   mysql: 'MySQL',
   mongodb: 'MongoDB',
   redis: 'Redis',
+};
+
+/** The single source of truth for how a monitor type is pictured. Pair with `monitorTypeLabel`. */
+export const monitorTypeIcon: Record<MonitorType, LucideIcon> = {
+  https: Globe,
+  http: Globe,
+  tcp: Network,
+  dns: Route,
+  ssl: Lock,
+  ping: Radio,
+  heartbeat: HeartPulse,
+  postgres: Database,
+  mysql: Database,
+  mongodb: Database,
+  redis: Zap,
 };
 
 /** One-line explanation of what each monitor type actually checks. */
@@ -86,6 +104,31 @@ export const monitorStatusClass: Record<MonitorStatus, string> = {
   active: 'border-emerald-200 bg-emerald-50 text-emerald-700',
   paused: 'border-yellow-200 bg-yellow-50 text-yellow-700',
   disabled: 'border-neutral-200 bg-neutral-100 text-neutral-600',
+};
+
+/** Dot + text colours of the compact status indicator; calm unless something is wrong. */
+export const monitorHealthMeta: Record<
+  MonitorHealth,
+  { label: string; dotClass: string; textClass: string }
+> = {
+  up: { label: 'Up', dotClass: 'bg-emerald-500', textClass: 'text-muted-foreground' },
+  degraded: {
+    label: 'Degraded',
+    dotClass: 'bg-amber-500',
+    textClass: 'text-amber-700 dark:text-amber-400',
+  },
+  down: { label: 'Down', dotClass: 'bg-destructive', textClass: 'text-destructive' },
+  pending: {
+    label: 'Pending',
+    dotClass: 'bg-muted-foreground/40',
+    textClass: 'text-muted-foreground',
+  },
+  paused: { label: 'Paused', dotClass: 'bg-amber-400/70', textClass: 'text-muted-foreground' },
+  disabled: {
+    label: 'Disabled',
+    dotClass: 'bg-muted-foreground/30',
+    textClass: 'text-muted-foreground/70',
+  },
 };
 
 export const createMonitorDefaults: CreateMonitorPayload = {

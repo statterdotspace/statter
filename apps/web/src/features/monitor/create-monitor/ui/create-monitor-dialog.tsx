@@ -10,10 +10,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@statter/ui/components/dialog';
-import { monitorTypeLabel } from '@/entities/monitor';
+import { MonitorTypeIcon, monitorTypeLabel } from '@/entities/monitor';
 import type { HeartbeatMonitorConfig } from '@/entities';
 import { MonitorForm } from '../../shared/ui/monitor-form';
-import { MonitorTypeIcon } from '../../shared/ui/monitor-type-icon';
 import { HeartbeatPingPanel } from '../../shared/ui/heartbeat-ping-panel';
 import { useCreateMonitor } from '../model/use-create-monitor';
 

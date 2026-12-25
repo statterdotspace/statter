@@ -36,6 +36,7 @@ import type { PaginationMeta } from '@/shared/api';
 import { useDateFormatter } from '@/shared/lib/date';
 import { cn } from '@/shared/lib/utils';
 import type { DeliveryRow } from '../model/use-integrations-settings';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface IntegrationDeliveriesSectionProps {
   rows: DeliveryRow[];
@@ -165,8 +166,8 @@ const IntegrationDeliveriesSection = ({
           ) : rows.length === 0 ? (
             <Empty>
               <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <ScrollText className="size-5" />
+                <EmptyMedia>
+                  <EmptyIllustration icon={ScrollText} />
                 </EmptyMedia>
                 <EmptyTitle>No deliveries</EmptyTitle>
                 <EmptyDescription>

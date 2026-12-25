@@ -11,6 +11,7 @@ import {
 import { Skeleton } from '@statter/ui/components/skeleton';
 import type { Tag } from '@/entities/tag';
 import { TagItem } from './tag-item';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface TagListProps {
   tags: Tag[];
@@ -35,8 +36,8 @@ const TagList = ({ tags, isLoading, workspaceSlug, onEdit, onDelete }: TagListPr
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <TagIcon className="size-5" />
+          <EmptyMedia>
+            <EmptyIllustration icon={TagIcon} />
           </EmptyMedia>
           <EmptyTitle>No tags yet</EmptyTitle>
           <EmptyDescription>

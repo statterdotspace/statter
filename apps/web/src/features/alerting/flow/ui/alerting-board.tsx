@@ -24,6 +24,7 @@ import { OnCallSchedulesCard } from '../../on-call/ui/on-call-schedules-card';
 import { useNotificationRules } from '../../notification-rules/model/use-notification-rules';
 import { alertingRowId } from '../model/row-id';
 import { AlertingFlow } from './alerting-flow';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface AlertingBoardProps {
   notifications: NotificationConfig[];
@@ -143,8 +144,8 @@ const AlertingBoard = ({ notifications, policies, schedules }: AlertingBoardProp
     <div className="flex size-full items-center justify-center px-6">
       <Empty className="border-none bg-transparent">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <Workflow className="size-5" />
+          <EmptyMedia>
+            <EmptyIllustration icon={Workflow} />
           </EmptyMedia>
           <EmptyTitle>Nothing is routed yet</EmptyTitle>
           <EmptyDescription>

@@ -52,6 +52,15 @@ export class MonitorService {
 
     const query = this.monitorRepo
       .createQueryBuilder('monitor')
+      // Only the public profile of the creator — never the whole user row.
+      .leftJoin('monitor.createdBy', 'createdBy')
+      .addSelect([
+        'createdBy.id',
+        'createdBy.email',
+        'createdBy.firstName',
+        'createdBy.lastName',
+        'createdBy.avatarUrl',
+      ])
       .where('monitor.workspaceId = :workspaceId', { workspaceId });
 
     if (params.tagId) {

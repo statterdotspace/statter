@@ -5,10 +5,11 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from '@statter/ui/components/empty';
-import { TriangleAlert } from 'lucide-react';
+import { TriangleAlert, Bell, Clock, Check } from 'lucide-react';
 import type { Incident } from '@/entities/incident';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { IncidentListItem } from './incident-list-item';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface IncidentListProps {
   isLoading: boolean;
@@ -36,8 +37,8 @@ const IncidentList = ({
           {incidents.length === 0 ? (
             <Empty className="md:mt-20">
               <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <TriangleAlert className="size-5" />
+                <EmptyMedia>
+                  <EmptyIllustration icon={TriangleAlert} accents={[Bell, Clock, Check]} />
                 </EmptyMedia>
                 <EmptyTitle>{hasFilters ? 'No matching incidents' : 'No incidents yet'}</EmptyTitle>
                 <EmptyDescription>

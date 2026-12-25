@@ -35,6 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from '@statter/ui/components/table';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface SslWatchlistProps {
   workspaceSlug: string;
@@ -64,7 +65,10 @@ const SslWatchlist = ({ workspaceSlug }: SslWatchlistProps) => {
             Certificate watchlist
           </CardTitle>
           {expiringSoon.length > 0 ? (
-            <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+            <Badge
+              variant="outline"
+              className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+            >
               <ShieldAlert className="mr-1 size-3" />
               {expiringSoon.length} expiring within {widestThreshold}d
             </Badge>
@@ -86,8 +90,8 @@ const SslWatchlist = ({ workspaceSlug }: SslWatchlistProps) => {
         ) : snapshots.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <ShieldCheck className="size-5" />
+              <EmptyMedia>
+                <EmptyIllustration icon={ShieldCheck} />
               </EmptyMedia>
               <EmptyTitle>No certificates yet</EmptyTitle>
               <EmptyDescription>
