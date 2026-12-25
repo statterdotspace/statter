@@ -100,13 +100,15 @@ export interface UserBadgeValue {
   avatarUrl: string | null;
 }
 
-/** Avatar plus name; the email sits in a tooltip. */
+/** Avatar plus name; the email sits in a tooltip. Without the name the tooltip carries both. */
 const UserBadge = ({
   user,
   emptyLabel = '—',
+  showName = true,
 }: {
   user: UserBadgeValue | null;
   emptyLabel?: string;
+  showName?: boolean;
 }) => {
   if (!user) return <span className="text-muted-foreground">{emptyLabel}</span>;
 
@@ -119,9 +121,11 @@ const UserBadge = ({
           {user.avatarUrl ? <AvatarImage src={user.avatarUrl} alt="" /> : null}
           <AvatarFallback className="text-[10px] font-medium">{user.initials}</AvatarFallback>
         </Avatar>
-        <span className="truncate text-sm text-foreground/80">{user.name}</span>
+        {showName ? <span className="truncate text-sm text-foreground/80">{user.name}</span> : null}
       </TooltipTrigger>
-      <TooltipContent side="top">{user.email}</TooltipContent>
+      <TooltipContent side="top">
+        {showName ? user.email : `${user.name} · ${user.email}`}
+      </TooltipContent>
     </Tooltip>
   );
 };

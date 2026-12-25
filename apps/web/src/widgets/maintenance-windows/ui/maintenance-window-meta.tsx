@@ -19,24 +19,9 @@ const MaintenanceRecurrence = ({ view }: { view: MaintenanceWindowRowView }) => 
 );
 
 /** The window itself, with how far away it is underneath and the exact range on hover. */
-const MaintenanceSchedule = ({
-  view,
-  inline = false,
-}: {
-  view: MaintenanceWindowRowView;
-  inline?: boolean;
-}) => (
+const MaintenanceSchedule = ({ view }: { view: MaintenanceWindowRowView }) => (
   <Tooltip>
-    <TooltipTrigger
-      render={
-        <span
-          className={cn(
-            'min-w-0 cursor-default',
-            inline ? 'inline-flex items-center gap-1.5' : 'flex flex-col'
-          )}
-        />
-      }
-    >
+    <TooltipTrigger render={<span className="flex min-w-0 cursor-default flex-col" />}>
       <span className="truncate text-xs text-foreground/80 tabular-nums">{view.schedule}</span>
       <span
         className={cn(
@@ -44,7 +29,6 @@ const MaintenanceSchedule = ({
           view.isActive ? 'text-primary' : 'text-muted-foreground'
         )}
       >
-        {inline ? '· ' : null}
         {view.timing}
       </span>
     </TooltipTrigger>
@@ -67,9 +51,13 @@ const MaintenanceStatusPages = ({ view }: { view: MaintenanceWindowRowView }) =>
   </span>
 );
 
-const MaintenanceCreator = ({ view }: { view: MaintenanceWindowRowView }) => (
-  <UserBadge user={view.creator} />
-);
+const MaintenanceCreator = ({
+  view,
+  showName = true,
+}: {
+  view: MaintenanceWindowRowView;
+  showName?: boolean;
+}) => <UserBadge user={view.creator} showName={showName} />;
 
 const MaintenanceCreatedAt = ({ view }: { view: MaintenanceWindowRowView }) => (
   <RelativeTime relative={view.createdRelative} exact={view.createdExact} />

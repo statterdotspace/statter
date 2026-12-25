@@ -7,6 +7,7 @@ import { Button } from '@statter/ui/components/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
@@ -91,24 +92,26 @@ const PublishToStatusPageButton = ({
         {label}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-52">
-        <DropdownMenuLabel>Publish on</DropdownMenuLabel>
-        {statusPages.map((statusPage) => (
-          <DropdownMenuItem
-            key={statusPage.id}
-            render={
-              <Link
-                href={statusPagePublishHref({
-                  workspaceSlug,
-                  statusPageId: statusPage.id,
-                  incidentId,
-                  monitorId,
-                })}
-              />
-            }
-          >
-            <span className="truncate">{statusPage.name}</span>
-          </DropdownMenuItem>
-        ))}
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Publish on</DropdownMenuLabel>
+          {statusPages.map((statusPage) => (
+            <DropdownMenuItem
+              key={statusPage.id}
+              render={
+                <Link
+                  href={statusPagePublishHref({
+                    workspaceSlug,
+                    statusPageId: statusPage.id,
+                    incidentId,
+                    monitorId,
+                  })}
+                />
+              }
+            >
+              <span className="truncate">{statusPage.name}</span>
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -46,14 +46,15 @@ const IncidentStartedAt = ({ view }: { view: IncidentRowView }) => (
 );
 
 /** Elapsed time; an open incident keeps the timer coloured with its phase. */
-const IncidentDuration = ({ view }: { view: IncidentRowView }) => (
+const IncidentDuration = ({ view, className }: { view: IncidentRowView; className?: string }) => (
   <Tooltip>
     <TooltipTrigger
       render={
         <span
           className={cn(
-            'inline-flex cursor-default items-center gap-1.5 text-xs whitespace-nowrap tabular-nums',
-            view.isOpen ? view.phaseMeta.textClass : 'text-muted-foreground'
+            'inline-flex cursor-default items-center gap-1.5 px-2.5 text-xs whitespace-nowrap tabular-nums',
+            view.isOpen ? view.phaseMeta.textClass : 'text-muted-foreground',
+            className
           )}
         />
       }

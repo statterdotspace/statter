@@ -126,9 +126,9 @@ export const MaintenanceWindowsList = () => {
       </div>
 
       {list.isLoading && (
-        <div className="space-y-3">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} className="h-22.5 rounded-2xl" />
+            <Skeleton key={index} className="h-56 rounded-xl" />
           ))}
         </div>
       )}
@@ -163,7 +163,7 @@ export const MaintenanceWindowsList = () => {
             onDelete={list.onDelete}
           />
         ) : (
-          <ul className="space-y-3">
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {list.windows.map((window) => (
               <MaintenanceWindowsListItem
                 key={window.id}

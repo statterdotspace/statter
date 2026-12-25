@@ -66,7 +66,6 @@ const IncidentListItem = ({
             </p>
             {has('status') ? <IncidentPhaseIndicator view={view} /> : null}
             {has('severity') ? <IncidentSeverityIndicator view={view} /> : null}
-            {has('duration') ? <IncidentDuration view={view} /> : null}
           </div>
 
           {has('summary') ? (
@@ -93,14 +92,17 @@ const IncidentListItem = ({
           ) : null}
         </Link>
 
-        <PublishToStatusPageButton
-          incidentId={incident.id}
-          monitorId={incident.monitorId}
-          workspaceSlug={workspaceSlug}
-          variant="ghost"
-          size="sm"
-          label="Publish"
-        />
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          {has('duration') && <IncidentDuration view={view} className="text-sm font-medium" />}
+          <PublishToStatusPageButton
+            incidentId={incident.id}
+            monitorId={incident.monitorId}
+            workspaceSlug={workspaceSlug}
+            variant="ghost"
+            size="sm"
+            label="Publish"
+          />
+        </div>
       </article>
     </div>
   );
