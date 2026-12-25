@@ -1,85 +1,18 @@
 'use client';
 
-import { Avatar, AvatarFallback, AvatarImage } from '@statter/ui/components/avatar';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@statter/ui/components/tooltip';
 import { cn } from '@/shared/lib/utils';
+import { CollapsedList, RelativeTime, StatusDot, UserBadge } from '@/shared/ui/list-meta';
 import type { MonitorRowView, UptimeTone } from '../model/use-monitor-row-view';
 
-/** Dot + word instead of a filled pill; only a failing monitor gets colour on its text. */
 const MonitorStatusIndicator = ({ view }: { view: MonitorRowView }) => (
-  <span
-    className={cn(
-      'inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap',
-      view.healthMeta.textClass
-    )}
-  >
-    <span className="relative flex size-2 shrink-0">
-      {view.health === 'down' ? (
-        <span
-          aria-hidden
-          className={cn(
-            'absolute inset-0 rounded-full opacity-60 motion-safe:animate-ping',
-            view.healthMeta.dotClass
-          )}
-        />
-      ) : null}
-      <span aria-hidden className={cn('relative size-2 rounded-full', view.healthMeta.dotClass)} />
-    </span>
-    {view.healthMeta.label}
-  </span>
+  <StatusDot meta={view.healthMeta} pulse={view.health === 'down'} />
 );
 
-const tagClass =
-  'inline-flex h-5 max-w-28 shrink-0 items-center truncate rounded-md border border-border bg-muted/60 px-1.5 text-[11px] leading-none text-muted-foreground';
+const MonitorTagList = ({ view, className }: { view: MonitorRowView; className?: string }) => (
+  <CollapsedList items={view.tags} className={className} />
+);
 
-/** At most two tags on one line; the rest collapse into "+N" with a tooltip. */
-const MonitorTagList = ({ view, className }: { view: MonitorRowView; className?: string }) => {
-  if (view.visibleTags.length === 0) {
-    return <span className="text-muted-foreground">—</span>;
-  }
-
-  return (
-    <span className={cn('flex min-w-0 items-center gap-1 overflow-hidden', className)}>
-      {view.visibleTags.map((tag) => (
-        <span key={tag} className={tagClass} title={tag}>
-          <span className="truncate">{tag}</span>
-        </span>
-      ))}
-      {view.hiddenTags.length > 0 ? (
-        <Tooltip>
-          <TooltipTrigger render={<span className={cn(tagClass, 'cursor-default tabular-nums')} />}>
-            +{view.hiddenTags.length}
-          </TooltipTrigger>
-          <TooltipContent side="top" className="flex-wrap">
-            {view.hiddenTags.join(', ')}
-          </TooltipContent>
-        </Tooltip>
-      ) : null}
-    </span>
-  );
-};
-
-/** Avatar plus name; the email sits in a tooltip. */
-const MonitorCreator = ({ view }: { view: MonitorRowView }) => {
-  if (!view.creator) return <span className="text-muted-foreground">—</span>;
-
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={<span className="inline-flex min-w-0 max-w-40 cursor-default items-center gap-2" />}
-      >
-        <Avatar size="sm" className="size-5">
-          {view.creator.avatarUrl ? <AvatarImage src={view.creator.avatarUrl} alt="" /> : null}
-          <AvatarFallback className="text-[10px] font-medium">
-            {view.creator.initials}
-          </AvatarFallback>
-        </Avatar>
-        <span className="truncate text-sm text-foreground/80">{view.creator.name}</span>
-      </TooltipTrigger>
-      <TooltipContent side="top">{view.creator.email}</TooltipContent>
-    </Tooltip>
-  );
-};
+const MonitorCreator = ({ view }: { view: MonitorRowView }) => <UserBadge user={view.creator} />;
 
 const uptimeTextClass: Record<UptimeTone, string> = {
   good: 'text-foreground/80',
@@ -116,14 +49,8 @@ const MonitorUptime = ({ view }: { view: MonitorRowView }) => {
   );
 };
 
-/** "3 days ago", with the full timestamp in the user's zone on hover. */
 const MonitorCreatedAt = ({ view }: { view: MonitorRowView }) => (
-  <Tooltip>
-    <TooltipTrigger render={<span className="cursor-default whitespace-nowrap tabular-nums" />}>
-      {view.createdRelative}
-    </TooltipTrigger>
-    <TooltipContent side="top">{view.createdExact}</TooltipContent>
-  </Tooltip>
+  <RelativeTime relative={view.createdRelative} exact={view.createdExact} />
 );
 
 export { MonitorCreatedAt, MonitorCreator, MonitorStatusIndicator, MonitorTagList, MonitorUptime };

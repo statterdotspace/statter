@@ -3,6 +3,8 @@ import {
   IncidentSeverity,
   IncidentStatus,
   IncidentTrigger,
+  MonitorRegion,
+  MonitorType,
 } from '@statter/database';
 import { Exclude, Expose, Type } from 'class-transformer';
 
@@ -16,6 +18,27 @@ class IncidentMonitorDto {
 
   @Expose()
   url!: string;
+
+  @Expose()
+  type!: MonitorType;
+}
+
+@Exclude()
+class IncidentAssigneeDto {
+  @Expose()
+  id!: string;
+
+  @Expose()
+  email!: string;
+
+  @Expose()
+  firstName?: string;
+
+  @Expose()
+  lastName?: string | null;
+
+  @Expose()
+  avatarUrl?: string | null;
 }
 
 @Exclude()
@@ -44,6 +67,10 @@ export class IncidentResponseDto {
   @Expose()
   summary!: string | null;
 
+  /** Regions that had confirmed the failure when the incident opened. */
+  @Expose()
+  affectedRegions!: MonitorRegion[];
+
   @Expose()
   startedAt!: Date;
 
@@ -58,6 +85,11 @@ export class IncidentResponseDto {
 
   @Expose()
   assigneeId!: string | null;
+
+  /** Filled on the list endpoint only; null when unassigned or the account is gone. */
+  @Expose()
+  @Type(() => IncidentAssigneeDto)
+  assignee?: IncidentAssigneeDto | null;
 
   @Expose()
   escalationTier!: number;

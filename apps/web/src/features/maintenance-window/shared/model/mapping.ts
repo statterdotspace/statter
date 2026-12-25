@@ -21,6 +21,7 @@ export const buildMaintenanceDefaults = (timezone?: string | null): CreateMainte
     name: '',
     description: '',
     monitorId: '',
+    publishToStatusPages: true,
     recurrence: 'once',
     startsAt: isoToLocalInput(now.toISOString(), formatter.timezone),
     endsAt: isoToLocalInput(inOneHour.toISOString(), formatter.timezone),
@@ -43,6 +44,7 @@ export const maintenanceFormToPayload = (
     name: values.name,
     description: values.description || undefined,
     monitorId: values.monitorId ? values.monitorId : undefined,
+    publishToStatusPages: values.publishToStatusPages,
   };
 
   if (values.recurrence === 'once') {
@@ -90,6 +92,7 @@ export const maintenanceWindowToForm = (
     name: window.name,
     description: window.description ?? '',
     monitorId: window.monitorId ?? '',
+    publishToStatusPages: window.publishToStatusPages,
   };
 
   if (window.recurrence === 'once') {

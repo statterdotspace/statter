@@ -1,3 +1,5 @@
+import { Activity, Crosshair, Search, ShieldCheck } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type {
   ComponentStatus,
   StatusPageIncidentImpact,
@@ -38,6 +40,22 @@ export const INCIDENT_STATUS_LABEL: Record<StatusPageIncidentStatus, string> = {
   identified: 'Identified',
   monitoring: 'Monitoring',
   resolved: 'Resolved',
+};
+
+/** The single source of truth for how an incident stage is pictured. Pair with `INCIDENT_STATUS_LABEL`. */
+export const INCIDENT_STATUS_ICON: Record<StatusPageIncidentStatus, LucideIcon> = {
+  investigating: Search,
+  identified: Crosshair,
+  monitoring: Activity,
+  resolved: ShieldCheck,
+};
+
+/** What each stage tells subscribers, shown under the preview. */
+export const INCIDENT_STATUS_DESCRIPTION: Record<StatusPageIncidentStatus, string> = {
+  investigating: 'Subscribers see that you know and are looking into it',
+  identified: 'Subscribers see that the cause is known and a fix is underway',
+  monitoring: 'Subscribers see that a fix is out and you are watching it',
+  resolved: 'Closes the incident and returns its components to operational',
 };
 
 /** Order operators publish updates in; also the order shown in the picker. */

@@ -5,6 +5,7 @@ export const createMaintenanceWindowSchema = z
     name: z.string().min(1, 'Name is required').max(255),
     description: z.string().max(5000).optional(),
     monitorId: z.string().uuid().optional().or(z.literal('')),
+    publishToStatusPages: z.boolean(),
     recurrence: z.enum(['once', 'weekly', 'monthly']),
     // One-off window: absolute start/end (datetime-local strings).
     startsAt: z.string(),

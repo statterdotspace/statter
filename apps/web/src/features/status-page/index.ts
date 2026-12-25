@@ -16,3 +16,4 @@ export { useStatusPageIncidents } from './manage-incidents/model/use-status-page
 export type { StatusPageIncidentSource } from './manage-incidents/model/use-status-page-incidents';
 export { useIncidentPublishHandoff } from './manage-incidents/model/use-incident-publish-handoff';
 export { useStatusPageSubscribers } from './manage-subscribers/model/use-status-page-subscribers';
+export { IncidentPreviewCard } from './manage-incidents/ui/incident-preview-card';

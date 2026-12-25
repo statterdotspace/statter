@@ -8,13 +8,28 @@ import {
   EmptyDescription,
 } from '@statter/ui/components/empty';
 
-import { Activity, CalendarClock, CalendarDays } from 'lucide-react';
+import {
+  Activity,
+  BellOff,
+  CalendarClock,
+  CalendarDays,
+  Clock,
+  LayoutGrid,
+  Rows3,
+  Wrench,
+} from 'lucide-react';
 
 import {
   EditMaintenanceWindowDialog,
   useEditMaintenanceWindow,
 } from '@/features/maintenance-window';
-import { SearchFilters, createSortFilter, type SortOption } from '@/shared/ui/search-filters';
+import {
+  SearchFilters,
+  createSortFilter,
+  createdAtSortOptions,
+  nameSortOptions,
+  type SortOption,
+} from '@/shared/ui/search-filters';
 import { ListFooterBar } from '@/shared/ui/list-footer-bar';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import {
@@ -26,17 +41,32 @@ import type {
   MaintenanceWindowSortField,
   MaintenanceWindowsFilter,
 } from '@/entities/maintenance-window';
+import {
+  MAINTENANCE_DISPLAY_PROPERTIES,
+  type ListViewMode,
+} from '@/entities/workspace-preferences';
+import { useMaintenanceDisplay } from '../model/use-maintenance-display';
 import { useMaintenanceWindowsList } from '../model/use-maintenance-windows-list';
 import { MaintenanceWindowsListItem } from './maintenance-windows-list-item';
+import { MaintenanceWindowsTable } from './maintenance-windows-table';
 import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 const sortOptions = [
-  { sortBy: 'startsAt', sortOrder: 'DESC', label: 'Newest' },
-  { sortBy: 'startsAt', sortOrder: 'ASC', label: 'Oldest' },
+  { sortBy: 'startsAt', sortOrder: 'DESC', label: 'Latest start' },
+  { sortBy: 'startsAt', sortOrder: 'ASC', label: 'Earliest start' },
+  { sortBy: 'endsAt', sortOrder: 'DESC', label: 'Latest end' },
+  { sortBy: 'endsAt', sortOrder: 'ASC', label: 'Earliest end' },
+  ...createdAtSortOptions,
+  ...nameSortOptions,
 ] as const satisfies readonly SortOption<MaintenanceWindowSortField>[];
 
 export const MaintenanceWindowsList = () => {
-  const list = useMaintenanceWindowsList();
+  const maintenanceDisplay = useMaintenanceDisplay();
+  const { display } = maintenanceDisplay;
+  const list = useMaintenanceWindowsList({
+    sortBy: display.sortBy as MaintenanceWindowSortField,
+    sortOrder: display.sortOrder,
+  });
   const edit = useEditMaintenanceWindow();
 
   return (
@@ -71,38 +101,51 @@ export const MaintenanceWindowsList = () => {
               onChange: (value) => list.setDatePreset(value as MaintenanceWindowDatePreset),
             },
           ]}
+          view={{
+            value: display.viewMode,
+            onChange: (value) => maintenanceDisplay.setViewMode(value as ListViewMode),
+            options: [
+              { value: 'cards', label: 'Cards', icon: <LayoutGrid /> },
+              { value: 'rows', label: 'Rows', icon: <Rows3 /> },
+            ],
+          }}
           display={[
             createSortFilter({
-              sortBy: list.sortBy,
-              sortOrder: list.sortOrder,
+              sortBy: display.sortBy as MaintenanceWindowSortField,
+              sortOrder: display.sortOrder,
               options: sortOptions,
-              onChange: (sort) => list.setSort(sort.sortBy, sort.sortOrder),
+              onChange: (sort) => maintenanceDisplay.setSort(sort.sortBy, sort.sortOrder),
             }),
           ]}
+          displayProperties={{
+            options: MAINTENANCE_DISPLAY_PROPERTIES,
+            value: display.displayProperties,
+            onChange: maintenanceDisplay.setDisplayProperties,
+          }}
         />
       </div>
 
       {list.isLoading && (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          <Skeleton className="h-40 w-full rounded-xl" />
-          <Skeleton className="h-40 w-full rounded-xl" />
-          <Skeleton className="h-40 w-full rounded-xl" />
+        <div className="space-y-3">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <Skeleton key={index} className="h-22.5 rounded-2xl" />
+          ))}
         </div>
       )}
 
       {!list.isLoading && list.windows.length === 0 && (
-        <Empty>
+        <Empty className="md:mt-20">
           <EmptyHeader>
             <EmptyMedia>
-              <EmptyIllustration icon={CalendarClock} />
+              <EmptyIllustration icon={CalendarClock} accents={[Wrench, Clock, BellOff]} />
             </EmptyMedia>
             <EmptyTitle>
-              {list.filter !== 'all'
+              {list.filter !== 'all' || list.datePreset !== 'any'
                 ? 'No matching maintenance windows'
                 : 'No maintenance windows yet'}
             </EmptyTitle>
             <EmptyDescription>
-              {list.filter !== 'all'
+              {list.filter !== 'all' || list.datePreset !== 'any'
                 ? 'Change your filters to see more results.'
                 : 'Schedule a maintenance window to pause alerts during planned work.'}
             </EmptyDescription>
@@ -110,25 +153,30 @@ export const MaintenanceWindowsList = () => {
         </Empty>
       )}
 
-      {!list.isLoading && list.windows.length > 0 && (
-        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {list.windows.map((window) => {
-            const scope = window.monitorId
-              ? (list.monitorsById.get(window.monitorId)?.name ?? 'Deleted monitor')
-              : 'All monitors';
-            return (
+      {!list.isLoading && list.windows.length > 0 ? (
+        display.viewMode === 'rows' ? (
+          <MaintenanceWindowsTable
+            windows={list.windows}
+            displayProperties={display.displayProperties}
+            isDeleting={list.isDeleting}
+            onEdit={edit.openForEdit}
+            onDelete={list.onDelete}
+          />
+        ) : (
+          <ul className="space-y-3">
+            {list.windows.map((window) => (
               <MaintenanceWindowsListItem
                 key={window.id}
                 window={window}
-                scope={scope}
+                displayProperties={display.displayProperties}
                 isDeleting={list.isDeleting}
                 onEdit={edit.openForEdit}
                 onDelete={list.onDelete}
               />
-            );
-          })}
-        </ul>
-      )}
+            ))}
+          </ul>
+        )
+      ) : null}
 
       {list.meta && list.meta.total > 0 ? (
         <ListFooterBar

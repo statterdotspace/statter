@@ -30,6 +30,8 @@ export interface ListDisplayPreferences {
 
 export interface WorkspacePreferences {
   monitorsDisplay?: ListDisplayPreferences;
+  incidentsDisplay?: ListDisplayPreferences;
+  maintenanceDisplay?: ListDisplayPreferences;
 }
 
 export interface LatencyBudgetConfig {

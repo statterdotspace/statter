@@ -1,9 +1,17 @@
 import type { CheckStatus } from '@/entities/check';
+import type { MonitorRegion, MonitorType } from '@/entities/monitor';
+import type { UserProfileSummary } from '@/entities/user';
 
 export type IncidentStatus = 'open' | 'resolved';
 
 /** How loud an incident is allowed to be — drives routing and escalation. */
 export type IncidentSeverity = 'sev1' | 'sev2' | 'sev3';
+
+/**
+ * Where a monitor incident is in its life: nobody has it yet, somebody owns it,
+ * or it is over. Derived from `status` + `acknowledgedAt`.
+ */
+export type IncidentPhase = 'unacknowledged' | 'acknowledged' | 'resolved';
 
 /** What variant of failure opened the incident. */
 export type IncidentTrigger = 'availability' | 'latency' | 'ssl';
@@ -26,7 +34,11 @@ export interface IncidentMonitor {
   id: string;
   name: string;
   url: string;
+  type: MonitorType;
 }
+
+/** Public profile of the incident's owner; only the list endpoint fills it. */
+export type IncidentAssignee = UserProfileSummary;
 
 export interface Incident {
   id: string;
@@ -37,11 +49,14 @@ export interface Incident {
   trigger: IncidentTrigger;
   severity: IncidentSeverity;
   summary: string | null;
+  /** Regions that had confirmed the failure when the incident opened. */
+  affectedRegions: MonitorRegion[];
   startedAt: string;
   resolvedAt: string | null;
   acknowledgedAt: string | null;
   acknowledgedById: string | null;
   assigneeId: string | null;
+  assignee?: IncidentAssignee | null;
   escalationTier: number;
   escalationNextAt: string | null;
   monitor: IncidentMonitor;

@@ -1,7 +1,7 @@
 'use client';
 
-import { Activity, TriangleAlert, UserCheck } from 'lucide-react';
-import { SearchFilters } from '@/shared/ui/search-filters';
+import { Activity, LayoutGrid, Rows3, TriangleAlert, UserCheck } from 'lucide-react';
+import { SearchFilters, createSortFilter, type SortOption } from '@/shared/ui/search-filters';
 import {
   incidentSeverityLabel,
   incidentSeverityOptions,
@@ -10,6 +10,12 @@ import {
   type IncidentStatus,
   type AcknowledgedFilter,
 } from '@/entities/incident';
+import { INCIDENT_DISPLAY_PROPERTIES, type ListViewMode } from '@/entities/workspace-preferences';
+
+const sortOptions = [
+  { sortBy: 'startedAt', sortOrder: 'DESC', label: 'Newest' },
+  { sortBy: 'startedAt', sortOrder: 'ASC', label: 'Oldest' },
+] as const satisfies readonly SortOption<'startedAt'>[];
 
 interface IncidentFiltersProps {
   search: string;
@@ -22,6 +28,10 @@ interface IncidentFiltersProps {
   onAcknowledgedChange: (value: AcknowledgedFilter) => void;
   sortOrder: 'ASC' | 'DESC';
   onSortOrderChange: (value: 'ASC' | 'DESC') => void;
+  viewMode: ListViewMode;
+  onViewModeChange: (value: ListViewMode) => void;
+  displayProperties: string[];
+  onDisplayPropertiesChange: (value: string[]) => void;
 }
 
 const IncidentFilters = ({
@@ -35,6 +45,10 @@ const IncidentFilters = ({
   onAcknowledgedChange,
   sortOrder,
   onSortOrderChange,
+  viewMode,
+  onViewModeChange,
+  displayProperties,
+  onDisplayPropertiesChange,
 }: IncidentFiltersProps) => {
   return (
     <SearchFilters
@@ -90,15 +104,27 @@ const IncidentFilters = ({
           onChange: (value) => onAcknowledgedChange(value as AcknowledgedFilter),
         },
       ]}
+      view={{
+        value: viewMode,
+        onChange: (value) => onViewModeChange(value as ListViewMode),
+        options: [
+          { value: 'cards', label: 'Cards', icon: <LayoutGrid /> },
+          { value: 'rows', label: 'Rows', icon: <Rows3 /> },
+        ],
+      }}
       display={[
-        {
-          id: 'sort',
-          label: 'Sort by',
-          value: sortOrder,
-          items: { DESC: 'Newest', ASC: 'Oldest' },
-          onChange: (value) => onSortOrderChange(value as 'ASC' | 'DESC'),
-        },
+        createSortFilter({
+          sortBy: 'startedAt',
+          sortOrder,
+          options: sortOptions,
+          onChange: (sort) => onSortOrderChange(sort.sortOrder),
+        }),
       ]}
+      displayProperties={{
+        options: INCIDENT_DISPLAY_PROPERTIES,
+        value: displayProperties,
+        onChange: onDisplayPropertiesChange,
+      }}
     />
   );
 };

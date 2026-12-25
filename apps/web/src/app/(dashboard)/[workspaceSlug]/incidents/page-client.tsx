@@ -10,11 +10,13 @@ import {
   PageHeader,
   PageTitle,
 } from '@/shared/ui/page-wrapper';
-import { IncidentFilters, IncidentList } from '@/widgets/incidents';
+import { IncidentFilters, IncidentList, useIncidentsDisplay } from '@/widgets/incidents';
 
 const IncidentsPageClient = () => {
   const params = useParams<{ workspaceSlug: string }>();
   const workspaceSlug = params.workspaceSlug;
+  const incidentsDisplay = useIncidentsDisplay();
+  const { display } = incidentsDisplay;
   const {
     page,
     perPage,
@@ -28,10 +30,8 @@ const IncidentsPageClient = () => {
     setSeverity,
     acknowledged,
     setAcknowledged,
-    sortOrder,
-    setSortOrder,
     listQuery,
-  } = useIncidents();
+  } = useIncidents({ sortOrder: display.sortOrder });
   const incidents = listQuery.data?.data ?? [];
 
   return (
@@ -53,8 +53,14 @@ const IncidentsPageClient = () => {
           onSeverityChange={setSeverity}
           acknowledged={acknowledged}
           onAcknowledgedChange={setAcknowledged}
-          sortOrder={sortOrder}
-          onSortOrderChange={setSortOrder}
+          sortOrder={display.sortOrder}
+          onSortOrderChange={(nextSortOrder) =>
+            incidentsDisplay.setSort('startedAt', nextSortOrder)
+          }
+          viewMode={display.viewMode}
+          onViewModeChange={incidentsDisplay.setViewMode}
+          displayProperties={display.displayProperties}
+          onDisplayPropertiesChange={incidentsDisplay.setDisplayProperties}
         />
 
         <IncidentList
@@ -62,6 +68,8 @@ const IncidentsPageClient = () => {
           isLoading={listQuery.isLoading}
           incidents={incidents}
           workspaceSlug={workspaceSlug}
+          viewMode={display.viewMode}
+          displayProperties={display.displayProperties}
         />
 
         {listQuery.data?.meta ? (

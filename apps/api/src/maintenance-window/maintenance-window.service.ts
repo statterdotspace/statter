@@ -108,6 +108,18 @@ export class MaintenanceWindowService {
     const now = new Date();
     const query = this.repo
       .createQueryBuilder('mw')
+      // Only what a list row shows — the creator's public profile and the
+      // scoped monitor's identity, never the whole rows.
+      .leftJoin('mw.createdBy', 'createdBy')
+      .addSelect([
+        'createdBy.id',
+        'createdBy.email',
+        'createdBy.firstName',
+        'createdBy.lastName',
+        'createdBy.avatarUrl',
+      ])
+      .leftJoin('mw.monitor', 'monitor', 'monitor.workspaceId = mw.workspaceId')
+      .addSelect(['monitor.id', 'monitor.name', 'monitor.type'])
       .where('mw.workspaceId = :workspaceId', { workspaceId });
 
     if (params.monitorId) {

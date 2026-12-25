@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { preferencesApi } from '@/shared/api';
-import type { ListDisplayPreferences, WorkspacePreferences } from './types';
+import type { ListDisplayKey, ListDisplayPreferences, WorkspacePreferences } from './types';
 
 export const workspacePreferencesKeys = {
   all: ['workspace-preferences'] as const,
@@ -15,19 +15,18 @@ export const useWorkspacePreferences = () =>
     staleTime: 5 * 60_000,
   });
 
-/** Persists the monitors Display slice, optimistically so the UI never lags a click. */
-export const useUpdateMonitorsDisplay = () => {
+/** Persists one list's Display slice, optimistically so the UI never lags a click. */
+export const useUpdateListDisplay = (key: ListDisplayKey) => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (monitorsDisplay: ListDisplayPreferences) =>
-      preferencesApi.update({ monitorsDisplay }),
-    onMutate: async (monitorsDisplay) => {
+    mutationFn: (display: ListDisplayPreferences) => preferencesApi.update({ [key]: display }),
+    onMutate: async (display) => {
       await queryClient.cancelQueries({ queryKey: workspacePreferencesKeys.all });
       const previous = queryClient.getQueryData<WorkspacePreferences>(workspacePreferencesKeys.all);
       queryClient.setQueryData<WorkspacePreferences>(workspacePreferencesKeys.all, (old) => ({
         ...old,
-        monitorsDisplay,
+        [key]: display,
       }));
       return { previous };
     },

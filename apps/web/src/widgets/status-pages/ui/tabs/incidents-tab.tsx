@@ -136,7 +136,7 @@ const IncidentsTab = ({ statusPageId }: IncidentsTabProps) => {
 
       <CreateIncidentDialog incidents={incidents} components={components} />
 
-      <IncidentUpdateDialog incidents={incidents} />
+      <IncidentUpdateDialog incidents={incidents} components={components} />
     </div>
   );
 };

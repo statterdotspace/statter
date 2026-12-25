@@ -11,12 +11,15 @@ import type { IncidentSeverity, IncidentStatus } from './types';
 /** `all` keeps the select controlled while meaning "don't filter". */
 export type AcknowledgedFilter = 'all' | 'unacknowledged' | 'acknowledged';
 
-const FILTER_KEYS = ['search', 'status', 'severity', 'acknowledged', 'sortOrder', 'page'] as const;
+const FILTER_KEYS = ['search', 'status', 'severity', 'acknowledged', 'page'] as const;
 
-const DEFAULT_SORT_ORDER: 'ASC' | 'DESC' = 'DESC';
 const PER_PAGE = 10;
 
-const useIncidents = () => {
+interface UseIncidentsOptions {
+  sortOrder: 'ASC' | 'DESC';
+}
+
+const useIncidents = ({ sortOrder }: UseIncidentsOptions) => {
   const { values, setValue, setValues } = useQueryFilters({ keys: FILTER_KEYS });
 
   const [search, setSearch] = useState(values.search ?? '');
@@ -25,7 +28,6 @@ const useIncidents = () => {
   const status = values.status as IncidentStatus | undefined;
   const severity = values.severity as IncidentSeverity | undefined;
   const acknowledged = (values.acknowledged as AcknowledgedFilter | undefined) ?? 'all';
-  const sortOrder = (values.sortOrder as 'ASC' | 'DESC' | undefined) ?? DEFAULT_SORT_ORDER;
   const page = values.page ? Math.max(1, Number(values.page)) : 1;
 
   useEffect(() => {
@@ -78,9 +80,6 @@ const useIncidents = () => {
       acknowledged,
       setAcknowledged: (value: AcknowledgedFilter) =>
         setValues({ acknowledged: value === 'all' ? undefined : value, page: undefined }),
-      sortOrder,
-      setSortOrder: (value: 'ASC' | 'DESC') =>
-        setValues({ sortOrder: value === DEFAULT_SORT_ORDER ? undefined : value, page: undefined }),
       hasFilters: Boolean(debouncedSearch || status || severity || acknowledged !== 'all'),
       listQuery,
     }),
