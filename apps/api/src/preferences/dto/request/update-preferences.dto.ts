@@ -37,4 +37,14 @@ export class UpdatePreferencesDto {
   @ValidateNested()
   @Type(() => ListDisplayPreferencesDto)
   monitorsDisplay?: ListDisplayPreferencesDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ListDisplayPreferencesDto)
+  incidentsDisplay?: ListDisplayPreferencesDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ListDisplayPreferencesDto)
+  maintenanceDisplay?: ListDisplayPreferencesDto;
 }

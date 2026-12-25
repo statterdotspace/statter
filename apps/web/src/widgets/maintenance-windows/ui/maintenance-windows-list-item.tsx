@@ -1,96 +1,117 @@
 'use client';
 
-import { describeRecurrence, getMaintenanceWindowStatus, MaintenanceWindow } from '@/entities';
-import { useDateFormatter, type DateFormatter } from '@/shared/lib/date';
-import { Badge, Button } from '@statter/ui/components';
-import { Pencil, Trash2 } from 'lucide-react';
-import React from 'react';
+import { CalendarClock, Layers } from 'lucide-react';
+import type { MaintenanceWindow } from '@/entities/maintenance-window';
+import { cn } from '@/shared/lib/utils';
+import { useMaintenanceWindowRowView } from '../model/use-maintenance-window-row-view';
+import { MaintenanceWindowActionsMenu } from './maintenance-window-actions-menu';
+import {
+  MaintenanceCreatedAt,
+  MaintenanceCreator,
+  MaintenancePhaseIndicator,
+  MaintenanceRecurrence,
+  MaintenanceSchedule,
+  MaintenanceScope,
+  MaintenanceStatusPages,
+} from './maintenance-window-meta';
 
-const describeSchedule = (w: MaintenanceWindow, formatter: DateFormatter): string => {
-  if (w.recurrence === 'once') {
-    return `${formatter.pattern(w.startsAt, 'dd MMM yyyy, HH:mm')} → ${formatter.pattern(w.endsAt, 'dd MMM yyyy, HH:mm')}`;
-  }
-
-  const suffix = w.endsAt
-    ? ` · until ${formatter.pattern(w.endsAt, 'dd MMM yyyy')}`
-    : ` · from ${formatter.pattern(w.startsAt, 'dd MMM yyyy')}`;
-  return `${describeRecurrence(w)}${suffix}`;
-};
-
-const statusBadge = (status: 'active' | 'upcoming' | 'past') => {
-  if (status === 'active') {
-    return (
-      <Badge className="shrink-0 bg-emerald-100 text-emerald-800 hover:bg-emerald-100">
-        Active
-      </Badge>
-    );
-  }
-  if (status === 'upcoming') {
-    return <Badge className="shrink-0 bg-blue-100 text-blue-800 hover:bg-blue-100">Upcoming</Badge>;
-  }
-  return (
-    <Badge className="shrink-0" variant="outline">
-      Past
-    </Badge>
-  );
-};
 interface MaintenanceWindowsListItemProps {
   window: MaintenanceWindow;
-  scope: string;
+  displayProperties: string[];
   isDeleting: boolean;
-  onEdit: (w: MaintenanceWindow) => void;
+  onEdit: (window: MaintenanceWindow) => void;
   onDelete: (id: string) => void;
 }
 
 const MaintenanceWindowsListItem = ({
-  window: w,
-  scope,
+  window,
+  displayProperties,
   isDeleting,
   onEdit,
   onDelete,
 }: MaintenanceWindowsListItemProps) => {
-  const formatter = useDateFormatter();
-  const status = getMaintenanceWindowStatus(w);
+  const view = useMaintenanceWindowRowView(window);
+  const has = (property: string) => displayProperties.includes(property);
+  const PhaseIcon = view.phaseMeta.icon;
 
   return (
-    <div key={w.id} className="h-full p-2 bg-zinc-50 border border-neutral-200 rounded-xl">
-      <article className="flex h-full flex-col gap-4 rounded-lg p-4 shadow-md shadow-foreground/7.5 bg-background">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <h3 className="wrap-break-word text-sm font-medium">{w.name}</h3>
-            {w.description && (
-              <p className="wrap-break-word text-xs text-muted-foreground">{w.description}</p>
+    <li
+      className={cn(
+        'h-full rounded-xl border border-border bg-muted p-2',
+        view.isActive && 'border-primary/30 bg-primary/[0.04]'
+      )}
+    >
+      <article
+        className={cn(
+          'flex h-full flex-col gap-3 rounded-lg bg-background p-4 shadow-md shadow-foreground/7.5',
+          view.isCompleted && 'opacity-75'
+        )}
+      >
+        <div className="flex items-center gap-2">
+          {has('icon') ? (
+            <span
+              className={cn(
+                'flex size-7 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground',
+                view.isActive && 'border-primary/30 text-primary'
+              )}
+              title={view.phaseMeta.label}
+            >
+              <PhaseIcon className="size-3.5" aria-hidden />
+            </span>
+          ) : null}
+          {has('status') ? <MaintenancePhaseIndicator view={view} /> : null}
+          {has('recurrence') ? <MaintenanceRecurrence view={view} /> : null}
+          <div className="ml-auto">
+            <MaintenanceWindowActionsMenu
+              isDeleting={isDeleting}
+              onEdit={() => onEdit(window)}
+              onDelete={() => onDelete(window.id)}
+            />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onEdit(window)}
+          className="flex min-w-0 flex-col gap-1 text-left"
+        >
+          <h3 className="truncate text-sm font-semibold text-foreground transition-colors hover:text-primary">
+            {window.name}
+          </h3>
+          {has('description') && window.description ? (
+            <p className="line-clamp-2 text-xs text-muted-foreground">{window.description}</p>
+          ) : null}
+        </button>
+
+        {has('schedule') ? (
+          <div className="flex items-start gap-2 rounded-lg bg-muted/50 px-3 py-2">
+            <CalendarClock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            <MaintenanceSchedule view={view} />
+          </div>
+        ) : null}
+
+        {has('statusPages') || has('createdAt') ? (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {has('statusPages') ? <MaintenanceStatusPages view={view} /> : null}
+            {has('createdAt') ? <MaintenanceCreatedAt view={view} /> : null}
+          </div>
+        ) : null}
+
+        {has('scope') || has('user') ? (
+          <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-3">
+            {has('scope') ? (
+              <span className="inline-flex min-w-0 items-center gap-1.5">
+                <Layers className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+                <MaintenanceScope view={view} />
+              </span>
+            ) : (
+              <span />
             )}
+            {has('user') && view.creator ? <MaintenanceCreator view={view} showName={false} /> : null}
           </div>
-          {statusBadge(status)}
-        </div>
-        <dl className="space-y-3 text-sm">
-          <div>
-            <dt className="text-xs text-muted-foreground">Scope</dt>
-            <dd className="mt-1 wrap-break-word">{scope}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Schedule</dt>
-            <dd className="mt-1">{describeSchedule(w, formatter)}</dd>
-          </div>
-        </dl>
-        <div className="mt-auto flex items-center justify-end gap-1">
-          <Button variant="outline" onClick={() => onEdit(w)} aria-label="Edit maintenance window">
-            <Pencil className="size-4" />
-            Edit
-          </Button>
-          <Button
-            variant="outline"
-            disabled={isDeleting}
-            onClick={() => onDelete(w.id)}
-            aria-label="Delete maintenance window"
-          >
-            <Trash2 className="size-4" />
-            Delete
-          </Button>
-        </div>
+        ) : null}
       </article>
-    </div>
+    </li>
   );
 };
 

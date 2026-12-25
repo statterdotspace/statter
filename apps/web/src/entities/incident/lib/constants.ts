@@ -1,9 +1,83 @@
+import {
+  Activity,
+  CircleCheck,
+  CircleDot,
+  Gauge,
+  Lock,
+  SignalHigh,
+  SignalLow,
+  SignalMedium,
+  UserCheck,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import type {
   IncidentEventType,
+  IncidentPhase,
   IncidentSeverity,
   IncidentStatus,
   IncidentTrigger,
 } from '../model/types';
+
+interface IncidentIndicatorMeta {
+  label: string;
+  icon: LucideIcon;
+  dotClass: string;
+  textClass: string;
+}
+
+/**
+ * The single source of truth for how an incident's phase is pictured — dot,
+ * text colour and icon. Loud only while nobody owns it.
+ */
+export const incidentPhaseMeta: Record<IncidentPhase, IncidentIndicatorMeta> = {
+  unacknowledged: {
+    label: 'Open',
+    icon: CircleDot,
+    dotClass: 'bg-destructive',
+    textClass: 'text-destructive',
+  },
+  acknowledged: {
+    label: 'Acknowledged',
+    icon: UserCheck,
+    dotClass: 'bg-amber-500',
+    textClass: 'text-amber-700 dark:text-amber-400',
+  },
+  resolved: {
+    label: 'Resolved',
+    icon: CircleCheck,
+    dotClass: 'bg-emerald-500',
+    textClass: 'text-muted-foreground',
+  },
+};
+
+/** How a severity is pictured in lists; only SEV-1 is coloured. */
+export const incidentSeverityMeta: Record<IncidentSeverity, IncidentIndicatorMeta> = {
+  sev1: {
+    label: 'SEV-1',
+    icon: SignalHigh,
+    dotClass: 'bg-destructive',
+    textClass: 'text-destructive',
+  },
+  sev2: {
+    label: 'SEV-2',
+    icon: SignalMedium,
+    dotClass: 'bg-amber-500',
+    textClass: 'text-foreground/80',
+  },
+  sev3: {
+    label: 'SEV-3',
+    icon: SignalLow,
+    dotClass: 'bg-muted-foreground/40',
+    textClass: 'text-muted-foreground',
+  },
+};
+
+/** The glyph for what kind of failure opened the incident. Pair with `incidentTriggerLabel`. */
+export const incidentTriggerIcon: Record<IncidentTrigger, LucideIcon> = {
+  availability: Activity,
+  latency: Gauge,
+  ssl: Lock,
+};
 
 export const incidentStatusOptions: IncidentStatus[] = ['open', 'resolved'];
 

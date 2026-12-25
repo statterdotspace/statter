@@ -1,17 +1,16 @@
 'use client';
 
-import { Plus } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from '@statter/ui/components/dialog';
 import { useCreateMaintenanceWindow } from '../model/use-create-maintenance-window';
-import { MaintenanceWindowFormFields } from '../../shared/ui/maintenance-window-form-fields';
+import { MaintenanceWindowForm } from '../../shared/ui/maintenance-window-form';
 
 export const CreateMaintenanceWindowDialog = () => {
   const create = useCreateMaintenanceWindow();
@@ -22,23 +21,25 @@ export const CreateMaintenanceWindowDialog = () => {
         <Plus className="size-4" />
         Schedule window
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Schedule maintenance window</DialogTitle>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+        <DialogHeader className="pb-4">
+          <DialogTitle className="flex items-center gap-2 text-base">
+            <span className="font-normal text-muted-foreground">Maintenance</span>
+            <ChevronRight className="size-4 text-muted-foreground/60" aria-hidden />
+            New window
+          </DialogTitle>
         </DialogHeader>
 
-        <form id="create-mw-form" className="space-y-3 px-6 py-5" onSubmit={create.handleSubmit}>
-          <MaintenanceWindowFormFields form={create.form} idPrefix="create-mw" />
-        </form>
-
-        <DialogFooter>
-          <Button variant="outline" onClick={() => create.handleOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button type="submit" form="create-mw-form" disabled={create.isSubmitting}>
-            {create.isSubmitting ? 'Scheduling...' : 'Schedule'}
-          </Button>
-        </DialogFooter>
+        <MaintenanceWindowForm
+          form={create.form}
+          idPrefix="create-mw"
+          formId="create-mw-form"
+          onSubmit={create.handleSubmit}
+          onCancel={() => create.handleOpenChange(false)}
+          submitLabel="Schedule"
+          submittingLabel="Scheduling..."
+          isSubmitting={create.isSubmitting}
+        />
       </DialogContent>
     </Dialog>
   );

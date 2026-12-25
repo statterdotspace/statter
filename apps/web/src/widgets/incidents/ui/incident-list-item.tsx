@@ -1,135 +1,109 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  ExternalLink,
-  Globe,
-  Link2,
-  ShieldCheck,
-} from 'lucide-react';
+import { CalendarClock, MapPin } from 'lucide-react';
 import { PublishToStatusPageButton } from '@/features/incident';
-import {
-  incidentCauseClass,
-  incidentSeverityClass,
-  incidentSeverityLabel,
-  incidentStatusClass,
-  incidentTriggerClass,
-  incidentTriggerLabel,
-  type Incident,
-  type IncidentStatus,
-} from '@/entities/incident';
-import { useDateFormatter } from '@/shared/lib/date';
+import type { Incident } from '@/entities/incident';
 import { cn } from '@/shared/lib/utils';
-import { Badge } from '@statter/ui/components/badge';
+import { useIncidentRowView } from '../model/use-incident-row-view';
+import {
+  IncidentDuration,
+  IncidentOwner,
+  IncidentPhaseIndicator,
+  IncidentRegions,
+  IncidentSeverityIndicator,
+  IncidentStartedAt,
+  IncidentTrigger,
+} from './incident-meta';
 
 interface IncidentListItemProps {
   incident: Incident;
   workspaceSlug: string;
+  displayProperties: string[];
 }
 
-const formatDuration = (start: string, end: string | null) => {
-  if (!end) return 'Ongoing';
-  const ms = new Date(end).getTime() - new Date(start).getTime();
-  const minutes = Math.floor(ms / 60000);
-  if (minutes < 60) return `${minutes}m`;
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  if (hours < 24) return `${hours}h ${remainingMinutes}m`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ${hours % 24}h`;
-};
-
-const IncidentListItem = ({ incident, workspaceSlug }: IncidentListItemProps) => {
-  const formatter = useDateFormatter();
-  const isOpen = incident.status === 'open';
+const IncidentListItem = ({
+  incident,
+  workspaceSlug,
+  displayProperties,
+}: IncidentListItemProps) => {
+  const view = useIncidentRowView(incident);
+  const has = (property: string) => displayProperties.includes(property);
+  const PhaseIcon = view.phaseMeta.icon;
 
   return (
-    <div className="rounded-2xl border border-border bg-muted/30 p-1.5">
-      <Link
-        href={`/${workspaceSlug}/monitors/${incident.monitorId}/incidents/${incident.id}`}
-        className="group block rounded-xl border border-border/70 bg-card px-4 py-4 shadow-sm transition-shadow hover:shadow-md"
-      >
-        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              {isOpen ? (
-                <AlertCircle className="size-4 shrink-0 text-rose-500" />
-              ) : (
-                <CheckCircle2 className="size-4 shrink-0 text-emerald-500" />
-              )}
-              <p className="truncate text-base font-semibold text-foreground transition-colors group-hover:text-primary">
-                {incident.monitor.name}
-              </p>
-              <Badge
-                variant="outline"
-                className={cn(
-                  'capitalize border',
-                  incidentStatusClass[incident.status as IncidentStatus]
-                )}
-              >
-                {incident.status}
-              </Badge>
-            </div>
-            <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
-              {incident.summary || 'The monitor reported an unexpected result.'}
-            </p>
-          </div>
-          <ExternalLink className="hidden size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground md:block" />
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <Badge
-            variant="outline"
-            className={cn('border', incidentSeverityClass[incident.severity])}
-          >
-            {incidentSeverityLabel[incident.severity]}
-          </Badge>
-          <Badge variant="outline" className={cn('border', incidentTriggerClass[incident.trigger])}>
-            {incidentTriggerLabel[incident.trigger]}
-          </Badge>
-          <Badge
-            variant="outline"
-            className={cn('capitalize border', incidentCauseClass[incident.cause])}
-          >
-            {incident.cause}
-          </Badge>
-          {incident.acknowledgedAt ? (
-            <Badge variant="outline" className="border-border bg-muted/60 text-muted-foreground">
-              <ShieldCheck className="mr-1 size-3" />
-              Acknowledged
-            </Badge>
+    <div
+      className={cn(
+        'rounded-xl border border-border bg-muted p-2',
+        view.isAlarming && 'border-destructive/30 bg-destructive/[0.04]'
+      )}
+    >
+      <article className="group flex items-start gap-3 rounded-xl bg-background px-4 py-3 shadow-md shadow-foreground/7.5">
+        <div
+          className={cn(
+            'relative mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground',
+            view.isAlarming && 'border-destructive/30 text-destructive',
+            !has('icon') && 'border-dashed text-transparent'
+          )}
+          title={view.phaseMeta.label}
+        >
+          <PhaseIcon className="size-5" aria-hidden />
+          {view.phase === 'unacknowledged' ? (
+            <span
+              aria-hidden
+              className="absolute inset-0 rounded-full border border-destructive/40 opacity-0 motion-safe:animate-ping motion-safe:opacity-100"
+            />
           ) : null}
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border/70 pt-3 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <Link2 className="size-3.5" />
-            <span className="max-w-[420px] truncate">{incident.monitor.url}</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Clock className="size-3.5" />
-            {formatter.dateTime(incident.startedAt)}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Globe className="size-3.5" />
-            {formatDuration(incident.startedAt, incident.resolvedAt)}
-          </span>
-        </div>
-      </Link>
+        <Link
+          href={`/${workspaceSlug}/monitors/${incident.monitorId}/incidents/${incident.id}`}
+          className="min-w-0 flex-1 space-y-1.5 px-1 py-0.5"
+        >
+          <div className="flex min-w-0 items-center gap-3">
+            <p className="min-w-0 truncate text-md leading-none font-semibold text-foreground transition-colors hover:text-primary">
+              {incident.monitor.name}
+            </p>
+            {has('status') ? <IncidentPhaseIndicator view={view} /> : null}
+            {has('severity') ? <IncidentSeverityIndicator view={view} /> : null}
+          </div>
 
-      <div className="flex items-center justify-end px-2 py-1.5">
-        <PublishToStatusPageButton
-          incidentId={incident.id}
-          monitorId={incident.monitorId}
-          workspaceSlug={workspaceSlug}
-          variant="ghost"
-          size="sm"
-          label="Publish to status page"
-        />
-      </div>
+          {has('summary') ? (
+            <p className="truncate text-sm text-muted-foreground">{view.summary}</p>
+          ) : null}
+
+          {has('trigger') || has('regions') || has('startedAt') || has('owner') ? (
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
+              {has('trigger') ? <IncidentTrigger view={view} /> : null}
+              {has('regions') && view.regions.length > 0 ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="size-3.5" />
+                  <IncidentRegions view={view} />
+                </span>
+              ) : null}
+              {has('startedAt') ? (
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarClock className="size-3.5" />
+                  <IncidentStartedAt view={view} />
+                </span>
+              ) : null}
+              {has('owner') ? <IncidentOwner view={view} /> : null}
+            </div>
+          ) : null}
+        </Link>
+
+        <div className="flex shrink-0 flex-col items-end gap-2">
+          {has('duration') && <IncidentDuration view={view} className="text-sm font-medium" />}
+          <PublishToStatusPageButton
+            incidentId={incident.id}
+            monitorId={incident.monitorId}
+            workspaceSlug={workspaceSlug}
+            variant="ghost"
+            size="sm"
+            label="Publish"
+          />
+        </div>
+      </article>
     </div>
   );
 };

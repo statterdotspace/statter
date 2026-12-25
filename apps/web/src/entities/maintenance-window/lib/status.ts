@@ -1,35 +1,54 @@
+import { isMaintenanceWindowActiveAt } from '@statter/utils';
 import { formatInTimezone, parseInTimezone } from '@/shared/lib/date';
-import type { MaintenanceWindow } from '../model/types';
+import type { MaintenanceWindow, MaintenanceWindowPhase } from '../model/types';
 
-export type MaintenanceWindowStatus = 'active' | 'upcoming' | 'past';
-
-export const getMaintenanceWindowStatus = (
-  window: Pick<MaintenanceWindow, 'startsAt' | 'endsAt' | 'recurrence'>
-): MaintenanceWindowStatus => {
-  const now = Date.now();
+/**
+ * Before, inside or after the window at `at`. A recurring rule is "in progress"
+ * only during an occurrence and "scheduled" between them, until its optional
+ * `endsAt` bound passes.
+ */
+export const getMaintenanceWindowPhase = (
+  window: Pick<
+    MaintenanceWindow,
+    | 'startsAt'
+    | 'endsAt'
+    | 'recurrence'
+    | 'recurrenceInterval'
+    | 'recurrenceWeekdays'
+    | 'recurrenceMonthDay'
+    | 'startTime'
+    | 'endTime'
+    | 'timezone'
+  >,
+  at: Date = new Date()
+): MaintenanceWindowPhase => {
+  const now = at.getTime();
   const start = new Date(window.startsAt).getTime();
 
-  // Recurring rules have no single end; they're "upcoming" until the anchor
-  // passes, then "active" for as long as they keep repeating (until the optional
-  // `endsAt` bound, if any).
-  if (window.recurrence && window.recurrence !== 'once') {
-    const until = window.endsAt ? new Date(window.endsAt).getTime() : null;
-    if (start > now) return 'upcoming';
-    if (until != null && until < now) return 'past';
-    return 'active';
+  if (window.recurrence !== 'once') {
+    if (window.endsAt && new Date(window.endsAt).getTime() < now) return 'completed';
+    const active = isMaintenanceWindowActiveAt(
+      {
+        ...window,
+        startsAt: new Date(window.startsAt),
+        endsAt: window.endsAt ? new Date(window.endsAt) : null,
+      },
+      at
+    );
+    return active ? 'in_progress' : 'scheduled';
   }
 
   const end = window.endsAt ? new Date(window.endsAt).getTime() : start;
-  if (end < now) return 'past';
-  if (start > now) return 'upcoming';
-  return 'active';
+  if (end < now) return 'completed';
+  if (start > now) return 'scheduled';
+  return 'in_progress';
 };
 
 export const maintenanceWindowFilterOptions = [
   { value: 'all', label: 'All' },
-  { value: 'active', label: 'Active' },
-  { value: 'upcoming', label: 'Upcoming' },
-  { value: 'past', label: 'Past' },
+  { value: 'active', label: 'In progress' },
+  { value: 'upcoming', label: 'Scheduled' },
+  { value: 'past', label: 'Completed' },
 ] as const;
 
 export type MaintenanceWindowDatePreset =

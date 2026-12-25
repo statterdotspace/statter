@@ -170,6 +170,15 @@ export class IncidentService {
     const query = this.incidentRepo
       .createQueryBuilder('incident')
       .innerJoinAndSelect('incident.monitor', 'monitor')
+      // Only the public profile of the owner — never the whole user row.
+      .leftJoin('incident.assignee', 'assignee')
+      .addSelect([
+        'assignee.id',
+        'assignee.email',
+        'assignee.firstName',
+        'assignee.lastName',
+        'assignee.avatarUrl',
+      ])
       .where('incident.workspaceId = :workspaceId', { workspaceId });
 
     if (params.monitorId) {

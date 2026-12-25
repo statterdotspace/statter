@@ -9,18 +9,25 @@ import {
   type MaintenanceWindowSortField,
   type MaintenanceWindowsFilter,
 } from '@/entities/maintenance-window';
-import { getErrorMessage, maintenanceWindowApi, monitorApi } from '@/shared/api';
+import { getErrorMessage, maintenanceWindowApi } from '@/shared/api';
 
 const PER_PAGE = 15;
 
-export const useMaintenanceWindowsList = () => {
+interface UseMaintenanceWindowsListOptions {
+  /** Comes from the member's saved Display preferences. */
+  sortBy: MaintenanceWindowSortField;
+  sortOrder: 'ASC' | 'DESC';
+}
+
+export const useMaintenanceWindowsList = ({
+  sortBy,
+  sortOrder,
+}: UseMaintenanceWindowsListOptions) => {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [filter, setFilterState] = useState<MaintenanceWindowsFilter>('all');
 
   const [datePreset, setDatePresetState] = useState<MaintenanceWindowDatePreset>('any');
-  const [sortBy, setSortBy] = useState<MaintenanceWindowSortField>('startsAt');
-  const [sortOrder, setSortOrder] = useState<'ASC' | 'DESC'>('DESC');
 
   const listQuery = useQuery({
     queryKey: ['maintenance-windows', filter, datePreset, sortBy, sortOrder, page],
@@ -42,11 +49,6 @@ export const useMaintenanceWindowsList = () => {
   useEffect(() => {
     if (meta && page > meta.totalPages) setPage(meta.totalPages);
   }, [meta, page]);
-
-  const monitorsQuery = useQuery({
-    queryKey: ['monitors', 'for-maintenance-list'],
-    queryFn: () => monitorApi.list({ page: 1, perPage: 100 }),
-  });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => maintenanceWindowApi.delete(id),
@@ -72,16 +74,8 @@ export const useMaintenanceWindowsList = () => {
       setDatePresetState(value);
       setPage(1);
     },
-    sortBy,
-    sortOrder,
-    setSort: (by: MaintenanceWindowSortField, order: 'ASC' | 'DESC') => {
-      setSortBy(by);
-      setSortOrder(order);
-      setPage(1);
-    },
     windows: listQuery.data?.data ?? [],
     isLoading: listQuery.isLoading,
-    monitorsById: new Map((monitorsQuery.data?.data ?? []).map((m) => [m.id, m])),
     onDelete: (id: string) => deleteMutation.mutate(id),
     isDeleting: deleteMutation.isPending,
   };

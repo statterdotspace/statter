@@ -1,11 +1,11 @@
 'use client';
 
 import type { UseFormReturn } from 'react-hook-form';
-import { useQuery } from '@tanstack/react-query';
 import type { CreateMaintenanceWindowForm } from '@/entities/maintenance-window';
-import type { Monitor } from '@/entities';
-import { monitorApi } from '@/shared/api';
+import { MonitorTypeIcon } from '@/entities/monitor';
 import { Input } from '@statter/ui/components/input';
+import { Switch } from '@statter/ui/components/switch';
+import { Textarea } from '@statter/ui/components/textarea';
 import { FieldLabel } from '@statter/ui/components/field-label';
 import {
   Select,
@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@statter/ui/components/select';
+import { useMaintenanceMonitorOptions } from '../model/use-maintenance-monitor-options';
 import {
   MaintenanceSchedulePicker,
   type ScheduleValue,
@@ -31,11 +32,7 @@ export const MaintenanceWindowFormFields = ({
   form,
   idPrefix,
 }: MaintenanceWindowFormFieldsProps) => {
-  const monitorsQuery = useQuery({
-    queryKey: ['monitors', 'for-maintenance-select'],
-    queryFn: () => monitorApi.list({ page: 1, perPage: 100 }),
-  });
-  const monitors: Monitor[] = monitorsQuery.data?.data ?? [];
+  const { monitors } = useMaintenanceMonitorOptions();
 
   const monitorId = form.watch('monitorId');
   const values = form.watch();
@@ -88,9 +85,11 @@ export const MaintenanceWindowFormFields = ({
         >
           Description
         </FieldLabel>
-        <Input
+        <Textarea
           id={`${idPrefix}-description`}
+          rows={2}
           placeholder="Optional notes"
+          className="min-h-0 text-sm"
           {...form.register('description')}
         />
       </div>
@@ -122,6 +121,7 @@ export const MaintenanceWindowFormFields = ({
               <SelectItem value={ALL_MONITORS_VALUE}>All monitors in workspace</SelectItem>
               {monitors.map((m) => (
                 <SelectItem key={m.id} value={m.id}>
+                  <MonitorTypeIcon type={m.type} className="text-muted-foreground" />
                   {m.name}
                 </SelectItem>
               ))}
@@ -143,6 +143,25 @@ export const MaintenanceWindowFormFields = ({
           onChange={handleScheduleChange}
         />
       </div>
+
+      <label
+        htmlFor={`${idPrefix}-publish`}
+        className="flex items-start justify-between gap-3 rounded-lg border border-border p-3"
+      >
+        <span className="flex flex-col gap-0.5">
+          <span className="text-sm font-medium">Announce on status pages</span>
+          <span className="text-xs text-muted-foreground">
+            Listed in advance, and affected components show “Under maintenance” instead of down.
+          </span>
+        </span>
+        <Switch
+          id={`${idPrefix}-publish`}
+          checked={values.publishToStatusPages}
+          onCheckedChange={(checked) =>
+            form.setValue('publishToStatusPages', checked, { shouldDirty: true })
+          }
+        />
+      </label>
     </>
   );
 };

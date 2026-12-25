@@ -3,7 +3,6 @@ import type {
   DnsMonitorConfig,
   HeartbeatMonitorConfig,
   Monitor,
-  MonitorCreator,
   MonitorHealth,
   SslMonitorConfig,
   TcpMonitorConfig,
@@ -99,13 +98,3 @@ export const getMonitorHealth = (
 
 export const isMonitorHealthAlarming = (health: MonitorHealth): boolean =>
   health === 'down' || health === 'degraded';
-
-/** "Jane Doe", falling back to the email when the profile has no name. */
-export const getMonitorCreatorName = (creator: MonitorCreator): string =>
-  [creator.firstName, creator.lastName].filter(Boolean).join(' ').trim() || creator.email;
-
-export const getMonitorCreatorInitials = (creator: MonitorCreator): string => {
-  const name = getMonitorCreatorName(creator);
-  const parts = name.split(/[\s@._-]+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
-};
