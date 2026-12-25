@@ -34,7 +34,11 @@ const MonitorSettingsDialog = ({
       if (!next) onCancel();
     }}
   >
-    <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md" showCloseButton={false}>
+    <DialogContent
+      className="max-h-[85vh] overflow-y-auto sm:max-w-md"
+      showCloseButton={false}
+      nestedOverlay
+    >
       <DialogHeader>
         <DialogTitle>{title}</DialogTitle>
         {description ? <DialogDescription>{description}</DialogDescription> : null}

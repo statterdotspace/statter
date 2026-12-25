@@ -14,11 +14,7 @@ import {
   EditMaintenanceWindowDialog,
   useEditMaintenanceWindow,
 } from '@/features/maintenance-window';
-import {
-  SearchFilters,
-  createSortFilter,
-  type SortOption,
-} from '@/shared/ui/search-filters';
+import { SearchFilters, createSortFilter, type SortOption } from '@/shared/ui/search-filters';
 import { ListFooterBar } from '@/shared/ui/list-footer-bar';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import {
@@ -32,6 +28,7 @@ import type {
 } from '@/entities/maintenance-window';
 import { useMaintenanceWindowsList } from '../model/use-maintenance-windows-list';
 import { MaintenanceWindowsListItem } from './maintenance-windows-list-item';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 const sortOptions = [
   { sortBy: 'startsAt', sortOrder: 'DESC', label: 'Newest' },
@@ -96,8 +93,8 @@ export const MaintenanceWindowsList = () => {
       {!list.isLoading && list.windows.length === 0 && (
         <Empty>
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <CalendarClock className="size-5" />
+            <EmptyMedia>
+              <EmptyIllustration icon={CalendarClock} />
             </EmptyMedia>
             <EmptyTitle>
               {list.filter !== 'all'

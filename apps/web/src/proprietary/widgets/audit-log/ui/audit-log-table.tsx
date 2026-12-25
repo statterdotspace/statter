@@ -28,6 +28,7 @@ import {
 } from '@/proprietary/entities/audit-log';
 import { useDateFormatter } from '@/shared/lib/date';
 import { cn } from '@/shared/lib/utils';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface AuditLogTableProps {
   entries: AuditLog[];
@@ -87,8 +88,8 @@ const AuditLogTable = ({
     return (
       <Empty className="md:mt-20">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <ScrollText className="size-5" />
+          <EmptyMedia>
+            <EmptyIllustration icon={ScrollText} />
           </EmptyMedia>
           <EmptyTitle>No matching entries</EmptyTitle>
           <EmptyDescription>Try another search or widen the date range.</EmptyDescription>

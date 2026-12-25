@@ -28,6 +28,7 @@ import {
   SelectValue,
 } from '@statter/ui/components/select';
 import { Trash2, Users } from 'lucide-react';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 const CHANNEL_LABEL: Record<StatusPageSubscriberChannel, string> = {
   email: 'Email',
@@ -81,8 +82,8 @@ const SubscriberList = ({ subscribers }: SubscriberListProps) => {
         {subscribers.subscribers.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <Users className="size-5" />
+              <EmptyMedia>
+                <EmptyIllustration icon={Users} />
               </EmptyMedia>
               <EmptyTitle>
                 {subscribers.channel !== 'all' ? 'No matching subscribers' : 'No subscribers yet'}

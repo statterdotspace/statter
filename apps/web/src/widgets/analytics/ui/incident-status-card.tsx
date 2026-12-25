@@ -25,6 +25,7 @@ import {
 } from '@statter/ui/components/empty';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { formatCount, formatDuration, type IncidentKpiResponse } from '@/entities/analytics';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface IncidentStatusCardProps {
   data?: IncidentKpiResponse;
@@ -74,8 +75,8 @@ export const IncidentStatusCard = ({ data, isLoading }: IncidentStatusCardProps)
         {data.totalIncidents === 0 ? (
           <Empty className="py-6">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <ShieldCheck className="size-5" />
+              <EmptyMedia>
+                <EmptyIllustration icon={ShieldCheck} className="w-24" />
               </EmptyMedia>
               <EmptyTitle>No incidents</EmptyTitle>
               <EmptyDescription>Every monitor stayed healthy in this period.</EmptyDescription>

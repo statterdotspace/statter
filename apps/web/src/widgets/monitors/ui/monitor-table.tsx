@@ -1,11 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { Activity, UserRound } from 'lucide-react';
 import type { Monitor } from '@/entities';
-import { useDateFormatter } from '@/shared/lib/date';
-import { monitorStatusClass } from '@/entities/monitor';
-import { Badge } from '@statter/ui/components/badge';
+import { MonitorTypeIcon } from '@/entities/monitor';
 import { Checkbox } from '@statter/ui/components/checkbox';
 import {
   Table,
@@ -16,7 +13,15 @@ import {
   TableRow,
 } from '@statter/ui/components/table';
 import { cn } from '@/shared/lib/utils';
+import { useMonitorRowView } from '../model/use-monitor-row-view';
 import { MonitorActionsMenu } from './monitor-actions-menu';
+import {
+  MonitorCreatedAt,
+  MonitorCreator,
+  MonitorStatusIndicator,
+  MonitorTagList,
+  MonitorUptime,
+} from './monitor-meta';
 
 interface MonitorTableProps {
   monitors: Monitor[];
@@ -28,6 +33,111 @@ interface MonitorTableProps {
   onDelete: (monitor: Monitor) => void;
 }
 
+interface MonitorTableRowProps {
+  monitor: Monitor;
+  workspaceSlug: string;
+  has: (property: string) => boolean;
+  isSelected: boolean;
+  onToggleSelect: (monitorId: string, checked: boolean) => void;
+  onEdit: (monitor: Monitor) => void;
+  onDelete: (monitor: Monitor) => void;
+}
+
+const MonitorTableRow = ({
+  monitor,
+  workspaceSlug,
+  has,
+  isSelected,
+  onToggleSelect,
+  onEdit,
+  onDelete,
+}: MonitorTableRowProps) => {
+  const view = useMonitorRowView(monitor);
+
+  return (
+    <TableRow
+      data-checked={isSelected}
+      className={cn('h-14', view.isAlarming && 'bg-destructive/[0.03] hover:bg-destructive/[0.06]')}
+    >
+      <TableCell
+        className={cn(
+          'relative',
+          view.isAlarming &&
+            'before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-destructive'
+        )}
+      >
+        <Checkbox
+          aria-label={`Select ${monitor.name}`}
+          checked={isSelected}
+          onCheckedChange={(checked) => onToggleSelect(monitor.id, checked === true)}
+        />
+      </TableCell>
+      <TableCell className="max-w-[320px]">
+        <Link
+          href={`/${workspaceSlug}/monitors/${monitor.id}`}
+          className="group/name flex min-w-0 items-center gap-2.5"
+        >
+          {has('icon') ? (
+            <span
+              className={cn(
+                'flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground',
+                view.isAlarming && 'border-destructive/30 text-destructive'
+              )}
+              title={view.typeLabel}
+            >
+              <MonitorTypeIcon type={monitor.type} className="size-3.5" />
+            </span>
+          ) : null}
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate font-medium text-foreground transition-colors group-hover/name:text-primary">
+              {monitor.name}
+            </span>
+            {has('url') ? (
+              <span className="truncate text-xs text-muted-foreground">{view.target || '—'}</span>
+            ) : null}
+          </span>
+        </Link>
+      </TableCell>
+      {has('type') ? (
+        <TableCell className="whitespace-nowrap text-muted-foreground">{view.typeLabel}</TableCell>
+      ) : null}
+      {has('region') ? (
+        <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
+          {view.regionsLabel || '—'}
+        </TableCell>
+      ) : null}
+      {has('status') ? (
+        <TableCell>
+          <MonitorStatusIndicator view={view} />
+        </TableCell>
+      ) : null}
+      {has('tags') ? (
+        <TableCell className="max-w-[220px]">
+          <MonitorTagList view={view} />
+        </TableCell>
+      ) : null}
+      {has('createdAt') ? (
+        <TableCell className="text-xs text-muted-foreground">
+          <MonitorCreatedAt view={view} />
+        </TableCell>
+      ) : null}
+      {has('user') ? (
+        <TableCell>
+          <MonitorCreator view={view} />
+        </TableCell>
+      ) : null}
+      {has('analytics') ? (
+        <TableCell className="text-right">
+          <MonitorUptime view={view} />
+        </TableCell>
+      ) : null}
+      <TableCell>
+        <MonitorActionsMenu onEdit={() => onEdit(monitor)} onDelete={() => onDelete(monitor)} />
+      </TableCell>
+    </TableRow>
+  );
+};
+
 const MonitorTable = ({
   monitors,
   workspaceSlug,
@@ -37,129 +147,38 @@ const MonitorTable = ({
   onEdit,
   onDelete,
 }: MonitorTableProps) => {
-  const formatter = useDateFormatter();
   const has = (property: string) => displayProperties.includes(property);
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-neutral-200">
+    <div className="overflow-x-auto rounded-xl border border-border">
       <Table>
         <TableHeader>
-          <TableRow className="bg-zinc-50">
+          <TableRow className="bg-muted/50">
             <TableHead className="w-10" />
             <TableHead>Name</TableHead>
-            {has('url') ? <TableHead>URL</TableHead> : null}
             {has('type') ? <TableHead>Type</TableHead> : null}
             {has('region') ? <TableHead>Region</TableHead> : null}
             {has('status') ? <TableHead>Status</TableHead> : null}
             {has('tags') ? <TableHead>Tags</TableHead> : null}
             {has('createdAt') ? <TableHead>Created</TableHead> : null}
             {has('user') ? <TableHead>Creator</TableHead> : null}
-            {has('analytics') ? <TableHead className="text-right">Uptime</TableHead> : null}
+            {has('analytics') ? <TableHead className="text-right">Uptime 30d</TableHead> : null}
             <TableHead className="w-10" />
           </TableRow>
         </TableHeader>
         <TableBody>
-          {monitors.map((monitor) => {
-            const isSelected = selectedMonitorIds.has(monitor.id);
-            return (
-              <TableRow key={monitor.id} data-checked={isSelected}>
-                <TableCell>
-                  <Checkbox
-                    aria-label={`Select ${monitor.name}`}
-                    checked={isSelected}
-                    onCheckedChange={(checked) => onToggleSelect(monitor.id, checked === true)}
-                  />
-                </TableCell>
-                <TableCell>
-                  <Link
-                    href={`/${workspaceSlug}/monitors/${monitor.id}`}
-                    className="flex items-center gap-2 font-medium text-neutral-900 hover:text-primary"
-                  >
-                    {has('icon') ? (
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-neutral-200 text-neutral-600">
-                        <Activity className="size-3.5" />
-                      </span>
-                    ) : null}
-                    <span className="max-w-[240px] truncate">{monitor.name}</span>
-                  </Link>
-                </TableCell>
-                {has('url') ? (
-                  <TableCell className="text-muted-foreground">
-                    <span className="block max-w-[280px] truncate">{monitor.url ?? '—'}</span>
-                  </TableCell>
-                ) : null}
-                {has('type') ? (
-                  <TableCell className="text-muted-foreground tabular-nums">
-                    {monitor.type.toUpperCase()}
-                  </TableCell>
-                ) : null}
-                {has('region') ? (
-                  <TableCell className="text-muted-foreground">
-                    {(monitor.regions ?? []).map((region) => region.toUpperCase()).join(', ')}
-                  </TableCell>
-                ) : null}
-                {has('status') ? (
-                  <TableCell>
-                    <span
-                      className={cn(
-                        'rounded-full border px-2 py-0.5 text-xs font-medium',
-                        monitorStatusClass[monitor.status]
-                      )}
-                    >
-                      {monitor.status}
-                    </span>
-                  </TableCell>
-                ) : null}
-                {has('tags') ? (
-                  <TableCell>
-                    {monitor.tags.length > 0 ? (
-                      <div className="flex flex-wrap gap-1">
-                        {monitor.tags.slice(0, 3).map((tag) => (
-                          <Badge key={tag} variant="secondary" className="font-normal">
-                            {tag}
-                          </Badge>
-                        ))}
-                        {monitor.tags.length > 3 ? (
-                          <span className="text-xs text-muted-foreground">
-                            +{monitor.tags.length - 3}
-                          </span>
-                        ) : null}
-                      </div>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                ) : null}
-                {has('createdAt') ? (
-                  <TableCell className="text-muted-foreground whitespace-nowrap tabular-nums">
-                    {formatter.mediumDate(monitor.createdAt)}
-                  </TableCell>
-                ) : null}
-                {has('user') ? (
-                  <TableCell>
-                    {monitor.createdById ? (
-                      <span className="flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground">
-                        <UserRound className="size-3.5" />
-                      </span>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                ) : null}
-                {has('analytics') ? (
-                  <TableCell className="text-right tabular-nums text-muted-foreground">
-                    {monitor.uptime30dPct !== null ? `${monitor.uptime30dPct}%` : '—'}
-                  </TableCell>
-                ) : null}
-                <TableCell>
-                  <MonitorActionsMenu
-                    onEdit={() => onEdit(monitor)}
-                    onDelete={() => onDelete(monitor)}
-                  />
-                </TableCell>
-              </TableRow>
-            );
-          })}
+          {monitors.map((monitor) => (
+            <MonitorTableRow
+              key={monitor.id}
+              monitor={monitor}
+              workspaceSlug={workspaceSlug}
+              has={has}
+              isSelected={selectedMonitorIds.has(monitor.id)}
+              onToggleSelect={onToggleSelect}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
+          ))}
         </TableBody>
       </Table>
     </div>

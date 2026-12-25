@@ -6,6 +6,12 @@ export type MonitorType =
 export type MonitorRegion = 'eu' | 'ua' | 'us' | 'asia';
 export type MonitorStatus = 'active' | 'paused' | 'disabled';
 
+/**
+ * What a monitor looks like at a glance: its configured status, and for an
+ * active one, what the latest check said. Only `down`/`degraded` draw attention.
+ */
+export type MonitorHealth = 'up' | 'degraded' | 'down' | 'pending' | 'paused' | 'disabled';
+
 export type MonitorEnvironment = 'production' | 'staging' | 'development';
 
 export interface LatencyBudget {
@@ -84,10 +90,20 @@ export type MonitorConfig =
   | PingMonitorConfig
   | HeartbeatMonitorConfig;
 
+/** Public profile of whoever created the monitor; only the list endpoint fills it. */
+export interface MonitorCreator {
+  id: string;
+  email: string;
+  firstName?: string;
+  lastName?: string | null;
+  avatarUrl?: string | null;
+}
+
 export interface Monitor {
   id: string;
   workspaceId: string;
   createdById?: string;
+  createdBy?: MonitorCreator | null;
   name: string;
   description?: string;
   url?: string | null;

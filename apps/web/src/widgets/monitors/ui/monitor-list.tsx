@@ -10,7 +10,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@statter/ui/components/empty';
-import { Activity } from 'lucide-react';
+import { Activity, Bell, Globe, Check } from 'lucide-react';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface MonitorListProps {
   isLoading: boolean;
@@ -50,8 +51,8 @@ const MonitorList = ({
           {monitors.length === 0 ? (
             <Empty className="md:mt-20">
               <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <Activity className="size-5" />
+                <EmptyMedia>
+                  <EmptyIllustration icon={Activity} accents={[Bell, Globe, Check]} />
                 </EmptyMedia>
                 <EmptyTitle>{hasFilters ? 'No matching monitors' : 'No monitors yet'}</EmptyTitle>
                 <EmptyDescription>

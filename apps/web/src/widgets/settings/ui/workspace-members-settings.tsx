@@ -25,6 +25,7 @@ import {
   PaginationPrevious,
 } from '@statter/ui/components/pagination';
 import { Skeleton } from '@statter/ui/components/skeleton';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface WorkspaceMembersSettingsProps {
   rows: WorkspaceMemberRow[];
@@ -80,8 +81,8 @@ const WorkspaceMembersSettings = ({
       ) : rows.length === 0 ? (
         <Empty>
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Users className="size-5" />
+            <EmptyMedia>
+              <EmptyIllustration icon={Users} />
             </EmptyMedia>
             <EmptyTitle>No members or invitations yet</EmptyTitle>
             <EmptyDescription>Invite teammates to collaborate in this workspace.</EmptyDescription>

@@ -13,6 +13,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@statter/ui/components/empty';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 const AuditLogLockedState = () => {
   const params = useParams<{ workspaceSlug: string }>();
@@ -21,8 +22,8 @@ const AuditLogLockedState = () => {
   return (
     <Empty className="md:mt-20">
       <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <ScrollText className="size-5" />
+        <EmptyMedia>
+          <EmptyIllustration icon={ScrollText} />
         </EmptyMedia>
         <EmptyTitle>Audit log is an Enterprise feature</EmptyTitle>
         <EmptyDescription>

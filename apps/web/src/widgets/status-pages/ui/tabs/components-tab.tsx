@@ -18,6 +18,7 @@ import { AddComponentDialog } from '../dialogs/add-component-dialog';
 import { AddGroupDialog } from '../dialogs/add-group-dialog';
 import { SortableGroup } from './components/sortable-group';
 import { DropColumn } from './components/drop-column';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface ComponentsTabProps {
   statusPageId: string;
@@ -72,8 +73,8 @@ const ComponentsTab = ({ statusPageId }: ComponentsTabProps) => {
       {!hasAnything ? (
         <Empty>
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <Boxes className="size-5" />
+            <EmptyMedia>
+              <EmptyIllustration icon={Boxes} />
             </EmptyMedia>
             <EmptyTitle>No components yet</EmptyTitle>
             <EmptyDescription>

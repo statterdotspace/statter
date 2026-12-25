@@ -39,6 +39,7 @@ import {
 import { formatDuration, formatUptime } from '@/entities/analytics';
 import type { SloSummaryResponse } from '@/entities/analytics';
 import { useSloTable } from '../model/use-slo-table';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface SloSummaryCardProps {
   data?: SloSummaryResponse;
@@ -107,8 +108,8 @@ export const SloSummaryCard = ({ data, isLoading }: SloSummaryCardProps) => {
                 <TableCell colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
                   <Empty>
                     <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <Activity className="size-5" />
+                      <EmptyMedia>
+                        <EmptyIllustration icon={Activity} className="w-24" />
                       </EmptyMedia>
                       <EmptyTitle>No monitors yet</EmptyTitle>
                       <EmptyDescription>
@@ -191,9 +192,7 @@ export const SloSummaryCard = ({ data, isLoading }: SloSummaryCardProps) => {
                     href="#"
                     aria-disabled={table.page === table.totalPages}
                     className={
-                      table.page === table.totalPages
-                        ? 'pointer-events-none opacity-50'
-                        : undefined
+                      table.page === table.totalPages ? 'pointer-events-none opacity-50' : undefined
                     }
                     onClick={(event: MouseEvent<HTMLAnchorElement>) =>
                       onPage(event, table.page + 1)

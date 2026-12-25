@@ -9,9 +9,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@statter/ui/components/dialog';
-import { monitorTypeLabel } from '@/entities/monitor';
+import { MonitorTypeIcon, monitorTypeLabel } from '@/entities/monitor';
 import { MonitorForm } from '../../shared/ui/monitor-form';
-import { MonitorTypeIcon } from '../../shared/ui/monitor-type-icon';
 import { useEditMonitor } from '../model/use-edit-monitor';
 
 interface EditMonitorDialogProps {

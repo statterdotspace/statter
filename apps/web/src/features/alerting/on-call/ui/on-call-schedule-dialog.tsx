@@ -47,6 +47,7 @@ import {
 } from '@statter/ui/components/select';
 import { Switch } from '@statter/ui/components/switch';
 import { SelectGroup } from '@statter/ui/components';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface OnCallScheduleDialogProps {
   open: boolean;
@@ -249,8 +250,8 @@ const OnCallScheduleDialog = ({
             {form.participants.length === 0 ? (
               <Empty>
                 <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <Users className="size-5" />
+                  <EmptyMedia>
+                    <EmptyIllustration icon={Users} className="w-24" />
                   </EmptyMedia>
                   <EmptyTitle>No participants yet</EmptyTitle>
                   <EmptyDescription>

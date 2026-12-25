@@ -1,13 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { Activity, CalendarDays, Globe, Link2, Tag as TagIcon, UserRound } from 'lucide-react';
+import { CalendarDays, Globe, Link2 } from 'lucide-react';
 import type { Monitor } from '@/entities';
-import { useDateFormatter } from '@/shared/lib/date';
-import { Badge } from '@statter/ui/components/badge';
+import { MonitorTypeIcon } from '@/entities/monitor';
 import { Checkbox } from '@statter/ui/components/checkbox';
-import { monitorStatusClass } from '@/entities/monitor';
+import { useMonitorRowView } from '../model/use-monitor-row-view';
 import { MonitorActionsMenu } from './monitor-actions-menu';
+import {
+  MonitorCreatedAt,
+  MonitorCreator,
+  MonitorStatusIndicator,
+  MonitorTagList,
+  MonitorUptime,
+} from './monitor-meta';
 import { cn } from '@/shared/lib/utils';
 
 interface MonitorListItemProps {
@@ -29,10 +35,13 @@ const MonitorListItem = ({
   onEdit,
   onDelete,
 }: MonitorListItemProps) => {
-  const formatter = useDateFormatter();
+  const view = useMonitorRowView(monitor);
   const has = (property: string) => displayProperties.includes(property);
   const showLocation = has('region') || has('type');
-  const locationLabel = [has('region') ? (monitor.regions ?? []).map((region) => region.toUpperCase()).join(', ') : null, has('type') ? monitor.type.toUpperCase() : null]
+  const locationLabel = [
+    has('region') ? view.regionsLabel : null,
+    has('type') ? view.typeLabel : null,
+  ]
     .filter(Boolean)
     .join(' · ');
 
@@ -44,10 +53,12 @@ const MonitorListItem = ({
             className={cn(
               'pointer-events-none absolute flex size-11 items-center justify-center rounded-full border border-border text-muted-foreground transition-opacity',
               isSelected ? 'opacity-0' : 'opacity-100 group-hover:opacity-0',
+              view.isAlarming && 'border-destructive/30 text-destructive',
               !has('icon') && 'border-dashed text-transparent'
             )}
+            title={view.typeLabel}
           >
-            <Activity className="size-5" />
+            <MonitorTypeIcon type={monitor.type} className="size-5" />
           </div>
           <Checkbox
             aria-label={`Select ${monitor.name}`}
@@ -66,34 +77,14 @@ const MonitorListItem = ({
           href={`/${workspaceSlug}/monitors/${monitor.id}`}
           className="min-w-0 flex-1 space-y-1.5 px-1 py-0.5"
         >
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="truncate text-md font-semibold leading-none text-foreground transition-colors hover:text-primary">
+          <div className="flex min-w-0 items-center gap-3">
+            <p className="min-w-0 truncate text-md font-semibold leading-none text-foreground transition-colors hover:text-primary">
               {monitor.name}
             </p>
-            {has('status') ? (
-              <span
-                className={`rounded-full border px-2 py-0.5 text-xs font-medium ${monitorStatusClass[monitor.status]}`}
-              >
-                {monitor.status}
-              </span>
-            ) : null}
-            {has('analytics') && monitor.uptime30dPct !== null ? (
-              <span className="text-xs tabular-nums text-muted-foreground">
-                {monitor.uptime30dPct}% uptime
-              </span>
-            ) : null}
+            {has('status') ? <MonitorStatusIndicator view={view} /> : null}
+            {has('analytics') ? <MonitorUptime view={view} /> : null}
             {has('tags') && monitor.tags.length > 0 ? (
-              <span className="flex flex-wrap items-center gap-1">
-                {monitor.tags.slice(0, 3).map((tag) => (
-                  <Badge key={tag} variant="secondary" className="gap-1 font-normal">
-                    <TagIcon className="size-2.5" />
-                    {tag}
-                  </Badge>
-                ))}
-                {monitor.tags.length > 3 ? (
-                  <span className="text-xs text-muted-foreground">+{monitor.tags.length - 3}</span>
-                ) : null}
-              </span>
+              <MonitorTagList view={view} className="ml-auto shrink" />
             ) : null}
           </div>
 
@@ -102,7 +93,7 @@ const MonitorListItem = ({
               {has('url') ? (
                 <span className="inline-flex items-center gap-1.5">
                   <Link2 className="size-3.5" />
-                  <span className="max-w-[420px] truncate">{monitor.url}</span>
+                  <span className="max-w-[420px] truncate">{view.target || '—'}</span>
                 </span>
               ) : null}
               {showLocation ? (
@@ -112,17 +103,12 @@ const MonitorListItem = ({
                 </span>
               ) : null}
               {has('createdAt') ? (
-                <span className="inline-flex items-center gap-1.5 tabular-nums">
-                  <CalendarDays className="size-3.5" />
-                  {formatter.mediumDate(monitor.createdAt)}
-                </span>
-              ) : null}
-              {has('user') && monitor.createdById ? (
                 <span className="inline-flex items-center gap-1.5">
-                  <UserRound className="size-3.5" />
-                  Creator
+                  <CalendarDays className="size-3.5" />
+                  <MonitorCreatedAt view={view} />
                 </span>
               ) : null}
+              {has('user') && view.creator ? <MonitorCreator view={view} /> : null}
             </div>
           ) : null}
         </Link>

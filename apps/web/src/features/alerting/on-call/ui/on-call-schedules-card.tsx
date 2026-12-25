@@ -32,6 +32,7 @@ import { cn } from '@/shared/lib/utils';
 import { ALERTING_ROW_FOCUS_CLASS, alertingRowId } from '../../flow/model/row-id';
 import { useOnCallSchedules } from '../model/use-on-call-schedules';
 import { OnCallScheduleDialog } from './on-call-schedule-dialog';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 const CurrentOnCallBadge = ({
   scheduleId,
@@ -120,8 +121,8 @@ const OnCallSchedulesCard = ({ hideTitle = false }: OnCallSchedulesCardProps = {
         ) : schedules.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <CalendarClock className="size-5" />
+              <EmptyMedia>
+                <EmptyIllustration icon={CalendarClock} />
               </EmptyMedia>
               <EmptyTitle>No rotations yet</EmptyTitle>
               <EmptyDescription>

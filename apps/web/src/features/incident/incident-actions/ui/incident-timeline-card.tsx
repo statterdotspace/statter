@@ -45,6 +45,7 @@ import { Tabs, TabsList, TabsTrigger } from '@statter/ui/components/tabs';
 import { Textarea } from '@statter/ui/components/textarea';
 import { useIncidentActions } from '../model/use-incident-actions';
 import { useIncidentTimeline } from '../model/use-incident-timeline';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface IncidentTimelineCardProps {
   incident: Incident;
@@ -214,8 +215,8 @@ const IncidentTimelineCard = ({ incident }: IncidentTimelineCardProps) => {
         ) : events.length === 0 ? (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <History className="size-5" />
+              <EmptyMedia>
+                <EmptyIllustration icon={History} />
               </EmptyMedia>
               <EmptyTitle>{filter !== 'all' ? 'No matching events' : 'No events yet'}</EmptyTitle>
               <EmptyDescription>

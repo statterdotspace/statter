@@ -1,6 +1,6 @@
 'use client';
 
-import { KeyRound } from 'lucide-react';
+import { KeyRound, ShieldCheck, Link2, Lock } from 'lucide-react';
 import {
   Empty,
   EmptyDescription,
@@ -11,6 +11,7 @@ import {
 import { Skeleton } from '@statter/ui/components/skeleton';
 import type { ApiKey } from '@/entities/api-key';
 import { ApiKeyItem } from './api-key-item';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface ApiKeyListProps {
   apiKeys: ApiKey[];
@@ -41,8 +42,8 @@ const ApiKeyList = ({ apiKeys, isLoading, onEdit, onRevoke, onDelete }: ApiKeyLi
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <KeyRound className="size-5" />
+          <EmptyMedia>
+            <EmptyIllustration icon={KeyRound} accents={[ShieldCheck, Link2, Lock]} />
           </EmptyMedia>
           <EmptyTitle>No API keys yet</EmptyTitle>
           <EmptyDescription>

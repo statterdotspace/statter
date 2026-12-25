@@ -20,6 +20,7 @@ import { CreateIncidentDialog } from './incidents/create-incident-dialog';
 import { IncidentUpdateDialog } from './incidents/incident-update-dialog';
 import { useIncidentFilters } from '../../model/use-incident-filters';
 import { IncidentFilters } from './incidents/incident-filters';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface IncidentsTabProps {
   statusPageId: string;
@@ -73,8 +74,8 @@ const IncidentsTab = ({ statusPageId }: IncidentsTabProps) => {
       ) : incidents.incidents.length === 0 && !hasFilters && page === 1 ? (
         <Empty>
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <MegaphoneOff className="size-5" />
+            <EmptyMedia>
+              <EmptyIllustration icon={MegaphoneOff} />
             </EmptyMedia>
             <EmptyTitle>No incidents yet</EmptyTitle>
             <EmptyDescription>

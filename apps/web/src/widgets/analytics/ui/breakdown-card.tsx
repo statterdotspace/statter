@@ -15,6 +15,7 @@ import { formatCount, type BreakdownItem } from '@/entities/analytics';
 import { Card } from '@statter/ui/components/card';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@statter/ui/components/tabs';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 export interface BreakdownTab {
   value: string;
@@ -61,8 +62,8 @@ const BreakdownList = ({ tab }: { tab: BreakdownTab }) => {
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <ChartNoAxesCombined className="size-5" />
+          <EmptyMedia>
+            <EmptyIllustration icon={ChartNoAxesCombined} className="w-24" />
           </EmptyMedia>
           <EmptyTitle>No data for this period</EmptyTitle>
           <EmptyDescription>

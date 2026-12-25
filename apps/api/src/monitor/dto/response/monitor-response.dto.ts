@@ -10,6 +10,24 @@ import { Exclude, Expose, Transform, Type } from 'class-transformer';
 import { CheckResponseDto } from '../../../check/dto/response/check-response.dto';
 
 @Exclude()
+class MonitorCreatorDto {
+  @Expose()
+  id!: string;
+
+  @Expose()
+  email!: string;
+
+  @Expose()
+  firstName?: string;
+
+  @Expose()
+  lastName?: string | null;
+
+  @Expose()
+  avatarUrl?: string | null;
+}
+
+@Exclude()
 export class MonitorResponseDto {
   @Expose()
   id!: string;
@@ -19,6 +37,11 @@ export class MonitorResponseDto {
 
   @Expose()
   createdById?: string;
+
+  /** Filled on the list endpoint only; null once the creator's account is gone. */
+  @Expose()
+  @Type(() => MonitorCreatorDto)
+  createdBy?: MonitorCreatorDto | null;
 
   @Expose()
   name!: string;

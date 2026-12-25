@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { UpgradeLink, useDeploymentMode } from '@/entities/instance';
-import { KeyRound, Plus } from 'lucide-react';
+import { KeyRound, Plus, ShieldCheck, Link2, Lock } from 'lucide-react';
 import { Button, buttonVariants } from '@statter/ui/components/button';
 import {
   Empty,
@@ -34,6 +34,7 @@ import {
   PageTitle,
 } from '@/shared/ui/page-wrapper';
 import { ApiKeyList, ApiKeyTokenDialog } from '@/widgets/api-keys';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 const ApiKeysPageClient = () => {
   const params = useParams<{ workspaceSlug: string }>();
@@ -93,8 +94,8 @@ const ApiKeysPageClient = () => {
         ) : (
           <Empty>
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <KeyRound className="size-5" />
+              <EmptyMedia>
+                <EmptyIllustration icon={KeyRound} accents={[ShieldCheck, Link2, Lock]} />
               </EmptyMedia>
               <EmptyTitle>
                 {isCloud
