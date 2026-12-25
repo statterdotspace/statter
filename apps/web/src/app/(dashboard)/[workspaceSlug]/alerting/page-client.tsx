@@ -1,8 +1,6 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { AlertingBoard } from '@/features/alerting';
-import { escalationPolicyApi, notificationsApi, onCallScheduleApi } from '@/shared/api';
+import { AlertingPage } from '@/widgets/alerting';
 import { DOCS } from '@/shared/config';
 import {
   DocLink,
@@ -12,43 +10,21 @@ import {
   PageTitle,
 } from '@/shared/ui/page-wrapper';
 
-const AlertingPageClient = () => {
-  const notificationsQuery = useQuery({
-    queryKey: ['notifications'],
-    queryFn: () => notificationsApi.list(),
-  });
+const AlertingPageClient = () => (
+  <PageContainer className="overflow-hidden">
+    <PageHeader>
+      <PageTitle>Alerting</PageTitle>
+    </PageHeader>
 
-  const policiesQuery = useQuery({
-    queryKey: ['escalation-policies'],
-    queryFn: () => escalationPolicyApi.list(),
-  });
+    <div className="shrink-0 border-b border-border px-6 py-2.5">
+      <PageDescription className="mx-auto max-w-5xl">
+        Decide who hears about an incident, who gets called if nobody answers, and{' '}
+        <DocLink href={DOCS.ALERTING}>whose turn it is</DocLink> to carry the pager.
+      </PageDescription>
+    </div>
 
-  const schedulesQuery = useQuery({
-    queryKey: ['on-call-schedules'],
-    queryFn: () => onCallScheduleApi.list(),
-  });
-
-  const notifications = notificationsQuery.data ?? [];
-  const policies = policiesQuery.data ?? [];
-  const schedules = schedulesQuery.data ?? [];
-
-  return (
-    <PageContainer className="overflow-hidden">
-      <PageHeader>
-        <PageTitle>Alerting</PageTitle>
-      </PageHeader>
-
-      <div className="shrink-0 border-b border-border px-6 py-2.5">
-        <PageDescription className="mx-auto max-w-5xl">
-          Decide who hears about an incident,{' '}
-          <DocLink href={DOCS.ALERTING}>how far it climbs</DocLink> if nobody answers, and who is
-          carrying the pager when it does.
-        </PageDescription>
-      </div>
-
-      <AlertingBoard notifications={notifications} policies={policies} schedules={schedules} />
-    </PageContainer>
-  );
-};
+    <AlertingPage />
+  </PageContainer>
+);
 
 export { AlertingPageClient };

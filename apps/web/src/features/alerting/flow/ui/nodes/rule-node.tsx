@@ -22,13 +22,13 @@ const RuleNodeComponent = ({ data }: NodeProps<Node<RuleNodeData>>) => {
         id="prev"
         type="target"
         position={Position.Top}
-        className="!size-2 !border-none !bg-neutral-300"
+        className="!size-2 !border-none !bg-muted-foreground/40"
       />
       <Handle
         id="in"
         type="target"
         position={Position.Left}
-        className="!size-2 !border-none !bg-neutral-400"
+        className="!size-2 !border-none !bg-muted-foreground/60"
       />
 
       <div className="flex items-start gap-2.5">
@@ -37,16 +37,16 @@ const RuleNodeComponent = ({ data }: NodeProps<Node<RuleNodeData>>) => {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="font-mono text-[11px] text-neutral-400">#{data.order}</span>
+            <span className="font-mono text-[11px] text-muted-foreground">#{data.position}</span>
             {!data.enabled ? (
               <span className="rounded-full border border-border px-1.5 py-px text-[10px] text-muted-foreground">
-                off
+                paused
               </span>
             ) : null}
             {data.continueEvaluating ? (
               <span className="inline-flex items-center gap-0.5 rounded-full border border-sky-300 bg-sky-100 px-1.5 py-px text-[10px] text-sky-700 dark:border-sky-700 dark:bg-sky-950/50 dark:text-sky-300">
                 <ArrowDown className="size-2.5" />
-                keeps going
+                keeps checking
               </span>
             ) : null}
           </div>
@@ -72,7 +72,7 @@ const RuleNodeComponent = ({ data }: NodeProps<Node<RuleNodeData>>) => {
       </div>
 
       {data.destinationCount === 0 ? (
-        <p className="mt-2 text-[11px] text-neutral-400">notifies nothing</p>
+        <p className="mt-2 text-[11px] text-muted-foreground">stays silent</p>
       ) : null}
 
       <Handle
@@ -86,7 +86,7 @@ const RuleNodeComponent = ({ data }: NodeProps<Node<RuleNodeData>>) => {
           id="next"
           type="source"
           position={Position.Bottom}
-          className="!size-2 !border-none !bg-neutral-300"
+          className="!size-2 !border-none !bg-muted-foreground/40"
         />
       ) : null}
     </div>

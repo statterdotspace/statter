@@ -1,83 +1,171 @@
 'use client';
 
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-} from '@statter/ui/components/empty';
-
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { CalendarClock, EllipsisVertical, Pencil, Plus, Trash, UserRound } from 'lucide-react';
-import { onCallRotationVariantLabel, type OnCallSchedule } from '@/entities/on-call-schedule';
-import { onCallScheduleApi, workspaceApi } from '@/shared/api';
-import { Badge } from '@statter/ui/components/badge';
-import { Button } from '@statter/ui/components/button';
 import {
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
+  CalendarClock,
+  Clock,
+  EllipsisVertical,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Trash,
+  UserRound,
+  Users,
+} from 'lucide-react';
+import { onCallRotationVariantLabel, type OnCallSchedule } from '@/entities/on-call-schedule';
+import type { EscalationPolicy } from '@/entities/escalation-policy';
+import { cn } from '@/shared/lib/utils';
+import { StatusDot, UserBadge, type UserBadgeValue } from '@/shared/ui/list-meta';
+import { Button } from '@statter/ui/components/button';
+import { Skeleton } from '@statter/ui/components/skeleton';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@statter/ui/components/dropdown-menu';
-import { cn } from '@/shared/lib/utils';
 import { ALERTING_ROW_FOCUS_CLASS, alertingRowId } from '../../flow/model/row-id';
+import { pluralize } from '../../shared/lib/describe';
+import {
+  AlertingEmptyState,
+  AlertingListSkeleton,
+  AlertingSectionHeader,
+} from '../../shared/ui/alerting-section';
+import { ConfirmDeleteDialog } from '../../shared/ui/confirm-delete-dialog';
+import { useAssignableMembers } from '../model/use-assignable-members';
+import { useOnCallRow } from '../model/use-on-call-row';
 import { useOnCallSchedules } from '../model/use-on-call-schedules';
 import { OnCallScheduleDialog } from './on-call-schedule-dialog';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
-const CurrentOnCallBadge = ({
-  scheduleId,
-  emailFor,
-}: {
-  scheduleId: string;
-  emailFor: (userId: string) => string;
-}) => {
-  const currentQuery = useQuery({
-    queryKey: ['on-call-current', scheduleId],
-    queryFn: () => onCallScheduleApi.current(scheduleId),
-    staleTime: 60_000,
-  });
+const policiesPaging = (policies: EscalationPolicy[], scheduleId: string) =>
+  policies.filter((policy) =>
+    policy.tiers.some((tier) =>
+      tier.targets.some(
+        (target) => target.variant === 'on_call' && target.scheduleId === scheduleId
+      )
+    )
+  );
 
-  const participant = currentQuery.data?.participant;
-  if (!participant) return null;
+interface RotationRowProps {
+  schedule: OnCallSchedule;
+  pagedBy: EscalationPolicy[];
+  badgeFor: (userId: string) => UserBadgeValue | null;
+  onEdit: () => void;
+  onToggle: () => void;
+  onDelete: () => void;
+}
+
+const RotationRow = ({
+  schedule,
+  pagedBy,
+  badgeFor,
+  onEdit,
+  onToggle,
+  onDelete,
+}: RotationRowProps) => {
+  const row = useOnCallRow(schedule, badgeFor);
+  const summary = [
+    onCallRotationVariantLabel[schedule.variant],
+    pluralize(schedule.participants.length, 'person', 'people'),
+    row.nextHandoff ? `next handoff ${row.nextHandoff}` : null,
+    schedule.timezone,
+    pagedBy.length
+      ? `paged by ${pagedBy.map((policy) => policy.name).join(', ')}`
+      : 'not used by any policy',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
-    <Badge
-      variant="outline"
-      className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300"
+    <li
+      id={alertingRowId('rotation', schedule.id)}
+      className={cn(
+        'group flex min-h-[4.5rem] items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/40',
+        !schedule.enabled && 'bg-muted/20',
+        ALERTING_ROW_FOCUS_CLASS
+      )}
     >
-      <UserRound className="mr-1 size-3" />
-      {emailFor(participant.userId)}
-    </Badge>
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40 text-muted-foreground">
+        <CalendarClock className="size-4" aria-hidden />
+      </span>
+
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={onEdit}
+            className={cn(
+              'truncate text-left text-sm font-medium text-foreground outline-none hover:underline focus-visible:underline',
+              !schedule.enabled && 'text-muted-foreground'
+            )}
+          >
+            {schedule.name}
+          </button>
+          <StatusDot meta={row.status} />
+        </div>
+        <p className="truncate text-xs text-muted-foreground" title={summary}>
+          {summary}
+        </p>
+      </div>
+
+      <div className="hidden shrink-0 items-center gap-2 text-xs text-muted-foreground md:flex">
+        {row.isLoadingOnCall ? (
+          <Skeleton className="h-5 w-28" />
+        ) : row.onCall ? (
+          <>
+            <span>On call</span>
+            <UserBadge user={row.onCall} />
+          </>
+        ) : null}
+      </div>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              className="shrink-0 text-muted-foreground"
+              aria-label={`Actions for ${schedule.name}`}
+            />
+          }
+        >
+          <EllipsisVertical />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-44">
+          <DropdownMenuItem onClick={onEdit}>
+            <Pencil />
+            Edit
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={onToggle}>
+            {schedule.enabled ? <Pause /> : <Play />}
+            {schedule.enabled ? 'Pause' : 'Resume'}
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive" onClick={onDelete}>
+            <Trash />
+            Delete
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </li>
   );
 };
 
 interface OnCallSchedulesCardProps {
-  hideTitle?: boolean;
+  policies: EscalationPolicy[];
 }
 
-const OnCallSchedulesCard = ({ hideTitle = false }: OnCallSchedulesCardProps = {}) => {
-  const { schedules, isLoading, create, update, remove, isSaving } = useOnCallSchedules();
-
-  const membersQuery = useQuery({
-    queryKey: ['workspace-members', 'assignable'],
-    queryFn: () => workspaceApi.listMembers({ perPage: 100 }),
-  });
+const OnCallSchedulesCard = ({ policies }: OnCallSchedulesCardProps) => {
+  const { schedules, isLoading, create, update, remove, isSaving, isDeleting } =
+    useOnCallSchedules();
+  const { badgeFor } = useAssignableMembers();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<OnCallSchedule | null>(null);
-
-  const emailFor = (userId: string) =>
-    membersQuery.data?.data.find((member) => member.userId === userId)?.email ?? userId;
+  const [deleting, setDeleting] = useState<OnCallSchedule | null>(null);
 
   const openCreate = () => {
     setEditing(null);
@@ -89,133 +177,81 @@ const OnCallSchedulesCard = ({ hideTitle = false }: OnCallSchedulesCardProps = {
     setDialogOpen(true);
   };
 
+  const deletingPagedBy = deleting ? policiesPaging(policies, deleting.id) : [];
+
   return (
-    <section className="space-y-4">
-      <CardHeader className="px-0">
-        <div className="space-y-1">
-          {!hideTitle ? (
-            <CardTitle className="text-base font-semibold text-neutral-900">
-              On-call rotations
-            </CardTitle>
-          ) : null}
-          <CardDescription>
-            Who carries the pager, and when it changes hands. Personal quiet hours are respected
-            unless the incident is a SEV-1.
-          </CardDescription>
-        </div>
-        <CardAction>
+    <section className="flex flex-col gap-4">
+      <AlertingSectionHeader
+        title="On-call rotations"
+        description="Who holds the pager right now. People take turns, and escalation steps set to “Whoever is on call” reach the person whose turn it is."
+        action={
           <Button onClick={openCreate}>
-            <Plus className="mr-1.5 size-4" />
+            <Plus />
             New rotation
           </Button>
-        </CardAction>
-      </CardHeader>
+        }
+      />
 
-      <CardContent className="space-y-3 px-0">
-        {isLoading ? (
-          <div className="space-y-2">
-            {[0, 1].map((index) => (
-              <div key={index} className="h-20 animate-pulse rounded-2xl bg-neutral-100" />
-            ))}
-          </div>
-        ) : schedules.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia>
-                <EmptyIllustration icon={CalendarClock} />
-              </EmptyMedia>
-              <EmptyTitle>No rotations yet</EmptyTitle>
-              <EmptyDescription>
-                Add a rotation to put a person on call. Until then, escalation tiers can only reach
-                fixed channels.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          schedules.map((schedule) => (
-            <article
+      {isLoading ? (
+        <AlertingListSkeleton rows={2} />
+      ) : schedules.length === 0 ? (
+        <AlertingEmptyState
+          icon={CalendarClock}
+          accents={[Clock, UserRound, Users]}
+          title="No on-call rotations yet"
+          description="Without a rotation, escalation can only reach fixed channels or the whole team. Add your team, pick weekly or daily turns, and the right person gets paged."
+          action={
+            <Button onClick={openCreate}>
+              <Plus />
+              Create your first rotation
+            </Button>
+          }
+        />
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {schedules.map((schedule) => (
+            <RotationRow
               key={schedule.id}
-              id={alertingRowId('rotation', schedule.id)}
-              className={cn(
-                'group flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3 transition-all hover:border-border hover:bg-muted/50',
-                ALERTING_ROW_FOCUS_CLASS
-              )}
-            >
-              <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
-                <CalendarClock className="size-5" />
-              </div>
-
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="break-words text-base leading-tight font-semibold text-foreground">
-                    {schedule.name}
-                  </span>
-                  <Badge variant="outline" className="border-border text-muted-foreground">
-                    {onCallRotationVariantLabel[schedule.variant]}
-                  </Badge>
-                  {schedule.enabled ? (
-                    <CurrentOnCallBadge scheduleId={schedule.id} emailFor={emailFor} />
-                  ) : (
-                    <Badge variant="outline" className="border-border text-muted-foreground">
-                      Disabled
-                    </Badge>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
-                  <span>
-                    {schedule.participants.length}{' '}
-                    {schedule.participants.length === 1 ? 'person' : 'people'} ·{' '}
-                    {schedule.variant === 'follow_the_sun'
-                      ? 'shifts split across the day'
-                      : `handover at ${schedule.handoffTime}`}{' '}
-                    · {schedule.timezone}
-                  </span>
-                </div>
-
-                {schedule.participants.length > 0 ? (
-                  <p className="truncate text-xs text-muted-foreground">
-                    {schedule.participants
-                      .map((participant) => emailFor(participant.userId))
-                      .join(' → ')}
-                  </p>
-                ) : null}
-              </div>
-
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={
-                    <Button
-                      size="icon-sm"
-                      variant="ghost"
-                      className="rounded-xl border border-transparent text-muted-foreground hover:border-border"
-                    />
-                  }
-                >
-                  <EllipsisVertical className="size-4" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-44">
-                  <DropdownMenuItem onClick={() => openEdit(schedule)}>
-                    <Pencil className="size-3.5" />
-                    Edit rotation
-                  </DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive" onClick={() => remove(schedule.id)}>
-                    <Trash className="size-3.5" />
-                    Delete rotation
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </article>
-          ))
-        )}
-      </CardContent>
+              schedule={schedule}
+              pagedBy={policiesPaging(policies, schedule.id)}
+              badgeFor={badgeFor}
+              onEdit={() => openEdit(schedule)}
+              onToggle={() =>
+                void update(schedule.id, { enabled: !schedule.enabled }).catch(() => undefined)
+              }
+              onDelete={() => setDeleting(schedule)}
+            />
+          ))}
+        </ul>
+      )}
 
       <OnCallScheduleDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         schedule={editing}
+        policies={policies}
         isSaving={isSaving}
         onSubmit={(payload) => (editing ? update(editing.id, payload) : create(payload))}
+      />
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleting)}
+        onOpenChange={(next) => !next && setDeleting(null)}
+        title={`Delete “${deleting?.name ?? ''}”?`}
+        description={
+          deletingPagedBy.length
+            ? `${deletingPagedBy.map((policy) => policy.name).join(', ')} still ${deletingPagedBy.length === 1 ? 'pages' : 'page'} this rotation — those steps will reach nobody until you pick another rotation.`
+            : 'No escalation policy pages this rotation, so deleting it changes nothing else.'
+        }
+        confirmLabel="Delete rotation"
+        isPending={isDeleting}
+        onConfirm={() => {
+          if (!deleting) return;
+          remove(deleting.id).then(
+            () => setDeleting(null),
+            () => undefined
+          );
+        }}
       />
     </section>
   );

@@ -1,34 +1,29 @@
 'use client';
 
+import Link from 'next/link';
 import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-} from '@statter/ui/components/empty';
-
-import { Bell } from 'lucide-react';
-
-import { useEffect, useState } from 'react';
+  ArrowDownToLine,
+  BellRing,
+  Filter,
+  Layers,
+  ListOrdered,
+  Plug,
+  TriangleAlert,
+} from 'lucide-react';
 import {
   incidentSeverityLabel,
   incidentSeverityOptions,
   incidentTriggerLabel,
   incidentTriggerOptions,
-  type IncidentSeverity,
-  type IncidentTrigger,
 } from '@/entities/incident';
 import { monitorEnvironmentLabel, monitorEnvironmentOptions } from '@/entities/monitor';
-import type { MonitorEnvironment } from '@/entities/monitor';
-import {
-  notificationChannelLabel,
-  notificationTargetSummary,
-  type NotificationConfig,
-} from '@/entities/notification';
+import { notificationTargetSummary, type NotificationConfig } from '@/entities/notification';
 import type { EscalationPolicy } from '@/entities/escalation-policy';
+import type { OnCallSchedule } from '@/entities/on-call-schedule';
 import type { IssueTrackerTargetOption } from '@/shared/lib/enterprise-slots';
 import type { CreateNotificationRulePayload, NotificationRule } from '@/entities/notification-rule';
+import { cn } from '@/shared/lib/utils';
+import { StatusDot } from '@/shared/ui/list-meta';
 import { Button } from '@statter/ui/components/button';
 import { Checkbox } from '@statter/ui/components/checkbox';
 import {
@@ -41,364 +36,424 @@ import {
 } from '@statter/ui/components/dialog';
 import { Input } from '@statter/ui/components/input';
 import { FieldLabel } from '@statter/ui/components/field-label';
-import { TagPicker } from '@/features/tag';
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@statter/ui/components/select';
 import { Switch } from '@statter/ui/components/switch';
 import { MultiSelect } from '@statter/ui/components/multi-select';
-import { SelectGroup } from '@statter/ui/components';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
-
-/** The select cannot hold an empty value, so "no ladder" needs a sentinel. */
-const NO_POLICY = '__none__';
+import { TagPicker } from '@/features/tag';
+import { channelIcon } from '../../shared/lib/channel-icon';
+import { notificationName } from '../../shared/lib/describe';
+import { alertingStatusMeta } from '../../shared/lib/status';
+import { useChannelsHref } from '../../shared/model/use-channels-href';
+import {
+  AlertingPreviewCard,
+  PreviewBadge,
+  PreviewRow,
+} from '../../shared/ui/alerting-preview-card';
+import { AlertingScene } from '../../shared/ui/alerting-scene';
+import { ChoiceChip, FieldError, FormSection } from '../../shared/ui/form-section';
+import {
+  NO_POLICY,
+  toggleValue,
+  useNotificationRuleForm,
+} from '../model/use-notification-rule-form';
 
 interface NotificationRuleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Absent when creating. */
   rule?: NotificationRule | null;
+  rules: NotificationRule[];
   notifications: NotificationConfig[];
   integrationTargets: IssueTrackerTargetOption[];
   policies: EscalationPolicy[];
+  schedules: OnCallSchedule[];
   onSubmit: (payload: CreateNotificationRulePayload) => Promise<unknown>;
   isSaving: boolean;
 }
 
-interface FormState {
-  name: string;
-  enabled: boolean;
-  order: number;
-  severities: IncidentSeverity[];
-  environments: MonitorEnvironment[];
-  triggers: IncidentTrigger[];
-  tags: string[];
-  notificationIds: string[];
-  integrationTargetIds: string[];
-  escalationPolicyId: string;
-  continueEvaluating: boolean;
-}
-
-const emptyForm = (): FormState => ({
-  name: '',
-  enabled: true,
-  order: 0,
-  severities: [],
-  environments: [],
-  triggers: [],
-  tags: [],
-  notificationIds: [],
-  integrationTargetIds: [],
-  escalationPolicyId: NO_POLICY,
-  continueEvaluating: false,
-});
-
-const toForm = (rule: NotificationRule): FormState => ({
-  name: rule.name,
-  enabled: rule.enabled,
-  order: rule.order,
-  severities: rule.conditions.severities ?? [],
-  environments: rule.conditions.environments ?? [],
-  triggers: rule.conditions.triggers ?? [],
-  tags: rule.conditions.tags ?? [],
-  notificationIds: rule.notificationIds,
-  integrationTargetIds: rule.integrationTargetIds ?? [],
-  escalationPolicyId: rule.escalationPolicyId ?? NO_POLICY,
-  continueEvaluating: rule.continueEvaluating,
-});
-
-/** Adds or removes one value from a multi-select list. */
-const toggle = <T,>(list: T[], value: T): T[] =>
-  list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value];
-
 const NotificationRuleDialog = ({
   open,
   onOpenChange,
-  rule,
+  rule = null,
+  rules,
   notifications,
   integrationTargets,
   policies,
+  schedules,
   onSubmit,
   isSaving,
 }: NotificationRuleDialogProps) => {
-  const [form, setForm] = useState<FormState>(emptyForm);
-
-  useEffect(() => {
-    if (!open) return;
-    setForm(rule ? toForm(rule) : emptyForm());
-  }, [open, rule]);
-
-  const patch = (values: Partial<FormState>) => setForm((current) => ({ ...current, ...values }));
-
-  const isIssueOnly = form.notificationIds.length === 0 && form.integrationTargetIds.length > 0;
-
-  const handleSubmit = async () => {
-    await onSubmit({
-      name: form.name.trim(),
-      enabled: form.enabled,
-      order: form.order,
-      conditions: {
-        // An empty list means "don't care", so it is dropped rather than sent.
-        severities: form.severities.length ? form.severities : undefined,
-        environments: form.environments.length ? form.environments : undefined,
-        triggers: form.triggers.length ? form.triggers : undefined,
-        tags: form.tags.length ? form.tags : undefined,
-      },
-      notificationIds: form.notificationIds,
-      integrationTargetIds: form.integrationTargetIds,
-      escalationPolicyId:
-        form.escalationPolicyId === NO_POLICY || isIssueOnly ? null : form.escalationPolicyId,
-      continueEvaluating: form.continueEvaluating,
+  const { form, patch, errors, isIssueOnly, defaultPolicy, handleSubmit, preview } =
+    useNotificationRuleForm({
+      open,
+      rule,
+      rules,
+      notifications,
+      policies,
+      schedules,
+      onSubmit,
+      onOpenChange,
     });
-    onOpenChange(false);
-  };
+  const channelsHref = useChannelsHref();
 
-  const canSubmit =
-    form.name.trim().length > 0 &&
-    (form.notificationIds.length > 0 || form.integrationTargetIds.length > 0);
+  const noPolicyLabel = defaultPolicy
+    ? `Use the default policy (${defaultPolicy.name})`
+    : 'Don’t escalate — notify once';
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>{rule ? 'Edit routing rule' : 'New routing rule'}</DialogTitle>
+          <DialogTitle>{rule ? 'Edit notification rule' : 'New notification rule'}</DialogTitle>
           <DialogDescription>
-            Rules are evaluated top to bottom and the first match wins, so a broad catch-all belongs
-            at the bottom. Leave a condition empty to ignore it.
+            A rule picks out some incidents and says who hears about them. Rules are checked top to
+            bottom; the first one that matches decides.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 px-6 py-5">
-          <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
-            <div className="space-y-1.5">
-              <FieldLabel
-                htmlFor="rule-name"
-                hint="A name for this routing rule, shown in the rules list."
-              >
-                Name
-              </FieldLabel>
+        <form
+          id="notification-rule-form"
+          onSubmit={handleSubmit}
+          noValidate
+          className="grid gap-x-6 gap-y-5 px-6 py-5 md:grid-cols-[minmax(0,1fr)_20rem]"
+        >
+          <div className="flex min-w-0 flex-col gap-6">
+            <div className="flex flex-col gap-1.5">
+              <FieldLabel htmlFor="rule-name">Name</FieldLabel>
               <Input
                 id="rule-name"
                 value={form.name}
                 onChange={(event) => patch({ name: event.target.value })}
-                placeholder="Payments outage → on-call"
+                placeholder="Production outages → on-call"
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'rule-name-error' : undefined}
+                autoFocus
               />
+              <FieldError id="rule-name-error">{errors.name}</FieldError>
             </div>
-            <div className="space-y-1.5">
-              <FieldLabel
-                htmlFor="rule-order"
-                hint="Evaluation order. Rules run from lowest to highest and the first match wins."
-              >
-                Order
-              </FieldLabel>
-              <Input
-                id="rule-order"
-                type="number"
-                min={0}
-                value={form.order}
-                onChange={(event) => patch({ order: Number(event.target.value) })}
-              />
-            </div>
-          </div>
 
-          <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-neutral-500 uppercase tracking-wide">
-              Severity
-            </legend>
-            <div className="flex flex-wrap gap-3">
-              {incidentSeverityOptions.map((severity) => (
-                <label key={severity} className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={form.severities.includes(severity)}
-                    onCheckedChange={() => patch({ severities: toggle(form.severities, severity) })}
-                  />
-                  {incidentSeverityLabel[severity]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-neutral-500 uppercase tracking-wide">
-              Environment
-            </legend>
-            <div className="flex flex-wrap gap-3">
-              {monitorEnvironmentOptions.map((environment) => (
-                <label key={environment} className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={form.environments.includes(environment)}
-                    onCheckedChange={() =>
-                      patch({ environments: toggle(form.environments, environment) })
-                    }
-                  />
-                  {monitorEnvironmentLabel[environment]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-neutral-500 uppercase tracking-wide">
-              Trigger
-            </legend>
-            <div className="flex flex-wrap gap-3">
-              {incidentTriggerOptions.map((trigger) => (
-                <label key={trigger} className="flex items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={form.triggers.includes(trigger)}
-                    onCheckedChange={() => patch({ triggers: toggle(form.triggers, trigger) })}
-                  />
-                  {incidentTriggerLabel[trigger]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-
-          <div className="space-y-1.5">
-            <FieldLabel
-              htmlFor="rule-tags"
-              hint="The rule matches when the monitor carries at least one of these tags."
+            <FormSection
+              step={1}
+              title="When"
+              description="Which incidents this rule catches. Leave a group empty to ignore it — leave them all empty to catch every incident."
             >
-              Monitor tags
-            </FieldLabel>
-            <TagPicker
-              id="rule-tags"
-              value={form.tags}
-              onChange={(next) => patch({ tags: next })}
-            />
-            <p className="text-xs text-neutral-500">
-              Matches when the monitor carries at least one of them.
-            </p>
-          </div>
-
-          <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-neutral-500 uppercase tracking-wide">
-              Deliver to
-            </legend>
-            {notifications.length === 0 ? (
-              <Empty>
-                <EmptyHeader>
-                  <EmptyMedia>
-                    <EmptyIllustration icon={Bell} className="w-24" />
-                  </EmptyMedia>
-                  <EmptyTitle>No destinations yet</EmptyTitle>
-                  <EmptyDescription>
-                    Connect a notification channel first, then select it as a destination.
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <div className="grid gap-2 sm:grid-cols-2">
-                {notifications.map((notification) => (
-                  <label
-                    key={notification.id}
-                    className="flex items-start gap-2 rounded-lg border border-neutral-200 p-2.5 text-sm"
-                  >
-                    <Checkbox
-                      className="mt-0.5"
-                      checked={form.notificationIds.includes(notification.id)}
-                      onCheckedChange={() =>
-                        patch({ notificationIds: toggle(form.notificationIds, notification.id) })
-                      }
-                    />
-                    <span className="min-w-0">
-                      <span className="block font-medium">
-                        {notification.name ?? notificationChannelLabel(notification.channel)}
-                      </span>
-                      <span className="block truncate text-xs text-neutral-500">
-                        {notificationTargetSummary(notification.channel, notification.config)}
-                      </span>
-                    </span>
-                  </label>
-                ))}
+              <div className="flex flex-col gap-1.5">
+                <FieldLabel hint="SEV-1 is the most urgent. Severity comes from the monitor that opened the incident.">
+                  Severity
+                </FieldLabel>
+                <div className="flex flex-wrap gap-1.5">
+                  {incidentSeverityOptions.map((severity) => (
+                    <ChoiceChip
+                      key={severity}
+                      checked={form.severities.includes(severity)}
+                      onToggle={() => patch({ severities: toggleValue(form.severities, severity) })}
+                    >
+                      {incidentSeverityLabel[severity]}
+                    </ChoiceChip>
+                  ))}
+                </div>
               </div>
-            )}
-          </fieldset>
 
-          {integrationTargets.length > 0 ? (
-            <div className="space-y-1.5">
-              <FieldLabel
-                htmlFor="rule-integration-targets"
-                hint="Matching incidents get an issue in each of these. A rule with only issue targets does not affect notifications."
-              >
-                File an issue in
-              </FieldLabel>
-              <MultiSelect
-                id="rule-integration-targets"
-                options={integrationTargets.map((target) => ({
-                  value: target.id,
-                  label: target.label,
-                }))}
-                value={form.integrationTargetIds}
-                onValueChange={(next) => patch({ integrationTargetIds: next })}
-                placeholder="No issue tracker"
-              />
-            </div>
-          ) : null}
+              <div className="flex flex-col gap-1.5">
+                <FieldLabel hint="The environment set on the monitor.">Environment</FieldLabel>
+                <div className="flex flex-wrap gap-1.5">
+                  {monitorEnvironmentOptions.map((environment) => (
+                    <ChoiceChip
+                      key={environment}
+                      checked={form.environments.includes(environment)}
+                      onToggle={() =>
+                        patch({ environments: toggleValue(form.environments, environment) })
+                      }
+                    >
+                      {monitorEnvironmentLabel[environment]}
+                    </ChoiceChip>
+                  ))}
+                </div>
+              </div>
 
-          {isIssueOnly ? null : (
-            <div className="space-y-1.5">
-              <FieldLabel hint="The escalation ladder to run when this rule matches, or notify once without escalating.">
-                Escalation policy
-              </FieldLabel>
-              <Select
-                items={{
-                  [NO_POLICY]: 'Notify once, do not escalate',
-                  ...Object.fromEntries(policies.map((policy) => [policy.id, policy.name])),
-                }}
-                value={form.escalationPolicyId}
-                onValueChange={(value) => patch({ escalationPolicyId: value ?? NO_POLICY })}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    <SelectItem value={NO_POLICY}>Notify once, do not escalate</SelectItem>
-                    {policies.map((policy) => (
-                      <SelectItem key={policy.id} value={policy.id}>
-                        {policy.name}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
+              <div className="flex flex-col gap-1.5">
+                <FieldLabel hint="What opened the incident: the monitor going down, responding slower than its latency budget, or its TLS certificate.">
+                  Cause
+                </FieldLabel>
+                <div className="flex flex-wrap gap-1.5">
+                  {incidentTriggerOptions.map((trigger) => (
+                    <ChoiceChip
+                      key={trigger}
+                      checked={form.triggers.includes(trigger)}
+                      onToggle={() => patch({ triggers: toggleValue(form.triggers, trigger) })}
+                    >
+                      {incidentTriggerLabel[trigger]}
+                    </ChoiceChip>
+                  ))}
+                </div>
+              </div>
 
-          <div className="space-y-3 border-t border-neutral-100 pt-4">
-            <label className="flex items-center justify-between gap-4 text-sm">
-              <span>
-                <span className="block font-medium">Keep evaluating</span>
-                <span className="block text-xs text-neutral-500">
-                  Let later rules match too, so one incident fans out.
+              <div className="flex flex-col gap-1.5">
+                <FieldLabel
+                  htmlFor="rule-tags"
+                  hint="The rule matches when the monitor carries at least one of these tags."
+                >
+                  Monitor tags
+                </FieldLabel>
+                <TagPicker
+                  id="rule-tags"
+                  value={form.tags}
+                  onChange={(next) => patch({ tags: next })}
+                  placeholder="Any tag"
+                />
+              </div>
+            </FormSection>
+
+            <FormSection
+              step={2}
+              title="Notify"
+              description="Where the alert goes the moment the incident opens."
+              aside={
+                notifications.length > 0 ? (
+                  <Button
+                    size="xs"
+                    variant="ghost"
+                    nativeButton={false}
+                    render={<Link href={channelsHref} />}
+                  >
+                    <Plug />
+                    Manage channels
+                  </Button>
+                ) : null
+              }
+            >
+              {notifications.length === 0 ? (
+                <div className="flex items-start gap-3 rounded-lg border border-dashed border-border p-3 text-xs text-muted-foreground">
+                  <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-500" aria-hidden />
+                  <div className="flex flex-col items-start gap-2">
+                    <span>
+                      There is nothing to notify yet. Connect Slack, email, a webhook or another
+                      channel first — it takes a minute.
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      nativeButton={false}
+                      render={<Link href={channelsHref} />}
+                    >
+                      <Plug />
+                      Connect a channel
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <div
+                  role="group"
+                  aria-label="Channels"
+                  aria-describedby={errors.destinations ? 'rule-destinations-error' : undefined}
+                  className="grid gap-2 sm:grid-cols-2"
+                >
+                  {notifications.map((notification) => {
+                    const Icon = channelIcon[notification.channel];
+                    const checked = form.notificationIds.includes(notification.id);
+                    return (
+                      <label
+                        key={notification.id}
+                        className={cn(
+                          'flex cursor-pointer items-center gap-2.5 rounded-lg border p-2.5 text-sm transition-colors has-focus-visible:ring-3 has-focus-visible:ring-ring/50',
+                          checked
+                            ? 'border-primary/40 bg-primary/5'
+                            : 'border-border hover:bg-muted/50',
+                          errors.destinations && 'border-destructive/50'
+                        )}
+                      >
+                        <Checkbox
+                          checked={checked}
+                          onCheckedChange={() =>
+                            patch({
+                              notificationIds: toggleValue(form.notificationIds, notification.id),
+                            })
+                          }
+                        />
+                        <Icon className="size-4 shrink-0 text-muted-foreground" />
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">
+                            {notificationName(notification)}
+                          </span>
+                          <span className="block truncate text-xs text-muted-foreground">
+                            {notification.enabled
+                              ? notificationTargetSummary(notification.channel, notification.config)
+                              : 'Channel is turned off — it will not deliver'}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+              <FieldError id="rule-destinations-error">{errors.destinations}</FieldError>
+
+              {integrationTargets.length > 0 ? (
+                <div className="flex flex-col gap-1.5">
+                  <FieldLabel
+                    htmlFor="rule-integration-targets"
+                    hint="Matching incidents also get an issue in each of these. A rule with only issue trackers does not change who is notified."
+                  >
+                    Also file an issue in
+                  </FieldLabel>
+                  <MultiSelect
+                    id="rule-integration-targets"
+                    options={integrationTargets.map((target) => ({
+                      value: target.id,
+                      label: target.label,
+                    }))}
+                    value={form.integrationTargetIds}
+                    onValueChange={(next) => patch({ integrationTargetIds: next })}
+                    placeholder="No issue tracker"
+                  />
+                </div>
+              ) : null}
+            </FormSection>
+
+            <FormSection
+              step={3}
+              title="Escalate"
+              description="If nobody acknowledges the incident, who gets called next."
+            >
+              {isIssueOnly ? (
+                <p className="text-xs text-muted-foreground">
+                  A rule that only files issues cannot escalate — pick a channel above to enable
+                  escalation.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-1.5">
+                  <FieldLabel hint="An escalation policy is a ladder of people and channels, each called after a delay if the incident is still unacknowledged. Set them up in the Escalation tab.">
+                    Escalation policy
+                  </FieldLabel>
+                  <Select
+                    items={{
+                      [NO_POLICY]: noPolicyLabel,
+                      ...Object.fromEntries(policies.map((policy) => [policy.id, policy.name])),
+                    }}
+                    value={form.escalationPolicyId}
+                    onValueChange={(value) => patch({ escalationPolicyId: value ?? NO_POLICY })}
+                  >
+                    <SelectTrigger className="w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectGroup>
+                        <SelectItem value={NO_POLICY}>{noPolicyLabel}</SelectItem>
+                        {policies.map((policy) => (
+                          <SelectItem key={policy.id} value={policy.id}>
+                            {policy.name}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    </SelectContent>
+                  </Select>
+                  {policies.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      No escalation policies yet — create one in the Escalation tab to page people
+                      when an alert goes unanswered.
+                    </p>
+                  ) : null}
+                </div>
+              )}
+            </FormSection>
+
+            <FormSection title="Options">
+              <label className="flex items-center justify-between gap-4 text-sm">
+                <span>
+                  <span className="block font-medium">Keep checking rules below</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Off: this rule decides alone. On: rules below can match the same incident too,
+                    so it reaches more places.
+                  </span>
                 </span>
-              </span>
-              <Switch
-                checked={form.continueEvaluating}
-                onCheckedChange={(checked) => patch({ continueEvaluating: checked })}
-              />
-            </label>
+                <Switch
+                  checked={form.continueEvaluating}
+                  onCheckedChange={(checked) => patch({ continueEvaluating: checked })}
+                />
+              </label>
 
-            <label className="flex items-center justify-between gap-4 text-sm">
-              <span className="font-medium">Enabled</span>
-              <Switch
-                checked={form.enabled}
-                onCheckedChange={(checked) => patch({ enabled: checked })}
-              />
-            </label>
+              <label className="flex items-center justify-between gap-4 text-sm">
+                <span>
+                  <span className="block font-medium">Active</span>
+                  <span className="block text-xs text-muted-foreground">
+                    A paused rule is skipped as if it did not exist.
+                  </span>
+                </span>
+                <Switch
+                  checked={form.enabled}
+                  onCheckedChange={(checked) => patch({ enabled: checked })}
+                />
+              </label>
+            </FormSection>
           </div>
-        </div>
+
+          <aside className="flex flex-col gap-4 md:sticky md:top-0 md:self-start">
+            <AlertingPreviewCard
+              scene={<AlertingScene variant="rule" {...preview.scene} className="px-2 pt-8" />}
+              badges={
+                <PreviewBadge>
+                  <StatusDot
+                    meta={preview.enabled ? alertingStatusMeta.active : alertingStatusMeta.paused}
+                  />
+                </PreviewBadge>
+              }
+              title={preview.name}
+              placeholder="Untitled rule"
+              subtitle="What happens when an incident opens"
+            >
+              <PreviewRow icon={Filter}>
+                <span className="text-foreground/80">{preview.conditions}</span>
+                {preview.catchAll ? ' — this is a catch-all rule' : ''}
+              </PreviewRow>
+              <PreviewRow
+                icon={BellRing}
+                tone={form.notificationIds.length ? 'default' : 'warning'}
+              >
+                {preview.route}
+              </PreviewRow>
+              {preview.escalation ? (
+                <PreviewRow icon={Layers}>
+                  If nobody acknowledges, escalate via{' '}
+                  <span className="text-foreground/80">{preview.escalation.name}</span>
+                  {preview.escalation.isDefault ? ' (workspace default, SEV-3 skipped)' : ''}:
+                  <ol className="mt-1 flex flex-col gap-0.5">
+                    {preview.escalation.steps.map((step, index) => (
+                      <li key={index} className="truncate" title={step}>
+                        {index + 1}. {step}
+                      </li>
+                    ))}
+                  </ol>
+                  {preview.escalation.repeatTimes > 0
+                    ? `Repeats ${preview.escalation.repeatTimes}× if still unanswered.`
+                    : null}
+                </PreviewRow>
+              ) : !isIssueOnly ? (
+                <PreviewRow icon={Layers}>No escalation — the alert is sent once.</PreviewRow>
+              ) : null}
+              <PreviewRow icon={ArrowDownToLine}>
+                {preview.continueEvaluating
+                  ? 'Rules below are checked too.'
+                  : 'Stops here — rules below are skipped for this incident.'}
+              </PreviewRow>
+              {preview.position ? (
+                <PreviewRow icon={ListOrdered}>{preview.position}</PreviewRow>
+              ) : null}
+            </AlertingPreviewCard>
+          </aside>
+        </form>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={!canSubmit || isSaving}>
+          <Button type="submit" form="notification-rule-form" disabled={isSaving}>
             {isSaving ? 'Saving…' : rule ? 'Save changes' : 'Create rule'}
           </Button>
         </DialogFooter>

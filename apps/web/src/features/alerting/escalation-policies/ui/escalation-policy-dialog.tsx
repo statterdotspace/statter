@@ -1,18 +1,28 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CheckCheck,
+  Clock,
+  Plus,
+  Repeat,
+  Route,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react';
 import {
   escalationTargetVariantLabel,
   escalationTargetVariantOptions,
   type CreateEscalationPolicyPayload,
   type EscalationPolicy,
-  type EscalationTarget,
   type EscalationTargetVariant,
-  type EscalationTier,
 } from '@/entities/escalation-policy';
-import { notificationChannelLabel, type NotificationConfig } from '@/entities/notification';
+import type { NotificationConfig } from '@/entities/notification';
+import type { NotificationRule } from '@/entities/notification-rule';
 import type { OnCallSchedule } from '@/entities/on-call-schedule';
+import { cn } from '@/shared/lib/utils';
 import { Button } from '@statter/ui/components/button';
 import {
   Dialog,
@@ -23,380 +33,464 @@ import {
   DialogTitle,
 } from '@statter/ui/components/dialog';
 import { Input } from '@statter/ui/components/input';
-import { Label } from '@statter/ui/components/label';
 import { FieldLabel } from '@statter/ui/components/field-label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@statter/ui/components/select';
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@statter/ui/components/select';
 import { Switch } from '@statter/ui/components/switch';
-import { SelectGroup } from '@statter/ui/components';
+import { notificationName, pluralize } from '../../shared/lib/describe';
+import {
+  AlertingPreviewCard,
+  PreviewBadge,
+  PreviewRow,
+} from '../../shared/ui/alerting-preview-card';
+import { AlertingScene } from '../../shared/ui/alerting-scene';
+import { FieldError, FormSection } from '../../shared/ui/form-section';
+import { useEscalationPolicyForm } from '../model/use-escalation-policy-form';
 
 interface EscalationPolicyDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   policy?: EscalationPolicy | null;
+  policies: EscalationPolicy[];
+  rules: NotificationRule[];
   notifications: NotificationConfig[];
   schedules: OnCallSchedule[];
   onSubmit: (payload: CreateEscalationPolicyPayload) => Promise<unknown>;
   isSaving: boolean;
 }
 
-interface FormState {
-  name: string;
-  description: string;
-  isDefault: boolean;
-  repeatTimes: number;
-  tiers: EscalationTier[];
-}
-
-/** A fresh ladder starts with one immediate tier, which is the common case. */
-const emptyForm = (): FormState => ({
-  name: '',
-  description: '',
-  isDefault: false,
-  repeatTimes: 0,
-  tiers: [{ order: 1, delayMinutes: 0, targets: [{ variant: 'notification' }] }],
-});
-
-const toForm = (policy: EscalationPolicy): FormState => ({
-  name: policy.name,
-  description: policy.description ?? '',
-  isDefault: policy.isDefault,
-  repeatTimes: policy.repeatTimes,
-  tiers: policy.tiers.length
-    ? [...policy.tiers].sort((a, b) => a.order - b.order)
-    : emptyForm().tiers,
-});
+const targetVariantHint: Record<EscalationTargetVariant, string> = {
+  notification: 'A fixed channel, like #ops in Slack or a PagerDuty service.',
+  on_call: 'The person holding the pager in a rotation at that moment.',
+  all_members: 'Every member of the workspace, by email.',
+};
 
 const EscalationPolicyDialog = ({
   open,
   onOpenChange,
-  policy,
+  policy = null,
+  policies,
+  rules,
   notifications,
   schedules,
   onSubmit,
   isSaving,
 }: EscalationPolicyDialogProps) => {
-  const [form, setForm] = useState<FormState>(emptyForm);
-
-  useEffect(() => {
-    if (!open) return;
-    setForm(policy ? toForm(policy) : emptyForm());
-  }, [open, policy]);
-
-  const patch = (values: Partial<FormState>) => setForm((current) => ({ ...current, ...values }));
+  const {
+    form,
+    patch,
+    patchTier,
+    patchTarget,
+    addTier,
+    removeTier,
+    moveTier,
+    addTarget,
+    removeTarget,
+    offsets,
+    errors,
+    handleSubmit,
+    preview,
+  } = useEscalationPolicyForm({
+    open,
+    policy,
+    policies,
+    rules,
+    notifications,
+    schedules,
+    onSubmit,
+    onOpenChange,
+  });
 
   // Base UI's Select renders the raw value unless it is given a value→label map.
   const notificationLabels = Object.fromEntries(
-    notifications.map((notification) => [
-      notification.id,
-      notification.name ?? notificationChannelLabel(notification.channel),
-    ])
+    notifications.map((notification) => [notification.id, notificationName(notification)])
   );
   const scheduleLabels = Object.fromEntries(
     schedules.map((schedule) => [schedule.id, schedule.name])
   );
-
-  const patchTier = (index: number, values: Partial<EscalationTier>) =>
-    patch({
-      tiers: form.tiers.map((tier, position) =>
-        position === index ? { ...tier, ...values } : tier
-      ),
-    });
-
-  const patchTarget = (tierIndex: number, targetIndex: number, values: Partial<EscalationTarget>) =>
-    patchTier(tierIndex, {
-      targets: form.tiers[tierIndex].targets.map((target, position) =>
-        position === targetIndex ? { ...target, ...values } : target
-      ),
-    });
-
-  const addTier = () =>
-    patch({
-      tiers: [
-        ...form.tiers,
-        {
-          // Orders must be unique, so the new rung goes after the current last.
-          order: Math.max(0, ...form.tiers.map((tier) => tier.order)) + 1,
-          delayMinutes: 5,
-          targets: [{ variant: 'notification' }],
-        },
-      ],
-    });
-
-  const removeTier = (index: number) =>
-    patch({ tiers: form.tiers.filter((_, position) => position !== index) });
-
-  const addTarget = (tierIndex: number) =>
-    patchTier(tierIndex, {
-      targets: [...form.tiers[tierIndex].targets, { variant: 'notification' }],
-    });
-
-  const removeTarget = (tierIndex: number, targetIndex: number) =>
-    patchTier(tierIndex, {
-      targets: form.tiers[tierIndex].targets.filter((_, position) => position !== targetIndex),
-    });
-
-  const handleSubmit = async () => {
-    await onSubmit({
-      name: form.name.trim(),
-      description: form.description.trim() || undefined,
-      isDefault: form.isDefault,
-      repeatTimes: form.repeatTimes,
-      tiers: form.tiers,
-    });
-    onOpenChange(false);
-  };
-
-  // Every rung must reach something, or the ladder has a silent step.
-  const tiersAreComplete = form.tiers.every(
-    (tier) =>
-      tier.targets.length > 0 &&
-      tier.targets.every(
-        (target) =>
-          target.variant === 'all_members' ||
-          (target.variant === 'notification' && target.notificationId) ||
-          (target.variant === 'on_call' && target.scheduleId)
-      )
-  );
-
-  const canSubmit = form.name.trim().length > 0 && form.tiers.length > 0 && tiersAreComplete;
+  const isVariantAvailable = (variant: EscalationTargetVariant) =>
+    variant === 'notification'
+      ? notifications.length > 0
+      : variant === 'on_call'
+        ? schedules.length > 0
+        : true;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{policy ? 'Edit escalation policy' : 'New escalation policy'}</DialogTitle>
           <DialogDescription>
-            Each tier fires only if the previous one stayed silent. The whole chain stops the moment
-            anyone acknowledges the incident.
+            A ladder for unanswered incidents: step 1 is notified first, and each next step only if
+            nobody has acknowledged by then. Acknowledging stops the ladder.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 px-6 py-5">
-          <div className="space-y-1.5">
-            <FieldLabel
-              htmlFor="policy-name"
-              hint="A name for this escalation policy, referenced by routing rules."
-            >
-              Name
-            </FieldLabel>
-            <Input
-              id="policy-name"
-              value={form.name}
-              onChange={(event) => patch({ name: event.target.value })}
-              placeholder="Production paging"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <FieldLabel
-              htmlFor="policy-description"
-              hint="Optional notes about when this policy should be used."
-            >
-              Description
-            </FieldLabel>
-            <Input
-              id="policy-description"
-              value={form.description}
-              onChange={(event) => patch({ description: event.target.value })}
-              placeholder="Used for anything customer-facing"
-            />
-          </div>
-
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <FieldLabel hint="The rungs of the ladder. Each tier fires only if the previous one went unacknowledged.">
-                Tiers
-              </FieldLabel>
-              <Button size="sm" variant="outline" onClick={addTier}>
-                <Plus className="mr-1.5 size-3.5" />
-                Add tier
-              </Button>
-            </div>
-
-            {form.tiers.map((tier, tierIndex) => (
-              <div key={tierIndex} className="space-y-3 rounded-lg border border-neutral-200 p-3">
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="space-y-1">
-                    <Label className="text-xs">Tier</Label>
-                    <Input
-                      type="number"
-                      min={1}
-                      className="w-20"
-                      value={tier.order}
-                      onChange={(event) =>
-                        patchTier(tierIndex, { order: Number(event.target.value) })
-                      }
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Delay after previous tier</Label>
-                    <div className="flex items-center gap-2">
-                      <Input
-                        type="number"
-                        min={0}
-                        max={1440}
-                        className="w-24"
-                        value={tier.delayMinutes}
-                        onChange={(event) =>
-                          patchTier(tierIndex, { delayMinutes: Number(event.target.value) })
-                        }
-                      />
-                      <span className="text-sm text-neutral-500">min</span>
-                    </div>
-                  </div>
-
-                  {form.tiers.length > 1 ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="ml-auto text-rose-600 hover:text-rose-700"
-                      onClick={() => removeTier(tierIndex)}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  ) : null}
-                </div>
-
-                <div className="space-y-2">
-                  {tier.targets.map((target, targetIndex) => (
-                    <div key={targetIndex} className="flex flex-wrap items-center gap-2">
-                      <Select
-                        items={escalationTargetVariantLabel}
-                        value={target.variant}
-                        onValueChange={(value) =>
-                          patchTarget(tierIndex, targetIndex, {
-                            variant: value as EscalationTargetVariant,
-                            notificationId: undefined,
-                            scheduleId: undefined,
-                          })
-                        }
-                      >
-                        <SelectTrigger size="sm" className="w-[200px]">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            {escalationTargetVariantOptions.map((variant) => (
-                              <SelectItem key={variant} value={variant}>
-                                {escalationTargetVariantLabel[variant]}
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-
-                      {target.variant === 'notification' ? (
-                        <Select
-                          items={notificationLabels}
-                          value={target.notificationId ?? ''}
-                          onValueChange={(value) =>
-                            patchTarget(tierIndex, targetIndex, {
-                              notificationId: value ?? undefined,
-                            })
-                          }
-                        >
-                          <SelectTrigger size="sm" className="w-[220px]">
-                            <SelectValue placeholder="Pick a channel" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectGroup>
-                              {notifications.map((notification) => (
-                                <SelectItem key={notification.id} value={notification.id}>
-                                  {notification.name ??
-                                    notificationChannelLabel(notification.channel)}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
-                      ) : null}
-
-                      {target.variant === 'on_call' ? (
-                        <Select
-                          items={scheduleLabels}
-                          value={target.scheduleId ?? ''}
-                          onValueChange={(value) =>
-                            patchTarget(tierIndex, targetIndex, { scheduleId: value ?? undefined })
-                          }
-                        >
-                          <SelectTrigger size="sm" className="w-[220px]">
-                            <SelectValue placeholder="Pick a rotation" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectGroup>
-                              {schedules.map((schedule) => (
-                                <SelectItem key={schedule.id} value={schedule.id}>
-                                  {schedule.name}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
-                      ) : null}
-
-                      {tier.targets.length > 1 ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-rose-600 hover:text-rose-700"
-                          onClick={() => removeTarget(tierIndex, targetIndex)}
-                        >
-                          <Trash2 className="size-3.5" />
-                        </Button>
-                      ) : null}
-                    </div>
-                  ))}
-
-                  <Button size="sm" variant="ghost" onClick={() => addTarget(tierIndex)}>
-                    <Plus className="mr-1.5 size-3.5" />
-                    Add destination
-                  </Button>
-                </div>
+        <form
+          id="escalation-policy-form"
+          onSubmit={handleSubmit}
+          noValidate
+          className="grid gap-x-6 gap-y-5 px-6 py-5 md:grid-cols-[minmax(0,1fr)_20rem]"
+        >
+          <div className="flex min-w-0 flex-col gap-6">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-1.5">
+                <FieldLabel htmlFor="policy-name">Name</FieldLabel>
+                <Input
+                  id="policy-name"
+                  value={form.name}
+                  onChange={(event) => patch({ name: event.target.value })}
+                  placeholder="Production paging"
+                  aria-invalid={Boolean(errors.name)}
+                  aria-describedby={errors.name ? 'policy-name-error' : undefined}
+                  autoFocus
+                />
+                <FieldError id="policy-name-error">{errors.name}</FieldError>
               </div>
-            ))}
-          </div>
-
-          <div className="grid gap-4 border-t border-neutral-100 pt-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <FieldLabel
-                htmlFor="policy-repeat"
-                hint="How many times to walk the whole ladder again if nobody ever acknowledges. 0 means give up."
-              >
-                Repeat the chain
-              </FieldLabel>
-              <Input
-                id="policy-repeat"
-                type="number"
-                min={0}
-                max={10}
-                value={form.repeatTimes}
-                onChange={(event) => patch({ repeatTimes: Number(event.target.value) })}
-              />
-              <p className="text-xs text-neutral-500">
-                How many times to walk the ladder again if nobody ever acknowledges. 0 = give up.
-              </p>
+              <div className="flex flex-col gap-1.5">
+                <FieldLabel htmlFor="policy-description">
+                  Description <span className="font-normal text-muted-foreground">(optional)</span>
+                </FieldLabel>
+                <Input
+                  id="policy-description"
+                  value={form.description}
+                  onChange={(event) => patch({ description: event.target.value })}
+                  placeholder="For anything customer-facing"
+                />
+              </div>
             </div>
 
-            <label className="flex items-start justify-between gap-4 text-sm">
-              <span>
-                <span className="block font-medium">Default policy</span>
-                <span className="block text-xs text-neutral-500">
-                  Used for incidents no rule named a policy for.
+            <FormSection
+              title="Steps"
+              description="Who is notified, and how long to wait after the previous step. Step 1’s wait counts from when the incident opens."
+              aside={
+                <Button type="button" size="sm" variant="outline" onClick={addTier}>
+                  <Plus />
+                  Add step
+                </Button>
+              }
+            >
+              <ol className="flex flex-col gap-2">
+                {form.tiers.map((tier, tierIndex) => {
+                  const error = errors.tiers[tierIndex];
+                  return (
+                    <li
+                      key={tierIndex}
+                      className={cn(
+                        'flex flex-col gap-3 rounded-lg border bg-card p-3',
+                        error ? 'border-destructive/50' : 'border-border'
+                      )}
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground tabular-nums">
+                          {tierIndex + 1}
+                        </span>
+                        <label
+                          htmlFor={`tier-delay-${tierIndex}`}
+                          className="text-xs text-muted-foreground"
+                        >
+                          {tierIndex === 0
+                            ? 'Wait after the incident opens'
+                            : `Wait after step ${tierIndex}`}
+                        </label>
+                        <div className="flex items-center gap-1.5">
+                          <Input
+                            id={`tier-delay-${tierIndex}`}
+                            type="number"
+                            inputMode="numeric"
+                            min={0}
+                            max={1440}
+                            className="h-7 w-20"
+                            value={Number.isNaN(tier.delayMinutes) ? '' : tier.delayMinutes}
+                            onChange={(event) =>
+                              patchTier(tierIndex, { delayMinutes: event.target.valueAsNumber })
+                            }
+                            aria-invalid={Boolean(error)}
+                          />
+                          <span className="text-xs text-muted-foreground">min</span>
+                        </div>
+                        <span className="text-xs text-muted-foreground/80 tabular-nums">
+                          <Clock className="mr-1 inline size-3" aria-hidden />
+                          {offsets[tierIndex] === 0
+                            ? 'right away'
+                            : `at +${offsets[tierIndex]} min`}
+                        </span>
+
+                        <div className="ml-auto flex items-center">
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={`Move step ${tierIndex + 1} up`}
+                            disabled={tierIndex === 0}
+                            onClick={() => moveTier(tierIndex, -1)}
+                          >
+                            <ArrowUp />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={`Move step ${tierIndex + 1} down`}
+                            disabled={tierIndex === form.tiers.length - 1}
+                            onClick={() => moveTier(tierIndex, 1)}
+                          >
+                            <ArrowDown />
+                          </Button>
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost"
+                            className="text-muted-foreground hover:text-destructive"
+                            aria-label={`Remove step ${tierIndex + 1}`}
+                            disabled={form.tiers.length === 1}
+                            onClick={() => removeTier(tierIndex)}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col gap-2 sm:pl-8">
+                        {tier.targets.map((target, targetIndex) => (
+                          <div key={targetIndex} className="flex flex-wrap items-center gap-2">
+                            <Select
+                              items={escalationTargetVariantLabel}
+                              value={target.variant}
+                              onValueChange={(value) =>
+                                patchTarget(tierIndex, targetIndex, {
+                                  variant: value as EscalationTargetVariant,
+                                  notificationId: undefined,
+                                  scheduleId: undefined,
+                                })
+                              }
+                            >
+                              <SelectTrigger
+                                size="sm"
+                                className="w-full sm:w-52"
+                                aria-label="Who to notify"
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectGroup>
+                                  {escalationTargetVariantOptions.map((variant) => (
+                                    <SelectItem
+                                      key={variant}
+                                      value={variant}
+                                      disabled={!isVariantAvailable(variant)}
+                                    >
+                                      <span className="flex flex-col">
+                                        <span>{escalationTargetVariantLabel[variant]}</span>
+                                        <span className="text-xs text-muted-foreground">
+                                          {isVariantAvailable(variant)
+                                            ? targetVariantHint[variant]
+                                            : variant === 'on_call'
+                                              ? 'Create a rotation in the On-call tab first.'
+                                              : 'Connect a channel on the Notifications page first.'}
+                                        </span>
+                                      </span>
+                                    </SelectItem>
+                                  ))}
+                                </SelectGroup>
+                              </SelectContent>
+                            </Select>
+
+                            {target.variant === 'notification' ? (
+                              <Select
+                                items={notificationLabels}
+                                value={target.notificationId ?? ''}
+                                onValueChange={(value) =>
+                                  patchTarget(tierIndex, targetIndex, {
+                                    notificationId: value ?? undefined,
+                                  })
+                                }
+                              >
+                                <SelectTrigger
+                                  size="sm"
+                                  className="min-w-0 flex-1"
+                                  aria-label="Channel"
+                                  aria-invalid={Boolean(error) && !target.notificationId}
+                                >
+                                  <SelectValue placeholder="Pick a channel" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectGroup>
+                                    {notifications.map((notification) => (
+                                      <SelectItem key={notification.id} value={notification.id}>
+                                        {notificationName(notification)}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectGroup>
+                                </SelectContent>
+                              </Select>
+                            ) : null}
+
+                            {target.variant === 'on_call' ? (
+                              <Select
+                                items={scheduleLabels}
+                                value={target.scheduleId ?? ''}
+                                onValueChange={(value) =>
+                                  patchTarget(tierIndex, targetIndex, {
+                                    scheduleId: value ?? undefined,
+                                  })
+                                }
+                              >
+                                <SelectTrigger
+                                  size="sm"
+                                  className="min-w-0 flex-1"
+                                  aria-label="Rotation"
+                                  aria-invalid={Boolean(error) && !target.scheduleId}
+                                >
+                                  <SelectValue placeholder="Pick a rotation" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectGroup>
+                                    {schedules.map((schedule) => (
+                                      <SelectItem key={schedule.id} value={schedule.id}>
+                                        {schedule.name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectGroup>
+                                </SelectContent>
+                              </Select>
+                            ) : null}
+
+                            {target.variant === 'all_members' ? <span className="flex-1" /> : null}
+
+                            <Button
+                              type="button"
+                              size="icon-sm"
+                              variant="ghost"
+                              className="text-muted-foreground hover:text-destructive"
+                              aria-label="Remove target"
+                              disabled={tier.targets.length === 1}
+                              onClick={() => removeTarget(tierIndex, targetIndex)}
+                            >
+                              <X />
+                            </Button>
+                          </div>
+                        ))}
+
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <Button
+                            type="button"
+                            size="xs"
+                            variant="ghost"
+                            className="text-muted-foreground"
+                            onClick={() => addTarget(tierIndex)}
+                          >
+                            <Plus />
+                            Also notify…
+                          </Button>
+                          <FieldError id={`tier-error-${tierIndex}`}>{error}</FieldError>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </FormSection>
+
+            <FormSection title="Options">
+              <div className="flex flex-col gap-1.5">
+                <FieldLabel
+                  htmlFor="policy-repeat"
+                  hint="If the last step passes and still nobody acknowledged, start again from step 1 this many times. 0 stops after the last step."
+                >
+                  Repeat the whole ladder
+                </FieldLabel>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="policy-repeat"
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={10}
+                    className="w-20"
+                    value={Number.isNaN(form.repeatTimes) ? '' : form.repeatTimes}
+                    onChange={(event) => patch({ repeatTimes: event.target.valueAsNumber })}
+                    aria-invalid={Boolean(errors.repeat)}
+                    aria-describedby={errors.repeat ? 'policy-repeat-error' : undefined}
+                  />
+                  <span className="text-xs text-muted-foreground">more times (0–10)</span>
+                </div>
+                <FieldError id="policy-repeat-error">{errors.repeat}</FieldError>
+              </div>
+
+              <label className="flex items-center justify-between gap-4 text-sm">
+                <span>
+                  <span className="block font-medium">Workspace default</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Used for SEV-1 and SEV-2 incidents whose rule doesn’t name a policy. Only one
+                    policy can be the default.
+                  </span>
                 </span>
-              </span>
-              <Switch
-                checked={form.isDefault}
-                onCheckedChange={(checked) => patch({ isDefault: checked })}
-              />
-            </label>
+                <Switch
+                  checked={form.isDefault}
+                  onCheckedChange={(checked) => patch({ isDefault: checked })}
+                />
+              </label>
+            </FormSection>
           </div>
-        </div>
+
+          <aside className="flex flex-col gap-4 md:sticky md:top-0 md:self-start">
+            <AlertingPreviewCard
+              scene={<AlertingScene variant="policy" {...preview.scene} className="px-2 pt-8" />}
+              badges={
+                preview.isDefault ? (
+                  <PreviewBadge>
+                    <Star className="size-3.5" aria-hidden />
+                    Default
+                  </PreviewBadge>
+                ) : null
+              }
+              title={preview.name}
+              placeholder="Untitled policy"
+              subtitle={preview.description || 'If nobody acknowledges the incident…'}
+            >
+              {preview.timeline.map((step, index) => (
+                <PreviewRow key={index} icon={Clock}>
+                  <span className="text-foreground/80">{step.when}</span> — notify {step.who}
+                </PreviewRow>
+              ))}
+              <PreviewRow icon={Repeat}>
+                {preview.repeatTimes > 0
+                  ? `Then starts over, ${pluralize(preview.repeatTimes, 'more time')} (each round takes ${preview.span}).`
+                  : `Then stops — the last step goes out after ${preview.span}.`}
+              </PreviewRow>
+              <PreviewRow icon={CheckCheck}>
+                Acknowledging the incident stops the ladder at once.
+              </PreviewRow>
+              {preview.replacesDefault ? (
+                <PreviewRow icon={Star} tone="warning">
+                  Replaces “{preview.replacesDefault}” as the workspace default.
+                </PreviewRow>
+              ) : null}
+              {policy ? (
+                <PreviewRow icon={Route}>
+                  {preview.usedBy.length
+                    ? `Used by ${pluralize(preview.usedBy.length, 'rule')}: ${preview.usedBy.join(', ')}`
+                    : preview.isDefault
+                      ? 'No rule names it — it runs as the default.'
+                      : 'No rule uses it yet — pick it in a notification rule.'}
+                </PreviewRow>
+              ) : null}
+            </AlertingPreviewCard>
+          </aside>
+        </form>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={!canSubmit || isSaving}>
+          <Button type="submit" form="escalation-policy-form" disabled={isSaving}>
             {isSaving ? 'Saving…' : policy ? 'Save changes' : 'Create policy'}
           </Button>
         </DialogFooter>
