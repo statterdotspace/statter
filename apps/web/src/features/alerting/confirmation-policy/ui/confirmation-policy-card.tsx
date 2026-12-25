@@ -1,14 +1,12 @@
 'use client';
 
+import { Globe, Info } from 'lucide-react';
 import { Combobox } from '@statter/ui/components/combobox-select';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
-import { Field, FieldLabel } from '@statter/ui/components';
+import { Skeleton } from '@statter/ui/components/skeleton';
+import { FieldLabel } from '@statter/ui/components/field-label';
+import { cn } from '@/shared/lib/utils';
+import { pluralize } from '../../shared/lib/describe';
+import { AlertingSectionHeader } from '../../shared/ui/alerting-section';
 import {
   useConfirmationPolicy,
   type ConfirmationPolicyValue,
@@ -23,37 +21,78 @@ const ConfirmationPolicyCard = () => {
   const policy = useConfirmationPolicy();
 
   return (
-    <Card>
-      <CardHeader className="gap-1">
-        <CardTitle className="text-base font-semibold">Failure confirmation</CardTitle>
-        <CardDescription>
-          How many regions must independently see a monitor down before an incident opens. The rule
-          is always capped by the number of regions a monitor is checked from.
-        </CardDescription>
-      </CardHeader>
+    <section className="flex flex-col gap-4">
+      <AlertingSectionHeader
+        title="Failure confirmation"
+        description="Avoid false alarms: a monitor is checked from several regions, and an incident only opens once enough of them see it failing."
+      />
 
-      <CardContent className="flex flex-col gap-2">
-        <Field className="max-w-xs">
-          <FieldLabel htmlFor="confirmation-policy">Regions required</FieldLabel>
-          <Combobox
-            id="confirmation-policy"
-            options={policy.options}
-            value={policy.value}
-            disabled={policy.isLoading || policy.isSaving}
-            onValueChange={(value) => policy.save(value as ConfirmationPolicyValue)}
-          />
-        </Field>
+      <div className="grid gap-6 rounded-xl border border-border bg-card p-5 md:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="flex flex-col gap-3">
+          <div className="flex max-w-xs flex-col gap-1.5">
+            <FieldLabel
+              htmlFor="confirmation-policy"
+              hint="Never more than a monitor is actually checked from — a monitor with fewer regions needs all of them."
+            >
+              Regions that must agree
+            </FieldLabel>
+            {policy.isLoading ? (
+              <Skeleton className="h-8 w-full" />
+            ) : (
+              <Combobox
+                id="confirmation-policy"
+                options={policy.options}
+                value={policy.value}
+                disabled={policy.isSaving || policy.isSingleRegionPlan}
+                hideSearch
+                onValueChange={(value) => policy.save(value as ConfirmationPolicyValue)}
+              />
+            )}
+          </div>
 
-        <p className="text-sm text-neutral-500">{policy.description}</p>
+          <p className="text-sm text-muted-foreground">{policy.description}</p>
 
-        {policy.isSingleRegionPlan ? (
-          <p className="text-sm text-neutral-500">
-            Your plan checks each monitor from a single region, so this rule has nothing to confirm
-            yet — multi-region monitoring is available from the Business plan.
+          {policy.isSingleRegionPlan ? (
+            <p className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+              <Info className="mt-px size-3.5 shrink-0" aria-hidden />
+              Your plan checks each monitor from one region, so there is nothing to confirm yet —
+              every failure opens an incident. Multi-region monitoring is available on the Business
+              plan.
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col justify-center gap-3 rounded-lg bg-muted/40 p-4">
+          <p className="text-xs font-medium text-muted-foreground">Example</p>
+          <div className="flex items-center gap-2" aria-hidden>
+            {Array.from({ length: policy.example.regions }).map((_, index) => (
+              <span
+                key={index}
+                className={cn(
+                  'flex size-9 items-center justify-center rounded-full border',
+                  index < policy.example.needed
+                    ? 'border-destructive/40 bg-destructive/10 text-destructive'
+                    : 'border-border bg-background text-muted-foreground'
+                )}
+              >
+                <Globe className="size-4" />
+              </span>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            A monitor checked from {pluralize(policy.example.regions, 'region')} opens an incident
+            when{' '}
+            <span className="font-medium text-foreground/80">
+              {policy.example.needed === policy.example.regions && policy.example.regions > 1
+                ? 'all of them'
+                : pluralize(policy.example.needed, 'region')}
+            </span>{' '}
+            {policy.example.needed === 1 ? 'sees' : 'see'} it failing
+            {policy.isAutomatic ? ' (automatic rule)' : ''}.
           </p>
-        ) : null}
-      </CardContent>
-    </Card>
+        </div>
+      </div>
+    </section>
   );
 };
 

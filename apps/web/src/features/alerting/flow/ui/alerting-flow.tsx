@@ -53,7 +53,7 @@ const edgeStyleFor = (edge: Edge): React.CSSProperties => {
     case 'route':
       return { stroke: 'var(--muted-foreground)', strokeWidth: 1.5 };
     case 'escalate':
-      return { stroke: '#f59e0b', strokeWidth: 1.5 };
+      return { stroke: 'var(--color-amber-500)', strokeWidth: 1.5 };
     default:
       return { stroke: 'var(--muted-foreground)', strokeWidth: 1.5 };
   }
@@ -178,15 +178,15 @@ const AlertingFlowInner = ({
             <div className="flex flex-col gap-1 text-[11px] text-muted-foreground">
               <span className="flex items-center gap-1.5">
                 <LegendDot className="bg-muted-foreground" />
-                notifies channel
+                rule matches → notify
               </span>
               <span className="flex items-center gap-1.5">
                 <LegendDot className="bg-amber-500" />
-                escalates via policy
+                unanswered → escalate
               </span>
               <span className="flex items-center gap-1.5">
                 <span className="inline-block h-0 w-4 shrink-0 border-t border-dashed border-muted-foreground" />
-                no match → next rule
+                no match → check next
               </span>
             </div>
           </div>

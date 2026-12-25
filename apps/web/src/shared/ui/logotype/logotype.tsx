@@ -21,8 +21,8 @@ const Logotype = forwardRef<
         <rect x="266" y="196" width="75" height="205" rx="10" fill="#DCDCDC" />
         <rect x="361" y="162.25" width="75" height="237.5" rx="10" fill="#D6D6D6" />
         <path
-          fill-rule="evenodd"
-          clip-rule="evenodd"
+          fillRule="evenodd"
+          clipRule="evenodd"
           d="M222.875 258.5L76 391.625V364.125L222.875 236.625L336.625 312.875L436 233.5V252.057L336.625 334.125L222.875 258.5Z"
           fill="#181818"
         />
@@ -35,8 +35,8 @@ const Logotype = forwardRef<
         <rect x="266" y="196" width="75" height="205" rx="10" fill="#DCDCDC" />
         <rect x="361" y="162.25" width="75" height="237.5" rx="10" fill="#D6D6D6" />
         <path
-          fill-rule="evenodd"
-          clip-rule="evenodd"
+          fillRule="evenodd"
+          clipRule="evenodd"
           d="M222.875 258.5L76 391.625V364.125L222.875 236.625L336.625 312.875L436 233.5V252.057L336.625 334.125L222.875 258.5Z"
           fill="#181818"
         />

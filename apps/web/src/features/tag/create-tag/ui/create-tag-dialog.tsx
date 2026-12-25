@@ -38,7 +38,8 @@ const CreateTagDialog = ({ open, onOpenChange, defaultName, onCreated }: CreateT
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      {/* Opened from the tag picker, which mostly lives inside another dialog. */}
+      <DialogContent className="sm:max-w-sm" nestedOverlay>
         <DialogHeader>
           <DialogTitle>Create tag</DialogTitle>
           <DialogDescription>

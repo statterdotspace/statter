@@ -58,7 +58,7 @@ export const useOnCallSchedules = () => {
     create: createMutation.mutateAsync,
     update: (id: string, payload: UpdateOnCallSchedulePayload) =>
       updateMutation.mutateAsync({ id, payload }),
-    remove: (id: string) => deleteMutation.mutate(id),
+    remove: (id: string) => deleteMutation.mutateAsync(id),
     isSaving: createMutation.isPending || updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
   };

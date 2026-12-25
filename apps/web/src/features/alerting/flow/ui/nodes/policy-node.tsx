@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
 import { BellRing, Clock, Repeat } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
+import { describeTierTiming } from '../../../shared/lib/describe';
 import type { PolicyNodeData } from '../../model/types';
 
 const PolicyNodeComponent = ({ data }: NodeProps<Node<PolicyNodeData>>) => {
@@ -25,7 +26,7 @@ const PolicyNodeComponent = ({ data }: NodeProps<Node<PolicyNodeData>>) => {
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-foreground">{data.name}</p>
-          <p className="text-[11px] text-muted-foreground">escalation policy</p>
+          <p className="text-[11px] text-muted-foreground">if nobody acknowledges</p>
         </div>
         {data.isDefault ? (
           <span className="rounded-full border border-emerald-300 bg-emerald-100 px-1.5 py-px text-[10px] text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
@@ -35,12 +36,12 @@ const PolicyNodeComponent = ({ data }: NodeProps<Node<PolicyNodeData>>) => {
       </div>
 
       <ol className="mt-3 space-y-1.5 border-l border-dashed border-border pl-3">
-        {data.tiers.map((tier, index) => (
+        {data.tiers.map((tier) => (
           <li key={tier.order} className="relative">
             <span className="absolute -left-[15px] top-1 size-1.5 rounded-full bg-amber-400" />
             <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
               <Clock className="size-2.5" />
-              {index === 0 && tier.delayMinutes === 0 ? 'immediately' : `+${tier.delayMinutes}m`}
+              {describeTierTiming(tier.offsetMinutes)}
             </div>
             <p className="text-xs text-foreground">{tier.targets.join(', ') || '—'}</p>
           </li>
@@ -50,7 +51,7 @@ const PolicyNodeComponent = ({ data }: NodeProps<Node<PolicyNodeData>>) => {
       {data.repeatTimes > 0 ? (
         <div className="mt-2.5 inline-flex items-center gap-1 rounded-md border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
           <Repeat className="size-2.5" />
-          repeats ×{data.repeatTimes}
+          then repeats ×{data.repeatTimes}
         </div>
       ) : null}
     </div>

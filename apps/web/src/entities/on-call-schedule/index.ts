@@ -12,3 +12,4 @@ export {
   onCallRotationVariantLabel,
   onCallRotationVariantHint,
 } from './lib/constants';
+export { onCallShiftLengthMs, upcomingOnCallShifts, type OnCallShift } from './lib/shifts';

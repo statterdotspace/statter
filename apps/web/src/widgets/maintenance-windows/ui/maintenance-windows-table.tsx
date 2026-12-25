@@ -146,7 +146,7 @@ const MaintenanceWindowsTable = ({
   const has = (property: string) => displayProperties.includes(property);
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border">
+    <div className="overflow-x-auto rounded-xl border border-border bg-background">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/50">

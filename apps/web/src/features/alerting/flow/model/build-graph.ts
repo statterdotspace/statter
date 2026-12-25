@@ -16,6 +16,8 @@ import { notificationChannelLabel, type NotificationConfig } from '@/entities/no
 import { escalationTargetVariantLabel, type EscalationPolicy } from '@/entities/escalation-policy';
 import type { NotificationRule } from '@/entities/notification-rule';
 import type { OnCallSchedule } from '@/entities/on-call-schedule';
+import { isCatchAll, tierOffsets } from '../../shared/lib/describe';
+import { isNotificationRoutingRule } from '../../shared/lib/routing';
 import type { ConditionChip } from './types';
 
 interface BuildGraphInput {
@@ -54,7 +56,7 @@ const conditionChips = (rule: NotificationRule): ConditionChip[] => {
     chips.push({ label: incidentTriggerLabel[trigger], className: incidentTriggerClass[trigger] })
   );
   (rule.conditions.tags ?? []).forEach((tag) =>
-    chips.push({ label: `#${tag}`, className: 'border-neutral-200 bg-neutral-50 text-neutral-600' })
+    chips.push({ label: `#${tag}`, className: 'border-border bg-muted/60 text-muted-foreground' })
   );
 
   return chips;
@@ -79,6 +81,10 @@ export const buildAlertingGraph = ({
   const edges: Edge[] = [];
 
   const orderedRules = [...rules].sort((left, right) => left.order - right.order);
+  // Without an enabled catch-all, an unmatched incident still reaches every enabled channel.
+  const fallsThrough = !orderedRules.some(
+    (rule) => rule.enabled && isCatchAll(rule.conditions) && isNotificationRoutingRule(rule)
+  );
   const rulesHeight = Math.max(0, orderedRules.length - 1) * RULE_GAP;
 
   const channelName = (id: string): { name: string; missing: boolean } => {
@@ -117,13 +123,13 @@ export const buildAlertingGraph = ({
       type: 'rule',
       position: { x: COLUMN_X.rule, y: index * RULE_GAP },
       data: {
-        order: rule.order,
+        position: index + 1,
         name: rule.name,
         chips,
         enabled: rule.enabled,
         isCatchAll: chips.length === 0,
         continueEvaluating: rule.continueEvaluating,
-        hasFallThrough: index < orderedRules.length - 1,
+        hasFallThrough: index < orderedRules.length - 1 || fallsThrough,
         destinationCount: rule.notificationIds.length,
       },
       draggable: true,
@@ -189,10 +195,37 @@ export const buildAlertingGraph = ({
       id: `channel-${id}`,
       type: 'channel',
       position: { x: COLUMN_X.channel, y: channelYOffset + index * CHANNEL_GAP },
-      data: { name, channel: found?.channel ?? 'webhook', missing },
+      data: { name, channel: found?.channel ?? 'webhook', missing, caption: 'notified' },
       draggable: true,
     });
   });
+
+  // The implicit last step: nothing matched, so every enabled channel is used.
+  const lastRule = orderedRules[orderedRules.length - 1];
+  if (fallsThrough && lastRule) {
+    nodes.push({
+      id: 'channel-fallback',
+      type: 'channel',
+      position: { x: COLUMN_X.rule + 24, y: orderedRules.length * RULE_GAP },
+      data: {
+        name: 'All enabled channels',
+        channel: 'webhook',
+        missing: false,
+        fallback: true,
+        caption: 'when no rule matches',
+      },
+      draggable: true,
+    });
+    edges.push({
+      id: `fall-${lastRule.id}-fallback`,
+      source: `rule-${lastRule.id}`,
+      sourceHandle: 'next',
+      target: 'channel-fallback',
+      targetHandle: 'top',
+      type: 'smoothstep',
+      data: { variant: 'fall' },
+    });
+  }
 
   // Escalation policies — each with its tier ladder rendered inside.
   const policyYOffset = columnOffset(policyOrder.length, POLICY_GAP, rulesHeight);
@@ -200,18 +233,19 @@ export const buildAlertingGraph = ({
     const policy = policies.find((entry) => entry.id === id);
     if (!policy) return;
 
+    const offsets = tierOffsets(policy);
     const tiers = [...policy.tiers]
       .sort((left, right) => left.order - right.order)
-      .map((tier) => ({
+      .map((tier, tierIndex) => ({
         order: tier.order,
-        delayMinutes: tier.delayMinutes,
+        offsetMinutes: offsets[tierIndex],
         targets: tier.targets.map((target) => {
           if (target.variant === 'notification') {
             return channelName(target.notificationId ?? '').name;
           }
           if (target.variant === 'on_call') {
             const schedule = schedules.find((entry) => entry.id === target.scheduleId);
-            return schedule ? `On-call: ${schedule.name}` : 'Deleted rotation';
+            return schedule ? `Whoever is on call in ${schedule.name}` : 'Deleted rotation';
           }
           return escalationTargetVariantLabel.all_members;
         }),

@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { getDefaultRegionConfirmations } from '@statter/utils';
+import { getDefaultRegionConfirmations, resolveRequiredRegionConfirmations } from '@statter/utils';
 import { getErrorMessage, monitorApi, workspaceApi } from '@/shared/api';
 
 /** `auto` is the default rule; the numbered options pin it. */
@@ -73,6 +73,13 @@ export const useConfirmationPolicy = () => {
     value: (configured === null ? 'auto' : String(configured)) as ConfirmationPolicyValue,
     options,
     description,
+    /** A worked example on the widest monitor the plan allows. */
+    example: {
+      regions: maxRegions,
+      needed: resolveRequiredRegionConfirmations(configured, maxRegions),
+    },
+    /** True while the workspace uses the built-in rule instead of a pinned number. */
+    isAutomatic: configured === null,
     /** True when the plan only allows one region — the policy changes nothing. */
     isSingleRegionPlan: maxRegions <= 1,
     isLoading: workspaceQuery.isLoading || capabilitiesQuery.isLoading,

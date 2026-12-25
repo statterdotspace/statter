@@ -62,7 +62,7 @@ export const useEscalationPolicies = () => {
     create: createMutation.mutateAsync,
     update: (id: string, payload: UpdateEscalationPolicyPayload) =>
       updateMutation.mutateAsync({ id, payload }),
-    remove: (id: string) => deleteMutation.mutate(id),
+    remove: (id: string) => deleteMutation.mutateAsync(id),
     isSaving: createMutation.isPending || updateMutation.isPending,
     isDeleting: deleteMutation.isPending,
   };

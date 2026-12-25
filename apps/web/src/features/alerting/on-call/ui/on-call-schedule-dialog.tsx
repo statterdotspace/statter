@@ -1,33 +1,29 @@
 'use client';
 
 import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-} from '@statter/ui/components/empty';
-
-import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { GripVertical, Plus, Trash2, Users } from 'lucide-react';
+  ArrowDown,
+  ArrowUp,
+  CalendarClock,
+  Globe,
+  Layers,
+  Plus,
+  TriangleAlert,
+  UserRound,
+  Users,
+  X,
+} from 'lucide-react';
 import {
-  onCallRotationVariantHint,
   onCallRotationVariantLabel,
   onCallRotationVariantOptions,
   type CreateOnCallSchedulePayload,
-  type OnCallParticipant,
   type OnCallRotationVariant,
   type OnCallSchedule,
 } from '@/entities/on-call-schedule';
-import { workspaceApi } from '@/shared/api';
-import {
-  createDateFormatter,
-  parseInTimezone,
-  useDateFormatter,
-  type DateFormatter,
-} from '@/shared/lib/date';
+import type { EscalationPolicy } from '@/entities/escalation-policy';
+import { cn } from '@/shared/lib/utils';
+import { StatusDot, UserBadge } from '@/shared/ui/list-meta';
 import { Button } from '@statter/ui/components/button';
+import { Combobox } from '@statter/ui/components/combobox-select';
 import {
   Dialog,
   DialogContent,
@@ -38,289 +34,332 @@ import {
 } from '@statter/ui/components/dialog';
 import { Input } from '@statter/ui/components/input';
 import { FieldLabel } from '@statter/ui/components/field-label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@statter/ui/components/select';
 import { Switch } from '@statter/ui/components/switch';
-import { SelectGroup } from '@statter/ui/components';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
+import { ToggleGroup, ToggleGroupItem } from '@statter/ui/components/toggle-group';
+import { pluralize } from '../../shared/lib/describe';
+import { alertingStatusMeta } from '../../shared/lib/status';
+import {
+  AlertingPreviewCard,
+  PreviewBadge,
+  PreviewRow,
+} from '../../shared/ui/alerting-preview-card';
+import { AlertingScene } from '../../shared/ui/alerting-scene';
+import { FieldError, FormSection } from '../../shared/ui/form-section';
+import { useOnCallScheduleForm } from '../model/use-on-call-schedule-form';
 
 interface OnCallScheduleDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   schedule?: OnCallSchedule | null;
+  policies: EscalationPolicy[];
   onSubmit: (payload: CreateOnCallSchedulePayload) => Promise<unknown>;
   isSaving: boolean;
 }
 
-interface FormState {
-  name: string;
-  variant: OnCallRotationVariant;
-  timezone: string;
-  handoffTime: string;
-  startsAt: string;
-  participants: OnCallParticipant[];
-  enabled: boolean;
-}
-
-const emptyForm = (formatter: DateFormatter): FormState => ({
-  name: '',
-  variant: 'weekly',
-  // The user's own zone is right far more often than UTC.
-  timezone: formatter.timezone,
-  handoffTime: '09:00',
-  startsAt: formatter.toDateTimeInput(new Date()),
-  participants: [],
-  enabled: true,
-});
-
-const toForm = (schedule: OnCallSchedule, formatter: DateFormatter): FormState => ({
-  name: schedule.name,
-  variant: schedule.variant,
-  timezone: schedule.timezone,
-  handoffTime: schedule.handoffTime,
-  // The anchor is shown on the schedule's own clock, not the viewer's.
-  startsAt: createDateFormatter(schedule.timezone).toDateTimeInput(schedule.startsAt),
-  participants: schedule.participants,
-  enabled: schedule.enabled,
-});
-
 const OnCallScheduleDialog = ({
   open,
   onOpenChange,
-  schedule,
+  schedule = null,
+  policies,
   onSubmit,
   isSaving,
 }: OnCallScheduleDialogProps) => {
-  const formatter = useDateFormatter();
-  const [form, setForm] = useState<FormState>(() => emptyForm(formatter));
-
-  const membersQuery = useQuery({
-    queryKey: ['workspace-members', 'assignable'],
-    queryFn: () => workspaceApi.listMembers({ perPage: 100 }),
-    enabled: open,
-  });
-
-  useEffect(() => {
-    if (!open) return;
-    setForm(schedule ? toForm(schedule, formatter) : emptyForm(formatter));
-  }, [open, schedule, formatter]);
-
-  const patch = (values: Partial<FormState>) => setForm((current) => ({ ...current, ...values }));
-
-  // Pending invitations have no account yet, so they cannot take a shift.
-  const members = (membersQuery.data?.data ?? []).filter((member) => member.userId);
-  const available = members.filter(
-    (member) => !form.participants.some((participant) => participant.userId === member.userId)
-  );
-
-  const addParticipant = (userId: string) =>
-    patch({ participants: [...form.participants, { userId }] });
-
-  const removeParticipant = (userId: string) =>
-    patch({
-      participants: form.participants.filter((participant) => participant.userId !== userId),
-    });
-
-  const emailFor = (userId: string) =>
-    members.find((member) => member.userId === userId)?.email ?? userId;
-
-  const handleSubmit = async () => {
-    await onSubmit({
-      name: form.name.trim(),
-      variant: form.variant,
-      timezone: form.timezone,
-      handoffTime: form.handoffTime,
-      // The anchor is wall-clock time in the rotation's own zone.
-      startsAt: parseInTimezone(form.startsAt, form.timezone)?.toISOString() ?? '',
-      participants: form.participants,
-      enabled: form.enabled,
-    });
-    onOpenChange(false);
-  };
-
-  const canSubmit = form.name.trim().length > 0 && form.participants.length > 0;
+  const {
+    form,
+    patch,
+    members,
+    available,
+    badgeFor,
+    addParticipant,
+    removeParticipant,
+    moveParticipant,
+    timezoneOptions,
+    variantHint,
+    errors,
+    handleSubmit,
+    preview,
+  } = useOnCallScheduleForm({ open, schedule, policies, onSubmit, onOpenChange });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{schedule ? 'Edit rotation' : 'New on-call rotation'}</DialogTitle>
           <DialogDescription>
-            Participants take the pager in the order listed below, starting from the anchor date.
+            People take turns holding the pager. An escalation step set to “Whoever is on call”
+            reaches the person whose turn it is.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-5 px-6 py-5">
-          <div className="space-y-1.5">
-            <FieldLabel
-              htmlFor="rotation-name"
-              hint="A name for this on-call rotation, referenced by escalation policies."
+        <form
+          id="on-call-schedule-form"
+          onSubmit={handleSubmit}
+          noValidate
+          className="grid gap-x-6 gap-y-5 px-6 py-5 md:grid-cols-[minmax(0,1fr)_20rem]"
+        >
+          <div className="flex min-w-0 flex-col gap-6">
+            <div className="flex flex-col gap-1.5">
+              <FieldLabel htmlFor="rotation-name">Name</FieldLabel>
+              <Input
+                id="rotation-name"
+                value={form.name}
+                onChange={(event) => patch({ name: event.target.value })}
+                placeholder="Platform team"
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={errors.name ? 'rotation-name-error' : undefined}
+                autoFocus
+              />
+              <FieldError id="rotation-name-error">{errors.name}</FieldError>
+            </div>
+
+            <FormSection
+              step={1}
+              title="People"
+              description="In the order they take the pager. After the last person it starts again from the top."
             >
-              Name
-            </FieldLabel>
-            <Input
-              id="rotation-name"
-              value={form.name}
-              onChange={(event) => patch({ name: event.target.value })}
-              placeholder="Platform weekday rotation"
-            />
-          </div>
-
-          <div className="space-y-1.5">
-            <FieldLabel hint="How the pager rotates between participants (e.g. daily, weekly, follow the sun).">
-              Rotation
-            </FieldLabel>
-            <Select
-              items={onCallRotationVariantLabel}
-              value={form.variant}
-              onValueChange={(value) => patch({ variant: value as OnCallRotationVariant })}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {onCallRotationVariantOptions.map((variant) => (
-                    <SelectItem key={variant} value={variant}>
-                      {onCallRotationVariantLabel[variant]}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-neutral-500">{onCallRotationVariantHint[form.variant]}</p>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <FieldLabel
-                htmlFor="rotation-start"
-                hint="The anchor date the rotation is calculated from. The first participant is on call at this moment."
-              >
-                Starts at
-              </FieldLabel>
-              <Input
-                id="rotation-start"
-                type="datetime-local"
-                value={form.startsAt}
-                onChange={(event) => patch({ startsAt: event.target.value })}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <FieldLabel
-                htmlFor="rotation-handoff"
-                hint="The time of day the pager is handed to the next participant."
-              >
-                Handoff time
-              </FieldLabel>
-              <Input
-                id="rotation-handoff"
-                type="time"
-                value={form.handoffTime}
-                onChange={(event) => patch({ handoffTime: event.target.value })}
-                disabled={form.variant === 'follow_the_sun'}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <FieldLabel
-                htmlFor="rotation-timezone"
-                hint="The IANA timezone used to interpret the handoff time (e.g. Europe/Kyiv)."
-              >
-                Timezone
-              </FieldLabel>
-              <Input
-                id="rotation-timezone"
-                value={form.timezone}
-                onChange={(event) => patch({ timezone: event.target.value })}
-                placeholder="Europe/Kyiv"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <FieldLabel hint="People in the rotation, in the order they take the pager. Add them from your workspace members.">
-              Participants
-            </FieldLabel>
-
-            {form.participants.length === 0 ? (
-              <Empty>
-                <EmptyHeader>
-                  <EmptyMedia>
-                    <EmptyIllustration icon={Users} className="w-24" />
-                  </EmptyMedia>
-                  <EmptyTitle>No participants yet</EmptyTitle>
-                  <EmptyDescription>
-                    Add workspace members in the order they should take the pager.
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <ol className="space-y-1.5">
-                {form.participants.map((participant, index) => (
-                  <li
-                    key={participant.userId}
-                    className="flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm"
-                  >
-                    <GripVertical className="size-3.5 text-neutral-300" />
-                    <span className="text-xs font-mono text-neutral-400">{index + 1}</span>
-                    <span className="truncate">{emailFor(participant.userId)}</span>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="ml-auto text-rose-600 hover:text-rose-700"
-                      onClick={() => removeParticipant(participant.userId)}
+              {form.participants.length > 0 ? (
+                <ol className="flex flex-col gap-1.5">
+                  {form.participants.map((participant, index) => (
+                    <li
+                      key={participant.userId}
+                      className="flex h-10 items-center gap-2 rounded-lg border border-border bg-card pr-1 pl-3 text-sm"
                     >
-                      <Trash2 className="size-3.5" />
-                    </Button>
-                  </li>
-                ))}
-              </ol>
-            )}
+                      <span className="w-4 font-mono text-xs text-muted-foreground tabular-nums">
+                        {index + 1}
+                      </span>
+                      <UserBadge user={badgeFor(participant.userId)} />
+                      <div className="ml-auto flex items-center">
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label="Move up"
+                          disabled={index === 0}
+                          onClick={() => moveParticipant(index, -1)}
+                        >
+                          <ArrowUp />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label="Move down"
+                          disabled={index === form.participants.length - 1}
+                          onClick={() => moveParticipant(index, 1)}
+                        >
+                          <ArrowDown />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          className="text-muted-foreground hover:text-destructive"
+                          aria-label="Remove from rotation"
+                          onClick={() => removeParticipant(participant.userId)}
+                        >
+                          <X />
+                        </Button>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
 
-            {available.length > 0 ? (
-              <Select
-                items={Object.fromEntries(
-                  available.map((member) => [member.userId as string, member.email])
-                )}
-                value=""
+              <Combobox
+                id="rotation-add-participant"
+                options={available.map((member) => ({
+                  value: member.userId,
+                  label: member.email,
+                }))}
+                value={null}
                 onValueChange={(value) => value && addParticipant(value)}
-              >
-                <SelectTrigger size="sm" className="w-full">
-                  <Plus className="size-3.5" />
-                  <SelectValue placeholder="Add a participant" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectGroup>
-                    {available.map((member) => (
-                      <SelectItem key={member.userId} value={member.userId as string}>
-                        {member.email}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-            ) : null}
+                placeholder={
+                  <span className="inline-flex items-center gap-1.5">
+                    <Plus className="size-3.5" />
+                    {available.length
+                      ? 'Add a person'
+                      : members.length
+                        ? 'Everyone is already in the rotation'
+                        : 'No members to add'}
+                  </span>
+                }
+                searchPlaceholder="Search by email…"
+                emptyState="No matching members."
+                disabled={available.length === 0}
+                className={cn('w-full', errors.participants && 'border-destructive/50')}
+              />
+              <FieldError id="rotation-participants-error">{errors.participants}</FieldError>
+            </FormSection>
+
+            <FormSection
+              step={2}
+              title="Schedule"
+              description="How long each turn lasts and when the first one starts."
+            >
+              <div className="flex flex-col gap-1.5">
+                <FieldLabel>Turn length</FieldLabel>
+                <ToggleGroup
+                  value={[form.variant]}
+                  onValueChange={(value) => {
+                    const next = value[0] as OnCallRotationVariant | undefined;
+                    if (next) patch({ variant: next });
+                  }}
+                  variant="outline"
+                  className="w-full"
+                >
+                  {onCallRotationVariantOptions.map((variant) => (
+                    <ToggleGroupItem key={variant} value={variant} className="flex-1">
+                      {onCallRotationVariantLabel[variant]}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+                <p className="text-xs text-muted-foreground">{variantHint}</p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5">
+                  <FieldLabel
+                    htmlFor="rotation-start"
+                    hint="The first person’s turn begins at this moment, and every turn after it is counted from here."
+                  >
+                    First turn starts
+                  </FieldLabel>
+                  <Input
+                    id="rotation-start"
+                    type="datetime-local"
+                    value={form.startsAt}
+                    onChange={(event) => patch({ startsAt: event.target.value })}
+                    aria-invalid={Boolean(errors.startsAt)}
+                    aria-describedby={errors.startsAt ? 'rotation-start-error' : undefined}
+                  />
+                  <FieldError id="rotation-start-error">{errors.startsAt}</FieldError>
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <FieldLabel
+                    htmlFor="rotation-handoff"
+                    hint="The time of day the pager is meant to change hands. Follow the sun splits the day evenly instead."
+                  >
+                    Handoff time
+                  </FieldLabel>
+                  <Input
+                    id="rotation-handoff"
+                    type="time"
+                    value={form.handoffTime}
+                    onChange={(event) => patch({ handoffTime: event.target.value })}
+                    disabled={form.variant === 'follow_the_sun'}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-1.5">
+                <FieldLabel
+                  htmlFor="rotation-timezone"
+                  hint="Start and handoff times are read on this clock, so a rotation keeps its hours when someone travels."
+                >
+                  Timezone
+                </FieldLabel>
+                <Combobox
+                  id="rotation-timezone"
+                  options={timezoneOptions}
+                  value={form.timezone || null}
+                  onValueChange={(value) => patch({ timezone: value })}
+                  placeholder="Select a timezone"
+                  searchPlaceholder="Search timezones…"
+                  emptyState="No timezone found."
+                  className={cn('w-full', errors.timezone && 'border-destructive/50')}
+                />
+                <FieldError id="rotation-timezone-error">{errors.timezone}</FieldError>
+              </div>
+            </FormSection>
+
+            <FormSection title="Options">
+              <label className="flex items-center justify-between gap-4 text-sm">
+                <span>
+                  <span className="block font-medium">Active</span>
+                  <span className="block text-xs text-muted-foreground">
+                    A paused rotation has nobody on call — escalation steps that point at it reach
+                    no one.
+                  </span>
+                </span>
+                <Switch
+                  checked={form.enabled}
+                  onCheckedChange={(checked) => patch({ enabled: checked })}
+                />
+              </label>
+            </FormSection>
           </div>
 
-          <label className="flex items-center justify-between gap-4 border-t border-neutral-100 pt-4 text-sm">
-            <span className="font-medium">Enabled</span>
-            <Switch
-              checked={form.enabled}
-              onCheckedChange={(checked) => patch({ enabled: checked })}
-            />
-          </label>
-        </div>
+          <aside className="flex flex-col gap-4 md:sticky md:top-0 md:self-start">
+            <AlertingPreviewCard
+              scene={<AlertingScene variant="rotation" {...preview.scene} className="px-2 pt-8" />}
+              badges={
+                <>
+                  <PreviewBadge>
+                    <StatusDot
+                      meta={preview.enabled ? alertingStatusMeta.active : alertingStatusMeta.paused}
+                    />
+                  </PreviewBadge>
+                  <PreviewBadge>
+                    <Users className="size-3.5" aria-hidden />
+                    {pluralize(form.participants.length, 'person', 'people')}
+                  </PreviewBadge>
+                </>
+              }
+              title={preview.name}
+              placeholder="Untitled rotation"
+              subtitle={`Times on the ${preview.timezone} clock`}
+            >
+              {!preview.enabled ? (
+                <PreviewRow icon={UserRound} tone="warning">
+                  Paused — nobody is on call.
+                </PreviewRow>
+              ) : preview.current ? (
+                <PreviewRow icon={UserRound}>
+                  On call now: <span className="text-foreground/80">{preview.current.email}</span>,
+                  until {preview.current.until}
+                </PreviewRow>
+              ) : preview.startsLater ? (
+                <PreviewRow icon={UserRound}>First turn starts {preview.startsLater}.</PreviewRow>
+              ) : (
+                <PreviewRow icon={UserRound} tone="warning">
+                  Add people to see who is on call.
+                </PreviewRow>
+              )}
+              {preview.enabled && preview.next.length ? (
+                <PreviewRow icon={CalendarClock}>
+                  Next:
+                  <ol className="mt-0.5 flex flex-col gap-0.5">
+                    {preview.next.map((shift, index) => (
+                      <li key={index} className="truncate" title={shift.email}>
+                        {shift.from} — {shift.email}
+                      </li>
+                    ))}
+                  </ol>
+                </PreviewRow>
+              ) : null}
+              {preview.handoffMismatch ? (
+                <PreviewRow icon={TriangleAlert} tone="warning">
+                  Turns change at {preview.handoffMismatch} — the time in “First turn starts”, not
+                  the handoff time. Set the start to {form.handoffTime} to hand over then.
+                </PreviewRow>
+              ) : null}
+              <PreviewRow icon={Globe}>{preview.timezone}</PreviewRow>
+              {schedule ? (
+                <PreviewRow icon={Layers} tone={preview.usedBy.length ? 'default' : 'warning'}>
+                  {preview.usedBy.length
+                    ? `Paged by ${preview.usedBy.join(', ')}`
+                    : 'No escalation policy pages this rotation yet.'}
+                </PreviewRow>
+              ) : null}
+            </AlertingPreviewCard>
+          </aside>
+        </form>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={!canSubmit || isSaving}>
+          <Button type="submit" form="on-call-schedule-form" disabled={isSaving}>
             {isSaving ? 'Saving…' : schedule ? 'Save changes' : 'Create rotation'}
           </Button>
         </DialogFooter>

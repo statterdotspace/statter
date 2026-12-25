@@ -14,7 +14,8 @@ export interface TriggerNodeData {
 }
 
 export interface RuleNodeData {
-  order: number;
+  /** 1-based place in the evaluation order. */
+  position: number;
   name: string;
   chips: ConditionChip[];
   enabled: boolean;
@@ -34,13 +35,18 @@ export interface ChannelNodeData {
   channel: NotificationChannel;
   /** The destination no longer exists but a rule still points at it. */
   missing: boolean;
+  /** The implicit "no rule matched → every enabled channel" step. */
+  fallback?: boolean;
+  /** Second line under the name. */
+  caption: string;
   dimmed?: boolean;
   [key: string]: unknown;
 }
 
 export interface PolicyTierView {
   order: number;
-  delayMinutes: number;
+  /** Minutes after the incident opened — the tier delays added up. */
+  offsetMinutes: number;
   targets: string[];
 }
 

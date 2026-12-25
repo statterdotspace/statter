@@ -99,7 +99,7 @@ const AuditLogTable = ({
   }
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
+    <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-background">
       <Table>
         <TableHeader>
           <TableRow className="bg-zinc-50">

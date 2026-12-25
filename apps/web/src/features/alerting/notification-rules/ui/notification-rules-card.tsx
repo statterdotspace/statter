@@ -1,138 +1,68 @@
 'use client';
 
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-} from '@statter/ui/components/empty';
-
 import { useState } from 'react';
+import Link from 'next/link';
 import {
   ArrowDown,
+  ArrowUp,
+  BellRing,
+  CornerDownRight,
   EllipsisVertical,
-  Pencil,
-  Plus,
-  Route,
-  Send,
-  Smartphone,
-  Trash,
+  Filter,
   ListFilter,
+  Pause,
+  Pencil,
+  Play,
+  Plug,
+  Plus,
+  Send,
+  Trash,
 } from 'lucide-react';
-import {
-  incidentSeverityClass,
-  incidentSeverityLabel,
-  incidentTriggerLabel,
-  type IncidentSeverity,
-  type IncidentTrigger,
-} from '@/entities/incident';
-import { monitorEnvironmentLabel } from '@/entities/monitor';
-import type { MonitorEnvironment } from '@/entities/monitor';
-import {
-  notificationChannelLabel,
-  type NotificationChannel,
-  type NotificationConfig,
-} from '@/entities/notification';
-import {
-  DiscordIcon,
-  GoogleChatIcon,
-  MailIcon,
-  MattermostIcon,
-  MicrosoftTeamsIcon,
-  OpsGenieIcon,
-  PagerDutyIcon,
-  RocketChatIcon,
-  RootlyIcon,
-  SlackIcon,
-  SplunkOnCallIcon,
-  SquadcastIcon,
-  TelegramIcon,
-  WebhookIcon,
-  ZulipIcon,
-} from '@/shared/ui/icons/notifications';
+import type { NotificationConfig } from '@/entities/notification';
 import type { EscalationPolicy } from '@/entities/escalation-policy';
 import type { NotificationRule } from '@/entities/notification-rule';
+import type { OnCallSchedule } from '@/entities/on-call-schedule';
 import { cn } from '@/shared/lib/utils';
-import { Badge } from '@statter/ui/components/badge';
+import { CollapsedList, StatusDot } from '@/shared/ui/list-meta';
 import { Button } from '@statter/ui/components/button';
-import {
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@statter/ui/components/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@statter/ui/components/tooltip';
 import { ALERTING_ROW_FOCUS_CLASS, alertingRowId } from '../../flow/model/row-id';
+import {
+  describeConditions,
+  describeRuleRoute,
+  destinationName,
+  isCatchAll,
+  pluralize,
+} from '../../shared/lib/describe';
+import { findShadowingRules, isNotificationRoutingRule } from '../../shared/lib/routing';
+import { alertingStatusMeta } from '../../shared/lib/status';
+import { useChannelsHref } from '../../shared/model/use-channels-href';
+import {
+  AlertingEmptyState,
+  AlertingListSkeleton,
+  AlertingSectionHeader,
+} from '../../shared/ui/alerting-section';
+import { ConfirmDeleteDialog } from '../../shared/ui/confirm-delete-dialog';
 import { useNotificationRules } from '../model/use-notification-rules';
 import { NotificationRuleDialog } from './notification-rule-dialog';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface NotificationRulesCardProps {
   notifications: NotificationConfig[];
   policies: EscalationPolicy[];
-  hideTitle?: boolean;
+  schedules: OnCallSchedule[];
 }
-
-const channelIcon: Record<NotificationChannel, React.ComponentType<{ className?: string }>> = {
-  email: MailIcon,
-  telegram: TelegramIcon,
-  slack: SlackIcon,
-  discord: DiscordIcon,
-  teams: MicrosoftTeamsIcon,
-  google_chat: GoogleChatIcon,
-  mattermost: MattermostIcon,
-  rocketchat: RocketChatIcon,
-  zulip: ZulipIcon,
-  webhook: WebhookIcon,
-  sms: Smartphone,
-  pagerduty: PagerDutyIcon,
-  opsgenie: OpsGenieIcon,
-  splunk_oncall: SplunkOnCallIcon,
-  squadcast: SquadcastIcon,
-  rootly: RootlyIcon,
-};
-
-interface ConditionChip {
-  label: string;
-  className: string;
-}
-
-const NEUTRAL_CHIP = 'border-transparent bg-neutral-100 text-neutral-700';
-const OUTLINE_CHIP = 'border-neutral-200 text-neutral-600';
-
-const conditionChips = (rule: NotificationRule): ConditionChip[] => {
-  const chips: ConditionChip[] = [];
-
-  (rule.conditions.severities ?? []).forEach((severity: IncidentSeverity) =>
-    chips.push({
-      label: incidentSeverityLabel[severity],
-      className: incidentSeverityClass[severity],
-    })
-  );
-  (rule.conditions.environments ?? []).forEach((environment: MonitorEnvironment) =>
-    chips.push({ label: monitorEnvironmentLabel[environment], className: NEUTRAL_CHIP })
-  );
-  (rule.conditions.triggers ?? []).forEach((trigger: IncidentTrigger) =>
-    chips.push({ label: incidentTriggerLabel[trigger], className: OUTLINE_CHIP })
-  );
-  (rule.conditions.tags ?? []).forEach((tag) =>
-    chips.push({ label: `#${tag}`, className: OUTLINE_CHIP })
-  );
-
-  return chips;
-};
 
 const NotificationRulesCard = ({
   notifications,
   policies,
-  hideTitle = false,
+  schedules,
 }: NotificationRulesCardProps) => {
   const {
     rules,
@@ -140,14 +70,20 @@ const NotificationRulesCard = ({
     isLoading,
     create,
     update,
+    setEnabled,
+    move,
     remove,
     test,
     isSaving,
+    isMoving,
+    isDeleting,
     testingId,
   } = useNotificationRules();
+  const channelsHref = useChannelsHref();
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<NotificationRule | null>(null);
+  const [deleting, setDeleting] = useState<NotificationRule | null>(null);
 
   const openCreate = () => {
     setEditing(null);
@@ -159,131 +95,132 @@ const NotificationRulesCard = ({
     setDialogOpen(true);
   };
 
-  const nameFor = (notificationId: string) => {
-    const found = notifications.find((entry) => entry.id === notificationId);
-    if (!found) return 'Deleted channel';
-    return found.name ?? notificationChannelLabel(found.channel);
-  };
+  const enabledChannels = notifications.filter((notification) => notification.enabled);
+  const hasChannels = notifications.length > 0;
+  const shadowing = findShadowingRules(rules);
+  // With no enabled catch-all, an incident no rule matched still reaches every enabled channel.
+  const fallsThrough = !rules.some(
+    (rule) => rule.enabled && isCatchAll(rule.conditions) && isNotificationRoutingRule(rule)
+  );
 
-  const channelFor = (notificationId: string): NotificationChannel | null =>
-    notifications.find((entry) => entry.id === notificationId)?.channel ?? null;
+  const newRuleButton = hasChannels ? (
+    <Button onClick={openCreate}>
+      <Plus />
+      New rule
+    </Button>
+  ) : (
+    <Tooltip>
+      <TooltipTrigger render={<span tabIndex={0} className="inline-flex" />}>
+        <Button disabled>
+          <Plus />
+          New rule
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>
+        Connect a notification channel first — a rule needs somewhere to send.
+      </TooltipContent>
+    </Tooltip>
+  );
 
   return (
-    <section className="space-y-4">
-      <CardHeader className="px-0">
-        <div className="space-y-1">
-          {!hideTitle && (
-            <CardTitle className="text-base font-semibold text-neutral-900">
-              Routing rules
-            </CardTitle>
-          )}
-          <CardDescription>
-            Where an incident goes, instead of broadcasting to every channel. Checked top to bottom
-            — the first match wins.
-          </CardDescription>
-        </div>
-        <CardAction>
-          <Button variant="outline" onClick={openCreate}>
-            <Plus className="mr-1.5 size-4" />
-            New rule
-          </Button>
-        </CardAction>
-      </CardHeader>
+    <section className="flex flex-col gap-4">
+      <AlertingSectionHeader
+        title="Notification rules"
+        description="Send each incident to the right people instead of every channel. Rules are checked from top to bottom — the first one that matches decides."
+        action={newRuleButton}
+      />
 
-      <CardContent className="space-y-3 px-0">
-        {isLoading ? (
-          <div className="space-y-2">
-            {[0, 1].map((index) => (
-              <div key={index} className="h-24 animate-pulse rounded-2xl bg-neutral-100" />
-            ))}
-          </div>
-        ) : rules.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia>
-                <EmptyIllustration icon={ListFilter} />
-              </EmptyMedia>
-              <EmptyTitle>No rules yet</EmptyTitle>
-              <EmptyDescription>
-                Every incident reaches all enabled channels. Add a rule to start routing.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          rules.map((rule) => {
-            const chips = conditionChips(rule);
-            const policy = policies.find((entry) => entry.id === rule.escalationPolicyId);
+      {isLoading ? (
+        <AlertingListSkeleton />
+      ) : rules.length === 0 ? (
+        <AlertingEmptyState
+          icon={ListFilter}
+          accents={[Filter, BellRing, Plus]}
+          title="No notification rules yet"
+          description={
+            hasChannels
+              ? `Right now every incident goes to all ${pluralize(enabledChannels.length, 'enabled channel')}. Add a rule to send production outages to on-call and the rest to a quieter channel.`
+              : 'Connect a channel first (Slack, email, a webhook…), then come back to decide which incidents go where.'
+          }
+          action={
+            hasChannels ? (
+              <Button onClick={openCreate}>
+                <Plus />
+                Create your first rule
+              </Button>
+            ) : (
+              <Button nativeButton={false} render={<Link href={channelsHref} />}>
+                <Plug />
+                Connect a channel
+              </Button>
+            )
+          }
+        />
+      ) : (
+        <ol className="flex flex-col gap-2">
+          {rules.map((rule, index) => {
+            const blocker = shadowing.get(rule.id);
+            const status = !rule.enabled
+              ? alertingStatusMeta.paused
+              : blocker
+                ? alertingStatusMeta.unreachable
+                : alertingStatusMeta.active;
+            const summary = `${describeConditions(rule.conditions)} → ${describeRuleRoute(rule, notifications, policies)}`;
 
             return (
-              <article
+              <li
                 key={rule.id}
                 id={alertingRowId('rule', rule.id)}
                 className={cn(
-                  'group flex items-start gap-3 rounded-2xl border border-border bg-card px-4 py-3 transition-all hover:border-border hover:bg-muted/50 data-disabled:opacity-60',
+                  'group flex min-h-[4.5rem] items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/40',
+                  !rule.enabled && 'bg-muted/20',
                   ALERTING_ROW_FOCUS_CLASS
                 )}
-                data-disabled={!rule.enabled ? '' : undefined}
               >
-                <div className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground">
-                  <Route className="size-5" />
+                <span
+                  className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40 font-mono text-xs text-muted-foreground tabular-nums"
+                  aria-label={`Checked ${index + 1} of ${rules.length}`}
+                >
+                  {index + 1}
+                </span>
+
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => openEdit(rule)}
+                      className={cn(
+                        'truncate text-left text-sm font-medium text-foreground outline-none hover:underline focus-visible:underline',
+                        !rule.enabled && 'text-muted-foreground'
+                      )}
+                    >
+                      {rule.name}
+                    </button>
+                    {blocker ? (
+                      <Tooltip>
+                        <TooltipTrigger render={<span className="cursor-help" tabIndex={0} />}>
+                          <StatusDot meta={status} />
+                        </TooltipTrigger>
+                        <TooltipContent className="max-w-xs">
+                          “{blocker.name}” above catches every incident and stops. Move this rule
+                          above it, or turn on “Keep checking rules below” there.
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <StatusDot meta={status} />
+                    )}
+                  </div>
+                  <p className="truncate text-xs text-muted-foreground" title={summary}>
+                    {summary}
+                  </p>
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs text-neutral-400">#{rule.order}</span>
-                    <span className="break-words text-base leading-tight font-semibold text-foreground">
-                      {rule.name}
-                    </span>
-                    {!rule.enabled ? (
-                      <Badge variant="outline" className="border-neutral-200 text-neutral-500">
-                        Disabled
-                      </Badge>
-                    ) : null}
-                    {rule.continueEvaluating ? (
-                      <Badge
-                        variant="outline"
-                        className="border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-700 dark:bg-sky-950/50 dark:text-sky-300"
-                      >
-                        <ArrowDown className="mr-1 size-3" />
-                        Keeps evaluating
-                      </Badge>
-                    ) : null}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {chips.length === 0 ? (
-                      <Badge variant="outline" className={OUTLINE_CHIP}>
-                        Any incident
-                      </Badge>
-                    ) : (
-                      chips.map((chip) => (
-                        <Badge key={chip.label} variant="outline" className={chip.className}>
-                          {chip.label}
-                        </Badge>
-                      ))
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
-                    {rule.notificationIds.length === 0 ? (
-                      <span className="text-muted-foreground">Sent nowhere</span>
-                    ) : (
-                      rule.notificationIds.map((id) => {
-                        const channel = channelFor(id);
-                        const Icon = channel ? channelIcon[channel] : null;
-
-                        return (
-                          <span key={id} className="inline-flex items-center gap-1.5">
-                            {Icon ? <Icon className="size-4 shrink-0" /> : null}
-                            <span>{nameFor(id)}</span>
-                          </span>
-                        );
-                      })
-                    )}
-                    {policy ? (
-                      <span className="text-muted-foreground">· escalates via {policy.name}</span>
-                    ) : null}
-                  </div>
+                <div className="hidden max-w-56 shrink-0 md:block">
+                  <CollapsedList
+                    items={rule.notificationIds.map((id) => destinationName(id, notifications))}
+                    visible={2}
+                    className="justify-end"
+                  />
                 </div>
 
                 <DropdownMenu>
@@ -292,45 +229,98 @@ const NotificationRulesCard = ({
                       <Button
                         size="icon-sm"
                         variant="ghost"
-                        className="rounded-xl border border-transparent text-muted-foreground hover:border-border"
+                        className="shrink-0 text-muted-foreground"
+                        aria-label={`Actions for ${rule.name}`}
                       />
                     }
                   >
-                    <EllipsisVertical className="size-4" />
+                    <EllipsisVertical />
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-44">
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuItem onClick={() => openEdit(rule)}>
+                      <Pencil />
+                      Edit
+                    </DropdownMenuItem>
                     <DropdownMenuItem
                       onClick={() => test(rule.id)}
-                      disabled={testingId === rule.id}
+                      disabled={testingId === rule.id || rule.notificationIds.length === 0}
                     >
-                      <Send className="size-3.5" />
-                      Send test incident
+                      <Send />
+                      {testingId === rule.id ? 'Sending test…' : 'Send test alert'}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => openEdit(rule)}>
-                      <Pencil className="size-3.5" />
-                      Edit rule
+                    <DropdownMenuItem onClick={() => setEnabled(rule.id, !rule.enabled)}>
+                      {rule.enabled ? <Pause /> : <Play />}
+                      {rule.enabled ? 'Pause' : 'Resume'}
                     </DropdownMenuItem>
-                    <DropdownMenuItem variant="destructive" onClick={() => remove(rule.id)}>
-                      <Trash className="size-3.5" />
-                      Delete rule
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onClick={() => move(rule.id, -1)}
+                      disabled={index === 0 || isMoving}
+                    >
+                      <ArrowUp />
+                      Move up
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => move(rule.id, 1)}
+                      disabled={index === rules.length - 1 || isMoving}
+                    >
+                      <ArrowDown />
+                      Move down
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem variant="destructive" onClick={() => setDeleting(rule)}>
+                      <Trash />
+                      Delete
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
-              </article>
+              </li>
             );
-          })
-        )}
-      </CardContent>
+          })}
+
+          {fallsThrough ? (
+            <li className="flex min-h-14 items-center gap-3 rounded-xl border border-dashed border-border px-4 py-2.5 text-xs text-muted-foreground">
+              <span className="flex size-9 shrink-0 items-center justify-center">
+                <CornerDownRight className="size-4" aria-hidden />
+              </span>
+              <span>
+                <span className="font-medium text-foreground/80">No rule matched?</span> The
+                incident still goes to all {pluralize(enabledChannels.length, 'enabled channel')}.
+                Add a rule with no conditions at the bottom to control this.
+              </span>
+            </li>
+          ) : null}
+        </ol>
+      )}
 
       <NotificationRuleDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
         rule={editing}
+        rules={rules}
         notifications={notifications}
         integrationTargets={integrationTargets}
         policies={policies}
+        schedules={schedules}
         isSaving={isSaving}
         onSubmit={(payload) => (editing ? update(editing.id, payload) : create(payload))}
+      />
+
+      <ConfirmDeleteDialog
+        open={Boolean(deleting)}
+        onOpenChange={(next) => !next && setDeleting(null)}
+        title={`Delete “${deleting?.name ?? ''}”?`}
+        description="Incidents this rule caught will be checked against the rules below instead — and if none match, they go to every enabled channel."
+        confirmLabel="Delete rule"
+        isPending={isDeleting}
+        onConfirm={() => {
+          if (!deleting) return;
+          // The hook toasts the error; the dialog stays open so it can be retried.
+          remove(deleting.id).then(
+            () => setDeleting(null),
+            () => undefined
+          );
+        }}
       />
     </section>
   );
