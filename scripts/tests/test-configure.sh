@@ -63,7 +63,7 @@ t_enter_on_every_group_changes_nothing() {
   assert_contains "$ERR" "Reverse proxy: none, Statter faces the internet"
   assert_contains "$ERR" "Network: http://localhost:7828, HTTP port 7828, HTTPS port 7829"
   assert_contains "$ERR" "Storage: off (no bucket, uploads disabled)"
-  assert_contains "$ERR" "Workers: region eu, 10 checks at a time, public targets only"
+  assert_contains "$ERR" "Workers: region stockholm, 10 checks at a time, public targets only"
   assert_contains "$ERR" "Database & cache: PostgreSQL bundled, Redis bundled"
   assert_eq 5 "$(grep -o 'Change this?' <<<"$ERR" | wc -l | tr -d ' ')" "each group asks Change this?"
 }
@@ -118,12 +118,12 @@ t_enter_keeps_every_value_of_a_configured_instance() {
 
 t_screens_workers_with_a_wrong_answer_restart_worker_and_scheduler() {
   healthy_stack
-  # Workers: Yes, region down twice (us), concurrency 0 (refused), erase, 50, private targets Enter
+  # Workers: Yes, region down twice (new-york), concurrency 0 (refused), erase, 50, private targets Enter
   # (No); the summary: Yes; the final screen: Enter.
   screens "" "" "" "" "k" "jj" "0" "$(bksp 1)50" "" "" "k" ""
   ic
   assert_rc 0
-  assert_env WORKER_REGION us
+  assert_env WORKER_REGION new-york
   assert_env WORKER_CONCURRENCY 50
   assert_env WORKER_ALLOW_PRIVATE_TARGETS false
   assert_contains "$ERR" "Use a number from 1 to 200."
@@ -304,7 +304,7 @@ t_yes_changes_only_what_is_given() {
   ic --yes --worker-concurrency 30
   assert_rc 0
   assert_env WORKER_CONCURRENCY 30
-  assert_env WORKER_REGION eu
+  assert_env WORKER_REGION stockholm
   assert_env HTTP_PORT "$http"
   assert_eq "up -d --no-build worker scheduler" "$(up_line)"
   assert_contains "$OUT" "WORKER_CONCURRENCY           10 -> 30"
@@ -396,7 +396,7 @@ t_validation_is_the_installers() {
   ic --yes --worker-concurrency 0
   assert_rc 2; assert_contains "$ERR" "--worker-concurrency must be a number from 1 to 200"
   ic --yes --worker-region mars
-  assert_rc 2; assert_contains "$ERR" "eu, ua, us or asia"
+  assert_rc 2; assert_contains "$ERR" "stockholm london new-york toronto singapore"
   ic --yes --http-port 80
   assert_rc 2; assert_contains "$ERR" "1024 to 65535"
   ic --yes --s3-bucket A_b

@@ -5,7 +5,8 @@ import {
   MonitorStatus,
   MonitorType,
 } from '@statter/database';
-import { isDatabaseMonitorType, redactDatabaseConfig } from '@statter/utils';
+import { ApiProperty } from '@nestjs/swagger';
+import { MONITOR_REGION_IDS, isDatabaseMonitorType, redactDatabaseConfig } from '@statter/utils';
 import { Exclude, Expose, Transform, Type } from 'class-transformer';
 import { CheckResponseDto } from '../../../check/dto/response/check-response.dto';
 
@@ -71,6 +72,7 @@ export class MonitorResponseDto {
 
   /** Every region this monitor is checked from. */
   @Expose()
+  @ApiProperty({ enum: MONITOR_REGION_IDS, isArray: true })
   regions!: MonitorRegion[];
 
   @Expose()

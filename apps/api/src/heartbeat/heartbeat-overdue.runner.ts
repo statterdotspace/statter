@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { CheckStatus, MonitorOrm, MonitorRegion } from '@statter/database';
-import { HeartbeatConfig } from '@statter/utils';
+import { CheckStatus, MonitorOrm } from '@statter/database';
+import { DEFAULT_MONITOR_REGION, HeartbeatConfig } from '@statter/utils';
 import { CheckService } from '../check/check.service';
 import { CreateCheckResultDto } from '../check/dto/request/create-check-result.dto';
 import { HeartbeatService } from './heartbeat.service';
@@ -78,7 +78,7 @@ export class HeartbeatOverdueRunner {
       checkedAt: now.toISOString(),
       // A heartbeat is pushed, not polled: it is recorded against the first
       // region it is configured with, and never fans out.
-      region: monitor.regions?.[0] ?? MonitorRegion.EU,
+      region: monitor.regions?.[0] ?? DEFAULT_MONITOR_REGION,
       status: CheckStatus.DOWN,
       statusCode: null,
       latencyMs: null,

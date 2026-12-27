@@ -166,7 +166,7 @@ conf_summary() {
     workers)
       a="$(env_get WORKER_REGION)"; b="$(env_get WORKER_CONCURRENCY)"; c="public targets only"
       if [ "$(env_get WORKER_ALLOW_PRIVATE_TARGETS)" = true ]; then c="private targets allowed"; fi
-      printf 'Workers: region %s, %s checks at a time, %s' "${a:-eu}" "${b:-10}" "$c"
+      printf 'Workers: region %s, %s checks at a time, %s' "${a:-$STATTER_DEFAULT_REGION}" "${b:-10}" "$c"
       ;;
     database)
       printf 'Database & cache: PostgreSQL %s, Redis %s' "$(service_mode "$CUR_DB" "postgres postgresql")" "$(service_mode "$CUR_REDIS" "redis rediss")"
@@ -258,7 +258,7 @@ conf_targets() {
   if [ "$G_PROXY" = true ] || [ "$G_NET" = true ]; then conf_targets_network; fi
   if [ "$G_STORAGE" = true ]; then conf_targets_storage; fi
   if [ "$G_WORKERS" = true ]; then
-    conf_want WORKER_REGION "${WORKER_REGION:-eu}" eu
+    conf_want WORKER_REGION "${WORKER_REGION:-$STATTER_DEFAULT_REGION}" "$STATTER_DEFAULT_REGION"
     conf_want WORKER_CONCURRENCY "${WORKER_CONCURRENCY:-10}" 10
     conf_want WORKER_ALLOW_PRIVATE_TARGETS "$ALLOW_PRIVATE" false
   fi

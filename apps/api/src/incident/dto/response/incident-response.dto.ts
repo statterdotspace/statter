@@ -6,6 +6,8 @@ import {
   MonitorRegion,
   MonitorType,
 } from '@statter/database';
+import { ApiProperty } from '@nestjs/swagger';
+import { MONITOR_REGION_IDS } from '@statter/utils';
 import { Exclude, Expose, Type } from 'class-transformer';
 
 @Exclude()
@@ -69,6 +71,7 @@ export class IncidentResponseDto {
 
   /** Regions that had confirmed the failure when the incident opened. */
   @Expose()
+  @ApiProperty({ enum: MONITOR_REGION_IDS, isArray: true })
   affectedRegions!: MonitorRegion[];
 
   @Expose()

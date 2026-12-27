@@ -40,7 +40,7 @@ export class CheckOrm {
   latencyMs!: number | null;
 
   @Index()
-  @Column({ type: 'enum', enum: MonitorRegion })
+  @Column({ type: 'varchar' })
   region!: MonitorRegion;
 
   @Column({ name: 'response_size_bytes', type: 'int', nullable: true })

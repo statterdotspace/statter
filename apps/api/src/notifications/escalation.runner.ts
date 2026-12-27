@@ -9,6 +9,7 @@ import {
   NotificationChannel,
   NotificationOrm,
 } from '@statter/database';
+import { getMonitorRegionLabel } from '@statter/utils';
 import { IncidentEventService } from '../incident/incident-event.service';
 import { IncidentService } from '../incident/incident.service';
 import { UsersService } from '../users/users.service';
@@ -240,7 +241,9 @@ export class EscalationRunner {
       region: (incident.affectedRegions?.length
         ? incident.affectedRegions
         : (monitor?.regions ?? [])
-      ).join(', '),
+      )
+        .map(getMonitorRegionLabel)
+        .join(', '),
       status: incident.cause,
       statusCode: null,
       latencyMs: monitor?.lastLatencyMs ?? null,

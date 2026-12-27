@@ -12,6 +12,12 @@ import {
   type ChartConfig,
 } from '@statter/ui/components/chart';
 import { DateRangePicker } from '@statter/ui/components/date-range-picker';
+import {
+  defaultMonitorRegion,
+  monitorRegionColor,
+  monitorRegionLabel,
+  monitorRegionOptions,
+} from '@/entities/monitor';
 import { useDateFormatter } from '@/shared/lib/date';
 import type { DateRangeValue } from '@/shared/lib/date-range';
 
@@ -24,12 +30,12 @@ interface MonitorLatencyChartCardProps {
   onRangeChange: (value: DateRangeValue) => void;
 }
 
-const chartConfig = {
-  eu: { label: 'EU', color: 'var(--primary)' }, // original blue accent
-  ua: { label: 'UA', color: 'var(--chart-2)' }, // original neutral gray
-  us: { label: 'US', color: 'oklch(0.62 0.15 162)' }, // emerald — distinct from blue/gray
-  asia: { label: 'Asia', color: 'oklch(0.70 0.15 55)' }, // amber
-} satisfies ChartConfig;
+const chartConfig: ChartConfig = Object.fromEntries(
+  monitorRegionOptions.map((region) => [
+    region,
+    { label: monitorRegionLabel(region), color: monitorRegionColor(region) },
+  ])
+);
 
 const MonitorLatencyChartCard = ({
   chartData,
@@ -40,7 +46,7 @@ const MonitorLatencyChartCard = ({
   onRangeChange,
 }: MonitorLatencyChartCardProps) => {
   const formatter = useDateFormatter();
-  const regions = chartRegions.length > 0 ? chartRegions : (['eu'] as ChartRegion[]);
+  const regions = chartRegions.length > 0 ? chartRegions : [defaultMonitorRegion];
 
   return (
     <Card>

@@ -9,8 +9,8 @@ scheduler decides which checks are due and sends them to each region's worker, a
 reports the results to the API.
 
 ```
-scheduler ──POST {endpoint}/internal/checks──▶ worker (region eu)  ──▶ api
-          └─POST {endpoint}/internal/checks──▶ worker (region us)  ──▶ api
+scheduler ──POST {endpoint}/internal/checks──▶ worker (region stockholm) ──▶ api
+          └─POST {endpoint}/internal/checks──▶ worker (region new-york)  ──▶ api
 ```
 
 Both hops are authenticated with `INTERNAL_API_KEY`, so every worker needs the same value as the
@@ -18,9 +18,10 @@ main server.
 
 ## One region (default)
 
-The stack starts one `worker` for `WORKER_REGION` (default `eu`), and the scheduler sends it every
-job. Valid regions are `eu`, `ua`, `us` and `asia`. A worker refuses jobs for any other region than
-its own.
+The stack starts one `worker` for `WORKER_REGION` (default `stockholm`), and the scheduler sends it
+every job. A region is a data-center city. Valid regions are `stockholm`, `london`, `new-york`,
+`toronto` and `singapore`; a worker started with any other value stops at boot. A worker refuses
+jobs for any other region than its own.
 
 Checking a monitor from several regions is an Enterprise feature. Community instances check each
 monitor from one region.
@@ -31,7 +32,7 @@ monitor from one region.
    `infra/docker/regional-workers.md` in the repository) and these settings:
 
    ```bash
-   WORKER_REGION=us
+   WORKER_REGION=new-york
    WORKER_PORT=4100
    WORKER_API_BASE_URL=https://statter.example.com/api   # the public API, including /api
    INTERNAL_API_KEY=<the same value as on the main server>
@@ -43,7 +44,7 @@ monitor from one region.
 3. On the main server, list every region, the bundled worker included:
 
    ```bash
-   statter config set WORKER_ENDPOINTS eu=http://worker:4100,us=http://203.0.113.10:4100
+   statter config set WORKER_ENDPOINTS stockholm=http://worker:4100,new-york=http://203.0.113.10:4100
    ```
 
    The scheduler and the bundled worker restart. If the value is malformed, the scheduler refuses

@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
-import { createMonitorSchema } from '@/entities';
+import { createMonitorSchema, defaultMonitorRegion } from '@/entities';
 import { getErrorMessage, monitorApi } from '@/shared/api';
 import type { MonitorFormValues } from '../../shared/model/types';
 import type { Monitor } from '@/entities';
@@ -16,7 +16,7 @@ const editMonitorDefaults: MonitorFormValues = {
   description: '',
   url: '',
   type: 'https',
-  regions: ['eu'],
+  regions: [defaultMonitorRegion],
   intervalSeconds: 60,
   failureThreshold: 3,
   recoveryThreshold: 3,

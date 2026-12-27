@@ -4,14 +4,14 @@ import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { formatDistanceToNow } from 'date-fns';
 import { monitorApi } from '@/shared/api';
-import type { MonitorRegion, MonitorRegionState } from '@/entities';
+import { monitorRegionLabelWithFlag, type MonitorRegion, type MonitorRegionState } from '@/entities';
 
 /** How a region reads at a glance: healthy, wobbling, voting down, or silent. */
 export type RegionTone = 'up' | 'down' | 'degraded' | 'unknown';
 
 export interface MonitorRegionChip {
   region: MonitorRegion;
-  /** What the chip shows — "EU", "US", … */
+  /** What the chip shows — "🇸🇪 Stockholm", … */
   label: string;
   tone: RegionTone;
   /** "127ms · 2 minutes ago", or why there is nothing to show yet. */
@@ -101,7 +101,7 @@ export const useMonitorRegionStates = (monitorId: string): MonitorRegionStatesVi
     () =>
       states.map((state) => ({
         region: state.region,
-        label: state.region.toUpperCase(),
+        label: monitorRegionLabelWithFlag(state.region),
         tone: toneFor(state),
         detail: detailFor(state),
         failureNote:

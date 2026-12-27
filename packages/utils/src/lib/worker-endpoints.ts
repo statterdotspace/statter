@@ -21,7 +21,7 @@ const parseBaseUrl = (value: string): string | null => {
 };
 
 /**
- * Parses `eu=http://worker:4100,us=https://probe.example.com` into `{ eu, us }`.
+ * Parses `stockholm=http://worker:4100,new-york=https://probe.example.com` into `{ stockholm, 'new-york' }`.
  * Throws on a malformed entry: a typo must stop the scheduler at start, not silently drop a region.
  */
 export const parseWorkerEndpoints = (raw: string | undefined): Record<string, string> => {

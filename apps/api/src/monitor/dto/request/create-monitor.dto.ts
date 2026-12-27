@@ -1,4 +1,6 @@
 import { MonitorEnvironment, MonitorRegion, MonitorStatus, MonitorType } from '@statter/database';
+import { ApiProperty } from '@nestjs/swagger';
+import { MONITOR_REGION_IDS } from '@statter/utils';
 import { Type } from 'class-transformer';
 import { LatencyBudgetDto } from './latency-budget.dto';
 import {
@@ -7,6 +9,7 @@ import {
   ArrayUnique,
   IsArray,
   IsEnum,
+  IsIn,
   IsInt,
   IsObject,
   IsOptional,
@@ -48,9 +51,10 @@ export class CreateMonitorDto {
    */
   @IsArray()
   @ArrayMinSize(1)
-  @ArrayMaxSize(4)
+  @ArrayMaxSize(MONITOR_REGION_IDS.length)
   @ArrayUnique()
-  @IsEnum(MonitorRegion, { each: true })
+  @IsIn(MONITOR_REGION_IDS, { each: true })
+  @ApiProperty({ enum: MONITOR_REGION_IDS, isArray: true })
   regions!: MonitorRegion[];
 
   @IsOptional()

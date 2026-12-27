@@ -1,4 +1,8 @@
+import { MONITOR_REGION_IDS, isMonitorRegion, type MonitorRegionId } from '@statter/utils';
 import { z } from 'zod';
+
+const regionSchema = z.custom<MonitorRegionId>(isMonitorRegion, 'Unknown region');
+const MAX_REGIONS = MONITOR_REGION_IDS.length;
 
 const MONITOR_TYPES = [
   'http',
@@ -171,7 +175,7 @@ export const monitorListSchema = z.object({
   sortOrder: z.enum(['ASC', 'DESC']).default('DESC'),
   status: z.enum(['active', 'paused', 'disabled']).optional(),
   type: z.enum(MONITOR_TYPES).optional(),
-  region: z.enum(['eu', 'ua', 'us', 'asia']).optional(),
+  region: regionSchema.optional(),
 });
 
 /**
@@ -203,7 +207,7 @@ export const createMonitorSchema = z
     url: z.string().max(2048).optional(),
     parentId: z.string().uuid().nullable().optional(),
     type: z.enum(MONITOR_TYPES),
-    regions: z.array(z.enum(['eu', 'ua', 'us', 'asia'])).min(1, 'Pick at least one region').max(4),
+    regions: z.array(regionSchema).min(1, 'Pick at least one region').max(MAX_REGIONS),
     intervalSeconds: z.number().int().min(10).max(86400).default(60),
     failureThreshold: z.number().int().min(2).max(5).default(3),
     recoveryThreshold: z.number().int().min(2).max(5).default(3),
@@ -225,7 +229,7 @@ export const updateMonitorSchema = z
     url: z.string().max(2048).optional(),
     parentId: z.string().uuid().nullable().optional(),
     type: z.enum(MONITOR_TYPES).optional(),
-    regions: z.array(z.enum(['eu', 'ua', 'us', 'asia'])).min(1, 'Pick at least one region').max(4).optional(),
+    regions: z.array(regionSchema).min(1, 'Pick at least one region').max(MAX_REGIONS).optional(),
     intervalSeconds: z.number().int().min(10).max(86400).optional(),
     failureThreshold: z.number().int().min(2).max(5).optional(),
     recoveryThreshold: z.number().int().min(2).max(5).optional(),

@@ -120,7 +120,7 @@ services:
       <<: [*statter-secrets, *statter-database]
       DEPLOYMENT_MODE: self-hosted
       RETENTION_HISTORY_DAYS: ${RETENTION_HISTORY_DAYS:-}
-      WORKER_ENDPOINTS: ${WORKER_ENDPOINTS:-${WORKER_REGION:-eu}=http://worker:4100}
+      WORKER_ENDPOINTS: ${WORKER_ENDPOINTS:-${WORKER_REGION:-stockholm}=http://worker:4100}
     networks:
       - internal
 
@@ -139,7 +139,7 @@ services:
     environment:
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:?run scripts/selfhosted-init.sh}
       DEPLOYMENT_MODE: self-hosted
-      WORKER_REGION: ${WORKER_REGION:-eu}
+      WORKER_REGION: ${WORKER_REGION:-stockholm}
       WORKER_PORT: "4100"
       WORKER_API_BASE_URL: http://api:4000/api
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}

@@ -40,12 +40,12 @@ describe('CheckDispatchService', () => {
 
   it('POSTs the region batch to the worker and returns its ack', async () => {
     mockPost.mockResolvedValue({ data: { accepted: 1, rejected: 1 } });
-    const { service } = setup({ eu: 'http://worker:4100' });
+    const { service } = setup({ stockholm: 'http://worker:4100' });
 
-    const result = await service.dispatchRegion('eu', jobs);
+    const result = await service.dispatchRegion('stockholm', jobs);
 
     expect(mockPost).toHaveBeenCalledWith('http://worker:4100/internal/checks', {
-      region: 'eu',
+      region: 'stockholm',
       jobs,
     });
     expect(mockCreate).toHaveBeenCalledWith(
@@ -57,10 +57,10 @@ describe('CheckDispatchService', () => {
   });
 
   it('drops the jobs of a region without an endpoint and warns once', async () => {
-    const { service, warn } = setup({ eu: 'http://worker:4100' });
+    const { service, warn } = setup({ stockholm: 'http://worker:4100' });
 
-    const first = await service.dispatchRegion('us', jobs);
-    await service.dispatchRegion('us', jobs);
+    const first = await service.dispatchRegion('new-york', jobs);
+    await service.dispatchRegion('new-york', jobs);
 
     expect(first).toEqual({ accepted: 0, rejected: 0, dropped: 2 });
     expect(mockPost).not.toHaveBeenCalled();
@@ -68,14 +68,14 @@ describe('CheckDispatchService', () => {
   });
 
   it('dispatches over the endpoints that worker.config builds from WORKER_ENDPOINTS', async () => {
-    process.env = { ...originalEnv, WORKER_ENDPOINTS: 'eu=http://worker:4100/' };
+    process.env = { ...originalEnv, WORKER_ENDPOINTS: 'stockholm=http://worker:4100/' };
     mockPost.mockResolvedValue({ data: { accepted: 2, rejected: 0 } });
     const { endpoints } = workerConfig();
     const { service } = setup(endpoints);
 
     // A raw string here used to turn into character indexes and drop every job.
-    expect(Object.keys(endpoints)).toEqual(['eu']);
-    expect(await service.dispatchRegion('eu', jobs)).toEqual({
+    expect(Object.keys(endpoints)).toEqual(['stockholm']);
+    expect(await service.dispatchRegion('stockholm', jobs)).toEqual({
       accepted: 2,
       rejected: 0,
       dropped: 0,

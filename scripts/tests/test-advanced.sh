@@ -205,11 +205,11 @@ t_yes_bundled_is_the_default() {
 t_yes_workers_storage_and_ports_from_flags() {
   EXTRA_ENV+=(STATTER_SKIP_DOCKER=1 "STATTER_S3_SECRET_KEY=$S3_SECRET")
   run "$BASH" "$SCRIPTS_DIR/install.sh" --local --yes --dir "$SB/e4" --http-port 9100 --https-port 9443 \
-    --worker-region us --worker-concurrency 50 --allow-private-targets \
+    --worker-region new-york --worker-concurrency 50 --allow-private-targets \
     --s3-bucket statter-files --s3-region auto --s3-endpoint https://acc.r2.cloudflarestorage.com/ --s3-access-key-id AKIATEST
   assert_rc 0
   assert_eq "9100 9443 9100" "$(env_of "$SB/e4/.env" HTTP_PORT) $(env_of "$SB/e4/.env" HTTPS_PORT) $(env_of "$SB/e4/.env" PUBLIC_PORT)"
-  assert_eq "us 50 true" "$(env_of "$SB/e4/.env" WORKER_REGION) $(env_of "$SB/e4/.env" WORKER_CONCURRENCY) $(env_of "$SB/e4/.env" WORKER_ALLOW_PRIVATE_TARGETS)"
+  assert_eq "new-york 50 true" "$(env_of "$SB/e4/.env" WORKER_REGION) $(env_of "$SB/e4/.env" WORKER_CONCURRENCY) $(env_of "$SB/e4/.env" WORKER_ALLOW_PRIVATE_TARGETS)"
   assert_eq "statter-files" "$(env_of "$SB/e4/.env" AWS_S3_BUCKET)"
   assert_eq "auto" "$(env_of "$SB/e4/.env" AWS_REGION)"
   assert_eq "https://acc.r2.cloudflarestorage.com" "$(env_of "$SB/e4/.env" AWS_ENDPOINT)"
@@ -237,7 +237,7 @@ t_secrets_are_refused_as_arguments() {
 t_bad_values_stop_with_a_reason() {
   EXTRA_ENV+=(STATTER_SKIP_DOCKER=1)
   run "$BASH" "$SCRIPTS_DIR/install.sh" --local --yes --dir "$SB/b" --worker-region mars
-  assert_rc 2; assert_contains "$ERR" "eu, ua, us or asia"
+  assert_rc 2; assert_contains "$ERR" "stockholm london new-york toronto singapore"
   for n in 0 201 abc; do
     run "$BASH" "$SCRIPTS_DIR/install.sh" --local --yes --dir "$SB/b" --worker-concurrency "$n"
     assert_rc 2 "concurrency $n"; assert_contains "$ERR" "1 to 200"
@@ -356,7 +356,7 @@ t_screens_every_advanced_group_with_a_wrong_answer_first() {
   argv_spy
   # Welcome, domain (none), Advanced; Reverse proxy: No; Network: No; Storage: Yes, bucket, region, endpoint, public
   # endpoint (= endpoint), path style (default Yes), key id, secret; Workers: Yes, region down
-  # twice (us), concurrency 0 (refused), erase, 50, private targets Yes; Database & cache: Yes, a
+  # twice (new-york), concurrency 0 (refused), erase, 50, private targets Yes; Database & cache: Yes, a
   # localhost URL (refused), erase, the real one, Redis.
   with_tty "" "" "j" "" "" "k" "statter-files" "eu-central-1" "https://s3.example.com" "" "" "AKIATEST123" "$S3_SECRET" \
     "k" "jj" "0" "$(bksp 1)50" "k" \
@@ -368,7 +368,7 @@ t_screens_every_advanced_group_with_a_wrong_answer_first() {
   assert_eq "statter-files eu-central-1 https://s3.example.com https://s3.example.com true AKIATEST123" \
     "$(env_of "$f" AWS_S3_BUCKET) $(env_of "$f" AWS_REGION) $(env_of "$f" AWS_ENDPOINT) $(env_of "$f" AWS_PUBLIC_ENDPOINT) $(env_of "$f" AWS_FORCE_PATH_STYLE) $(env_of "$f" AWS_ACCESS_KEY_ID)"
   assert_eq "$S3_SECRET" "$(env_of "$f" AWS_SECRET_ACCESS_KEY)"
-  assert_eq "us 50 true" "$(env_of "$f" WORKER_REGION) $(env_of "$f" WORKER_CONCURRENCY) $(env_of "$f" WORKER_ALLOW_PRIVATE_TARGETS)"
+  assert_eq "new-york 50 true" "$(env_of "$f" WORKER_REGION) $(env_of "$f" WORKER_CONCURRENCY) $(env_of "$f" WORKER_ALLOW_PRIVATE_TARGETS)"
   assert_eq "$PG_URL" "$(env_of "$f" DATABASE_URL)"
   assert_eq "$REDIS_URL_OK" "$(env_of "$f" REDIS_URL)"
   assert_eq "" "$(env_of "$f" COMPOSE_PROFILES)"
@@ -398,7 +398,7 @@ t_screens_enter_skips_every_group() {
   assert_contains "$ERR" "Workers: configure the bundled worker?"
   assert_contains "$ERR" "Database & cache: use an external PostgreSQL or Redis?"
   assert_eq "bundled-db,bundled-redis" "$(env_of "$SB/t2/.env" COMPOSE_PROFILES)"
-  assert_eq "eu 10 false" "$(env_of "$SB/t2/.env" WORKER_REGION) $(env_of "$SB/t2/.env" WORKER_CONCURRENCY) $(env_of "$SB/t2/.env" WORKER_ALLOW_PRIVATE_TARGETS)"
+  assert_eq "stockholm 10 false" "$(env_of "$SB/t2/.env" WORKER_REGION) $(env_of "$SB/t2/.env" WORKER_CONCURRENCY) $(env_of "$SB/t2/.env" WORKER_ALLOW_PRIVATE_TARGETS)"
   assert_eq "" "$(env_of "$SB/t2/.env" AWS_S3_BUCKET)"
 }
 

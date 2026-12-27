@@ -15,7 +15,7 @@ const job = (region: string): CheckJobPayload => ({
 });
 
 const state = (overrides: Partial<AdmissionState> = {}): AdmissionState => ({
-  region: 'eu',
+  region: 'stockholm',
   draining: false,
   inFlight: 0,
   maxInFlight: 10,
@@ -24,23 +24,23 @@ const state = (overrides: Partial<AdmissionState> = {}): AdmissionState => ({
 
 describe('admitJob', () => {
   it('takes on a job for its own region', () => {
-    expect(admitJob(job('eu'), state())).toBeNull();
+    expect(admitJob(job('stockholm'), state())).toBeNull();
   });
 
   it('refuses a job for another region', () => {
-    expect(admitJob(job('us'), state())).toBe('foreign-region');
+    expect(admitJob(job('new-york'), state())).toBe('foreign-region');
   });
 
   it('refuses once the backlog is full', () => {
-    expect(admitJob(job('eu'), state({ inFlight: 10, maxInFlight: 10 }))).toBe('backlog-full');
+    expect(admitJob(job('stockholm'), state({ inFlight: 10, maxInFlight: 10 }))).toBe('backlog-full');
   });
 
   it('accepts the last free slot', () => {
-    expect(admitJob(job('eu'), state({ inFlight: 9, maxInFlight: 10 }))).toBeNull();
+    expect(admitJob(job('stockholm'), state({ inFlight: 9, maxInFlight: 10 }))).toBeNull();
   });
 
   it('refuses everything while draining', () => {
-    expect(admitJob(job('eu'), state({ draining: true }))).toBe('draining');
-    expect(admitJob(job('us'), state({ draining: true }))).toBe('draining');
+    expect(admitJob(job('stockholm'), state({ draining: true }))).toBe('draining');
+    expect(admitJob(job('new-york'), state({ draining: true }))).toBe('draining');
   });
 });

@@ -1,3 +1,5 @@
+import { ApiProperty } from '@nestjs/swagger';
+import { MONITOR_REGION_IDS } from '@statter/utils';
 import { Type } from 'class-transformer';
 import { MonitorRegion, MonitorStatus, MonitorType } from '@statter/database';
 import { IsEnum, IsIn, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
@@ -37,7 +39,8 @@ export class ListMonitorsQueryDto {
   type?: MonitorType;
 
   @IsOptional()
-  @IsEnum(MonitorRegion)
+  @IsIn(MONITOR_REGION_IDS)
+  @ApiProperty({ enum: MONITOR_REGION_IDS, required: false })
   region?: MonitorRegion;
 
   @IsOptional()

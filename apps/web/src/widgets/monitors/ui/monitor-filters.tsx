@@ -10,6 +10,7 @@ import {
   type SortOption,
 } from '@/shared/ui/search-filters';
 import {
+  monitorRegionLabelWithFlag,
   monitorRegionOptions,
   monitorStatusOptions,
   monitorTypeOptions,
@@ -134,7 +135,7 @@ const MonitorFilters = ({
           items: {
             all: 'All regions',
             ...Object.fromEntries(
-              monitorRegionOptions.map((option) => [option, option.toUpperCase()])
+              monitorRegionOptions.map((option) => [option, monitorRegionLabelWithFlag(option)])
             ),
           },
           onChange: (value) =>

@@ -179,20 +179,27 @@ Avatars, logos and status page assets need an S3-compatible bucket. Without one,
 }
 
 tui_group_workers() {
-  local idx=0 r def=n
+  local idx=0 i r def=n items=() line
   if [ "$TUI_CONFIGURE" = true ]; then
     tui_change_group "$(conf_summary workers)" || return 0
     G_WORKERS=true
   else
     tui_yes_no "Workers: configure the bundled worker?
-Region eu, 10 checks at a time, public targets only." n \
+Region $STATTER_DEFAULT_REGION, 10 checks at a time, public targets only." n \
       "Region, concurrency and private network targets." "Keep these defaults." || return 0
   fi
-  for r in eu ua us asia; do [ "$r" = "${WORKER_REGION:-eu}" ] && break; idx=$((idx + 1)); done
+  # The picker opens on the current region; an unknown value (an old `eu` in .env) opens the first.
+  i=0
+  for r in $(statter_region_ids); do
+    [ "$r" = "${WORKER_REGION:-$STATTER_DEFAULT_REGION}" ] && idx=$i
+    i=$((i + 1))
+  done
+  while IFS= read -r line; do items+=("${line%%|*}" "${line#*|}"); done <<EOF
+$STATTER_REGIONS
+EOF
   tui_menu "Region of the bundled worker
-Checks run from here; monitors pick their regions from these names." "$idx" -- \
-    "eu" "Europe" "ua" "Ukraine" "us" "United States" "asia" "Asia"
-  set -- eu ua us asia
+Checks run from here; monitors pick their regions from these names." "$idx" -- "${items[@]}"
+  set -- $(statter_region_ids)
   shift "$TUI_CHOICE"
   WORKER_REGION="$1"
   tui_ask "Concurrency" "checks the worker runs at the same time, 1-200 (Enter = ${WORKER_CONCURRENCY:-10})" tui_valid_concurrency \

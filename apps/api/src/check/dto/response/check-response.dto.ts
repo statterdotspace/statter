@@ -1,4 +1,6 @@
+import { ApiProperty } from '@nestjs/swagger';
 import { CheckStatus, MonitorRegion } from '@statter/database';
+import { MONITOR_REGION_IDS } from '@statter/utils';
 import { Exclude, Expose } from 'class-transformer';
 
 @Exclude()
@@ -22,6 +24,7 @@ export class CheckResponseDto {
   latencyMs!: number | null;
 
   @Expose()
+  @ApiProperty({ enum: MONITOR_REGION_IDS })
   region!: MonitorRegion;
 
   @Expose()

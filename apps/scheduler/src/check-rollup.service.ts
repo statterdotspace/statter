@@ -144,7 +144,7 @@ export class CheckRollupService {
             WITH ${dailySql}
             SELECT
               daily.monitor_id,
-              daily.region::"public"."check_rollups_daily_region_enum",
+              daily.region,
               daily.day,
               ${DAILY_METRIC_COLUMNS.map((column) => `daily.${column}`).join(',\n              ')},
               now()

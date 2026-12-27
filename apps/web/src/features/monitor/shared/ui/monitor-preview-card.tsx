@@ -5,7 +5,12 @@ import type { UseFormReturn } from 'react-hook-form';
 import { Gauge, MapPin, Timer, TriangleAlert } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@statter/ui/lib/utils';
-import { getMonitorTarget, monitorEnvironmentLabel, monitorTypeLabel } from '@/entities/monitor';
+import {
+  getMonitorTarget,
+  monitorEnvironmentLabel,
+  monitorRegionLabel,
+  monitorTypeLabel,
+} from '@/entities/monitor';
 import type { MonitorConfig } from '@/entities';
 import type { MonitorFormValues } from '../model/types';
 import { MonitorTypeIcon } from '@/entities/monitor';
@@ -93,7 +98,7 @@ const MonitorPreviewCard = ({ form }: MonitorPreviewCardProps) => {
               <Row icon={Timer}>Checked every {formatSeconds(intervalSeconds)}</Row>
               <Row icon={MapPin}>
                 {regions.length > 0
-                  ? `From ${regions.map((region) => region.toUpperCase()).join(', ')}`
+                  ? `From ${regions.map(monitorRegionLabel).join(', ')}`
                   : 'No region selected'}
               </Row>
             </>

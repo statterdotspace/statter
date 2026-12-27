@@ -1,8 +1,10 @@
 import { CheckStatus, MonitorRegion } from '@statter/database';
-import type { SslSnapshotPayload } from '@statter/utils';
+import { ApiProperty } from '@nestjs/swagger';
+import { DEFAULT_MONITOR_REGION, MONITOR_REGION_IDS, type SslSnapshotPayload } from '@statter/utils';
 import {
   IsDateString,
   IsEnum,
+  IsIn,
   IsInt,
   IsObject,
   IsOptional,
@@ -20,8 +22,9 @@ export class CreateCheckResultDto {
   @IsDateString()
   checkedAt!: string;
 
-  @IsEnum(MonitorRegion)
-  region: MonitorRegion = MonitorRegion.EU;
+  @IsIn(MONITOR_REGION_IDS)
+  @ApiProperty({ enum: MONITOR_REGION_IDS, default: DEFAULT_MONITOR_REGION })
+  region: MonitorRegion = DEFAULT_MONITOR_REGION;
 
   @IsEnum(CheckStatus)
   status!: CheckStatus;
