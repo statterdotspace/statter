@@ -53,7 +53,7 @@ advanced_plan() {
     plan "  proxy: direct (Caddy faces the internet${BIND_ADDRESS:+, published on $BIND_ADDRESS})"
   fi
   plan "  database: $(service_mode "$DATABASE_URL" "postgres postgresql")  redis: $(service_mode "$REDIS_URL" "redis rediss")"
-  plan "  worker: region ${WORKER_REGION:-eu}, concurrency ${WORKER_CONCURRENCY:-10}, private targets $ALLOW_PRIVATE"
+  plan "  worker: region ${WORKER_REGION:-$STATTER_DEFAULT_REGION}, concurrency ${WORKER_CONCURRENCY:-10}, private targets $ALLOW_PRIVATE"
   if [ -n "$S3_BUCKET" ]; then
     plan "  storage: bucket $S3_BUCKET, region ${S3_REGION:-us-east-1}, endpoint ${S3_ENDPOINT:-AWS S3}, key id $S3_KEY_ID, secret <set>"
   else

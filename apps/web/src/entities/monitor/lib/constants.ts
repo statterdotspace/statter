@@ -4,10 +4,10 @@ import type {
   CreateMonitorPayload,
   MonitorEnvironment,
   MonitorHealth,
-  MonitorRegion,
   MonitorStatus,
   MonitorType,
 } from '../model/types';
+import { defaultMonitorRegion } from './regions';
 
 export const monitorTypeOptions: MonitorType[] = [
   'https',
@@ -76,7 +76,6 @@ export const keywordModeOptions = [
   { value: 'contains', label: 'Must contain' },
   { value: 'not_contains', label: 'Must NOT contain' },
 ] as const;
-export const monitorRegionOptions: MonitorRegion[] = ['eu', 'ua', 'us', 'asia'];
 export const monitorStatusOptions: MonitorStatus[] = ['active', 'paused', 'disabled'];
 
 export const monitorEnvironmentOptions: MonitorEnvironment[] = [
@@ -137,7 +136,7 @@ export const createMonitorDefaults: CreateMonitorPayload = {
   url: '',
   parentId: null,
   type: 'https',
-  regions: ['eu'],
+  regions: [defaultMonitorRegion],
   intervalSeconds: 60,
   failureThreshold: 3,
   recoveryThreshold: 3,

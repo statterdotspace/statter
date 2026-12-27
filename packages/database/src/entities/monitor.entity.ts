@@ -78,7 +78,7 @@ export class MonitorOrm {
   config?: Record<string, unknown> | null;
 
   @Index('IDX_monitors_regions', { synchronize: false })
-  @Column({ type: 'enum', enum: MonitorRegion, array: true, default: () => `'{}'` })
+  @Column({ type: 'varchar', array: true, default: () => `'{}'` })
   regions!: MonitorRegion[];
 
   @Column({ name: 'interval_seconds', type: 'int', default: 60 })

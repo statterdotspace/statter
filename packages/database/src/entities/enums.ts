@@ -57,12 +57,12 @@ export enum MonitorType {
   REDIS = 'redis',
 }
 
-export enum MonitorRegion {
-  EU = 'eu',
-  UA = 'ua',
-  US = 'us',
-  ASIA = 'asia',
-}
+/**
+ * Probe data centers live in the `@statter/utils` registry (`MONITOR_REGIONS`),
+ * not in a Postgres enum: adding a city must not need a migration. The columns
+ * are plain `varchar`, validated at the API edge with `isMonitorRegion`.
+ */
+export type { MonitorRegionId as MonitorRegion } from '@statter/utils';
 
 export enum MonitorStatus {
   ACTIVE = 'active',

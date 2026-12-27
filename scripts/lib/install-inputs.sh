@@ -106,7 +106,7 @@ tui_valid_secret() {
   case "$1" in *[[:space:]]* | *'$'* | *'"'* | *"'"* | *'#'*) return 1 ;; esac
   [ -n "$1" ]
 }
-tui_valid_region() { case "$1" in eu | ua | us | asia) return 0 ;; esac; return 1; }
+tui_valid_region() { statter_valid_region "$1"; }
 tui_valid_concurrency() { printf '%s' "$1" | grep -Eq '^[1-9][0-9]{0,2}$' && [ "$1" -le 200 ]; }
 tui_valid_hops() { case "$1" in [1-9]) return 0 ;; esac; return 1; }
 tui_valid_scheme() { case "$1" in http | https) return 0 ;; esac; return 1; }
@@ -268,7 +268,7 @@ check_advanced_inputs() {
   if [ -n "$HTTPS_PORT" ] && [ "$HTTPS_PORT" = "${HTTP_PORT:-7828}" ]; then usage_error "--http-port and --https-port must differ"; fi
   if [ -n "$BIND_ADDRESS" ] && ! statter_valid_ipv4 "$BIND_ADDRESS"; then usage_error "--bind-address must be an IPv4 address, like 127.0.0.1"; fi
   check_proxy_inputs
-  if [ -n "$WORKER_REGION" ] && ! tui_valid_region "$WORKER_REGION"; then usage_error "--worker-region must be eu, ua, us or asia"; fi
+  if [ -n "$WORKER_REGION" ] && ! tui_valid_region "$WORKER_REGION"; then usage_error "--worker-region must be one of: $(statter_region_ids)"; fi
   if [ -n "$WORKER_CONCURRENCY" ] && ! tui_valid_concurrency "$WORKER_CONCURRENCY"; then usage_error "--worker-concurrency must be a number from 1 to 200"; fi
   if [ -n "$S3_BUCKET" ]; then
     statter_valid_bucket "$S3_BUCKET" || usage_error "--s3-bucket: '$S3_BUCKET' is not a valid bucket name (3-63 characters: a-z, 0-9, '.' and '-')"

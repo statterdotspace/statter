@@ -11,7 +11,7 @@ import {
   isIncidentAlarming,
   type Incident,
 } from '@/entities/incident';
-import { formatDurationSeconds } from '@/entities/monitor';
+import { formatDurationSeconds, monitorRegionLabel } from '@/entities/monitor';
 import { toUserBadge } from '@/entities/user';
 import { useDateFormatter } from '@/shared/lib/date';
 
@@ -35,7 +35,7 @@ export const useIncidentRowView = (incident: Incident) => {
     triggerLabel: incidentTriggerLabel[incident.trigger],
     TriggerIcon: incidentTriggerIcon[incident.trigger],
     summary: incident.summary || 'The monitor reported an unexpected result.',
-    regions: (incident.affectedRegions ?? []).map((region) => region.toUpperCase()),
+    regions: (incident.affectedRegions ?? []).map(monitorRegionLabel),
     owner: toUserBadge(incident.assignee),
     durationLabel: isOpen ? `${duration} so far` : duration,
     startedRelative: formatDistanceToNowStrict(new Date(incident.startedAt), { addSuffix: true }),

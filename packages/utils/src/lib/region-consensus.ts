@@ -1,3 +1,5 @@
+import { MONITOR_REGIONS } from './regions';
+
 /**
  * How many regions must independently confirm a failure before an incident
  * opens, when the workspace has not set a policy of its own.
@@ -28,5 +30,5 @@ export const resolveRequiredRegionConfirmations = (
   return Math.min(ceiling, Math.max(1, Math.floor(requested)));
 };
 
-/** Upper bound for the workspace policy, matching the region enum's size. */
-export const MAX_REGION_CONFIRMATIONS = 4;
+/** Upper bound for the workspace policy, matching the region registry's size. */
+export const MAX_REGION_CONFIRMATIONS = MONITOR_REGIONS.length;

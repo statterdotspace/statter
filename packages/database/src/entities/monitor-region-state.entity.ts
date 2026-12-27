@@ -36,7 +36,7 @@ export class MonitorRegionStateOrm {
   @JoinColumn({ name: 'monitor_id' })
   monitor!: MonitorOrm;
 
-  @Column({ type: 'enum', enum: MonitorRegion })
+  @Column({ type: 'varchar' })
   region!: MonitorRegion;
 
   /** Status of the last check this region reported. */

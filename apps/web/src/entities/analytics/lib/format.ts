@@ -1,3 +1,4 @@
+import { getMonitorRegionLabel } from '@statter/utils';
 import type { AnalyticsPeriod, LatencyPercentile, TimeseriesBucket } from '../model/types';
 
 export const analyticsPeriodOptions: { value: AnalyticsPeriod; label: string }[] = [
@@ -7,13 +8,6 @@ export const analyticsPeriodOptions: { value: AnalyticsPeriod; label: string }[]
   { value: '90d', label: 'Last 90 days' },
 ];
 
-const regionLabels: Record<string, string> = {
-  eu: 'EU',
-  ua: 'UA',
-  us: 'US',
-  asia: 'Asia',
-};
-
 const checkStatusLabels: Record<string, string> = {
   up: 'Up',
   down: 'Down',
@@ -21,8 +15,7 @@ const checkStatusLabels: Record<string, string> = {
   timeout: 'Timeout',
 };
 
-export const formatRegionLabel = (region: string): string =>
-  regionLabels[region] ?? region.toUpperCase();
+export const formatRegionLabel = (region: string): string => getMonitorRegionLabel(region);
 
 export const formatCheckStatusLabel = (status: string): string =>
   checkStatusLabels[status] ?? status;

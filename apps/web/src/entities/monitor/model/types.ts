@@ -1,9 +1,10 @@
+import type { MonitorRegionId } from '@statter/utils';
 import type { Check } from '@/entities/check';
 
 export type DatabaseMonitorType = 'postgres' | 'mysql' | 'mongodb' | 'redis';
 export type MonitorType =
   'http' | 'https' | 'tcp' | 'ping' | 'dns' | 'ssl' | 'heartbeat' | DatabaseMonitorType;
-export type MonitorRegion = 'eu' | 'ua' | 'us' | 'asia';
+export type MonitorRegion = MonitorRegionId;
 export type MonitorStatus = 'active' | 'paused' | 'disabled';
 
 /**

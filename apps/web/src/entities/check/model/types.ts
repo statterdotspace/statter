@@ -1,3 +1,5 @@
+import type { MonitorRegionId } from '@statter/utils';
+
 export type CheckStatus = 'up' | 'down' | 'degraded' | 'timeout';
 
 export interface Check {
@@ -7,7 +9,7 @@ export interface Check {
   status: CheckStatus;
   statusCode: number | null;
   latencyMs: number | null;
-  region: 'eu' | 'ua';
+  region: MonitorRegionId;
   responseSizeBytes: number | null;
   errorMessage: string | null;
 

@@ -9,6 +9,7 @@ import {
   type AnalyticsTimeseriesResponse,
   type LatencyPercentile,
 } from '@/entities/analytics';
+import { monitorRegionColor, monitorRegionOptions } from '@/entities/monitor';
 
 export interface ChartSeries {
   key: string;
@@ -22,14 +23,6 @@ export interface AnalyticsChartModel {
   unit: 'ms' | '%' | '';
 }
 
-const REGION_ORDER = ['eu', 'ua', 'us', 'asia'] as const;
-
-const REGION_COLORS: Record<string, string> = {
-  eu: 'var(--primary)',
-  ua: 'var(--chart-2)',
-  us: 'var(--chart-3)',
-  asia: 'var(--chart-1)',
-};
 
 export const useAnalyticsChart = (
   timeseries: AnalyticsTimeseriesResponse | undefined,
@@ -50,7 +43,7 @@ export const useAnalyticsChart = (
     const sortedBuckets = [...byBucket.entries()].sort(([a], [b]) => a.localeCompare(b));
 
     if (metric === 'latency') {
-      const presentRegions = REGION_ORDER.filter((region) =>
+      const presentRegions = monitorRegionOptions.filter((region) =>
         buckets.some((row) => row.region === region)
       );
 
@@ -62,7 +55,7 @@ export const useAnalyticsChart = (
       const config: ChartConfig = Object.fromEntries(
         presentRegions.map((region) => [
           region,
-          { label: formatRegionLabel(region), color: REGION_COLORS[region] ?? 'var(--primary)' },
+          { label: formatRegionLabel(region), color: monitorRegionColor(region) },
         ])
       );
 

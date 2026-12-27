@@ -1,5 +1,6 @@
 import { ExecutionContext, ForbiddenException } from '@nestjs/common';
-import { MonitorOrm, MonitorRegion, MonitorType, WorkspaceOrm, WorkspacePlan } from '@statter/database';
+import type { MonitorRegion } from '@statter/database';
+import { MonitorOrm, MonitorType, WorkspaceOrm, WorkspacePlan } from '@statter/database';
 import { useDeploymentMode } from '../../core/lib/test-mode';
 import { MonitorHeartbeatPlanGuard } from './monitor-heartbeat-plan.guard';
 import { MonitorIntervalGuard } from './monitor-interval.guard';
@@ -34,7 +35,7 @@ describe('monitor plan guards', () => {
     it('regions: create above the max keeps the Business text', () => {
       expect(() =>
         new MonitorRegionPlanGuard().canActivate(
-          ctx(request(WorkspacePlan.FREE, { regions: [MonitorRegion.EU, MonitorRegion.US] }))
+          ctx(request(WorkspacePlan.FREE, { regions: ['stockholm', 'new-york'] }))
         )
       ).toThrow('Multi-region monitoring is available from the Business plan');
     });
@@ -63,16 +64,14 @@ describe('monitor plan guards', () => {
 
     it('regions: equal or a subset passes, growing does not', () => {
       const guard = new MonitorRegionPlanGuard();
-      const monitor = { regions: [MonitorRegion.EU, MonitorRegion.US] };
+      const monitor = { regions: ['stockholm', 'new-york'] satisfies MonitorRegion[] };
       const run = (regions: MonitorRegion[]) =>
         guard.canActivate(ctx(request(WorkspacePlan.FREE, { regions }, monitor)));
 
-      expect(run([MonitorRegion.US, MonitorRegion.EU])).toBe(true);
-      expect(run([MonitorRegion.EU])).toBe(true);
-      expect(() => run([MonitorRegion.EU, MonitorRegion.US, MonitorRegion.ASIA])).toThrow(
-        ForbiddenException
-      );
-      expect(() => run([MonitorRegion.EU, MonitorRegion.ASIA])).toThrow(ForbiddenException);
+      expect(run(['new-york', 'stockholm'])).toBe(true);
+      expect(run(['stockholm'])).toBe(true);
+      expect(() => run(['stockholm', 'new-york', 'singapore'])).toThrow(ForbiddenException);
+      expect(() => run(['stockholm', 'singapore'])).toThrow(ForbiddenException);
     });
 
     it('heartbeat: an existing heartbeat can be edited, but a monitor cannot become one', () => {
@@ -93,7 +92,7 @@ describe('monitor plan guards', () => {
     it('talks about the Enterprise license', () => {
       expect(() =>
         new MonitorRegionPlanGuard().canActivate(
-          ctx(request(WorkspacePlan.FREE, { regions: [MonitorRegion.EU, MonitorRegion.US] }))
+          ctx(request(WorkspacePlan.FREE, { regions: ['stockholm', 'new-york'] }))
         )
       ).toThrow('An Enterprise license is required for multi-region monitoring');
     });

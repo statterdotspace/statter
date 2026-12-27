@@ -1,10 +1,11 @@
-import { CheckStatus, MonitorOrm, MonitorRegion, MonitorRegionStateOrm } from '@statter/database';
-import { resolveRequiredRegionConfirmations } from '@statter/utils';
+import type { MonitorRegion } from '@statter/database';
+import { CheckStatus, MonitorOrm, MonitorRegionStateOrm } from '@statter/database';
+import { MAX_REGION_CONFIRMATIONS, resolveRequiredRegionConfirmations } from '@statter/utils';
 import { applyResultToRegionState, evaluateRegionConsensus } from './region-consensus';
 
 const state = (overrides: Partial<MonitorRegionStateOrm>): MonitorRegionStateOrm =>
   ({
-    region: MonitorRegion.EU,
+    region: 'stockholm',
     lastStatus: null,
     lastCheckedAt: null,
     lastLatencyMs: null,
@@ -86,25 +87,25 @@ describe('region streaks', () => {
 describe('cross-region consensus', () => {
   it('needs a second region before a two-region monitor is considered down', () => {
     const states = [
-      state({ region: MonitorRegion.EU, isDown: true }),
-      state({ region: MonitorRegion.US, isDown: false }),
+      state({ region: 'stockholm', isDown: true }),
+      state({ region: 'new-york', isDown: false }),
     ];
 
     const required = resolveRequiredRegionConfirmations(null, 2);
     const consensus = evaluateRegionConsensus({
-      monitor: monitor([MonitorRegion.EU, MonitorRegion.US]),
+      monitor: monitor(['stockholm', 'new-york']),
       states,
       required,
     });
 
     expect(required).toBe(2);
-    expect(consensus.downRegions).toEqual([MonitorRegion.EU]);
+    expect(consensus.downRegions).toEqual(['stockholm']);
     expect(consensus.isConfirmedDown).toBe(false);
 
     states[1].isDown = true;
     expect(
       evaluateRegionConsensus({
-        monitor: monitor([MonitorRegion.EU, MonitorRegion.US]),
+        monitor: monitor(['stockholm', 'new-york']),
         states,
         required,
       }).isConfirmedDown
@@ -113,8 +114,8 @@ describe('cross-region consensus', () => {
 
   it('opens on the single region alone when that is all the monitor has', () => {
     const consensus = evaluateRegionConsensus({
-      monitor: monitor([MonitorRegion.EU]),
-      states: [state({ region: MonitorRegion.EU, isDown: true })],
+      monitor: monitor(['stockholm']),
+      states: [state({ region: 'stockholm', isDown: true })],
       required: resolveRequiredRegionConfirmations(null, 1),
     });
 
@@ -124,12 +125,12 @@ describe('cross-region consensus', () => {
 
   it('clamps a policy asking for more confirmations than the monitor has regions', () => {
     const consensus = evaluateRegionConsensus({
-      monitor: monitor([MonitorRegion.EU, MonitorRegion.US]),
+      monitor: monitor(['stockholm', 'new-york']),
       states: [
-        state({ region: MonitorRegion.EU, isDown: true }),
-        state({ region: MonitorRegion.US, isDown: true }),
+        state({ region: 'stockholm', isDown: true }),
+        state({ region: 'new-york', isDown: true }),
       ],
-      required: resolveRequiredRegionConfirmations(4, 2),
+      required: resolveRequiredRegionConfirmations(MAX_REGION_CONFIRMATIONS, 2),
     });
 
     expect(consensus.required).toBe(2);
@@ -138,10 +139,10 @@ describe('cross-region consensus', () => {
 
   it('ignores the state of a region the monitor no longer watches', () => {
     const consensus = evaluateRegionConsensus({
-      monitor: monitor([MonitorRegion.EU]),
+      monitor: monitor(['stockholm']),
       states: [
-        state({ region: MonitorRegion.EU, isDown: false }),
-        state({ region: MonitorRegion.ASIA, isDown: true }),
+        state({ region: 'stockholm', isDown: false }),
+        state({ region: 'singapore', isDown: true }),
       ],
       required: 1,
     });

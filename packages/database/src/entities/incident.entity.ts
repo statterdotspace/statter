@@ -66,8 +66,7 @@ export class IncidentOrm {
    */
   @Column({
     name: 'affected_regions',
-    type: 'enum',
-    enum: MonitorRegion,
+    type: 'varchar',
     array: true,
     default: () => `'{}'`,
   })

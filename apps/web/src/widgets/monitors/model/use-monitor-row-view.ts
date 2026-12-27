@@ -7,6 +7,7 @@ import {
   getMonitorTarget,
   isMonitorHealthAlarming,
   monitorHealthMeta,
+  monitorRegionLabel,
   monitorTypeLabel,
 } from '@/entities/monitor';
 import { toUserBadge } from '@/entities/user';
@@ -34,7 +35,7 @@ export const useMonitorRowView = (monitor: Monitor) => {
     isAlarming: isMonitorHealthAlarming(health),
     typeLabel: monitorTypeLabel[monitor.type],
     target: getMonitorTarget(monitor),
-    regionsLabel: (monitor.regions ?? []).map((region) => region.toUpperCase()).join(', '),
+    regionsLabel: (monitor.regions ?? []).map(monitorRegionLabel).join(', '),
     tags: monitor.tags,
     creator: toUserBadge(monitor.createdBy),
     createdRelative: formatDistanceToNowStrict(new Date(monitor.createdAt), { addSuffix: true }),

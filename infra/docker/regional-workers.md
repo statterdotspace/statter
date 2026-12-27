@@ -5,9 +5,9 @@ each an HTTP service the scheduler pushes jobs to — there is no VPN, no proxy
 and no routing trickery: where the worker runs is where the check is made from.
 
 ```
-scheduler ──► POST /internal/checks ──┬─► worker (VPS in the EU)    region "eu"
-   one job per monitor × region,      ├─► worker (VPS in the US)    region "us"
-   batched per region                 └─► worker (VPS in Asia)      region "asia"
+scheduler ──► POST /internal/checks ──┬─► worker (VPS in Stockholm) region "stockholm"
+   one job per monitor × region,      ├─► worker (VPS in New York)  region "new-york"
+   batched per region                 └─► worker (VPS in Singapore) region "singapore"
                                                                   │
                                  each worker runs the check, tags the result
                                  with its own region and POSTs it to the API's
@@ -28,14 +28,20 @@ away.
 
 ## Bringing a new region up
 
-1. **Pick the region key.** It must be one of the `MonitorRegion` enum values in
-   `packages/database/src/entities/enums.ts` — today `eu`, `ua`, `us`, `asia`.
-   The value is the key in the scheduler's `WORKER_ENDPOINTS` map, the `region`
-   column on every check, and what the dashboard shows. A worker refuses a job
-   whose region is not its own, and a result outside the enum is rejected.
-   Adding a brand-new region means extending that enum plus a migration for the
-   `monitors_regions_enum`, `monitor_region_states_region_enum`,
-   `incidents_affected_regions_enum` and `checks_region_enum` types.
+1. **Pick the region key.** It must be the `id` of a data center in the
+   `MONITOR_REGIONS` registry, `packages/utils/src/lib/regions.ts` — today
+   `stockholm`, `london`, `new-york`, `toronto`, `singapore` (lower-case,
+   kebab-case). The value is the key in the scheduler's `WORKER_ENDPOINTS` map,
+   the `region` column on every check, and — as its city name — what the
+   dashboard shows. A worker refuses a job whose region is not its own, a worker
+   started with an id outside the registry stops at boot, and a result for an
+   unknown region is rejected.
+
+   Adding a brand-new city is one entry in `MONITOR_REGIONS` (id, city, country,
+   flag, continent), plus one line in `STATTER_REGIONS` in
+   `scripts/lib/selfhosted-common.sh` for the installer (a test fails if the two
+   lists drift). The database columns are plain `varchar`, so there is no
+   migration; rebuild `@statter/utils` and redeploy.
 2. **Provision a VPS in that location** and install Docker.
 3. **Give it a reachable address.** The worker needs no database and no broker:
    it listens on `WORKER_PORT` for the scheduler and calls the API back over
@@ -47,19 +53,19 @@ away.
    ```bash
    scp -r infra/docker/docker-compose.worker.yml user@vps:~/
    ssh user@vps
-   WORKER_REGION=us WORKER_PORT=4100 \
+   WORKER_REGION=new-york WORKER_PORT=4100 \
      WORKER_API_BASE_URL=https://api.statter.space/api \
      INTERNAL_API_KEY=<same value as the API's> \
      docker compose -f docker-compose.worker.yml up -d
    ```
 
-   Or without Docker: `WORKER_REGION=us yarn start:worker` on a checkout.
+   Or without Docker: `WORKER_REGION=new-york yarn start:worker` on a checkout.
 
 5. **Point the scheduler at it.** Add the region to `WORKER_ENDPOINTS` and
    restart the scheduler:
 
    ```
-   WORKER_ENDPOINTS=eu=http://10.0.0.4:4100,us=https://us-probe.statter.space
+   WORKER_ENDPOINTS=stockholm=http://10.0.0.4:4100,new-york=https://ny-probe.statter.space
    ```
 
    A region missing from that list is never dispatched to; the scheduler warns
@@ -71,7 +77,7 @@ away.
 
 | Variable                   | Example                           | Notes                                                             |
 | -------------------------- | --------------------------------- | ----------------------------------------------------------------- |
-| `WORKER_REGION`            | `us`                              | **Must** match a `MonitorRegion` enum value exactly (lower case).  |
+| `WORKER_REGION`            | `new-york`                        | **Must** be an id from `MONITOR_REGIONS` exactly (lower case); the worker refuses to start otherwise. Defaults to `stockholm`. |
 | `WORKER_PORT`              | `4100`                            | Port the scheduler dispatches to. Defaults to `4100`.              |
 | `WORKER_API_BASE_URL`      | `https://api.statter.space/api`   | API root **including** the `/api` prefix.                          |
 | `INTERNAL_API_KEY`         | `…`                               | Shared secret; the same value the API and scheduler use.           |
@@ -82,7 +88,7 @@ away.
 
 | Variable           | Example                                           | Notes                                        |
 | ------------------ | ------------------------------------------------- | -------------------------------------------- |
-| `WORKER_ENDPOINTS` | `eu=http://10.0.0.4:4100,us=https://us-probe:443` | Comma-separated `region=baseUrl` pairs.      |
+| `WORKER_ENDPOINTS` | `stockholm=http://10.0.0.4:4100,new-york=https://ny-probe:443` | Comma-separated `region=baseUrl` pairs.      |
 | `INTERNAL_API_KEY` | `…`                                               | Sent as `x-internal-api-key` to each worker. |
 | `MONITOR_SECRETS_KEY` | `…` (`openssl rand -base64 32`)                | Same value as the API's; opens database monitor passwords before dispatch. |
 
@@ -144,9 +150,9 @@ Also worth knowing:
 
 ## Checking that it works
 
-- The worker logs `Worker for region="us" is listening on :4100` on boot.
+- The worker logs `Worker for region="new-york" is listening on :4100` on boot.
 - `curl http://<vps>:4100/health` answers
-  `{"status":"ok","region":"us"}` — liveness and the region it answers for,
+  `{"status":"ok","region":"new-york"}` — liveness and the region it answers for,
   nothing else.
 - `docker compose -f docker-compose.worker.yml exec worker ping -c 2 1.1.1.1`
   answers from inside the container — the quickest proof that ICMP works there.

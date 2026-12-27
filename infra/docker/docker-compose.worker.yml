@@ -30,8 +30,9 @@ services:
       # Bind to a private interface (e.g. "10.0.0.5:4100:4100") unless a proxy fronts it.
       - "${WORKER_PORT:-4100}:${WORKER_PORT:-4100}"
     environment:
-      # One of the MonitorRegion values: eu | ua | us | asia. The scheduler dispatches
-      # by this exact string; a typo means every job is refused as "foreign region".
+      # One of the ids in MONITOR_REGIONS (packages/utils/src/lib/regions.ts): stockholm |
+      # london | new-york | toronto | singapore. An unknown id stops the worker at boot; the
+      # scheduler dispatches by this exact string.
       WORKER_REGION: ${WORKER_REGION}
       WORKER_PORT: ${WORKER_PORT:-4100}
       # API root including the global prefix; results go to {it}/checks/internal.

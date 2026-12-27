@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { CheckStatus, IncidentOrm, MonitorOrm } from '@statter/database';
+import { getMonitorRegionLabel } from '@statter/utils';
 import {
   INCIDENT_ACKNOWLEDGED_EVENT,
   INCIDENT_OPENED_EVENT,
@@ -84,7 +85,9 @@ export class IncidentNotificationListener {
       region: (incident.affectedRegions?.length
         ? incident.affectedRegions
         : (monitor.regions ?? [])
-      ).join(', '),
+      )
+        .map(getMonitorRegionLabel)
+        .join(', '),
       status: incident.cause,
       statusCode: null,
       latencyMs: monitor.lastLatencyMs ?? null,

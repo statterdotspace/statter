@@ -7,7 +7,7 @@ const job = (overrides: Partial<CheckJobPayload> = {}): CheckJobPayload => ({
   monitorId: 'monitor-1',
   workspaceId: 'workspace-1',
   type: 'postgres',
-  region: 'eu',
+  region: 'stockholm',
   timeoutMs: 1_000,
   degradedThresholdMs: null,
   config: { host: '127.0.0.1', port: 5432, password: 's3cret' },

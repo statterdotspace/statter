@@ -1,5 +1,5 @@
 import { validateSecrets } from '@statter/config';
-import { isSelfHosted } from '@statter/utils';
+import { isSelfHosted, parseWorkerRegion } from '@statter/utils';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -15,6 +15,9 @@ dotenv.config();
 const JSON_BODY_LIMIT = '10mb';
 
 async function bootstrap() {
+  // Fail fast on an unknown WORKER_REGION, before the app binds a port.
+  const region = parseWorkerRegion(process.env['WORKER_REGION']);
+
   if (isSelfHosted()) {
     validateSecrets([{ name: 'INTERNAL_API_KEY', value: process.env['INTERNAL_API_KEY'], minLength: 32 }]);
   }
@@ -30,7 +33,6 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   const port = Number(process.env['WORKER_PORT'] ?? 4100);
-  const region = (process.env['WORKER_REGION'] ?? 'eu').trim().toLowerCase();
 
   await app.listen(port);
   Logger.log(`Worker for region="${region}" is listening on :${port}`);

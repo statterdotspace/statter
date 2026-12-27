@@ -23,7 +23,7 @@ const payload = (overrides: Partial<NotificationPayload> = {}): NotificationPayl
   environment: 'production',
   tags: ['checkout'],
   workspaceId: 'ws-1',
-  region: 'eu',
+  region: 'Stockholm',
   status: CheckStatus.DOWN,
   statusCode: 503,
   latencyMs: 1200,

@@ -24,6 +24,7 @@
     "@nestjs/common": "11.2.12",
     "@nestjs/config": "4.0.4",
     "@nestjs/typeorm": "11.0.3",
+    "@statter/utils": "*",
     "pg": "^8.22.0",
     "tslib": "^2.3.0",
     "typeorm": "0.3.31"

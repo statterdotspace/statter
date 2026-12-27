@@ -1,4 +1,5 @@
-import { MonitorRegion, WorkspacePlan } from '@statter/database';
+import { WorkspacePlan } from '@statter/database';
+import { MONITOR_REGION_IDS } from '@statter/utils';
 import { COMMUNITY_TIER, EntitlementTier, MultiRegionCapabilities } from '../types';
 
 /**
@@ -14,7 +15,7 @@ import { COMMUNITY_TIER, EntitlementTier, MultiRegionCapabilities } from '../typ
 export const MULTI_REGION_CAPABILITIES: Record<EntitlementTier, MultiRegionCapabilities> = {
   [WorkspacePlan.FREE]: { maxRegions: 1 },
   [WorkspacePlan.PREMIUM]: { maxRegions: 1 },
-  [WorkspacePlan.BUSINESS]: { maxRegions: Object.values(MonitorRegion).length },
-  [WorkspacePlan.ENTERPRISE]: { maxRegions: Object.values(MonitorRegion).length },
+  [WorkspacePlan.BUSINESS]: { maxRegions: MONITOR_REGION_IDS.length },
+  [WorkspacePlan.ENTERPRISE]: { maxRegions: MONITOR_REGION_IDS.length },
   [COMMUNITY_TIER]: { maxRegions: 1 },
 };

@@ -25,6 +25,24 @@ statter_lib_assets() {
 
 statter_release_assets() { printf '%s %s\n' "$STATTER_TOP_ASSETS" "$(statter_lib_assets)"; }
 
+# ---- Worker regions ----------------------------------------------------------------------------
+# The shell's copy of MONITOR_REGIONS in packages/utils/src/lib/regions.ts (a script that runs
+# under `curl | bash` cannot read TypeScript): one "id|label" per line, in the same order. Adding a
+# data center is one line here and one entry there; scripts/tests/test-regions.sh fails on drift.
+STATTER_REGIONS='stockholm|Stockholm, Sweden
+london|London, United Kingdom
+new-york|New York, United States
+toronto|Toronto, Canada
+singapore|Singapore'
+STATTER_DEFAULT_REGION=stockholm
+
+# statter_region_ids: the ids, space-separated, in display order.
+statter_region_ids() { printf '%s\n' "$STATTER_REGIONS" | cut -d'|' -f1 | tr '\n' ' ' | sed 's/ *$//'; }
+# statter_region_label <id>: the label of one region.
+statter_region_label() { printf '%s\n' "$STATTER_REGIONS" | awk -F'|' -v id="$1" '$1 == id { print $2 }'; }
+# statter_valid_region <id>: true for a region of the registry.
+statter_valid_region() { [ -n "$1" ] && printf '%s\n' "$STATTER_REGIONS" | cut -d'|' -f1 | grep -qx -- "$1"; }
+
 # ---- Output ------------------------------------------------------------------------------------
 say() { printf '%s\n' "$*"; }
 warn() { printf 'WARNING: %s\n' "$*" >&2; }

@@ -26,7 +26,7 @@ export class CheckRollupDailyOrm {
   @JoinColumn({ name: 'monitor_id' })
   monitor!: MonitorOrm;
 
-  @Column({ type: 'enum', enum: MonitorRegion })
+  @Column({ type: 'varchar' })
   region!: MonitorRegion;
 
   /** UTC date (YYYY-MM-DD). */

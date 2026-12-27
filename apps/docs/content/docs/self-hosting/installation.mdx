@@ -78,7 +78,7 @@ the administrator.
 | `--public-scheme <s>`        | `https`                              | With `--behind-proxy`: `https` or `http`, the scheme browsers use                      |
 | `--allow-any-proxy`          | off                                  | Accepts `0.0.0.0/0` or `::/0` in `--trusted-proxies`. Not recommended                   |
 | `--bind-address <ip>`        | every interface                      | IPv4 address Caddy's ports are published on, such as `127.0.0.1`                       |
-| `--worker-region <r>`        | `eu`                                 | Region of the bundled worker: `eu`, `ua`, `us` or `asia`                               |
+| `--worker-region <r>`        | `stockholm`                          | Region of the bundled worker: `stockholm`, `london`, `new-york`, `toronto` or `singapore` |
 | `--worker-concurrency <n>`   | `10`                                 | Checks the bundled worker runs at once, 1–200                                          |
 | `--allow-private-targets`    | off                                  | Lets monitors reach private addresses. See [Regions](/docs/self-hosting/regions#monitor-private-networks) |
 | `--s3-bucket <name>`         | off                                  | Bucket for uploads. Needs `--s3-access-key-id` and `STATTER_S3_SECRET_KEY`              |

@@ -21,8 +21,9 @@ import {
 } from '@nestjs/swagger';
 import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import { MonitorOrm, MonitorRegion, MonitorType, UserOrm, WorkspaceOrm } from '@statter/database';
+import { MonitorOrm, MonitorType, UserOrm, WorkspaceOrm } from '@statter/database';
 import {
+  MONITOR_REGION_IDS,
   isDatabaseMonitorType,
   redactDatabaseConfig,
   resolveRequiredRegionConfirmations,
@@ -169,7 +170,7 @@ export class MonitorController {
 
     return toDto(MonitorRegionCapabilitiesResponseDto, {
       maxRegions,
-      availableRegions: Object.values(MonitorRegion),
+      availableRegions: [...MONITOR_REGION_IDS],
       requiredRegionConfirmations: workspace.alertingSettings?.requiredRegionConfirmations ?? null,
     });
   }

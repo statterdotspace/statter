@@ -2,6 +2,8 @@
 
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { isMonitorRegion } from '@statter/utils';
+import { monitorRegionOptions, type MonitorRegion } from '@/entities/monitor';
 import { checkApi, incidentApi, monitorApi } from '@/shared/api';
 import { useDateFormatter, type DateFormatter } from '@/shared/lib/date';
 import {
@@ -11,17 +13,15 @@ import {
   type DateRangeValue,
 } from '@/shared/lib/date-range';
 
-export type ChartRegion = 'eu' | 'ua' | 'us' | 'asia';
+export type ChartRegion = MonitorRegion;
 
-export interface ChartPoint {
-  date: string;
-  eu: number | null;
-  ua: number | null;
-  us: number | null;
-  asia: number | null;
-}
+export type ChartPoint = { date: string } & Record<ChartRegion, number | null>;
 
-const ALL_REGIONS: ChartRegion[] = ['eu', 'ua', 'us', 'asia'];
+const emptyChartPoint = (date: string): ChartPoint =>
+  ({
+    date,
+    ...Object.fromEntries(monitorRegionOptions.map((region) => [region, null])),
+  }) as ChartPoint;
 
 const rangeLabel = (range: DateRangeValue, formatter: DateFormatter): string =>
   range.preset === 'custom'
@@ -79,11 +79,10 @@ const useMonitorDetailsInsights = ({ monitorId }: UseMonitorDetailsInsightsOptio
     const bucketMap = new Map<string, ChartPoint>();
     for (const bucket of stats.chart) {
       const key = bucket.bucket;
-      const existing =
-        bucketMap.get(key) ?? { date: key, eu: null, ua: null, us: null, asia: null };
+      const existing = bucketMap.get(key) ?? emptyChartPoint(key);
       const value = bucket.maxMs ?? bucket.avgMs;
-      if ((ALL_REGIONS as string[]).includes(bucket.region)) {
-        existing[bucket.region as ChartRegion] = value;
+      if (isMonitorRegion(bucket.region)) {
+        existing[bucket.region] = value;
       }
       bucketMap.set(key, existing);
     }
@@ -94,7 +93,7 @@ const useMonitorDetailsInsights = ({ monitorId }: UseMonitorDetailsInsightsOptio
   }, [stats]);
 
   const chartRegions = useMemo<ChartRegion[]>(
-    () => ALL_REGIONS.filter((r) => chartData.some((p) => p[r] !== null)),
+    () => monitorRegionOptions.filter((r) => chartData.some((p) => p[r] !== null)),
     [chartData]
   );
 

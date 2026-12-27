@@ -1,6 +1,10 @@
 import { Globe, Link2, Timer } from 'lucide-react';
 import type { Monitor } from '@/entities';
-import { monitorEnvironmentClass, monitorEnvironmentLabel } from '@/entities/monitor';
+import {
+  monitorEnvironmentClass,
+  monitorEnvironmentLabel,
+  monitorRegionLabel,
+} from '@/entities/monitor';
 import { cn } from '@/shared/lib/utils';
 import { Badge } from '@statter/ui/components/badge';
 import { Card, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
@@ -47,7 +51,7 @@ const MonitorDetailsSummaryCard = ({ monitor }: MonitorDetailsSummaryCardProps) 
           </span>
           <span className="inline-flex items-center gap-1.5">
             <Globe className="size-3.5" />
-            {(monitor.regions ?? []).map((region) => region.toUpperCase()).join(', ')} ·{' '}
+            {(monitor.regions ?? []).map(monitorRegionLabel).join(', ')} ·{' '}
             {monitor.type.toUpperCase()}
           </span>
           <span className="inline-flex items-center gap-1.5">

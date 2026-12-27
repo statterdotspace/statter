@@ -19,8 +19,10 @@ import {
 } from '@statter/utils';
 import {
   MonitorTypeIcon,
+  defaultMonitorRegion,
   monitorEnvironmentLabel,
   monitorEnvironmentOptions,
+  monitorRegionLabelWithFlag,
   monitorTypeDescription,
   monitorTypeLabel,
   monitorTypeOptions,
@@ -141,7 +143,7 @@ const MonitorForm = ({
       setField('expectedStatus', undefined);
     }
     if (nextType === 'heartbeat' && regions.length === 0) {
-      setField('regions', ['eu']);
+      setField('regions', [defaultMonitorRegion]);
     }
   };
 
@@ -248,7 +250,7 @@ const MonitorForm = ({
                   id={`${idPrefix}-regions`}
                   options={regionCapabilities.availableRegions.map((region) => ({
                     value: region,
-                    label: region.toUpperCase(),
+                    label: monitorRegionLabelWithFlag(region),
                   }))}
                   value={regions}
                   disabled={regionCapabilities.isLocked && regions.length <= 1}

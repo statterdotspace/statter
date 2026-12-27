@@ -45,7 +45,7 @@
 #   --bind-address <ip>     the address Caddy's ports are published on (default every interface;
 #                           127.0.0.1 when your proxy runs on this machine)
 #   --admin-email <email>   first administrator; a password is generated and shown once
-#   --worker-region <r>     region of the bundled worker: eu (default), ua, us or asia
+#   --worker-region <r>     region of the bundled worker: stockholm (default), london, new-york, toronto or singapore
 #   --worker-concurrency <n>  checks the bundled worker runs at once, 1-200 (default 10)
 #   --allow-private-targets let monitors reach private addresses (LAN, other containers, cloud
 #                           metadata at 169.254.169.254). Whoever can create a monitor can then

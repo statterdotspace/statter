@@ -4,6 +4,7 @@ export * from './slugify';
 export * from './username';
 export * from './check-job';
 export * from './http-retry';
+export * from './regions';
 export * from './region-consensus';
 export * from './monitor-config';
 export * from './type-guards';

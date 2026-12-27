@@ -185,7 +185,7 @@ t_restart_map() {
   st config set HTTP_PORT 8080
   assert_log ' up -d caddy api web status$'
   : >"$STUB_DIR/log"
-  st config set WORKER_REGION us
+  st config set WORKER_REGION new-york
   assert_log ' up -d worker scheduler$'
   : >"$STUB_DIR/log"
   st config set AWS_S3_BUCKET my-bucket
