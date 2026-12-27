@@ -83,15 +83,68 @@ export class IntegrationDeliveryService {
     await this.repo.update(id, params);
   }
 
+  findByIdAndWorkspaceId(id: string, workspaceId: string) {
+    return this.repo.findOne({ where: { id, workspaceId } });
+  }
+
+  /**
+   * Puts a dead delivery back in the queue as if it were new, so the runner
+   * claims it on its next tick. `lastError` stays until the next outcome —
+   * the runner reads it to look the issue up by marker before filing again.
+   * Returns false when it is no longer dead (someone else retried it).
+   */
+  async requeueDeadByIdAndWorkspaceId(id: string, workspaceId: string): Promise<boolean> {
+    const result = await this.repo.update(
+      { id, workspaceId, status: IntegrationDeliveryStatus.DEAD },
+      {
+        status: IntegrationDeliveryStatus.PENDING,
+        attempts: 0,
+        nextAttemptAt: new Date(),
+        lockedUntil: null,
+        completedAt: null,
+      }
+    );
+    return (result.affected ?? 0) > 0;
+  }
+
+  /** When each connection of the workspace last delivered something, in one query. */
+  async findLastDeliveredAtByWorkspaceId(
+    workspaceId: string,
+    connectionIds: string[]
+  ): Promise<Map<string, Date>> {
+    if (connectionIds.length === 0) return new Map();
+
+    const rows = await this.repo
+      .createQueryBuilder('delivery')
+      .select('delivery.connectionId', 'connectionId')
+      .addSelect('MAX(delivery.completedAt)', 'lastDeliveredAt')
+      .where('delivery.workspaceId = :workspaceId', { workspaceId })
+      .andWhere('delivery.connectionId IN (:...connectionIds)', { connectionIds })
+      .andWhere('delivery.status = :status', { status: IntegrationDeliveryStatus.SUCCEEDED })
+      .groupBy('delivery.connectionId')
+      .getRawMany<{ connectionId: string; lastDeliveredAt: Date | string | null }>();
+
+    return new Map(
+      rows
+        .filter((row) => row.lastDeliveredAt)
+        .map((row) => [row.connectionId, new Date(row.lastDeliveredAt!)])
+    );
+  }
+
   async listByWorkspaceId(
     workspaceId: string,
     page: number,
     perPage: number,
-    status?: 'succeeded' | 'pending' | 'dead'
+    status?: 'succeeded' | 'pending' | 'dead',
+    connectionId?: string
   ) {
     const statuses = status ? STATUS_FILTERS[status] : null;
     const [data, total] = await this.repo.findAndCount({
-      where: { workspaceId, ...(statuses ? { status: In(statuses) } : {}) },
+      where: {
+        workspaceId,
+        ...(connectionId ? { connectionId } : {}),
+        ...(statuses ? { status: In(statuses) } : {}),
+      },
       order: { createdAt: 'DESC' },
       skip: (page - 1) * perPage,
       take: perPage,

@@ -32,6 +32,7 @@ const integrationApi = {
   },
 
   async deliveries(params: {
+    connectionId?: string;
     page: number;
     perPage: number;
     status?: Exclude<IntegrationDeliveryFilter, 'all'>;
@@ -39,6 +40,13 @@ const integrationApi = {
     const response = await apiClient.get<PaginatedResponse<IntegrationDelivery>>(
       '/integrations/deliveries',
       { params }
+    );
+    return response.data;
+  },
+
+  async retryDelivery(id: string): Promise<IntegrationDelivery> {
+    const response = await apiClient.post<IntegrationDelivery>(
+      `/integrations/deliveries/${id}/retry`
     );
     return response.data;
   },

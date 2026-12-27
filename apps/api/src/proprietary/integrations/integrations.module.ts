@@ -45,6 +45,8 @@ import { IntegrationPlanChangedListener } from './listeners/integration-plan-cha
 import { IntegrationEditionChangedListener } from './listeners/integration-edition-changed.listener';
 import { IntegrationConnectionExistsGuard } from './guards/integration-connection-exists.guard';
 import { IntegrationTargetExistsGuard } from './guards/integration-target-exists.guard';
+import { IntegrationDeliveryExistsGuard } from './guards/integration-delivery-exists.guard';
+import { IntegrationDeliveryRetryableGuard } from './guards/integration-delivery-retryable.guard';
 import { BodyIntegrationTargetExistsGuard } from './guards/body-integration-target-exists.guard';
 import { IncidentExternalIssueExistsGuard } from './guards/incident-external-issue-exists.guard';
 import { IncidentExternalIssueNotLinkedGuard } from './guards/incident-external-issue-not-linked.guard';
@@ -108,6 +110,8 @@ import { IntegrationContainerGuard } from './guards/integration-container.guard'
     IntegrationEditionChangedListener,
     IntegrationConnectionExistsGuard,
     IntegrationTargetExistsGuard,
+    IntegrationDeliveryExistsGuard,
+    IntegrationDeliveryRetryableGuard,
     BodyIntegrationTargetExistsGuard,
     IncidentExternalIssueExistsGuard,
     IncidentExternalIssueNotLinkedGuard,

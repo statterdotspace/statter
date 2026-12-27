@@ -181,6 +181,16 @@ describe('IntegrationDeliveryRunner', () => {
     expect(externalIssueService.create).toHaveBeenCalledTimes(1);
   });
 
+  it('looks the issue up by marker on the first attempt after a manual retry', async () => {
+    const { run, provider } = setup();
+    provider.findIssueByMarker.mockResolvedValue(ISSUE);
+
+    await run(delivery({ attempts: 1, lastError: 'GitHub timed out' }));
+
+    expect(provider.findIssueByMarker).toHaveBeenCalled();
+    expect(provider.createIssue).not.toHaveBeenCalled();
+  });
+
   describe('reusing an open issue of the same monitor', () => {
     const openLink = {
       id: 'link-old',

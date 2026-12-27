@@ -18,7 +18,7 @@ export const useDisconnectIntegration = () => {
     onSuccess: async () => {
       toast.success('Issue tracker disconnected');
       await queryClient.invalidateQueries({ queryKey: integrationKeys.all });
-      await queryClient.invalidateQueries({ queryKey: ['notification-rules'] });
+      await queryClient.invalidateQueries({ queryKey: integrationKeys.routingRules() });
     },
     onError: (error) => toast.error(getErrorMessage(error)),
   });

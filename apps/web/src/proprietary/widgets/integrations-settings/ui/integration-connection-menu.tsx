@@ -11,7 +11,11 @@ import {
   DropdownMenuTrigger,
 } from '@statter/ui/components/dropdown-menu';
 
+import { WRITE_RESTRICTED_HINT } from '@/entities/workspace';
+
 interface IntegrationConnectionMenuProps {
+  name: string;
+  canWrite: boolean;
   canRotateSecret: boolean;
   isTesting: boolean;
   onTest: () => void;
@@ -20,6 +24,8 @@ interface IntegrationConnectionMenuProps {
 }
 
 const IntegrationConnectionMenu = ({
+  name,
+  canWrite,
   canRotateSecret,
   isTesting,
   onTest,
@@ -32,32 +38,35 @@ const IntegrationConnectionMenu = ({
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label="Connection actions"
+          aria-label={`Actions for ${name}`}
           className="text-muted-foreground"
         />
       }
     >
       <EllipsisVertical className="size-4" />
     </DropdownMenuTrigger>
-    <DropdownMenuContent align="end" className="w-52">
+    <DropdownMenuContent align="end" className="w-56">
       <DropdownMenuGroup>
         <DropdownMenuLabel>Connection</DropdownMenuLabel>
-        <DropdownMenuItem disabled={isTesting} onClick={onTest}>
+        <DropdownMenuItem disabled={isTesting || !canWrite} onClick={onTest}>
           <PlugZap className="size-3.5" />
           {isTesting ? 'Testing…' : 'Test connection'}
         </DropdownMenuItem>
         {canRotateSecret ? (
-          <DropdownMenuItem onClick={onRotateSecret}>
+          <DropdownMenuItem disabled={!canWrite} onClick={onRotateSecret}>
             <Webhook className="size-3.5" />
             Rotate webhook secret
           </DropdownMenuItem>
         ) : null}
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuItem variant="destructive" onClick={onDisconnect}>
+      <DropdownMenuItem variant="destructive" disabled={!canWrite} onClick={onDisconnect}>
         <Trash2 className="size-3.5" />
-        Disconnect
+        Disconnect…
       </DropdownMenuItem>
+      {canWrite ? null : (
+        <p className="px-2 py-1.5 text-xs text-muted-foreground">{WRITE_RESTRICTED_HINT}</p>
+      )}
     </DropdownMenuContent>
   </DropdownMenu>
 );

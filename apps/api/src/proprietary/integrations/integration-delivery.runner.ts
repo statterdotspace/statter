@@ -289,8 +289,11 @@ export class IntegrationDeliveryRunner {
       }
     }
 
+    // A retried attempt — or the first one after a manual retry, which keeps
+    // `lastError` — may follow a call that filed the issue but never answered.
+    const mayExist = attempts > 1 || Boolean(delivery.lastError);
     const found =
-      attempts > 1 && payload.marker
+      mayExist && payload.marker
         ? await provider.findIssueByMarker(context, target.containerId, payload.marker)
         : null;
     const issue =

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Statter-Proprietary
 'use client';
 
-import { useParams } from 'next/navigation';
 import { Badge } from '@statter/ui/components/badge';
 import { useIntegrationCapabilities } from '@/proprietary/entities/integration';
 import {
@@ -14,7 +13,6 @@ import {
 import { IntegrationsSettings } from '@/proprietary/widgets/integrations-settings';
 
 const IntegrationsPageClient = () => {
-  const params = useParams<{ workspaceSlug: string }>();
   const capabilities = useIntegrationCapabilities().data;
 
   return (
@@ -29,9 +27,10 @@ const IntegrationsPageClient = () => {
       </PageHeader>
       <PageContent className="flex flex-col gap-6">
         <PageDescription>
-          File incidents into your issue tracker and keep each issue in sync.
+          File incidents into GitHub or GitLab as issues, and keep each issue in sync with its
+          incident.
         </PageDescription>
-        <IntegrationsSettings workspaceSlug={params.workspaceSlug} />
+        <IntegrationsSettings />
       </PageContent>
     </PageContainer>
   );

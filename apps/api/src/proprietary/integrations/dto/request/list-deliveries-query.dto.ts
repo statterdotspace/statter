@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-Statter-Proprietary
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, IsUUID, Max, Min } from 'class-validator';
 
 export const DELIVERY_STATUS_FILTERS = ['succeeded', 'pending', 'dead'] as const;
 export type DeliveryStatusFilter = (typeof DELIVERY_STATUS_FILTERS)[number];
@@ -27,4 +27,13 @@ export class ListDeliveriesQueryDto {
   @IsOptional()
   @IsIn(DELIVERY_STATUS_FILTERS)
   status?: DeliveryStatusFilter;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Only deliveries of this connection. A connection of another workspace yields none.',
+  })
+  @IsOptional()
+  @IsUUID()
+  connectionId?: string;
 }

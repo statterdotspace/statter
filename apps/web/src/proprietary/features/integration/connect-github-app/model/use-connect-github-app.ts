@@ -7,7 +7,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { removeTrailingSlashes } from '@statter/utils';
-import { GITHUB_DEFAULT_URL, githubAppSchema } from '@/proprietary/entities/integration';
+import { GITHUB_DEFAULT_URL, githubAppSchema, hostOfUrl } from '@/proprietary/entities/integration';
 import type { GithubAppForm, IntegrationConnection } from '@/proprietary/entities/integration';
 import { getErrorMessage } from '@/shared/api';
 import { integrationApi } from '@/proprietary/shared/api/integration-api';
@@ -43,6 +43,8 @@ export const useConnectGithubApp = () => {
   });
 
   const isOrganization = form.watch('organization');
+  const baseUrl = form.watch('baseUrl');
+  const org = form.watch('org');
 
   const submit = form.handleSubmit(async (values) => {
     await startMutation.mutateAsync(values);
@@ -51,6 +53,15 @@ export const useConnectGithubApp = () => {
   return {
     form,
     isOrganization,
+    /** What the preview says will be created, from the form as typed. */
+    preview: {
+      host: hostOfUrl(baseUrl) ?? 'github.com',
+      owner: isOrganization
+        ? org?.trim()
+          ? `the ${org.trim()} organization`
+          : 'an organization'
+        : 'your personal account',
+    },
     setOrganization: (checked: boolean) =>
       form.setValue('organization', checked, { shouldValidate: true }),
     isOpen,
