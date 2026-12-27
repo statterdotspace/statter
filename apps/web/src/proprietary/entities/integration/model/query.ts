@@ -2,6 +2,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { notificationRuleApi } from '@/shared/api';
 import { integrationApi } from '@/proprietary/shared/api/integration-api';
 import type { IntegrationDeliveryFilter } from './types';
 
@@ -14,9 +15,11 @@ export const integrationKeys = {
     [...integrationKeys.all, integrationId, 'containers', query] as const,
   fields: (integrationId: string, containerId: string) =>
     [...integrationKeys.all, integrationId, 'fields', containerId] as const,
-  deliveries: (page: number, filter: IntegrationDeliveryFilter) =>
-    [...integrationKeys.all, 'deliveries', page, filter] as const,
+  deliveries: (connectionId: string, page: number, filter: IntegrationDeliveryFilter) =>
+    [...integrationKeys.all, 'deliveries', connectionId, page, filter] as const,
   externalIssues: (incidentId: string) => ['incident-external-issues', incidentId] as const,
+  /** Shared with the alerting page, which owns the rules. */
+  routingRules: () => ['notification-rules'] as const,
 };
 
 export const useIntegrations = () =>
@@ -54,13 +57,19 @@ export const useIntegrationFieldOptions = (integrationId: string | null, contain
     staleTime: 60 * 1000,
   });
 
-export const useIntegrationDeliveries = (page: number, filter: IntegrationDeliveryFilter) =>
+/** One connection's deliveries, newest first. */
+export const useIntegrationDeliveries = (
+  connectionId: string,
+  page: number,
+  filter: IntegrationDeliveryFilter
+) =>
   useQuery({
-    queryKey: integrationKeys.deliveries(page, filter),
+    queryKey: integrationKeys.deliveries(connectionId, page, filter),
     queryFn: () =>
       integrationApi.deliveries({
+        connectionId,
         page,
-        perPage: 10,
+        perPage: 5,
         ...(filter === 'all' ? {} : { status: filter }),
       }),
   });
@@ -69,4 +78,11 @@ export const useIncidentExternalIssues = (incidentId: string) =>
   useQuery({
     queryKey: integrationKeys.externalIssues(incidentId),
     queryFn: () => integrationApi.listExternalIssues(incidentId),
+  });
+
+/** Routing rules, read-only — to tell which targets incidents actually reach. */
+export const useIntegrationRoutingRules = () =>
+  useQuery({
+    queryKey: integrationKeys.routingRules(),
+    queryFn: () => notificationRuleApi.list(),
   });

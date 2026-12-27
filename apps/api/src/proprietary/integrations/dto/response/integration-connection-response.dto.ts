@@ -56,6 +56,11 @@ export class IntegrationConnectionResponseDto {
   @Expose()
   createdById!: string | null;
 
+  /** When a delivery of this connection last succeeded; null before the first one. */
+  @ApiProperty({ type: Date, nullable: true })
+  @Expose()
+  lastDeliveredAt!: Date | null;
+
   @Expose()
   createdAt!: Date;
 

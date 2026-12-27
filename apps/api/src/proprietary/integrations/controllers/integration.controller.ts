@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: LicenseRef-Statter-Proprietary
 import {
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -21,13 +22,16 @@ import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger'
 import {
   IntegrationConnectionOrm,
   IntegrationConnectionStatus,
+  IntegrationDeliveryOrm,
   UserOrm,
   WorkspaceOrm,
 } from '@statter/database';
-import { parseKeyring, toDto, toPaginatedDto } from '@statter/utils';
+import { LicenseFeature, parseKeyring, toDto, toPaginatedDto } from '@statter/utils';
 import type { Request } from 'express';
 import { Auth } from '../../../auth/decorators/auth.decorator';
 import { CurrentUser } from '../../../auth/decorators/current-user.decorator';
+import { RequiresFeature } from '../../../core/decorators/requires-feature.decorator';
+import { FeatureGuard } from '../../../core/guards/feature.guard';
 import { AuditLogAction } from '../../../core/audit/audit-log-actions.constant';
 import { AUDIT_RECORD_EVENT } from '../../../core/audit/audit-record.event';
 import { buildAuditEvent } from '../../../core/audit/build-audit-event';
@@ -44,6 +48,9 @@ import { WorkspaceMemberGuard } from '../../../workspace/guards/workspace-member
 import { WorkspaceWriteGuard } from '../../../workspace/guards/workspace-write.guard';
 import { getWorkspacePlan } from '../../../workspace/helpers/workspace-entitlement';
 import { CurrentIntegrationConnection } from '../decorators/current-integration-connection.decorator';
+import { CurrentIntegrationDelivery } from '../decorators/current-integration-delivery.decorator';
+import { IntegrationDeliveryExistsGuard } from '../guards/integration-delivery-exists.guard';
+import { IntegrationDeliveryRetryableGuard } from '../guards/integration-delivery-retryable.guard';
 import { ListDeliveriesQueryDto } from '../dto/request/list-deliveries-query.dto';
 import { UpdateIntegrationDto } from '../dto/request/update-integration.dto';
 import { IntegrationCapabilitiesResponseDto } from '../dto/response/integration-capabilities-response.dto';
@@ -101,7 +108,13 @@ export class IntegrationController {
   @ApiOkResponse({ type: IntegrationConnectionResponseDto, isArray: true })
   async list(@CurrentWorkspace() workspace: WorkspaceOrm) {
     const connections = await this.connectionService.findAllByWorkspaceId(workspace.id);
-    return connections.map((connection) => this.toResponse(connection));
+    const lastDelivered = await this.deliveryService.findLastDeliveredAtByWorkspaceId(
+      workspace.id,
+      connections.map((connection) => connection.id)
+    );
+    return connections.map((connection) =>
+      this.toResponse(connection, lastDelivered.get(connection.id) ?? null)
+    );
   }
 
   @Get('capabilities')
@@ -126,7 +139,8 @@ export class IntegrationController {
   @Get('deliveries')
   @ApiOperation({
     summary: 'Issue tracker delivery log',
-    description: 'Outbound calls to trackers, newest first, with their status and last error.',
+    description:
+      'Outbound calls to trackers, newest first, with their status and last error. Optionally only those of one connection.',
   })
   @ApiPaginatedResponse(IntegrationDeliveryResponseDto)
   async listDeliveries(
@@ -137,9 +151,57 @@ export class IntegrationController {
       workspace.id,
       query.page,
       query.perPage,
-      query.status
+      query.status,
+      query.connectionId
     );
     return toPaginatedDto(IntegrationDeliveryResponseDto, result);
+  }
+
+  @Post('deliveries/:deliveryId/retry')
+  @HttpCode(200)
+  @UseGuards(
+    WorkspaceWriteGuard,
+    FeatureGuard,
+    IntegrationDeliveryExistsGuard,
+    IntegrationDeliveryRetryableGuard
+  )
+  @RequiresFeature(LicenseFeature.ISSUE_TRACKER_INTEGRATIONS)
+  @ApiParam({ name: 'deliveryId', format: 'uuid', description: 'Delivery id.' })
+  @ApiOperation({
+    summary: 'Retry a failed delivery',
+    description:
+      'Queues a delivery Statter gave up on (`dead`) again with a fresh set of attempts; it is sent on the next run once its connection is active. 409 for any other status. Requires write access.',
+  })
+  @ApiOkResponse({ type: IntegrationDeliveryResponseDto })
+  async retryDelivery(
+    @Param('deliveryId', ParseUUIDPipe) _deliveryId: string,
+    @CurrentWorkspace() workspace: WorkspaceOrm,
+    @CurrentUser() user: UserOrm,
+    @CurrentIntegrationDelivery() delivery: IntegrationDeliveryOrm,
+    @Req() request: Request
+  ) {
+    const requeued = await this.deliveryService.requeueDeadByIdAndWorkspaceId(
+      delivery.id,
+      workspace.id
+    );
+    if (!requeued) throw new ConflictException('Only failed deliveries can be retried');
+
+    this.eventEmitter.emit(
+      AUDIT_RECORD_EVENT,
+      buildAuditEvent(request, {
+        workspaceId: workspace.id,
+        userId: user.id,
+        userEmail: user.email,
+        action: AuditLogAction.INTEGRATION_UPDATED,
+        targetType: 'integration',
+        targetId: delivery.connectionId,
+        targetLabel: delivery.variant,
+        metadata: { deliveryId: delivery.id, deliveryRetried: true },
+      })
+    );
+
+    const updated = await this.deliveryService.findByIdAndWorkspaceId(delivery.id, workspace.id);
+    return toDto(IntegrationDeliveryResponseDto, updated ?? delivery);
   }
 
   @Get('targets')
@@ -162,7 +224,7 @@ export class IntegrationController {
     @Param('integrationId', ParseUUIDPipe) _integrationId: string,
     @CurrentIntegrationConnection() connection: IntegrationConnectionOrm
   ) {
-    return this.toResponse(connection);
+    return this.respond(connection);
   }
 
   @Patch(':integrationId')
@@ -197,7 +259,7 @@ export class IntegrationController {
       })
     );
 
-    return this.toResponse(updated);
+    return this.respond(updated);
   }
 
   @Delete(':integrationId')
@@ -417,7 +479,15 @@ export class IntegrationController {
     });
   }
 
-  private toResponse(connection: IntegrationConnectionOrm) {
-    return toDto(IntegrationConnectionResponseDto, connection);
+  private toResponse(connection: IntegrationConnectionOrm, lastDeliveredAt: Date | null) {
+    return toDto(IntegrationConnectionResponseDto, { ...connection, lastDeliveredAt });
+  }
+
+  private async respond(connection: IntegrationConnectionOrm) {
+    const lastDelivered = await this.deliveryService.findLastDeliveredAtByWorkspaceId(
+      connection.workspaceId,
+      [connection.id]
+    );
+    return this.toResponse(connection, lastDelivered.get(connection.id) ?? null);
   }
 }

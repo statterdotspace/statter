@@ -10,6 +10,7 @@ import { removeTrailingSlashes } from '@statter/utils';
 import {
   GITLAB_DEFAULT_URL,
   gitlabAppSchema,
+  hostOfUrl,
   useIntegrationCapabilities,
 } from '@/proprietary/entities/integration';
 import type { GitlabAppForm, IntegrationConnection } from '@/proprietary/entities/integration';
@@ -66,6 +67,13 @@ export const useConnectGitlabApp = () => {
     await startMutation.mutateAsync(values);
   });
 
+  const baseUrl = form.watch('baseUrl');
+  const groups = form
+    .watch('groups')
+    .split(',')
+    .map((group) => group.trim())
+    .filter(Boolean);
+
   const copyRedirectUri = async () => {
     try {
       await navigator.clipboard.writeText(redirectUri);
@@ -78,6 +86,8 @@ export const useConnectGitlabApp = () => {
 
   return {
     form,
+    /** What the preview says will be connected, from the form as typed. */
+    preview: { host: hostOfUrl(baseUrl) ?? 'gitlab.com', groups },
     isOpen,
     open: () => {
       form.reset(DEFAULT_VALUES);

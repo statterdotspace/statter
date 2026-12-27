@@ -6,12 +6,18 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
+import { incidentSeverityLabel } from '@/entities/incident';
 import {
+  describeRuleConditions,
+  describeTargetBehaviour,
   integrationContainerLabel,
   integrationKeys,
   integrationTargetSchema,
+  rulesForTarget,
+  targetLabels,
   useIntegrationContainers,
   useIntegrationFieldOptions,
+  useIntegrationRoutingRules,
 } from '@/proprietary/entities/integration';
 import type {
   IntegrationConnection,
@@ -47,11 +53,18 @@ const toForm = (target: IntegrationTarget): IntegrationTargetForm => ({
   createRule: false,
 });
 
+/** The rule `createRule` adds on the server: SEV-1 and SEV-2 incidents, nothing else. */
+const NEW_RULE_SEVERITIES = (['sev1', 'sev2'] as const).map(
+  (severity) => incidentSeverityLabel[severity]
+);
+
 export const useConfigureIntegrationTarget = () => {
   const queryClient = useQueryClient();
   const [connection, setConnection] = useState<IntegrationConnection | null>(null);
   const [target, setTarget] = useState<IntegrationTarget | null>(null);
   const [containerQuery, setContainerQuery] = useState('');
+  const [pendingRemoval, setPendingRemoval] = useState<IntegrationTarget | null>(null);
+  const rulesQuery = useIntegrationRoutingRules();
 
   const form = useForm<IntegrationTargetForm>({
     resolver: zodResolver(integrationTargetSchema) as never,
@@ -82,7 +95,12 @@ export const useConfigureIntegrationTarget = () => {
     value: IntegrationTargetForm[K]
   ) => form.setValue(key as never, value as never, { shouldDirty: true, shouldValidate: true });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: integrationKeys.all });
+  /** Creating with `createRule` and removing a target both change routing rules too. */
+  const invalidate = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: integrationKeys.all }),
+      queryClient.invalidateQueries({ queryKey: integrationKeys.routingRules() }),
+    ]);
 
   const saveMutation = useMutation({
     mutationFn: (values: IntegrationTargetForm) => {
@@ -129,6 +147,17 @@ export const useConfigureIntegrationTarget = () => {
       integrationApi.removeTarget(next.connectionId, next.id),
     onSuccess: async () => {
       toast.success('Target removed');
+      setPendingRemoval(null);
+      await invalidate();
+    },
+    onError: (error) => toast.error(getErrorMessage(error)),
+  });
+
+  const toggleMutation = useMutation({
+    mutationFn: (next: IntegrationTarget) =>
+      integrationApi.updateTarget(next.connectionId, next.id, { enabled: !next.enabled }),
+    onSuccess: async (updated) => {
+      toast.success(updated.enabled ? 'Target enabled' : 'Target disabled');
       await invalidate();
     },
     onError: (error) => toast.error(getErrorMessage(error)),
@@ -137,6 +166,37 @@ export const useConfigureIntegrationTarget = () => {
   const submit = form.handleSubmit(async (values) => {
     await saveMutation.mutateAsync(values);
   });
+
+  const routedRules = target ? rulesForTarget(rulesQuery.data ?? [], target.id) : [];
+  const isRouted = target ? routedRules.length > 0 : values.createRule;
+  const containerName = target
+    ? (target.containerName ?? target.containerId)
+    : (selectedContainer?.name ?? null);
+
+  /** What the right-hand column says will happen, in the dialog's current state. */
+  const preview = {
+    provider: connection?.provider ?? null,
+    containerName,
+    title: values.name?.trim() || containerName || '',
+    isRouted,
+    enabled: values.enabled,
+    when: target
+      ? routedRules.length
+        ? `When ${describeRuleConditions(routedRules[0]!.conditions)} opens`
+        : null
+      : values.createRule
+        ? `When a ${NEW_RULE_SEVERITIES.join(' or ')} incident opens`
+        : null,
+    ruleNames: routedRules.map((rule) => rule.name),
+    isLoadingRules: Boolean(target) && rulesQuery.isLoading,
+    labels: targetLabels(values.labels, values.severityMapping),
+    behaviour: describeTargetBehaviour({
+      onResolve: values.onResolve,
+      syncComments: values.syncComments,
+      reuseOpenIssueForMonitor: values.reuseOpenIssueForMonitor,
+      includeErrorDetails: isPublicContainer ? false : values.includeErrorDetails,
+    }),
+  };
 
   return {
     form,
@@ -164,9 +224,25 @@ export const useConfigureIntegrationTarget = () => {
     isLoadingContainers: containersQuery.isLoading,
     setContainerQuery,
     labelOptions: fieldsQuery.data?.labels ?? [],
+    isLoadingLabels: fieldsQuery.isFetching,
+    preview,
     submit,
     isSubmitting: saveMutation.isPending,
-    remove: (next: IntegrationTarget) => removeMutation.mutate(next),
+    pendingRemoval,
+    pendingRemovalRuleCount: pendingRemoval
+      ? (rulesQuery.data ?? []).filter((rule) =>
+          rule.integrationTargetIds.includes(pendingRemoval.id)
+        ).length
+      : 0,
+    requestRemove: (next: IntegrationTarget) => setPendingRemoval(next),
+    handleRemoveOpenChange: (open: boolean) => {
+      if (!open && !removeMutation.isPending) setPendingRemoval(null);
+    },
+    confirmRemove: () => {
+      if (pendingRemoval) removeMutation.mutate(pendingRemoval);
+    },
     isRemoving: removeMutation.isPending,
+    toggleEnabled: (next: IntegrationTarget) => toggleMutation.mutate(next),
+    togglingId: toggleMutation.isPending ? (toggleMutation.variables?.id ?? null) : null,
   };
 };

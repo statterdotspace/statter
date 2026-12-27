@@ -21,6 +21,8 @@ export interface IntegrationConnection {
   lastError: string | null;
   lastErrorAt: string | null;
   createdById: string | null;
+  /** When a delivery of this connection last succeeded; null before the first one. */
+  lastDeliveredAt: string | null;
   createdAt: string;
   updatedAt: string;
 }

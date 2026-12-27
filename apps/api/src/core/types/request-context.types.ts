@@ -21,6 +21,7 @@ import {
   EscalationPolicyOrm,
   OnCallScheduleOrm,
   IntegrationConnectionOrm,
+  IntegrationDeliveryOrm,
   IntegrationTargetOrm,
   IncidentExternalIssueOrm,
 } from '@statter/database';
@@ -50,6 +51,7 @@ export interface RequestContext extends Request {
   apiKey?: ApiKeyOrm;
   integrationConnection?: IntegrationConnectionOrm;
   integrationTarget?: IntegrationTargetOrm;
+  integrationDelivery?: IntegrationDeliveryOrm;
   integrationState?: { purpose: 'manifest' | 'install' | 'oauth' | 'reauth'; data: string };
   incidentExternalIssue?: IncidentExternalIssueOrm;
   paddleEvent?: PaddleEventEntity;

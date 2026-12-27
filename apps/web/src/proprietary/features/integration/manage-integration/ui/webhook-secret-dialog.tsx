@@ -14,6 +14,7 @@ import {
 import { FieldLabel } from '@statter/ui/components/field-label';
 import { Input } from '@statter/ui/components/input';
 import type { WebhookSecret } from '@/proprietary/entities/integration';
+import { FormNotice } from '../../shared/ui/integration-preview-card';
 
 interface WebhookSecretDialogProps {
   secret: WebhookSecret | null;
@@ -54,10 +55,9 @@ const WebhookSecretDialog = ({ secret, onOpenChange }: WebhookSecretDialogProps)
           />
         </div>
 
-        <p className="flex items-start gap-2 rounded-lg border border-amber-400/50 bg-amber-50 px-3 py-2 text-xs text-amber-700 dark:border-amber-400/30 dark:bg-amber-950/40 dark:text-amber-400">
-          <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+        <FormNotice icon={TriangleAlert}>
           Copy the secret now — it is shown only once. Use content type application/json.
-        </p>
+        </FormNotice>
       </div>
 
       <DialogFooter>

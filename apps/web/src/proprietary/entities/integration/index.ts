@@ -4,3 +4,4 @@ export * from './model/query';
 export * from './model/schemas';
 export * from './lib/constants';
 export * from './lib/external-issue-url';
+export * from './lib/describe';
