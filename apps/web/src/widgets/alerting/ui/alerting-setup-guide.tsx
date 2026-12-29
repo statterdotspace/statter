@@ -86,7 +86,7 @@ const AlertingSetupGuide = ({
         id="alerting-guide-steps"
         className="grid gap-px border-t border-border bg-border sm:grid-cols-2 lg:grid-cols-[minmax(9rem,0.7fr)_repeat(4,minmax(0,1fr))]"
       >
-        <li className="flex flex-col gap-2 bg-muted/30 p-4">
+        <li className="flex flex-col gap-2 bg-secondary p-4">
           <span className="flex size-8 items-center justify-center rounded-full bg-destructive/10 text-destructive">
             <Zap className="size-4" aria-hidden />
           </span>

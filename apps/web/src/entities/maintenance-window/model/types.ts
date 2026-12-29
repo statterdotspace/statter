@@ -3,7 +3,7 @@ import type { UserProfileSummary } from '@/entities/user';
 
 export type MaintenanceWindowsFilter = 'all' | 'active' | 'upcoming' | 'past';
 
-export type MaintenanceWindowSortField = 'startsAt' | 'endsAt' | 'name' | 'createdAt';
+export type MaintenanceWindowSortField = 'startsAt' | 'name' | 'createdAt';
 
 export type MaintenanceRecurrence = 'once' | 'weekly' | 'monthly';
 
