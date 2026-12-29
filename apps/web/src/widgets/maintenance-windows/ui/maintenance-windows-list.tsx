@@ -54,8 +54,6 @@ import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 const sortOptions = [
   { sortBy: 'startsAt', sortOrder: 'DESC', label: 'Latest start' },
   { sortBy: 'startsAt', sortOrder: 'ASC', label: 'Earliest start' },
-  { sortBy: 'endsAt', sortOrder: 'DESC', label: 'Latest end' },
-  { sortBy: 'endsAt', sortOrder: 'ASC', label: 'Earliest end' },
   ...createdAtSortOptions,
   ...nameSortOptions,
 ] as const satisfies readonly SortOption<MaintenanceWindowSortField>[];

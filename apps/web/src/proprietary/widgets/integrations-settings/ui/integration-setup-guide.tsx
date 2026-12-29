@@ -169,7 +169,7 @@ const IntegrationSetupGuide = ({
             );
           })}
 
-          <li className="relative flex flex-col gap-2 bg-muted/30 p-4">
+          <li className="relative flex flex-col gap-2 bg-secondary p-4">
             <ArrowRight
               className="absolute top-6 -left-2.5 z-10 hidden size-4 rounded-full bg-card text-muted-foreground lg:block"
               aria-hidden

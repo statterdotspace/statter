@@ -140,7 +140,7 @@ const IntegrationProviderCatalog = ({
               'flex min-h-40 flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground transition-colors',
               card.state === 'attention' && 'border-destructive/40',
               card.state === 'pending' && 'border-amber-500/40',
-              isMuted && 'bg-muted/30'
+              isMuted && 'bg-muted'
             )}
           >
             <div className="flex items-start gap-3">

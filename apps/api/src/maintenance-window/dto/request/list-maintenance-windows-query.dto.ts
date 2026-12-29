@@ -8,7 +8,7 @@ export enum MaintenanceWindowsFilter {
   PAST = 'past',
 }
 
-export const MAINTENANCE_WINDOW_SORT_FIELDS = ['startsAt', 'endsAt', 'name', 'createdAt'] as const;
+export const MAINTENANCE_WINDOW_SORT_FIELDS = ['startsAt', 'name', 'createdAt'] as const;
 export type MaintenanceWindowSortField = (typeof MAINTENANCE_WINDOW_SORT_FIELDS)[number];
 
 export class ListMaintenanceWindowsQueryDto {
