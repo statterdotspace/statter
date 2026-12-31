@@ -55,7 +55,7 @@ const SignInForm = () => {
       ) : null}
 
       {needsBootstrap && !isOtpStage ? (
-        <p className="mt-5 text-center text-sm text-neutral-600">
+        <p className="mt-6 text-center text-sm text-muted-foreground">
           This instance has no accounts yet.{' '}
           <Link href={ROUTES.SIGN_UP} className="font-medium text-primary">
             Create the first administrator
@@ -65,7 +65,7 @@ const SignInForm = () => {
 
       {/* An invitee (redirect target present) can still sign up on a closed instance. */}
       {canRegister || redirectTarget ? (
-        <p className="mt-5 text-center text-sm text-neutral-600">
+        <p className="mt-6 text-center text-sm text-muted-foreground">
           Don&apos;t have an account?{' '}
           <Link
             href={

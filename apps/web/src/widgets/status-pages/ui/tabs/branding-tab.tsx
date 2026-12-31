@@ -2,7 +2,7 @@
 
 import { useStatusPageBranding } from '@/features/status-page';
 import { Button } from '@statter/ui/components/button';
-import { Skeleton } from '@statter/ui/components/skeleton';
+import { SettingsFooter, SettingsSkeleton } from '@/shared/ui/settings-layout';
 import { LayoutSection } from './branding/layout-section';
 import { ThemeSection } from './branding/theme-section';
 import { AssetsSection } from './branding/assets-section';
@@ -17,20 +17,20 @@ const BrandingTab = ({ statusPageId }: BrandingTabProps) => {
   const { form, handleSubmit, isLoading, isSaving, capabilities, uploadAsset } =
     useStatusPageBranding(statusPageId);
 
-  if (isLoading) return <Skeleton className="h-96 w-full rounded-xl" />;
+  if (isLoading) return <SettingsSkeleton className="max-w-3xl" sections={[3, 2, 2, 2]} />;
 
   return (
-    <form className="flex max-w-3xl mx-auto flex-col gap-4" onSubmit={handleSubmit}>
+    <form className="flex max-w-3xl flex-col gap-8" onSubmit={handleSubmit}>
       <LayoutSection form={form} capabilities={capabilities} />
       <ThemeSection form={form} capabilities={capabilities} />
       <AssetsSection form={form} capabilities={capabilities} uploadAsset={uploadAsset} />
       <ColorsSection form={form} capabilities={capabilities} />
       <CustomCssSection form={form} capabilities={capabilities} />
-      <div>
+      <SettingsFooter>
         <Button type="submit" disabled={isSaving}>
           {isSaving ? 'Saving...' : 'Save branding'}
         </Button>
-      </div>
+      </SettingsFooter>
     </form>
   );
 };

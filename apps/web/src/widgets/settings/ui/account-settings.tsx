@@ -1,12 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
 import { LogOut, Trash2 } from 'lucide-react';
-import { z } from 'zod';
-import { toast } from 'sonner';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -20,29 +14,18 @@ import {
 } from '@statter/ui/components/alert-dialog';
 import { Button } from '@statter/ui/components/button';
 import { Combobox } from '@statter/ui/components/combobox-select';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
 import { Input } from '@statter/ui/components/input';
-import { Label } from '@statter/ui/components/label';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { Switch } from '@statter/ui/components/switch';
-import { authApi, getErrorMessage } from '@/shared/api';
-import { ROUTES, WORKSPACE_COOKIE_NAME } from '@/shared/config';
 import {
-  browserTimezone,
-  createDateFormatter,
-  listTimezones,
-  timezoneOffsetLabel,
-} from '@/shared/lib/date';
-import { confirmPasswordChangeSchema, updateProfileSchema } from '@/entities';
+  SettingsFooter,
+  SettingsRow,
+  SettingsSection,
+  SettingsSkeleton,
+} from '@/shared/ui/settings-layout';
 import type { User } from '@/entities';
 import type { useProfileSettings } from '@/features/user';
+import { useAccountSettings } from '../model/use-account-settings';
 
 type ProfileSettingsHook = ReturnType<typeof useProfileSettings>;
 
@@ -52,280 +35,160 @@ interface AccountSettingsProps {
   hooks: ProfileSettingsHook;
 }
 
-type UpdateProfileForm = z.infer<typeof updateProfileSchema>;
-type ConfirmPasswordForm = z.infer<typeof confirmPasswordChangeSchema>;
-
 const AccountSettings = ({ user, isLoading, hooks }: AccountSettingsProps) => {
-  const router = useRouter();
-  const [codeSent, setCodeSent] = useState(false);
-
-  const profileForm = useForm<UpdateProfileForm>({
-    resolver: zodResolver(updateProfileSchema),
-    values: {
-      firstName: user?.firstName ?? '',
-      lastName: user?.lastName ?? '',
-      // A user who has never picked a zone sees the browser's, not UTC.
-      timezone: user?.timezone || browserTimezone(),
-    },
-  });
-
-  const selectedTimezone = profileForm.watch('timezone');
-
-  // ~400 zones, each needing an `Intl` lookup for its offset — build once.
-  const timezoneOptions = useMemo(
-    () =>
-      listTimezones().map((zone) => {
-        const offset = timezoneOffsetLabel(zone);
-        return {
-          value: zone,
-          label: offset ? `${zone} (${offset})` : zone,
-          keywords: zone.replace(/[_/]/g, ' '),
-        };
-      }),
-    []
-  );
-
-  // "Right now it is 22:30" is the fastest way to confirm the right zone.
-  const timezonePreview = useMemo(
-    () => createDateFormatter(selectedTimezone).dateTime(new Date()),
-    [selectedTimezone]
-  );
-
-  const passwordForm = useForm<ConfirmPasswordForm>({
-    resolver: zodResolver(confirmPasswordChangeSchema),
-    defaultValues: { code: '', newPassword: '', confirmPassword: '' },
-  });
-
-  const handleProfileSubmit = profileForm.handleSubmit(async (values) => {
-    await hooks.updateProfileMutation.mutateAsync({
-      firstName: values.firstName,
-      lastName: values.lastName ?? null,
-      timezone: values.timezone,
-    });
-  });
-
-  const handleRequestPasswordChange = async () => {
-    await hooks.requestPasswordChangeMutation.mutateAsync();
-    setCodeSent(true);
-  };
-
-  const handleConfirmPasswordChange = passwordForm.handleSubmit(async (values) => {
-    await hooks.confirmPasswordChangeMutation.mutateAsync({
-      code: values.code,
-      newPassword: values.newPassword,
-    });
-    passwordForm.reset();
-    setCodeSent(false);
-  });
-
-  const handleToggleTwoFactor = async (enabled: boolean) => {
-    await hooks.toggleTwoFactorMutation.mutateAsync(enabled);
-  };
-
-  const handleSignOut = async () => {
-    try {
-      await authApi.logout();
-    } catch {
-      // ignore
-    }
-    router.push(ROUTES.SIGN_IN);
-    router.refresh();
-  };
-
-  const handleDeleteAccount = async () => {
-    try {
-      await hooks.deleteAccountMutation.mutateAsync();
-      document.cookie = `${WORKSPACE_COOKIE_NAME}=;path=/;max-age=0;samesite=lax`;
-      router.push(ROUTES.SIGN_IN);
-      router.refresh();
-    } catch {
-      // Mutation hook handles toast errors.
-    }
-  };
+  const account = useAccountSettings(user, hooks);
+  const { profileForm, passwordForm } = account;
+  const profileErrors = profileForm.formState.errors;
+  const passwordErrors = passwordForm.formState.errors;
 
   return (
-    <section className="space-y-4 pb-4">
-      {/* Name */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Profile</CardTitle>
-          <CardDescription>
-            Your name and the timezone every date in the app is shown in.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {isLoading ? (
-            <>
-              <Skeleton className="h-10 rounded-lg" />
-              <Skeleton className="h-10 rounded-lg" />
-              <Skeleton className="h-10 rounded-lg" />
-            </>
-          ) : (
-            <form id="profile-name-form" onSubmit={handleProfileSubmit} className="space-y-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="firstName">First name</Label>
-                <Input
-                  id="firstName"
-                  placeholder="First name"
-                  {...profileForm.register('firstName')}
-                />
-                {profileForm.formState.errors.firstName && (
-                  <p className="text-sm text-destructive">
-                    {profileForm.formState.errors.firstName.message}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="lastName">Last name</Label>
-                <Input
-                  id="lastName"
-                  placeholder="Last name"
-                  {...profileForm.register('lastName')}
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="timezone">Timezone</Label>
-                <Combobox
-                  id="timezone"
-                  options={timezoneOptions}
-                  placeholder="Select a timezone"
-                  searchPlaceholder="Search timezones..."
-                  emptyState="No timezone found."
-                  value={selectedTimezone ?? null}
-                  onValueChange={(value) =>
-                    profileForm.setValue('timezone', value, { shouldDirty: true })
-                  }
-                />
-                <p className="text-xs text-muted-foreground">
-                  Dates, incident timelines and charts are rendered in this zone. Right now it is{' '}
-                  {timezonePreview} there.
-                </p>
-                {profileForm.formState.errors.timezone && (
-                  <p className="text-sm text-destructive">
-                    {profileForm.formState.errors.timezone.message}
-                  </p>
-                )}
-              </div>
-            </form>
-          )}
-        </CardContent>
-        <CardFooter className="justify-end">
-          <Button
-            type="submit"
-            form="profile-name-form"
-            disabled={isLoading || hooks.updateProfileMutation.isPending}
+    <div className="flex flex-col gap-8 pb-4">
+      {isLoading ? (
+        <SettingsSkeleton sections={[3]} />
+      ) : (
+        <form id="profile-name-form" onSubmit={account.handleProfileSubmit} className="space-y-3">
+          <SettingsSection
+            title="Profile"
+            description="Your name and the timezone every date in the app is shown in."
           >
-            {hooks.updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
-          </Button>
-        </CardFooter>
-      </Card>
+            <SettingsRow
+              label="First name"
+              htmlFor="firstName"
+              error={profileErrors.firstName?.message}
+            >
+              <Input
+                id="firstName"
+                placeholder="First name"
+                {...profileForm.register('firstName')}
+              />
+            </SettingsRow>
+            <SettingsRow label="Last name" htmlFor="lastName">
+              <Input id="lastName" placeholder="Last name" {...profileForm.register('lastName')} />
+            </SettingsRow>
+            <SettingsRow
+              label="Timezone"
+              htmlFor="timezone"
+              description={
+                <>
+                  Dates, incident timelines and charts are rendered in this zone. Right now it is{' '}
+                  <span className="text-foreground/80 tabular-nums">{account.timezonePreview}</span>{' '}
+                  there.
+                </>
+              }
+              error={profileErrors.timezone?.message}
+            >
+              <Combobox
+                id="timezone"
+                options={account.timezoneOptions}
+                placeholder="Select a timezone"
+                searchPlaceholder="Search timezones..."
+                emptyState="No timezone found."
+                className="min-h-8 mb-0 max-h-8 shadow-xs"
+                value={account.selectedTimezone ?? null}
+                onValueChange={(value) =>
+                  profileForm.setValue('timezone', value, { shouldDirty: true })
+                }
+              />
+            </SettingsRow>
+          </SettingsSection>
+          <SettingsFooter>
+            <Button type="submit" disabled={hooks.updateProfileMutation.isPending}>
+              {hooks.updateProfileMutation.isPending ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </SettingsFooter>
+        </form>
+      )}
 
-      {/* Password */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Change Password</CardTitle>
-          <CardDescription>
-            We will send a verification code to your email to confirm the change.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!codeSent ? (
+      <SettingsSection title="Security" description="How you sign in and prove it is you.">
+        <SettingsRow
+          label="Password"
+          description="We will send a verification code to your email to confirm the change."
+          align="end"
+        >
+          {account.codeSent ? (
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={account.cancelPasswordChange}>
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                form="password-change-form"
+                disabled={hooks.confirmPasswordChangeMutation.isPending}
+              >
+                {hooks.confirmPasswordChangeMutation.isPending ? 'Changing...' : 'Change Password'}
+              </Button>
+            </div>
+          ) : (
             <Button
               variant="outline"
-              onClick={handleRequestPasswordChange}
+              onClick={account.handleRequestPasswordChange}
               disabled={hooks.requestPasswordChangeMutation.isPending}
             >
               {hooks.requestPasswordChangeMutation.isPending
                 ? 'Sending...'
                 : 'Send verification code'}
             </Button>
-          ) : (
-            <form
-              id="password-change-form"
-              onSubmit={handleConfirmPasswordChange}
-              className="space-y-3"
-            >
-              <div className="space-y-1.5">
-                <Label htmlFor="otp-code">Verification code</Label>
-                <Input
-                  id="otp-code"
-                  placeholder="6-digit code"
-                  maxLength={6}
-                  {...passwordForm.register('code')}
-                />
-                {passwordForm.formState.errors.code && (
-                  <p className="text-sm text-destructive">
-                    {passwordForm.formState.errors.code.message}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="new-password">New password</Label>
-                <Input
-                  id="new-password"
-                  type="password"
-                  placeholder="Min 8 characters"
-                  {...passwordForm.register('newPassword')}
-                />
-                {passwordForm.formState.errors.newPassword && (
-                  <p className="text-sm text-destructive">
-                    {passwordForm.formState.errors.newPassword.message}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="confirm-password">Confirm password</Label>
-                <Input
-                  id="confirm-password"
-                  type="password"
-                  placeholder="Repeat new password"
-                  {...passwordForm.register('confirmPassword')}
-                />
-                {passwordForm.formState.errors.confirmPassword && (
-                  <p className="text-sm text-destructive">
-                    {passwordForm.formState.errors.confirmPassword.message}
-                  </p>
-                )}
-              </div>
-            </form>
           )}
-        </CardContent>
-        {codeSent && (
-          <CardFooter className="justify-between gap-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setCodeSent(false)}
+        </SettingsRow>
+        {account.codeSent ? (
+          <form
+            id="password-change-form"
+            onSubmit={account.handleConfirmPasswordChange}
+            className="divide-y divide-border bg-muted/20"
+          >
+            <SettingsRow
+              label="Verification code"
+              htmlFor="otp-code"
+              error={passwordErrors.code?.message}
             >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              form="password-change-form"
-              disabled={hooks.confirmPasswordChangeMutation.isPending}
+              <Input
+                id="otp-code"
+                placeholder="6-digit code"
+                maxLength={6}
+                {...passwordForm.register('code')}
+              />
+            </SettingsRow>
+            <SettingsRow
+              label="New password"
+              htmlFor="new-password"
+              error={passwordErrors.newPassword?.message}
             >
-              {hooks.confirmPasswordChangeMutation.isPending ? 'Changing...' : 'Change Password'}
-            </Button>
-          </CardFooter>
-        )}
-      </Card>
+              <Input
+                id="new-password"
+                type="password"
+                placeholder="Min 8 characters"
+                {...passwordForm.register('newPassword')}
+              />
+            </SettingsRow>
+            <SettingsRow
+              label="Confirm password"
+              htmlFor="confirm-password"
+              error={passwordErrors.confirmPassword?.message}
+            >
+              <Input
+                id="confirm-password"
+                type="password"
+                placeholder="Repeat new password"
+                {...passwordForm.register('confirmPassword')}
+              />
+            </SettingsRow>
+          </form>
+        ) : null}
 
-      {/* Email */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Email Address</CardTitle>
-          <CardDescription>Your current email address. To change it, contact us.</CardDescription>
-        </CardHeader>
-        <CardContent className="flex items-center gap-3">
+        <SettingsRow
+          label="Email address"
+          description="Your current email address. To change it, contact us."
+        >
           {isLoading ? (
-            <Skeleton className="h-10 flex-1 rounded-lg" />
+            <Skeleton className="h-9 w-full rounded-lg" />
           ) : (
-            <>
+            <div className="flex items-center gap-2">
               <Input
                 value={user?.email ?? ''}
                 disabled
-                className="flex-1"
+                className="min-w-0 flex-1"
                 readOnly
+                aria-label="Email address"
               />
               <a
                 href="mailto:support@statter.io"
@@ -333,57 +196,49 @@ const AccountSettings = ({ user, isLoading, hooks }: AccountSettingsProps) => {
               >
                 Contact us
               </a>
-            </>
+            </div>
           )}
-        </CardContent>
-      </Card>
+        </SettingsRow>
 
-      {/* 2FA */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Two-Factor Authentication</CardTitle>
-          <CardDescription>
-            Add an extra layer of security — you will receive a verification code by email on each
-            login.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">
+        <SettingsRow
+          label="Two-factor authentication"
+          htmlFor="two-factor"
+          description="Add an extra layer of security — you will receive a verification code by email on each login."
+          align="end"
+        >
+          <span className="flex items-center gap-2">
+            <span className="text-xs text-muted-foreground">
               {user?.isTwoFactorEnabled ? 'Enabled' : 'Disabled'}
             </span>
             <Switch
+              id="two-factor"
               checked={user?.isTwoFactorEnabled ?? false}
               disabled={isLoading || hooks.toggleTwoFactorMutation.isPending}
-              onCheckedChange={handleToggleTwoFactor}
+              onCheckedChange={account.handleToggleTwoFactor}
             />
-          </div>
-        </CardContent>
-      </Card>
+          </span>
+        </SettingsRow>
+      </SettingsSection>
 
-      {/* Sign out */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Sign Out</CardTitle>
-          <CardDescription>Sign out from your account on this device.</CardDescription>
-        </CardHeader>
-        <CardFooter className="justify-end">
-          <Button variant="outline" onClick={handleSignOut}>
+      <SettingsSection title="Session">
+        <SettingsRow
+          label="Sign out"
+          description="Sign out from your account on this device."
+          align="end"
+        >
+          <Button variant="outline" onClick={account.handleSignOut}>
             <LogOut className="size-4" />
             Sign Out
           </Button>
-        </CardFooter>
-      </Card>
+        </SettingsRow>
+      </SettingsSection>
 
-      {/* Delete account */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Delete Account</CardTitle>
-          <CardDescription>
-            Permanently delete your account and all associated data. This action cannot be undone.
-          </CardDescription>
-        </CardHeader>
-        <CardFooter className="justify-end">
+      <SettingsSection title="Danger zone">
+        <SettingsRow
+          label={<span className="text-destructive">Delete account</span>}
+          align="end"
+          description="Permanently delete your account and all associated data. This action cannot be undone."
+        >
           <AlertDialog>
             <AlertDialogTrigger
               render={
@@ -413,7 +268,7 @@ const AccountSettings = ({ user, isLoading, hooks }: AccountSettingsProps) => {
                 </AlertDialogCancel>
                 <AlertDialogAction
                   variant="destructive"
-                  onClick={handleDeleteAccount}
+                  onClick={account.handleDeleteAccount}
                   disabled={hooks.deleteAccountMutation.isPending}
                 >
                   {hooks.deleteAccountMutation.isPending ? 'Deleting...' : 'Delete Account'}
@@ -421,9 +276,9 @@ const AccountSettings = ({ user, isLoading, hooks }: AccountSettingsProps) => {
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </CardFooter>
-      </Card>
-    </section>
+        </SettingsRow>
+      </SettingsSection>
+    </div>
   );
 };
 

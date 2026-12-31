@@ -4,13 +4,6 @@ import type { StatusPageGroup } from '@/entities/status-page';
 import { UNGROUPED, useStatusPageCapabilities, useStatusPageLayout } from '@/features/status-page';
 import { DragDropProvider } from '@dnd-kit/react';
 import { Button } from '@statter/ui/components/button';
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@statter/ui/components/empty';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { Boxes, Layers, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -18,7 +11,8 @@ import { AddComponentDialog } from '../dialogs/add-component-dialog';
 import { AddGroupDialog } from '../dialogs/add-group-dialog';
 import { SortableGroup } from './components/sortable-group';
 import { DropColumn } from './components/drop-column';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
+import { SectionEmpty } from '@/shared/ui/section-empty';
+import { SettingsSection } from '@/shared/ui/settings-layout';
 
 interface ComponentsTabProps {
   statusPageId: string;
@@ -37,52 +31,68 @@ const ComponentsTab = ({ statusPageId }: ComponentsTabProps) => {
   const [isAddGroupOpen, setIsAddGroupOpen] = useState(false);
 
   if (layout.isLoading) {
-    return <Skeleton className="h-64 w-full rounded-xl" />;
+    return (
+      <div className="flex max-w-3xl flex-col gap-4">
+        <div className="space-y-1.5">
+          <Skeleton className="h-4 w-28" />
+          <Skeleton className="h-3 w-72" />
+        </div>
+        {[3, 2].map((rows, index) => (
+          <div key={index} className="rounded-lg border border-border">
+            <div className="flex h-10 items-center gap-2 border-b border-border px-3">
+              <Skeleton className="h-3.5 w-32" />
+            </div>
+            <div className="space-y-1 p-1">
+              {Array.from({ length: rows }, (_, row) => (
+                <div key={row} className="flex h-10 items-center gap-2 px-2">
+                  <Skeleton className="size-4" />
+                  <Skeleton className="h-3.5 w-40" />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
   }
 
   const ungrouped = layout.columns[UNGROUPED] ?? [];
   const hasAnything = layout.groupOrder.length > 0 || ungrouped.length > 0;
 
   return (
-    <div className="flex max-w-3xl mx-auto flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h4 className="font-medium">Components</h4>
-          <p className="text-muted-foreground text-xs">
-            Drag to reorder, or drop a component onto a group. Changes save automatically.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            className="gap-2"
-            onClick={() => setIsAddGroupOpen(true)}
-            disabled={!capabilities?.componentGroups}
-            title={capabilities?.componentGroups ? undefined : 'Component groups start on Premium'}
-          >
-            <Layers className="size-4" />
-            Add group
-          </Button>
-          <Button className="gap-2" onClick={() => setIsAddComponentOpen(true)}>
-            <Plus className="size-4" />
-            Add component
-          </Button>
-        </div>
-      </div>
+    <div className="flex max-w-3xl flex-col gap-4">
+      <SettingsSection
+        flush
+        title="Components"
+        description="Drag to reorder, or drop a component onto a group. Changes save automatically."
+        action={
+          <>
+            <Button
+              variant="outline"
+              className="gap-2"
+              onClick={() => setIsAddGroupOpen(true)}
+              disabled={!capabilities?.componentGroups}
+              title={
+                capabilities?.componentGroups ? undefined : 'Component groups start on Premium'
+              }
+            >
+              <Layers className="size-4" />
+              Add group
+            </Button>
+            <Button className="gap-2" onClick={() => setIsAddComponentOpen(true)}>
+              <Plus className="size-4" />
+              Add component
+            </Button>
+          </>
+        }
+      />
 
       {!hasAnything ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia>
-              <EmptyIllustration icon={Boxes} />
-            </EmptyMedia>
-            <EmptyTitle>No components yet</EmptyTitle>
-            <EmptyDescription>
-              Add a component for each service your customers care about, and point it at the
-              monitor that already watches it.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <SectionEmpty
+          icon={Boxes}
+          title="No components yet"
+          description="Add a component for each service your customers care about, and point it at the monitor that already watches it."
+        />
       ) : (
         <DragDropProvider
           onDragStart={layout.handleDragStart}

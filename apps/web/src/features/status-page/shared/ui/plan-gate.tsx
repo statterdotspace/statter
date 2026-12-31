@@ -14,17 +14,54 @@ interface PlanGateProps {
   children?: ReactNode;
   preview?: ReactNode;
   className?: string;
+  /**
+   * `overlay` fades a whole section under a centred upgrade prompt; `inline`
+   * keeps a single row readable but inert, with the upgrade action at its end.
+   */
+  variant?: 'overlay' | 'inline';
 }
 
 /** Preview a paid feature with an accessible upgrade action above it. */
-const PlanGate = ({ plan, title, description, children, preview, className }: PlanGateProps) => {
+const PlanGate = ({
+  plan,
+  title,
+  description,
+  children,
+  preview,
+  className,
+  variant = 'overlay',
+}: PlanGateProps) => {
   const { workspaceSlug } = useParams<{ workspaceSlug: string }>();
   const { isCloud } = useDeploymentMode();
   if (!plan) return <>{children}</>;
 
+  const upgradeLabel = isCloud ? `Upgrade to ${plan}` : 'Enterprise license required';
+
+  if (variant === 'inline') {
+    return (
+      <div className={cn('flex items-center gap-3', className)} title={description}>
+        <div
+          inert
+          aria-hidden="true"
+          className="pointer-events-none min-w-0 flex-1 opacity-60 select-none"
+        >
+          {preview ?? children}
+        </div>
+        <UpgradeLink
+          workspaceSlug={workspaceSlug}
+          className={cn(buttonVariants({ variant: 'outline' }), 'shrink-0 gap-1.5')}
+        >
+          <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+          <span className="sr-only">{title}: </span>
+          {upgradeLabel}
+        </UpgradeLink>
+      </div>
+    );
+  }
+
   return (
     <div
-      className={cn('relative isolate grid overflow-hidden rounded-xl bg-background', className)}
+      className={cn('relative isolate grid overflow-hidden rounded-lg bg-background', className)}
     >
       <div
         inert
@@ -33,19 +70,19 @@ const PlanGate = ({ plan, title, description, children, preview, className }: Pl
       >
         {preview ?? children}
       </div>
-      <div className="absolute inset-0 bg-linear-to-t from-background from-70% to-background/40" />
-      <div className="relative z-10 col-start-1 row-start-1 flex touch-pan-y items-center justify-center px-5 pb-10 pt-28">
-        <div className="flex w-full max-w-md flex-col items-center gap-3 text-center">
-          <div className="flex size-10 items-center justify-center rounded-xl border bg-muted text-primary">
-            <Sparkles className="size-5" aria-hidden="true" />
-          </div>
-          <h3 className="text-base font-semibold text-foreground">{title}</h3>
-          <p className="text-sm font-normal text-muted-foreground">{description}</p>
+      <div className="absolute inset-0 bg-linear-to-t from-background from-60% to-background/50" />
+      <div className="relative z-10 col-start-1 row-start-1 flex touch-pan-y items-center justify-center px-5 py-8">
+        <div className="flex w-full max-w-sm flex-col items-center gap-2 text-center">
+          <h3 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+            <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
+            {title}
+          </h3>
+          <p className="text-xs text-muted-foreground">{description}</p>
           <UpgradeLink
             workspaceSlug={workspaceSlug}
             className={cn(buttonVariants({ variant: 'default' }), 'mt-1')}
           >
-            {isCloud ? `Upgrade to ${plan}` : 'Enterprise license required'}
+            {upgradeLabel}
           </UpgradeLink>
         </div>
       </div>

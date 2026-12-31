@@ -1,22 +1,27 @@
 'use client';
 
 import { Alert, AlertDescription, AlertTitle } from '@statter/ui/components/alert';
-import { Card, CardContent, CardHeader } from '@statter/ui/components/card';
-import { Separator } from '@statter/ui/components/separator';
-import { Skeleton } from '@statter/ui/components/skeleton';
 import {
   SendTestMailButton,
   UpdateMailForm,
   UpdateOAuthProviderForm,
   UpdateRegistrationSwitch,
 } from '@/features/instance-settings';
+import { SettingsRow, SettingsSection, SettingsSkeleton } from '@/shared/ui/settings-layout';
 import { useInstanceSettingsPage } from '../model/use-instance-settings-page';
+
+/** A form that fills the row: kept to a readable width instead of a label/control split. */
+const FormBlock = ({ children }: { children: React.ReactNode }) => (
+  <div className="px-3 py-4">
+    <div className="max-w-xl">{children}</div>
+  </div>
+);
 
 const InstanceSettings = () => {
   const { isLoading, isError, settings, providers, canTestMail } = useInstanceSettingsPage();
 
   if (isLoading) {
-    return <Skeleton className="h-64 rounded-xl" />;
+    return <SettingsSkeleton sections={[2, 2, 1]} />;
   }
 
   if (isError || !settings) {
@@ -29,44 +34,36 @@ const InstanceSettings = () => {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader className="pb-0 text-lg font-semibold">Mail</CardHeader>
-        <CardContent className="flex flex-col gap-4">
+    <div className="flex flex-col gap-8 pb-4">
+      <SettingsSection title="Mail">
+        <FormBlock>
           <UpdateMailForm mail={settings.mail} />
-          <Separator />
-          <div className="flex flex-col gap-2">
-            <p className="text-sm text-muted-foreground">
-              Sends a message to your own address using the saved settings.
-            </p>
-            <div>
-              <SendTestMailButton disabled={!canTestMail} />
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+        </FormBlock>
+        <SettingsRow
+          label="Test email"
+          description="Sends a message to your own address using the saved settings."
+          align="end"
+        >
+          <SendTestMailButton disabled={!canTestMail} />
+        </SettingsRow>
+      </SettingsSection>
 
-      <Card>
-        <CardHeader className="pb-0 text-lg font-semibold">Sign-in providers</CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          {providers.map((provider, index) => (
-            <div key={provider.id} className="flex flex-col gap-6">
-              {index > 0 ? <Separator /> : null}
-              <UpdateOAuthProviderForm
-                provider={provider.id}
-                settings={settings.oauth[provider.id]}
-              />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+      <SettingsSection title="Sign-in providers">
+        {providers.map((provider) => (
+          <FormBlock key={provider.id}>
+            <UpdateOAuthProviderForm
+              provider={provider.id}
+              settings={settings.oauth[provider.id]}
+            />
+          </FormBlock>
+        ))}
+      </SettingsSection>
 
-      <Card>
-        <CardHeader className="pb-0 text-lg font-semibold">Registration</CardHeader>
-        <CardContent>
+      <SettingsSection title="Registration">
+        <div className="px-3 py-3">
           <UpdateRegistrationSwitch registrationOpen={settings.registrationOpen} />
-        </CardContent>
-      </Card>
+        </div>
+      </SettingsSection>
     </div>
   );
 };

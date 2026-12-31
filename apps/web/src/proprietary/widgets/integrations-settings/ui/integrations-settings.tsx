@@ -13,7 +13,7 @@ import {
   RemoveIntegrationTargetDialog,
   WebhookSecretDialog,
 } from '@/proprietary/features/integration';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
+import { SectionEmpty } from '@/shared/ui/section-empty';
 import { connectionAnchor, useIntegrationsSettings } from '../model/use-integrations-settings';
 import { IntegrationConnectionCard } from './integration-connection-card';
 import { IntegrationLockedPanel, IntegrationProviderCatalog } from './integration-provider-catalog';
@@ -30,7 +30,7 @@ const SectionHeading = ({
   description: string;
 }) => (
   <div>
-    <h2 id={id} className="text-sm font-semibold text-foreground">
+    <h2 id={id} className="text-sm font-medium text-foreground">
       {title}
     </h2>
     <p className="text-xs text-muted-foreground">{description}</p>
@@ -52,7 +52,7 @@ const IntegrationsSettings = () => {
 
   if (settings.isError) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4">
+      <div className="flex items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2">
         <p className="text-sm text-destructive">Could not load your integrations.</p>
         <Button size="sm" variant="outline" onClick={settings.retry}>
           Retry
@@ -74,7 +74,7 @@ const IntegrationsSettings = () => {
       ) : null}
 
       {settings.isLoading ? (
-        <Skeleton className="h-16 w-full rounded-xl" />
+        <Skeleton className="h-16 w-full rounded-lg" />
       ) : settings.hasAccess ? (
         <IntegrationSetupGuide
           steps={settings.steps}
@@ -115,7 +115,7 @@ const IntegrationsSettings = () => {
       {settings.isLoading ? (
         <section className="flex flex-col gap-3" aria-hidden="true">
           <Skeleton className="h-4 w-32" />
-          <Skeleton className="h-48 w-full rounded-xl" />
+          <Skeleton className="h-48 w-full rounded-lg" />
         </section>
       ) : settings.hasAccess || settings.connections.length > 0 ? (
         <section aria-labelledby="integration-connections" className="flex flex-col gap-3">
@@ -154,14 +154,13 @@ const IntegrationsSettings = () => {
               ))}
             </ul>
           ) : (
-            <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-card px-6 py-8 text-center">
-              <EmptyIllustration icon={Plug} accents={[Ticket, Plus, Plug]} />
-              <p className="text-sm font-medium text-foreground">No tracker connected yet</p>
-              <p className="max-w-sm text-xs text-muted-foreground">
-                Pick GitHub or GitLab above. Setup takes a couple of minutes and happens on the
-                tracker’s own pages.
-              </p>
-            </div>
+            <SectionEmpty
+              icon={Plug}
+              accents={[Ticket, Plus, Plug]}
+              className="rounded-xl border border-dashed border-border bg-card px-6 py-8"
+              title="No tracker connected yet"
+              description="Pick GitHub or GitLab above. Setup takes a couple of minutes and happens on the tracker’s own pages."
+            />
           )}
         </section>
       ) : null}

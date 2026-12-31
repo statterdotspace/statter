@@ -15,7 +15,7 @@ export default async function BrandingSectionPage({ params }: SectionPageProps) 
 
   return (
     <PageContainer>
-      <PageContent>
+      <PageContent className="py-6">
         <BrandingTab statusPageId={statusPageId} />
       </PageContent>
     </PageContainer>

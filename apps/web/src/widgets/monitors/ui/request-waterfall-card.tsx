@@ -9,7 +9,8 @@ import {
   type WaterfallPhase,
 } from '@/entities/check';
 import { checkApi } from '@/shared/api';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
+import { DetailsSection } from '@/shared/ui/details-layout';
+import { Skeleton } from '@statter/ui/components/skeleton';
 
 interface RequestWaterfallCardProps {
   monitorId: string;
@@ -38,78 +39,75 @@ const RequestWaterfallCard = ({ monitorId, range }: RequestWaterfallCardProps) =
   const hasSamples = (waterfall?.sampledChecks ?? 0) > 0;
 
   return (
-    <Card>
-      <CardHeader className="gap-1">
-        <CardTitle className="text-base font-semibold text-neutral-900">
-          Request breakdown
-        </CardTitle>
-        <CardDescription>
-          {hasSamples
-            ? `DNS, TCP, TLS, first byte and transfer across ${waterfall?.sampledChecks} check(s).`
-            : 'Phase timings are recorded for HTTP and HTTPS monitors.'}
-        </CardDescription>
-      </CardHeader>
+    <DetailsSection
+      title="Request breakdown"
+      description={
+        hasSamples
+          ? `DNS, TCP, TLS, first byte and transfer across ${waterfall?.sampledChecks} check(s).`
+          : 'Phase timings are recorded for HTTP and HTTPS monitors.'
+      }
+    >
+      {waterfallQuery.isLoading ? (
+        <Skeleton className="h-32 rounded-lg" />
+      ) : !hasSamples ? (
+        <p className="rounded-lg border border-dashed border-border py-6 text-center text-xs text-muted-foreground">
+          No phase data for this period yet.
+        </p>
+      ) : (
+        <div className="space-y-3">
+          {/* One stacked bar: the shape of a request at a glance. */}
+          <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+            {phases.map((phase) =>
+              phase.sharePct > 0 ? (
+                <div
+                  key={phase.phase}
+                  style={{
+                    width: `${phase.sharePct}%`,
+                    backgroundColor: colorFor(phase.phase),
+                  }}
+                  title={`${labelFor(phase.phase)} — ${phase.sharePct}%`}
+                />
+              ) : null
+            )}
+          </div>
 
-      <CardContent className="space-y-4">
-        {waterfallQuery.isLoading ? (
-          <div className="h-40 animate-pulse rounded-lg bg-neutral-100" />
-        ) : !hasSamples ? (
-          <p className="py-8 text-center text-sm text-neutral-500">
-            No phase data for this period yet.
-          </p>
-        ) : (
-          <>
-            {/* One stacked bar: the shape of a request at a glance. */}
-            <div className="flex h-3 w-full overflow-hidden rounded-full bg-neutral-100">
-              {phases.map((phase) =>
-                phase.sharePct > 0 ? (
-                  <div
-                    key={phase.phase}
-                    style={{
-                      width: `${phase.sharePct}%`,
-                      backgroundColor: colorFor(phase.phase),
-                    }}
-                    title={`${labelFor(phase.phase)} — ${phase.sharePct}%`}
-                  />
-                ) : null
-              )}
-            </div>
+          <div className="flex flex-col">
+            {phases.map((phase) => (
+              <div
+                key={phase.phase}
+                className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-2 text-sm transition-colors hover:bg-muted/50"
+              >
+                <span
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: colorFor(phase.phase) }}
+                />
+                <span
+                  className="w-24 shrink-0 font-medium text-foreground"
+                  title={hintFor(phase.phase)}
+                >
+                  {labelFor(phase.phase)}
+                </span>
+                <span className="w-14 shrink-0 text-right tabular-nums text-foreground">
+                  {formatMs(phase.avgMs)}
+                </span>
+                <span className="w-12 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
+                  {phase.sharePct}%
+                </span>
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  Minimum {formatMs(phase.minMs)} · Maximum {formatMs(phase.maxMs)}
+                </span>
+              </div>
+            ))}
+          </div>
 
-            <div className="space-y-2">
-              {phases.map((phase) => (
-                <div key={phase.phase} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span
-                    className="size-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: colorFor(phase.phase) }}
-                  />
-                  <span
-                    className="w-24 shrink-0 text-sm font-medium text-neutral-900"
-                    title={hintFor(phase.phase)}
-                  >
-                    {labelFor(phase.phase)}
-                  </span>
-                  <span className="w-14 shrink-0 text-right text-sm tabular-nums text-neutral-900">
-                    {formatMs(phase.avgMs)}
-                  </span>
-                  <span className="w-12 shrink-0 text-right text-xs tabular-nums text-neutral-400">
-                    {phase.sharePct}%
-                  </span>
-                  <span className="text-xs tabular-nums text-neutral-500">
-                    Minimum {formatMs(phase.minMs)} · Maximum {formatMs(phase.maxMs)}
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {waterfall?.avgTotalMs !== null && waterfall?.avgTotalMs !== undefined ? (
-              <p className="border-t border-neutral-100 pt-3 text-xs text-neutral-500">
-                Average total response time: {formatMs(waterfall.avgTotalMs)}
-              </p>
-            ) : null}
-          </>
-        )}
-      </CardContent>
-    </Card>
+          {waterfall?.avgTotalMs !== null && waterfall?.avgTotalMs !== undefined ? (
+            <p className="px-2 text-xs text-muted-foreground">
+              Average total response time: {formatMs(waterfall.avgTotalMs)}
+            </p>
+          ) : null}
+        </div>
+      )}
+    </DetailsSection>
   );
 };
 

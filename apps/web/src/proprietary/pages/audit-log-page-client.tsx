@@ -32,8 +32,8 @@ const AuditLogPageClient = () => {
         <PageTitle>Audit log</PageTitle>
         {isEnabled ? <ExportAuditLogButton filters={table.filters} /> : null}
       </PageHeader>
-      <PageContent className="flex flex-col gap-4 pb-32">
-        <PageDescription>
+      <PageContent className="flex flex-col gap-3 pb-32">
+        <PageDescription className="text-xs text-muted-foreground">
           Every membership, monitor, API key and workspace change in this workspace, newest first.
           {capabilities?.retentionDays ? ` Kept for ${capabilities.retentionDays} days.` : null}
         </PageDescription>

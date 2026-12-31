@@ -35,13 +35,13 @@ const DropColumn = ({
     <div
       ref={ref}
       className={cn(
-        'bg-muted/30 rounded-xl border border-dashed transition-colors',
+        'rounded-lg border border-dashed border-border transition-colors',
         isDropTarget && 'border-primary bg-primary/5'
       )}
     >
-      <div className="border-b px-3 py-2">
+      <div className="flex min-h-10 flex-wrap items-baseline gap-x-2 border-b border-dashed border-border px-3 py-2">
         <p className="text-sm font-medium">{title}</p>
-        <p className="text-muted-foreground text-xs">{description}</p>
+        <p className="text-xs text-muted-foreground">{description}</p>
       </div>
       <ComponentDropArea
         groupId={id}

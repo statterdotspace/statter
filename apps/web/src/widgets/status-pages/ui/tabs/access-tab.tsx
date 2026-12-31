@@ -2,7 +2,7 @@
 
 import { useStatusPageAccess, useStatusPageCapabilities } from '@/features/status-page';
 import { Button } from '@statter/ui/components/button';
-import { Skeleton } from '@statter/ui/components/skeleton';
+import { SettingsFooter, SettingsSkeleton } from '@/shared/ui/settings-layout';
 import { VisibilitySection } from './access/visibility-section';
 import { PasswordSection } from './access/password-section';
 import { AllowedNetworksSection } from './access/allowed-networks-section';
@@ -16,12 +16,12 @@ const AccessTab = ({ statusPageId }: AccessTabProps) => {
     useStatusPageAccess(statusPageId);
   const { capabilities } = useStatusPageCapabilities();
 
-  if (isLoading) return <Skeleton className="h-72 w-full rounded-xl" />;
+  if (isLoading) return <SettingsSkeleton className="max-w-3xl" sections={[3]} />;
 
   const visibility = form.watch('visibility');
 
   return (
-    <form className="flex max-w-3xl mx-auto flex-col gap-4" onSubmit={handleSubmit}>
+    <form className="flex max-w-3xl flex-col gap-8" onSubmit={handleSubmit}>
       <VisibilitySection form={form} capabilities={capabilities} />
 
       {visibility === 'password' && (
@@ -30,11 +30,11 @@ const AccessTab = ({ statusPageId }: AccessTabProps) => {
 
       {visibility === 'ip_restricted' && <AllowedNetworksSection form={form} />}
 
-      <div>
+      <SettingsFooter>
         <Button type="submit" disabled={isSaving}>
           {isSaving ? 'Saving...' : 'Save access settings'}
         </Button>
-      </div>
+      </SettingsFooter>
     </form>
   );
 };

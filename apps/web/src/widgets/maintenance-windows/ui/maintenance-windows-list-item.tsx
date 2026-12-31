@@ -37,80 +37,71 @@ const MaintenanceWindowsListItem = ({
   return (
     <li
       className={cn(
-        'h-full rounded-xl border border-border bg-muted p-2',
-        view.isActive && 'border-primary/30 bg-primary/[0.04]'
+        'group/row flex h-full flex-col gap-3 rounded-xl border border-border bg-background p-4 shadow-xs transition-colors hover:border-foreground/25',
+        view.isActive && 'border-primary/30 hover:border-primary/50',
+        view.isCompleted && 'opacity-75'
       )}
     >
-      <article
-        className={cn(
-          'flex h-full flex-col gap-3 rounded-lg bg-background p-4 shadow-md shadow-foreground/7.5',
-          view.isCompleted && 'opacity-75'
-        )}
-      >
-        <div className="flex items-center gap-2">
-          {has('icon') ? (
-            <span
-              className={cn(
-                'flex size-7 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground',
-                view.isActive && 'border-primary/30 text-primary'
-              )}
-              title={view.phaseMeta.label}
-            >
-              <PhaseIcon className="size-3.5" aria-hidden />
-            </span>
-          ) : null}
-          {has('status') ? <MaintenancePhaseIndicator view={view} /> : null}
-          {has('recurrence') ? <MaintenanceRecurrence view={view} /> : null}
-          <div className="ml-auto">
-            <MaintenanceWindowActionsMenu
-              isDeleting={isDeleting}
-              onEdit={() => onEdit(window)}
-              onDelete={() => onDelete(window.id)}
-            />
-          </div>
+      <div className="flex items-center gap-2">
+        {has('icon') ? (
+          <span
+            className={cn('flex shrink-0 text-muted-foreground', view.isActive && 'text-primary')}
+            title={view.phaseMeta.label}
+          >
+            <PhaseIcon className="size-3.5" aria-hidden />
+          </span>
+        ) : null}
+        {has('status') ? <MaintenancePhaseIndicator view={view} /> : null}
+        {has('recurrence') ? <MaintenanceRecurrence view={view} /> : null}
+        <div className="ml-auto">
+          <MaintenanceWindowActionsMenu
+            isDeleting={isDeleting}
+            onEdit={() => onEdit(window)}
+            onDelete={() => onDelete(window.id)}
+          />
         </div>
+      </div>
 
-        <button
-          type="button"
-          onClick={() => onEdit(window)}
-          className="flex min-w-0 flex-col gap-1 text-left"
-        >
-          <h3 className="truncate text-sm font-semibold text-foreground transition-colors hover:text-primary">
-            {window.name}
-          </h3>
-          {has('description') && window.description ? (
-            <p className="line-clamp-2 text-xs text-muted-foreground">{window.description}</p>
-          ) : null}
-        </button>
-
-        {has('schedule') ? (
-          <div className="flex items-start gap-2 rounded-lg bg-muted/50 px-3 py-2">
-            <CalendarClock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-            <MaintenanceSchedule view={view} />
-          </div>
+      <button
+        type="button"
+        onClick={() => onEdit(window)}
+        className="flex min-w-0 flex-col gap-1 text-left"
+      >
+        <h3 className="truncate text-sm font-semibold text-foreground transition-colors hover:text-primary">
+          {window.name}
+        </h3>
+        {has('description') && window.description ? (
+          <p className="line-clamp-2 text-xs text-muted-foreground">{window.description}</p>
         ) : null}
+      </button>
 
-        {has('statusPages') || has('createdAt') ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-            {has('statusPages') ? <MaintenanceStatusPages view={view} /> : null}
-            {has('createdAt') ? <MaintenanceCreatedAt view={view} /> : null}
-          </div>
-        ) : null}
+      {has('schedule') ? (
+        <div className="flex items-start gap-2 rounded-md border border-border px-2.5 py-1.5">
+          <CalendarClock className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          <MaintenanceSchedule view={view} />
+        </div>
+      ) : null}
 
-        {has('scope') || has('user') ? (
-          <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-3">
-            {has('scope') ? (
-              <span className="inline-flex min-w-0 items-center gap-1.5">
-                <Layers className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-                <MaintenanceScope view={view} />
-              </span>
-            ) : (
-              <span />
-            )}
-            {has('user') && view.creator ? <MaintenanceCreator view={view} showName={false} /> : null}
-          </div>
-        ) : null}
-      </article>
+      {has('statusPages') || has('createdAt') ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {has('statusPages') ? <MaintenanceStatusPages view={view} /> : null}
+          {has('createdAt') ? <MaintenanceCreatedAt view={view} /> : null}
+        </div>
+      ) : null}
+
+      {has('scope') || has('user') ? (
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-border pt-3">
+          {has('scope') ? (
+            <span className="inline-flex min-w-0 items-center gap-1.5">
+              <Layers className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+              <MaintenanceScope view={view} />
+            </span>
+          ) : (
+            <span />
+          )}
+          {has('user') && view.creator ? <MaintenanceCreator view={view} showName={false} /> : null}
+        </div>
+      ) : null}
     </li>
   );
 };

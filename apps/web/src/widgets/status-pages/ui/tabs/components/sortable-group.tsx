@@ -3,8 +3,6 @@
 import type { StatusPageComponent, StatusPageGroup } from '@/entities/status-page';
 import { cn } from '@/shared/lib/utils';
 import { useSortable } from '@dnd-kit/react/sortable';
-import { Card } from '@statter/ui/components';
-import { Badge } from '@statter/ui/components/badge';
 import { Button } from '@statter/ui/components/button';
 import { GripVertical, Trash2 } from 'lucide-react';
 import { ComponentDropArea } from './component-drop-area';
@@ -41,15 +39,15 @@ const SortableGroup = ({
   });
 
   return (
-    <Card
+    <div
       ref={ref}
       className={cn(
-        'py-0',
-        isDragging && 'opacity-60 shadow-lg',
+        'rounded-lg border border-border bg-background transition-shadow',
+        isDragging && 'opacity-60 shadow-md',
         isDropTarget && 'ring-primary/40 ring-2'
       )}
     >
-      <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
+      <div className="flex h-10 items-center justify-between gap-2 border-b border-border pr-1.5 pl-3">
         <div className="flex min-w-0 items-center gap-2">
           <button
             ref={handleRef}
@@ -60,7 +58,7 @@ const SortableGroup = ({
             <GripVertical className="size-4" />
           </button>
           <span className="truncate text-sm font-medium">{group.name}</span>
-          <Badge variant="outline">{componentIds.length}</Badge>
+          <span className="text-xs text-muted-foreground tabular-nums">{componentIds.length}</span>
         </div>
         <Button
           variant="ghost"
@@ -79,7 +77,7 @@ const SortableGroup = ({
         componentsById={componentsById}
         onRemoveComponent={onRemoveComponent}
       />
-    </Card>
+    </div>
   );
 };
 

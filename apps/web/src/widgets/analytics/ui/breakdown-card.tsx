@@ -1,21 +1,13 @@
 'use client';
 
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-} from '@statter/ui/components/empty';
-
 import { ChartNoAxesCombined } from 'lucide-react';
 
 import { useState } from 'react';
 import { formatCount, type BreakdownItem } from '@/entities/analytics';
-import { Card } from '@statter/ui/components/card';
+import { DetailsSection } from '@/shared/ui/details-layout';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@statter/ui/components/tabs';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
+import { AnalyticsSectionEmpty } from './analytics-section-empty';
 
 export interface BreakdownTab {
   value: string;
@@ -26,10 +18,13 @@ export interface BreakdownTab {
 }
 
 interface BreakdownCardProps {
+  title: string;
   tabs: BreakdownTab[];
   isLoading?: boolean;
+  className?: string;
 }
 
+/** A dense row with its share drawn as a faint bar behind the label. */
 const BreakdownRow = ({
   label,
   count,
@@ -43,14 +38,16 @@ const BreakdownRow = ({
 }) => {
   const width = max > 0 ? Math.max(2, (count / max) * 100) : 0;
   return (
-    <div className="relative flex items-center justify-between gap-3 rounded-md px-2 py-1.5">
+    <div className="relative flex h-8 items-center justify-between gap-3 rounded-md px-2 transition-colors hover:bg-muted/40">
       <div
-        className="absolute inset-y-0 left-0 rounded-md bg-primary/10"
+        className="absolute inset-y-1 left-0 rounded-sm bg-primary/10"
         style={{ width: `${width}%` }}
         aria-hidden
       />
-      <span className="relative z-10 truncate text-sm text-foreground">{label}</span>
-      <span className="relative z-10 text-sm font-medium tabular-nums text-muted-foreground">
+      <span className="relative z-10 truncate text-sm text-foreground" title={label}>
+        {label}
+      </span>
+      <span className="relative z-10 shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
         {display}
       </span>
     </div>
@@ -60,23 +57,17 @@ const BreakdownRow = ({
 const BreakdownList = ({ tab }: { tab: BreakdownTab }) => {
   if (tab.items.length === 0) {
     return (
-      <Empty>
-        <EmptyHeader>
-          <EmptyMedia>
-            <EmptyIllustration icon={ChartNoAxesCombined} className="w-24" />
-          </EmptyMedia>
-          <EmptyTitle>No data for this period</EmptyTitle>
-          <EmptyDescription>
-            Data will appear here once monitor checks are recorded for this period.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <AnalyticsSectionEmpty
+        icon={ChartNoAxesCombined}
+        title="No data for this period"
+        description="Data will appear here once monitor checks are recorded for this period."
+      />
     );
   }
 
   const max = Math.max(...tab.items.map((item) => item.count));
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col">
       {tab.items.map((item) => (
         <BreakdownRow
           key={item.key}
@@ -90,25 +81,27 @@ const BreakdownList = ({ tab }: { tab: BreakdownTab }) => {
   );
 };
 
-export const BreakdownCard = ({ tabs, isLoading }: BreakdownCardProps) => {
+export const BreakdownCard = ({ title, tabs, isLoading, className }: BreakdownCardProps) => {
   const [value, setValue] = useState(tabs[0]?.value ?? '');
 
   return (
-    <Card className="py-0">
-      <Tabs value={value} onValueChange={setValue}>
-        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
-          <TabsList variant="line">
+    <Tabs value={value} onValueChange={setValue} className={className}>
+      <DetailsSection
+        title={title}
+        action={
+          <TabsList className="h-7">
             {tabs.map((tab) => (
-              <TabsTrigger key={tab.value} value={tab.value}>
+              <TabsTrigger key={tab.value} value={tab.value} className="px-2 text-xs">
                 {tab.label}
               </TabsTrigger>
             ))}
           </TabsList>
-        </div>
-        <div className="min-h-[200px] p-3">
+        }
+      >
+        <div className="min-h-[200px]">
           {isLoading ? (
-            <div className="flex flex-col gap-2">
-              {Array.from({ length: 5 }).map((_, i) => (
+            <div className="flex flex-col gap-1">
+              {Array.from({ length: 6 }).map((_, i) => (
                 <Skeleton key={i} className="h-7 w-full" />
               ))}
             </div>
@@ -120,7 +113,7 @@ export const BreakdownCard = ({ tabs, isLoading }: BreakdownCardProps) => {
             ))
           )}
         </div>
-      </Tabs>
-    </Card>
+      </DetailsSection>
+    </Tabs>
   );
 };

@@ -6,15 +6,27 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@statter/ui/components/dropdown-menu';
+import { cn } from '@/shared/lib/utils';
 
 interface ApiKeyActionsMenuProps {
   isActive: boolean;
   onEdit: () => void;
   onRevoke: () => void;
   onDelete: () => void;
+  /**
+   * Hide the trigger until the surrounding `group/row` is hovered or focused.
+   * It stays visible while its menu is open.
+   */
+  revealOnHover?: boolean;
 }
 
-const ApiKeyActionsMenu = ({ isActive, onEdit, onRevoke, onDelete }: ApiKeyActionsMenuProps) => {
+const ApiKeyActionsMenu = ({
+  isActive,
+  onEdit,
+  onRevoke,
+  onDelete,
+  revealOnHover = false,
+}: ApiKeyActionsMenuProps) => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -23,7 +35,11 @@ const ApiKeyActionsMenu = ({ isActive, onEdit, onRevoke, onDelete }: ApiKeyActio
             size="icon-sm"
             variant="ghost"
             aria-label="API key actions"
-            className="text-neutral-500"
+            className={cn(
+              'text-muted-foreground hover:text-foreground data-popup-open:bg-muted data-popup-open:text-foreground',
+              revealOnHover &&
+                'opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100'
+            )}
           />
         }
       >

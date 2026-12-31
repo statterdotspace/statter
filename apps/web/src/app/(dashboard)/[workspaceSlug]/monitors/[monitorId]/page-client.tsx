@@ -11,6 +11,7 @@ import {
   MonitorDetailsLoadingState,
   MonitorDetailsNotFoundState,
   MonitorDetailsPageHeader,
+  MonitorDetailsSidebar,
   MonitorDetailsSummaryCard,
   MonitorHeartbeatCard,
   MonitorIncidentsCard,
@@ -19,9 +20,10 @@ import {
   MonitorRegionsCard,
   MonitorUptimeReportCard,
   RequestWaterfallCard,
+  UptimeBar,
 } from '@/widgets/monitors';
 import { SslCertificateCard } from '@/widgets/ssl';
-import { UptimeBar } from '@/widgets/monitors/ui/uptime-bar';
+import { DetailsLayout, DetailsSection } from '@/shared/ui/details-layout';
 import { PageContainer, PageContent, PageHeader } from '@/shared/ui/page-wrapper';
 
 interface MonitorDetailsPageClientProps {
@@ -84,68 +86,77 @@ const MonitorDetailsPageClient = ({ workspaceSlug, monitorId }: MonitorDetailsPa
   });
 
   if (isLoading) return <MonitorDetailsLoadingState />;
-  if (!monitor) return <MonitorDetailsNotFoundState />;
+  if (!monitor) return <MonitorDetailsNotFoundState workspaceSlug={workspaceSlug} />;
 
   return (
     <PageContainer>
       <PageHeader>
-        <MonitorDetailsPageHeader workspaceSlug={workspaceSlug} />
+        <MonitorDetailsPageHeader workspaceSlug={workspaceSlug} monitorName={monitor.name} />
       </PageHeader>
 
-      <PageContent className="space-y-4">
-        <MonitorDetailsSummaryCard monitor={monitor} />
+      <PageContent className="py-6">
+        <DetailsLayout
+          header={<MonitorDetailsSummaryCard monitor={monitor} />}
+          aside={<MonitorDetailsSidebar monitor={monitor} />}
+        >
+          <div className="space-y-6">
+            <MonitorKpiGrid
+              isLoading={insights.isLoading}
+              hasData={insights.hasUptimeData}
+              uptime30dPct={insights.uptime30dPct}
+              downtime30dSeconds={insights.downtime30dSeconds}
+              minMs={insights.minMs}
+              avgMs={insights.avgMs}
+              maxMs={insights.maxMs}
+              sslExpiresAt={monitor.sslExpiresAt ?? null}
+              sloTargetPct={monitor.sloTargetPct}
+            />
 
-        {monitor.type === 'heartbeat' && <MonitorHeartbeatCard monitor={monitor} />}
+            <DetailsSection title="30-day uptime">
+              <div className="space-y-1.5">
+                <UptimeBar dailyUptime={insights.dailyUptime} />
+                <div className="flex justify-between text-[11px] text-muted-foreground">
+                  <span>30 days ago</span>
+                  <span>Today</span>
+                </div>
+              </div>
+            </DetailsSection>
 
-        {/* A heartbeat is pushed, not checked from anywhere — no regions to show. */}
-        {monitor.type !== 'heartbeat' && <MonitorRegionsCard monitor={monitor} />}
+            {monitor.type === 'heartbeat' && <MonitorHeartbeatCard monitor={monitor} />}
 
-        <MonitorKpiGrid
-          isLoading={insights.isLoading}
-          hasData={insights.hasUptimeData}
-          uptime30dPct={insights.uptime30dPct}
-          downtime30dSeconds={insights.downtime30dSeconds}
-          minMs={insights.minMs}
-          avgMs={insights.avgMs}
-          maxMs={insights.maxMs}
-          sslExpiresAt={monitor.sslExpiresAt ?? null}
-          sloTargetPct={monitor.sloTargetPct}
-        />
+            {/* A heartbeat is pushed, not checked from anywhere — no regions to show. */}
+            {monitor.type !== 'heartbeat' && <MonitorRegionsCard monitor={monitor} />}
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs font-medium tracking-wide text-neutral-500 uppercase">
-            30-day uptime
-          </p>
-          <UptimeBar dailyUptime={insights.dailyUptime} />
-        </div>
+            <MonitorLatencyChartCard
+              chartData={insights.chartData}
+              chartRegions={insights.chartRegions}
+              range={insights.range}
+              timeRangeLabel={insights.timeRangeLabel}
+              isHourlyRange={insights.isHourlyRange}
+              onRangeChange={insights.setRange}
+            />
 
-        <MonitorLatencyChartCard
-          chartData={insights.chartData}
-          chartRegions={insights.chartRegions}
-          range={insights.range}
-          timeRangeLabel={insights.timeRangeLabel}
-          isHourlyRange={insights.isHourlyRange}
-          onRangeChange={insights.setRange}
-        />
+            <RequestWaterfallCard
+              monitorId={monitorId}
+              range={{ from: insights.range.from, to: insights.range.to }}
+            />
 
-        <RequestWaterfallCard
-          monitorId={monitorId}
-          range={{ from: insights.range.from, to: insights.range.to }}
-        />
+            {!!sslQuery.data && (
+              <SslCertificateCard snapshot={sslQuery.data} isLoading={sslQuery.isLoading} />
+            )}
 
-        {!!sslQuery.data && (
-          <SslCertificateCard snapshot={sslQuery.data} isLoading={sslQuery.isLoading} />
-        )}
+            <MonitorUptimeReportCard
+              rows={insights.periodStats}
+              isLoading={insights.isSummaryLoading}
+            />
 
-        <MonitorUptimeReportCard
-          rows={insights.periodStats}
-          isLoading={insights.isSummaryLoading}
-        />
-
-        <MonitorIncidentsCard
-          incidents={insights.incidents}
-          isLoading={insights.isIncidentsLoading}
-        />
+            <MonitorIncidentsCard
+              incidents={insights.incidents}
+              isLoading={insights.isIncidentsLoading}
+              workspaceSlug={workspaceSlug}
+            />
+          </div>
+        </DetailsLayout>
       </PageContent>
     </PageContainer>
   );

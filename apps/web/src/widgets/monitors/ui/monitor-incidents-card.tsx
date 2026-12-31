@@ -1,23 +1,13 @@
 'use client';
 
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-} from '@statter/ui/components/empty';
-import { Activity, TriangleAlert } from 'lucide-react';
+import Link from 'next/link';
+import { TriangleAlert } from 'lucide-react';
 import type { Incident } from '@/entities';
+import { getIncidentPhase, incidentPhaseMeta } from '@/entities/incident';
 import { useDateFormatter } from '@/shared/lib/date';
-import { Badge } from '@statter/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
+import { DetailsSection } from '@/shared/ui/details-layout';
+import { StatusDot } from '@/shared/ui/list-meta';
+import { SectionEmpty } from '@/shared/ui/section-empty';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import {
   Table,
@@ -27,11 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from '@statter/ui/components/table';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface MonitorIncidentsCardProps {
   incidents: Incident[];
   isLoading: boolean;
+  workspaceSlug: string;
 }
 
 const formatDuration = (startedAt: string, resolvedAt: string | null): string => {
@@ -47,23 +37,26 @@ const formatDuration = (startedAt: string, resolvedAt: string | null): string =>
   return `${s}s`;
 };
 
-const MonitorIncidentsCard = ({ incidents, isLoading }: MonitorIncidentsCardProps) => {
+const MonitorIncidentsCard = ({
+  incidents,
+  isLoading,
+  workspaceSlug,
+}: MonitorIncidentsCardProps) => {
   const formatter = useDateFormatter();
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="inline-flex items-center gap-2">
-          <Activity className="size-4" />
-          Incidents
-        </CardTitle>
-        <CardDescription>Confirmed downtime periods for this monitor</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="overflow-x-auto">
-          <Table>
+    <DetailsSection title="Incidents" description="Confirmed downtime periods for this monitor">
+      {!isLoading && incidents.length === 0 ? (
+        <SectionEmpty
+          icon={TriangleAlert}
+          title="No incidents yet"
+          description="Incidents will appear here when this monitor detects an issue."
+        />
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <Table className="text-sm">
             <TableHeader>
-              <TableRow>
+              <TableRow className="hover:bg-transparent [&>th]:h-8 [&>th]:text-xs [&>th]:font-medium [&>th]:text-muted-foreground">
                 <TableHead>Started</TableHead>
                 <TableHead>Duration</TableHead>
                 <TableHead>Cause</TableHead>
@@ -72,61 +65,48 @@ const MonitorIncidentsCard = ({ incidents, isLoading }: MonitorIncidentsCardProp
               </TableRow>
             </TableHeader>
             <TableBody>
-              {isLoading ? (
-                Array.from({ length: 3 }).map((_, i) => (
-                  <TableRow key={i}>
-                    {Array.from({ length: 5 }).map((__, j) => (
-                      <TableCell key={j}>
-                        <Skeleton className="h-4 w-20" />
+              {isLoading
+                ? Array.from({ length: 3 }).map((_, i) => (
+                    <TableRow key={i} className="h-9">
+                      {Array.from({ length: 5 }).map((__, j) => (
+                        <TableCell key={j} className="py-1.5">
+                          <Skeleton className="h-3.5 w-16" />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                : incidents.map((incident) => (
+                    <TableRow key={incident.id} className="h-9 hover:bg-muted/40 [&>td]:py-1.5">
+                      <TableCell>
+                        <Link
+                          href={`/${workspaceSlug}/monitors/${incident.monitorId}/incidents/${incident.id}`}
+                          className="whitespace-nowrap text-foreground transition-colors hover:text-primary hover:underline"
+                        >
+                          {formatter.pattern(incident.startedAt, 'dayMonthTime')}
+                        </Link>
                       </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : incidents.length > 0 ? (
-                incidents.map((incident) => (
-                  <TableRow key={incident.id}>
-                    <TableCell>{formatter.pattern(incident.startedAt, 'dayMonthTime')}</TableCell>
-                    <TableCell className="tabular-nums">
-                      {formatDuration(incident.startedAt, incident.resolvedAt)}
-                    </TableCell>
-                    <TableCell className="capitalize">{incident.cause}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant="outline"
-                        className={
-                          incident.status === 'open'
-                            ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
-                            : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
-                        }
-                      >
-                        {incident.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{formatter.pattern(incident.resolvedAt, 'dayMonthTime')}</TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow>
-                  <TableCell colSpan={5} className="text-center text-sm text-neutral-500">
-                    <Empty>
-                      <EmptyHeader>
-                        <EmptyMedia>
-                          <EmptyIllustration icon={TriangleAlert} />
-                        </EmptyMedia>
-                        <EmptyTitle>No incidents yet</EmptyTitle>
-                        <EmptyDescription>
-                          Incidents will appear here when this monitor detects an issue.
-                        </EmptyDescription>
-                      </EmptyHeader>
-                    </Empty>
-                  </TableCell>
-                </TableRow>
-              )}
+                      <TableCell className="tabular-nums">
+                        {formatDuration(incident.startedAt, incident.resolvedAt)}
+                      </TableCell>
+                      <TableCell className="max-w-[200px] truncate capitalize text-muted-foreground">
+                        {incident.cause}
+                      </TableCell>
+                      <TableCell>
+                        <StatusDot
+                          meta={incidentPhaseMeta[getIncidentPhase(incident)]}
+                          pulse={getIncidentPhase(incident) === 'unacknowledged'}
+                        />
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">
+                        {formatter.pattern(incident.resolvedAt, 'dayMonthTime')}
+                      </TableCell>
+                    </TableRow>
+                  ))}
             </TableBody>
           </Table>
         </div>
-      </CardContent>
-    </Card>
+      )}
+    </DetailsSection>
   );
 };
 

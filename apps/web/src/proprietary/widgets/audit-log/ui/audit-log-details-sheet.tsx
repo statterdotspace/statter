@@ -8,7 +8,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@statter/ui/components/sheet';
-import { Badge } from '@statter/ui/components/badge';
+import { PropertyList, PropertyRow, PropertySection } from '@/shared/ui/property-list';
 import {
   auditLogActionLabel,
   auditLogUserTypeLabel,
@@ -23,8 +23,8 @@ interface AuditLogDetailsSheetProps {
 
 const MetadataBlock = ({ title, value }: { title: string; value: unknown }) => (
   <div>
-    <p className="text-xs font-medium text-muted-foreground">{title}</p>
-    <pre className="mt-1 max-h-64 overflow-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">
+    <p className="px-2 text-xs font-medium text-muted-foreground">{title}</p>
+    <pre className="mt-1 max-h-64 overflow-auto rounded-md border border-border bg-muted/40 p-3 font-mono text-xs whitespace-pre-wrap">
       {JSON.stringify(value, null, 2)}
     </pre>
   </div>
@@ -43,23 +43,31 @@ const AuditLogDetailsSheet = ({ entry, onOpenChange }: AuditLogDetailsSheetProps
               <SheetTitle>{auditLogActionLabel(entry.action)}</SheetTitle>
               <SheetDescription>{formatter.dateTimeSeconds(entry.createdAt)}</SheetDescription>
             </SheetHeader>
-            <div className="flex flex-col gap-4 overflow-auto px-4 pb-4 text-sm">
-              <div className="flex items-center gap-2">
-                <Badge variant="outline">{auditLogUserTypeLabel(entry.userType)}</Badge>
-                <span>{entry.userEmail ?? entry.userId ?? 'System'}</span>
-              </div>
-
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-muted-foreground">
-                <dt>Target</dt>
-                <dd className="text-foreground">
-                  {entry.targetType ? `${entry.targetType}: ` : ''}
-                  {entry.targetLabel ?? entry.targetId ?? '—'}
-                </dd>
-                <dt>IP address</dt>
-                <dd className="text-foreground">{entry.ip ?? '—'}</dd>
-                <dt>User agent</dt>
-                <dd className="text-foreground break-all">{entry.userAgent ?? '—'}</dd>
-              </dl>
+            <div className="flex flex-col gap-4 overflow-auto px-2 pb-4 text-sm">
+              <PropertySection title="Properties">
+                <PropertyList>
+                  <PropertyRow label="Actor">
+                    <span className="truncate" title={entry.userEmail ?? entry.userId ?? 'System'}>
+                      {entry.userEmail ?? entry.userId ?? 'System'}
+                    </span>
+                  </PropertyRow>
+                  <PropertyRow label="Actor type">
+                    {auditLogUserTypeLabel(entry.userType)}
+                  </PropertyRow>
+                  <PropertyRow label="Target">
+                    <span className="truncate">
+                      {entry.targetType ? `${entry.targetType}: ` : ''}
+                      {entry.targetLabel ?? entry.targetId ?? '—'}
+                    </span>
+                  </PropertyRow>
+                  <PropertyRow label="IP address">
+                    <span className="font-mono text-xs">{entry.ip ?? '—'}</span>
+                  </PropertyRow>
+                  <PropertyRow label="User agent" className="items-start py-1.5">
+                    <span className="text-xs break-all">{entry.userAgent ?? '—'}</span>
+                  </PropertyRow>
+                </PropertyList>
+              </PropertySection>
 
               {metadata?.before !== undefined ? (
                 <MetadataBlock title="Before" value={metadata.before} />

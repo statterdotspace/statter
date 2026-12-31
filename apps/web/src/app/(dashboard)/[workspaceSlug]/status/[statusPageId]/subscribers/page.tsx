@@ -15,7 +15,7 @@ export default async function SubscribersSectionPage({ params }: SectionPageProp
 
   return (
     <PageContainer>
-      <PageContent>
+      <PageContent className="py-6">
         <SubscribersTab statusPageId={statusPageId} />
       </PageContent>
     </PageContainer>

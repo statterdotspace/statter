@@ -3,16 +3,8 @@
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { UpgradeLink, useDeploymentMode } from '@/entities/instance';
-import { KeyRound, Plus, ShieldCheck, Link2, Lock } from 'lucide-react';
+import { KeyRound, Link2, Lock, Plus, ShieldCheck } from 'lucide-react';
 import { Button, buttonVariants } from '@statter/ui/components/button';
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@statter/ui/components/empty';
 import { useApiKeyCapabilities, useApiKeys } from '@/entities/api-key';
 import type { CreatedApiKey } from '@/entities/api-key';
 import {
@@ -34,7 +26,7 @@ import {
   PageTitle,
 } from '@/shared/ui/page-wrapper';
 import { ApiKeyList, ApiKeyTokenDialog } from '@/widgets/api-keys';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
+import { SectionEmpty } from '@/shared/ui/section-empty';
 
 const ApiKeysPageClient = () => {
   const params = useParams<{ workspaceSlug: string }>();
@@ -60,7 +52,7 @@ const ApiKeysPageClient = () => {
         {hasApiAccess ? (
           <div className="flex items-center gap-3">
             {capabilities ? (
-              <p className="text-xs text-neutral-500">
+              <p className="text-xs text-muted-foreground tabular-nums">
                 {capabilities.used} of {capabilities.maxKeys} keys used
               </p>
             ) : null}
@@ -92,30 +84,24 @@ const ApiKeysPageClient = () => {
             onDelete={deleteApiKey.openForDelete}
           />
         ) : (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia>
-                <EmptyIllustration icon={KeyRound} accents={[ShieldCheck, Link2, Lock]} />
-              </EmptyMedia>
-              <EmptyTitle>
-                {isCloud
-                  ? 'API access is a Business feature'
-                  : 'API access needs an Enterprise license'}
-              </EmptyTitle>
-              <EmptyDescription>
-                {isCloud ? 'Upgrade' : 'Activate a license'} to create scoped keys for the CLI, CI
-                pipelines, inbound webhooks and heartbeat pings.
-              </EmptyDescription>
-            </EmptyHeader>
-            <EmptyContent>
+          <SectionEmpty
+            icon={KeyRound}
+            accents={[ShieldCheck, Link2, Lock]}
+            title={
+              isCloud
+                ? 'API access is a Business feature'
+                : 'API access needs an Enterprise license'
+            }
+            description={`${isCloud ? 'Upgrade' : 'Activate a license'} to create scoped keys for the CLI, CI pipelines, inbound webhooks and heartbeat pings.`}
+            action={
               <UpgradeLink
                 workspaceSlug={params.workspaceSlug}
                 className={buttonVariants({ size: 'lg' })}
               >
                 {isCloud ? 'View plans' : 'Enter license'}
               </UpgradeLink>
-            </EmptyContent>
-          </Empty>
+            }
+          />
         )}
       </PageContent>
 

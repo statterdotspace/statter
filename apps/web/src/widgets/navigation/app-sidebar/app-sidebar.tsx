@@ -163,9 +163,7 @@ const buildMainMenu = (
         { name: 'Profile', path: `/${workspaceSlug}/profile`, icon: UserRound },
         { name: 'Settings', path: `/${workspaceSlug}/settings`, icon: Settings },
         ...(showLicense
-          ? [
-              { name: 'Instance', path: `/${workspaceSlug}/settings/instance`, icon: Server },
-            ]
+          ? [{ name: 'Instance', path: `/${workspaceSlug}/settings/instance`, icon: Server }]
           : []),
         ...(showLicense
           ? [{ name: 'License', path: `/${workspaceSlug}/settings/license`, icon: BadgeCheck }]
@@ -284,9 +282,9 @@ const AppSidebar = ({
   return (
     <aside className="flex h-full w-56 shrink-0 flex-col overflow-hidden rounded-xl bg-sidebar shadow-xs shadow-foreground/10">
       {/* Workspace switcher */}
-      <div className="flex justify-center items-center border-b h-12 sm:h-16 px-3 py-2">
+      <div className="flex h-12 shrink-0 items-center border-b border-sidebar-border px-2 sm:h-16">
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-2.5 text-left transition-colors hover:bg-neutral-100">
+          <DropdownMenuTrigger className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-foreground/5 data-popup-open:bg-foreground/5">
             {currentWorkspace?.logoUrl ? (
               <img
                 src={currentWorkspace.logoUrl}
@@ -294,14 +292,14 @@ const AppSidebar = ({
                 className="size-5 shrink-0 rounded-sm object-cover"
               />
             ) : (
-              <div className="flex size-5 shrink-0 items-center justify-center rounded bg-neutral-900 text-[10px] font-bold text-white">
+              <div className="flex size-5 shrink-0 items-center justify-center rounded bg-foreground text-[10px] font-semibold text-background">
                 {currentWorkspace?.name?.[0]?.toUpperCase() ?? 'W'}
               </div>
             )}
-            <span className="flex-1 truncate text-sm font-semibold text-neutral-800">
+            <span className="flex-1 truncate text-sm font-medium text-sidebar-foreground">
               {currentWorkspace?.name ?? 'Workspace'}
             </span>
-            <ChevronsUpDown className="size-3.5 shrink-0 text-neutral-500" />
+            <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
           </DropdownMenuTrigger>
 
           <DropdownMenuContent align="start" sideOffset={8} className="z-40 w-80 p-0">
@@ -311,18 +309,18 @@ const AppSidebar = ({
                   <img
                     src={currentWorkspace.logoUrl}
                     alt={`${currentWorkspace.name} logo`}
-                    className="size-12 rounded-lg border border-neutral-200 object-cover"
+                    className="size-12 rounded-lg border border-border object-cover"
                   />
                 ) : (
-                  <div className="flex size-12 items-center justify-center rounded-lg border border-neutral-300 bg-white">
-                    <Building2 className="size-6 text-neutral-700" />
+                  <div className="flex size-12 items-center justify-center rounded-lg border border-border bg-background">
+                    <Building2 className="size-6 text-foreground" />
                   </div>
                 )}
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-neutral-900">
+                  <p className="truncate font-semibold text-foreground">
                     {currentWorkspace?.name ?? 'Workspace'}
                   </p>
-                  <p className="text-sm text-neutral-500">
+                  <p className="text-sm text-muted-foreground">
                     {toPlanLabel(currentWorkspace?.plan ?? 'free')} · {membersText}
                   </p>
                 </div>
@@ -352,7 +350,7 @@ const AppSidebar = ({
               <Separator />
 
               <div className="space-y-1.5 bg-muted/50 px-4 py-4">
-                <Label className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+                <Label className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                   Workspaces
                 </Label>
 
@@ -379,7 +377,7 @@ const AppSidebar = ({
                                 className="size-5 rounded-sm object-cover"
                               />
                             ) : (
-                              <Building2 className="size-4 text-neutral-500" />
+                              <Building2 className="size-4 text-muted-foreground" />
                             )}
                             <span className="truncate">{workspace.name}</span>
                           </div>
@@ -404,7 +402,7 @@ const AppSidebar = ({
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto px-2 py-3">
+      <nav aria-label="Workspace" className="flex-1 overflow-y-auto px-2 py-3">
         <div className="flex flex-col gap-4">
           {mainMenu.map((section) => (
             <NavSection
@@ -419,38 +417,38 @@ const AppSidebar = ({
 
       {/* User block */}
       {currentUser && (
-        <div className="border-t px-2 py-2">
+        <div className="border-t border-sidebar-border p-2">
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-md px-2 py-2 text-left transition-colors hover:bg-neutral-100">
+            <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-foreground/5 data-popup-open:bg-foreground/5">
               {currentUser.avatarUrl ? (
                 <img
                   src={currentUser.avatarUrl}
                   alt={userDisplayName ?? 'Avatar'}
-                  className="size-7 shrink-0 rounded-full object-cover"
+                  className="size-6 shrink-0 rounded-full object-cover"
                 />
               ) : (
-                <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-[11px] font-semibold text-neutral-600 uppercase">
+                <div className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground uppercase">
                   {userInitials}
                 </div>
               )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-neutral-800 leading-tight">
+                <p className="truncate text-sm leading-tight font-medium text-sidebar-foreground">
                   {userDisplayName}
                 </p>
-                <p className="truncate text-xs text-neutral-500 leading-tight">
+                <p className="truncate text-xs leading-tight text-muted-foreground">
                   {currentUser.email}
                 </p>
               </div>
-              <ChevronsUpDown className="size-3.5 shrink-0 text-neutral-500" />
+              <ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
             </DropdownMenuTrigger>
 
             <DropdownMenuContent align="end" side="top" sideOffset={8} className="z-40 w-56">
               <DropdownMenuGroup>
                 <DropdownMenuLabel className="flex flex-col gap-0.5">
-                  <span className="truncate text-sm font-medium text-neutral-800">
+                  <span className="truncate text-sm font-medium text-foreground">
                     {userDisplayName}
                   </span>
-                  <span className="truncate text-xs font-normal text-neutral-500">
+                  <span className="truncate text-xs font-normal text-muted-foreground">
                     {currentUser.email}
                   </span>
                 </DropdownMenuLabel>
@@ -464,7 +462,7 @@ const AppSidebar = ({
                       const Icon = link.icon;
                       return (
                         <DropdownMenuItem key={link.path} render={<Link href={link.path} />}>
-                          <Icon className="size-4 text-neutral-500" />
+                          <Icon className="size-4 text-muted-foreground" />
                           {link.name}
                         </DropdownMenuItem>
                       );
@@ -476,7 +474,7 @@ const AppSidebar = ({
               <DropdownMenuSeparator />
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
-                  <Palette className="size-4 text-neutral-500" />
+                  <Palette className="size-4 text-muted-foreground" />
                   Theme
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="min-w-36">
@@ -484,10 +482,10 @@ const AppSidebar = ({
                     const Icon = option.icon;
                     return (
                       <DropdownMenuItem key={option.value} onClick={() => setTheme(option.value)}>
-                        <Icon className="size-4 text-neutral-500" />
+                        <Icon className="size-4 text-muted-foreground" />
                         {option.label}
                         {mounted && theme === option.value && (
-                          <Check className="ml-auto size-4 text-neutral-500" />
+                          <Check className="ml-auto size-4 text-muted-foreground" />
                         )}
                       </DropdownMenuItem>
                     );

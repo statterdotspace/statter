@@ -12,9 +12,9 @@ const PendingVerificationsCard = () => {
   if (!isVisible) return null;
 
   return (
-    <section className="mb-6 rounded-lg border p-4">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div>
+    <section className="mb-6 overflow-hidden rounded-md border border-border">
+      <div className="flex items-start justify-between gap-2 border-b border-border bg-muted/30 px-3 py-2.5">
+        <div className="min-w-0 space-y-0.5">
           <h2 className="text-sm font-medium">Pending verifications</h2>
           <p className="text-xs text-muted-foreground">
             Outgoing email is not configured, so give each person their code yourself.{' '}
@@ -36,17 +36,20 @@ const PendingVerificationsCard = () => {
       </div>
 
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
+        <p className="px-3 py-3 text-xs text-muted-foreground">
           {isLoading ? 'Loading...' : 'No pending registrations'}
         </p>
       ) : (
-        <ul className="divide-y">
+        <ul className="divide-y divide-border">
           {items.map((item) => (
-            <li key={item.email} className="flex items-center justify-between gap-3 py-2">
+            <li
+              key={item.email}
+              className="flex items-center justify-between gap-3 px-3 py-1.5 transition-colors hover:bg-muted/40"
+            >
               <span className="min-w-0 truncate text-sm">{item.email}</span>
               <span className="flex shrink-0 items-center gap-2">
                 <code className="font-mono text-sm tracking-widest">{item.code}</code>
-                <span className="w-10 text-right text-xs text-muted-foreground">
+                <span className="w-10 text-right text-xs text-muted-foreground tabular-nums">
                   {item.remaining}
                 </span>
                 <Button

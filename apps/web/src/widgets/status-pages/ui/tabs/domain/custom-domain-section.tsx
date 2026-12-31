@@ -6,14 +6,8 @@ import {
   useCustomDomain,
   useStatusPageCapabilities,
 } from '@/features/status-page';
+import { SettingsRow, SettingsSection } from '@/shared/ui/settings-layout';
 import { Button } from '@statter/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
 import { Input } from '@statter/ui/components/input';
 import { RefreshCw, Trash2 } from 'lucide-react';
 import { STATUS_COPY } from './constants';
@@ -34,17 +28,18 @@ const CustomDomainSection = ({ domain, capabilities }: CustomDomainSectionProps)
       title="Custom domain"
       description="Publish your status page on your own domain with managed TLS certificates."
     >
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">Custom domain</CardTitle>
-          <CardDescription>
-            Serve this page from your own hostname. TLS certificates are issued and renewed for you
-            once the domain verifies.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+      <SettingsSection
+        title="Custom domain"
+        description="Serve this page from your own hostname. TLS certificates are issued and renewed for you once the domain verifies."
+      >
+        <SettingsRow
+          label="Hostname"
+          htmlFor="domain-hostname"
+          error={domain.form.formState.errors.customDomain?.message}
+        >
           <form className="flex gap-2" onSubmit={domain.handleSubmit}>
             <Input
+              id="domain-hostname"
               placeholder="status.example.com"
               disabled={!canUseCustomDomain}
               {...domain.form.register('customDomain')}
@@ -53,49 +48,43 @@ const CustomDomainSection = ({ domain, capabilities }: CustomDomainSectionProps)
               {domain.isSaving ? 'Saving...' : 'Save'}
             </Button>
           </form>
-          {domain.form.formState.errors.customDomain ? (
-            <p className="text-destructive text-xs">
-              {domain.form.formState.errors.customDomain.message}
-            </p>
-          ) : null}
+        </SettingsRow>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={status} />
-            <span className="text-muted-foreground text-xs">{copy.hint}</span>
+        <SettingsRow label="Status" description={copy.hint} align="end">
+          <StatusBadge status={status} />
+        </SettingsRow>
+
+        {domain.statusPage?.domainError && status !== 'active' ? (
+          <p className="bg-amber-50 px-3 py-2.5 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-300">
+            {domain.statusPage.domainError}
+          </p>
+        ) : null}
+
+        {domain.statusPage?.customDomain ? (
+          <div className="flex flex-wrap gap-2 px-3 py-2.5">
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-2"
+              onClick={() => domain.verify()}
+              disabled={domain.isVerifying}
+            >
+              <RefreshCw className="size-4" />
+              {domain.isVerifying ? 'Checking...' : 'Check DNS now'}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-destructive gap-2"
+              onClick={() => domain.removeDomain()}
+              disabled={domain.isRemoving}
+            >
+              <Trash2 className="size-4" />
+              Remove
+            </Button>
           </div>
-
-          {domain.statusPage?.domainError && status !== 'active' ? (
-            <p className="text-muted-foreground rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900">
-              {domain.statusPage.domainError}
-            </p>
-          ) : null}
-
-          {domain.statusPage?.customDomain ? (
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-2"
-                onClick={() => domain.verify()}
-                disabled={domain.isVerifying}
-              >
-                <RefreshCw className="size-4" />
-                {domain.isVerifying ? 'Checking...' : 'Check DNS now'}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-destructive gap-2"
-                onClick={() => domain.removeDomain()}
-                disabled={domain.isRemoving}
-              >
-                <Trash2 className="size-4" />
-                Remove
-              </Button>
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
+        ) : null}
+      </SettingsSection>
     </PlanGate>
   );
 };

@@ -1,32 +1,20 @@
 'use client';
 
+import Link from 'next/link';
+import { ShieldAlert, ShieldCheck } from 'lucide-react';
+import { sslGradeClass, SSL_WARN_THRESHOLDS } from '@/entities/ssl';
+import { cn } from '@/shared/lib/utils';
+import { DetailsSection } from '@/shared/ui/details-layout';
+import { StatusDot } from '@/shared/ui/list-meta';
 import {
   Empty,
+  EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
-  EmptyDescription,
 } from '@statter/ui/components/empty';
-
-import Link from 'next/link';
-import { useQuery } from '@tanstack/react-query';
-import { ShieldAlert, ShieldCheck } from 'lucide-react';
-import {
-  formatDaysRemaining,
-  sslExpiryClass,
-  sslGradeClass,
-  SSL_WARN_THRESHOLDS,
-} from '@/entities/ssl';
-import { sslApi } from '@/shared/api';
-import { cn } from '@/shared/lib/utils';
-import { Badge } from '@statter/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
+import { Skeleton } from '@statter/ui/components/skeleton';
 import {
   Table,
   TableBody,
@@ -35,7 +23,8 @@ import {
   TableHeader,
   TableRow,
 } from '@statter/ui/components/table';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
+import { sslExpiryMeta, sslGradeChipClass } from '../lib/ssl-view';
+import { useSslWatchlist } from '../model/use-ssl-watchlist';
 
 interface SslWatchlistProps {
   workspaceSlug: string;
@@ -46,114 +35,93 @@ interface SslWatchlistProps {
  * the view that turns the TLS section of a questionnaire into a screenshot.
  */
 const SslWatchlist = ({ workspaceSlug }: SslWatchlistProps) => {
-  const watchlistQuery = useQuery({
-    queryKey: ['ssl-watchlist'],
-    queryFn: () => sslApi.watchlist(),
-  });
-
-  const snapshots = watchlistQuery.data ?? [];
-  const widestThreshold = SSL_WARN_THRESHOLDS[0];
-  const expiringSoon = snapshots.filter(
-    (snapshot) => snapshot.daysRemaining !== null && snapshot.daysRemaining <= widestThreshold
-  );
+  const watchlist = useSslWatchlist();
 
   return (
-    <Card>
-      <CardHeader className="gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <CardTitle className="text-base font-semibold text-neutral-900">
-            Certificate watchlist
-          </CardTitle>
-          {expiringSoon.length > 0 ? (
-            <Badge
-              variant="outline"
-              className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
-            >
-              <ShieldAlert className="mr-1 size-3" />
-              {expiringSoon.length} expiring within {widestThreshold}d
-            </Badge>
+    <DetailsSection
+      title={
+        <>
+          Certificate watchlist
+          {watchlist.expiringSoonCount > 0 ? (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-600 dark:text-amber-400">
+              <ShieldAlert className="size-3.5" />
+              {watchlist.expiringSoonCount} expiring within {watchlist.widestThreshold}d
+            </span>
           ) : null}
-        </div>
-        <CardDescription>
-          Warnings escalate at {SSL_WARN_THRESHOLDS.join(', ')} days — the last two open an incident
-          that can page the on-call.
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent>
-        {watchlistQuery.isLoading ? (
-          <div className="space-y-2">
-            {[0, 1, 2].map((index) => (
-              <div key={index} className="h-10 animate-pulse rounded-lg bg-neutral-100" />
-            ))}
-          </div>
-        ) : snapshots.length === 0 ? (
-          <Empty>
-            <EmptyHeader>
-              <EmptyMedia>
-                <EmptyIllustration icon={ShieldCheck} />
-              </EmptyMedia>
-              <EmptyTitle>No certificates yet</EmptyTitle>
-              <EmptyDescription>
-                Add an SSL monitor to verify its certificate chain daily.
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
-        ) : (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Monitor</TableHead>
-                  <TableHead>Host</TableHead>
-                  <TableHead>Issuer</TableHead>
-                  <TableHead>Grade</TableHead>
-                  <TableHead className="text-right">Expiry</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {snapshots.map((snapshot) => (
-                  <TableRow key={snapshot.id}>
-                    <TableCell className="font-medium">
-                      <Link
-                        href={`/${workspaceSlug}/monitors/${snapshot.monitorId}`}
-                        className="transition-colors hover:text-primary"
-                      >
-                        {snapshot.monitor?.name ?? snapshot.host}
-                      </Link>
-                    </TableCell>
-                    <TableCell className="text-neutral-600">{snapshot.host}</TableCell>
-                    <TableCell className="max-w-[220px] truncate text-neutral-600">
-                      {snapshot.issuer ?? '—'}
-                    </TableCell>
-                    <TableCell>
-                      {snapshot.grade ? (
-                        <Badge
-                          variant="outline"
-                          className={cn('border', sslGradeClass[snapshot.grade])}
+        </>
+      }
+      description={`Warnings escalate at ${SSL_WARN_THRESHOLDS.join(', ')} days — the last two open an incident that can page the on-call.`}
+    >
+      {!watchlist.isLoading && watchlist.snapshots.length === 0 ? (
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <EmptyIllustration icon={ShieldCheck} />
+            </EmptyMedia>
+            <EmptyTitle>No certificates yet</EmptyTitle>
+            <EmptyDescription>
+              Add an SSL monitor to verify its certificate chain daily.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <Table className="text-sm">
+            <TableHeader>
+              <TableRow className="hover:bg-transparent [&>th]:h-8 [&>th]:text-xs [&>th]:font-medium [&>th]:text-muted-foreground">
+                <TableHead>Monitor</TableHead>
+                <TableHead>Host</TableHead>
+                <TableHead>Issuer</TableHead>
+                <TableHead>Grade</TableHead>
+                <TableHead className="text-right">Expiry</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {watchlist.isLoading
+                ? [0, 1, 2].map((index) => (
+                    <TableRow key={index} className="h-10">
+                      {Array.from({ length: 5 }, (_, cell) => (
+                        <TableCell key={cell} className="py-1.5">
+                          <Skeleton className={cn('h-3.5 w-20', cell === 4 && 'ml-auto')} />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                : watchlist.snapshots.map((snapshot) => (
+                    <TableRow key={snapshot.id} className="h-10 hover:bg-muted/40 [&>td]:py-1.5">
+                      <TableCell className="max-w-[240px]">
+                        <Link
+                          href={`/${workspaceSlug}/monitors/${snapshot.monitorId}`}
+                          className="block truncate font-medium text-foreground transition-colors hover:text-primary"
                         >
-                          {snapshot.grade}
-                        </Badge>
-                      ) : (
-                        '—'
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Badge
-                        variant="outline"
-                        className={cn('border', sslExpiryClass(snapshot.daysRemaining))}
-                      >
-                        {formatDaysRemaining(snapshot.daysRemaining)}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+                          {snapshot.monitor?.name ?? snapshot.host}
+                        </Link>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {snapshot.host}
+                      </TableCell>
+                      <TableCell className="max-w-[220px] truncate text-xs text-muted-foreground">
+                        {snapshot.issuer ?? '—'}
+                      </TableCell>
+                      <TableCell>
+                        {snapshot.grade ? (
+                          <span className={cn(sslGradeChipClass, sslGradeClass[snapshot.grade])}>
+                            {snapshot.grade}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <StatusDot meta={sslExpiryMeta(snapshot.daysRemaining)} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+    </DetailsSection>
   );
 };
 

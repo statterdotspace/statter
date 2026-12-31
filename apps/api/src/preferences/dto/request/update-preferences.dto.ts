@@ -47,4 +47,9 @@ export class UpdatePreferencesDto {
   @ValidateNested()
   @Type(() => ListDisplayPreferencesDto)
   maintenanceDisplay?: ListDisplayPreferencesDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ListDisplayPreferencesDto)
+  membersDisplay?: ListDisplayPreferencesDto;
 }

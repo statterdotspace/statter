@@ -1,40 +1,33 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
-import { monitorApi } from '@/shared/api';
+import type { ReactNode } from 'react';
+import { Activity, Globe } from 'lucide-react';
 import { SearchFilters } from '@/shared/ui/search-filters';
 import type { AnalyticsFilters } from '../model/use-analytics';
+import { useAnalyticsFilterOptions } from '../model/use-analytics-filter-options';
 
 interface AnalyticsFiltersBarProps {
   value: AnalyticsFilters;
   onChange: (filters: AnalyticsFilters) => void;
+  /** Right side of the toolbar line — the range picker and export. */
+  actions?: ReactNode;
 }
 
 const ALL = '__all__';
 
-export const AnalyticsFiltersBar = ({ value, onChange }: AnalyticsFiltersBarProps) => {
-  const monitorsQuery = useQuery({
-    queryKey: ['monitors', 'analytics-filter'],
-    queryFn: () => monitorApi.list({ perPage: 100, page: 1 }),
-    staleTime: 60_000,
-  });
-
-  const monitors = useMemo(() => monitorsQuery.data?.data ?? [], [monitorsQuery.data?.data]);
-  const domains = useMemo(
-    () =>
-      Array.from(
-        new Set(monitors.map((m) => m.domain).filter((d): d is string => Boolean(d)))
-      ).sort(),
-    [monitors]
-  );
+/** The one toolbar line of the page: Filter menu, active chips below, actions on the right. */
+export const AnalyticsFiltersBar = ({ value, onChange, actions }: AnalyticsFiltersBarProps) => {
+  const { monitors, domains, isLoading } = useAnalyticsFilterOptions();
 
   return (
     <SearchFilters
+      actions={actions}
       fields={[
         {
           id: 'monitor',
           label: 'Monitor',
+          icon: <Activity />,
+          loading: isLoading,
           value: value.monitorId ?? ALL,
           emptyValue: ALL,
           items: {
@@ -50,6 +43,8 @@ export const AnalyticsFiltersBar = ({ value, onChange }: AnalyticsFiltersBarProp
         {
           id: 'domain',
           label: 'Domain',
+          icon: <Globe />,
+          loading: isLoading,
           value: value.domain ?? ALL,
           emptyValue: ALL,
           items: {

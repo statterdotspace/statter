@@ -1,21 +1,14 @@
 'use client';
 
-import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-} from '@statter/ui/components/empty';
-
 import type { MouseEvent } from 'react';
-import { Mail, MailMinus, Shield, Trash2, UserRound, Users } from 'lucide-react';
-import type { WorkspaceMemberRow, WorkspaceMembersListMeta } from '@/entities';
+import { Users } from 'lucide-react';
+import {
+  canManageMember,
+  type WorkspaceMemberRow as WorkspaceMember,
+  type WorkspaceMembersListMeta,
+} from '@/entities';
+import type { ListViewMode } from '@/entities/workspace-preferences';
 import { useMemberSelection } from '@/features/workspace/member-selection/member-selection';
-import { Checkbox } from '@statter/ui/components/checkbox';
-import { cn } from '@/shared/lib/utils';
-import { Badge } from '@statter/ui/components/badge';
-import { Button } from '@statter/ui/components/button';
 import {
   Pagination,
   PaginationContent,
@@ -25,15 +18,28 @@ import {
   PaginationPrevious,
 } from '@statter/ui/components/pagination';
 import { Skeleton } from '@statter/ui/components/skeleton';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@statter/ui/components/table';
+import { cn } from '@/shared/lib/utils';
+import { SectionEmpty } from '@/shared/ui/section-empty';
+import { WorkspaceMemberCard } from './workspace-member-card';
+import { WorkspaceMemberRow } from './workspace-member-row';
 
 interface WorkspaceMembersSettingsProps {
-  rows: WorkspaceMemberRow[];
+  rows: WorkspaceMember[];
   meta?: WorkspaceMembersListMeta;
   /** Requested page; may be ahead of `meta.page` while the next page loads. */
   page: number;
   isLoading: boolean;
   processingRowId: string | null;
+  viewMode: ListViewMode;
+  displayProperties: string[];
   onRevoke: (invitationId: string) => void;
   onRemove: (memberId: string) => void;
   onPageChange: (page: number) => void;
@@ -46,132 +52,38 @@ const getVisiblePages = (page: number, totalPages: number) => {
   return Array.from({ length: end - start + 1 }, (_, index) => start + index);
 };
 
-const WorkspaceMembersSettings = ({
-  rows,
+const MembersPagination = ({
   meta,
   page,
-  isLoading,
-  processingRowId,
-  onRevoke,
-  onRemove,
   onPageChange,
-}: WorkspaceMembersSettingsProps) => {
-  const selection = useMemberSelection();
-  const currentUserRole = meta?.currentUserRole;
-  const canManageRow = (row: WorkspaceMemberRow) => {
-    if (currentUserRole === 'owner') {
-      return true;
-    }
-
-    if (currentUserRole === 'admin' && row.role === 'member') {
-      return true;
-    }
-
-    return false;
-  };
+  className,
+}: {
+  meta: WorkspaceMembersListMeta;
+  page: number;
+  onPageChange: (page: number) => void;
+  className?: string;
+}) => {
+  const rangeStart = meta.total > 0 ? (meta.page - 1) * meta.perPage + 1 : 0;
+  const rangeEnd = Math.min(meta.page * meta.perPage, meta.total);
 
   return (
-    <section className="space-y-4">
-      {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }, (_, index) => (
-            <Skeleton key={index} className="h-24 w-full rounded-2xl" />
-          ))}
-        </div>
-      ) : rows.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia>
-              <EmptyIllustration icon={Users} />
-            </EmptyMedia>
-            <EmptyTitle>No members or invitations yet</EmptyTitle>
-            <EmptyDescription>Invite teammates to collaborate in this workspace.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <div className="space-y-3">
-          {rows.map((row) => {
-            const isRowPending = processingRowId === row.id;
-            const isInvited = row.status === 'invited';
-
-            return (
-              <div
-                key={`${row.status}-${row.id}`}
-                className="p-2 bg-zinc-50 border border-neutral-200 rounded-xl"
-              >
-                <article className="flex flex-wrap items-center gap-3 rounded-2xl px-4 py-3 transition-colors shadow-md bg-background shadow-foreground/7.5">
-                  <div className="group/select relative mt-0.5 flex size-11 shrink-0 items-center justify-center">
-                    <div
-                      aria-hidden="true"
-                      className={cn(
-                        'pointer-events-none absolute flex size-11 items-center justify-center rounded-full border border-neutral-200 text-neutral-700 transition-opacity',
-                        selection.selected.has(row.id)
-                          ? 'opacity-0'
-                          : canManageRow(row)
-                            ? 'opacity-100 group-hover/select:opacity-0 group-has-[:focus-visible]/select:opacity-0'
-                            : 'opacity-100'
-                      )}
-                    >
-                      {isInvited ? <Mail className="size-5" /> : <UserRound className="size-5" />}
-                    </div>
-                    {canManageRow(row) ? (
-                      <Checkbox
-                        aria-label={`Select ${row.email}`}
-                        checked={selection.selected.has(row.id)}
-                        onCheckedChange={(checked) => selection.toggle(row, checked === true)}
-                        disabled={selection.isDeleting || isRowPending}
-                        className={cn(
-                          'size-11 rounded-full border-neutral-300 bg-transparent transition-opacity data-checked:border-neutral-900 data-checked:bg-neutral-900 data-checked:text-white [&_[data-slot=checkbox-indicator]>svg]:size-5',
-                          selection.selected.has(row.id)
-                            ? 'opacity-100'
-                            : 'opacity-0 group-hover/select:opacity-100 focus-visible:opacity-100'
-                        )}
-                      />
-                    ) : null}
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-1.5 py-0.5">
-                    <h4 className="break-all text-sm leading-tight font-semibold text-neutral-900">
-                      {row.email}
-                    </h4>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-500">
-                      <span className="inline-flex items-center gap-1.5 capitalize">
-                        <Shield className="size-3.5" />
-                        {row.role}
-                      </span>
-                      <Badge variant={isInvited ? 'secondary' : 'outline'} className="capitalize">
-                        {row.status}
-                      </Badge>
-                    </div>
-                  </div>
-                  <div className="flex w-full justify-end sm:w-auto">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => (isInvited ? onRevoke(row.id) : onRemove(row.id))}
-                      disabled={!canManageRow(row) || isRowPending || selection.isDeleting}
-                      aria-label={`${isInvited ? 'Revoke invitation for' : 'Remove'} ${row.email}`}
-                    >
-                      {isInvited ? (
-                        <MailMinus className="mr-1 size-4" />
-                      ) : (
-                        <Trash2 className="mr-1 size-4" />
-                      )}
-                      {isInvited ? 'Revoke' : 'Remove'}
-                    </Button>
-                  </div>
-                </article>
-              </div>
-            );
-          })}
-        </div>
+    <div
+      className={cn(
+        'flex min-h-10 flex-wrap items-center justify-between gap-2 px-3 py-1',
+        className
       )}
-
-      {meta && meta.totalPages > 1 ? (
-        <Pagination className="justify-end">
+    >
+      <span className="text-xs text-muted-foreground tabular-nums">
+        {rangeStart}–{rangeEnd} of {meta.total} {meta.total === 1 ? 'person' : 'people'}
+      </span>
+      {meta.totalPages > 1 ? (
+        <Pagination className="mx-0 w-auto justify-end">
           <PaginationContent>
             <PaginationItem>
               <PaginationPrevious
                 href="#"
+                aria-disabled={page <= 1}
+                className={page <= 1 ? 'pointer-events-none opacity-50' : undefined}
                 onClick={(event: MouseEvent<HTMLAnchorElement>) => {
                   event.preventDefault();
                   if (page > 1) {
@@ -199,6 +111,8 @@ const WorkspaceMembersSettings = ({
             <PaginationItem>
               <PaginationNext
                 href="#"
+                aria-disabled={page >= meta.totalPages}
+                className={page >= meta.totalPages ? 'pointer-events-none opacity-50' : undefined}
                 onClick={(event: MouseEvent<HTMLAnchorElement>) => {
                   event.preventDefault();
                   if (page < meta.totalPages) {
@@ -210,7 +124,125 @@ const WorkspaceMembersSettings = ({
           </PaginationContent>
         </Pagination>
       ) : null}
-    </section>
+    </div>
+  );
+};
+
+const MembersTableSkeleton = () =>
+  Array.from({ length: 5 }, (_, index) => (
+    <TableRow key={index} className="h-11 hover:bg-transparent">
+      <TableCell className="w-9 py-1.5 pr-0">
+        <Skeleton className="size-4 rounded" />
+      </TableCell>
+      <TableCell className="py-1.5">
+        <Skeleton className="h-3.5 w-48" />
+      </TableCell>
+      <TableCell className="py-1.5">
+        <Skeleton className="h-3.5 w-14" />
+      </TableCell>
+      <TableCell className="py-1.5">
+        <Skeleton className="h-3.5 w-16" />
+      </TableCell>
+      <TableCell className="py-1.5" />
+    </TableRow>
+  ));
+
+const WorkspaceMembersSettings = ({
+  rows,
+  meta,
+  page,
+  isLoading,
+  processingRowId,
+  viewMode,
+  displayProperties,
+  onRevoke,
+  onRemove,
+  onPageChange,
+}: WorkspaceMembersSettingsProps) => {
+  const selection = useMemberSelection();
+  const has = (property: string) => displayProperties.includes(property);
+
+  if (!isLoading && rows.length === 0) {
+    return (
+      <SectionEmpty
+        icon={Users}
+        title="No members or invitations yet"
+        description="Invite teammates to collaborate in this workspace."
+      />
+    );
+  }
+
+  const items = rows.map((row) => ({
+    row,
+    key: `${row.status}-${row.id}`,
+    canManage: canManageMember(meta?.currentUserRole, row.role),
+    isSelected: selection.selected.has(row.id),
+    isBusy: processingRowId === row.id || selection.isDeleting,
+  }));
+
+  if (viewMode === 'cards') {
+    return (
+      <div className="space-y-3">
+        {isLoading
+          ? Array.from({ length: 5 }, (_, index) => (
+              <Skeleton key={index} className="h-17.5 rounded-xl" />
+            ))
+          : items.map(({ key, ...item }) => (
+              <WorkspaceMemberCard
+                key={key}
+                {...item}
+                has={has}
+                onToggleSelect={selection.toggle}
+                onRevoke={onRevoke}
+                onRemove={onRemove}
+              />
+            ))}
+        {meta ? <MembersPagination meta={meta} page={page} onPageChange={onPageChange} /> : null}
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-lg border border-border bg-background">
+      <div className="overflow-x-auto">
+        <Table className="text-sm">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent [&>th]:h-8 [&>th]:text-xs [&>th]:font-medium [&>th]:text-muted-foreground">
+              <TableHead className="w-9 pr-0" />
+              <TableHead>Member</TableHead>
+              {has('role') ? <TableHead>Role</TableHead> : null}
+              {has('status') ? <TableHead>Status</TableHead> : null}
+              <TableHead className="w-px" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <MembersTableSkeleton />
+            ) : (
+              items.map(({ key, ...item }) => (
+                <WorkspaceMemberRow
+                  key={key}
+                  {...item}
+                  has={has}
+                  onToggleSelect={selection.toggle}
+                  onRevoke={onRevoke}
+                  onRemove={onRemove}
+                />
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {meta ? (
+        <MembersPagination
+          meta={meta}
+          page={page}
+          onPageChange={onPageChange}
+          className="border-t border-border"
+        />
+      ) : null}
+    </div>
   );
 };
 

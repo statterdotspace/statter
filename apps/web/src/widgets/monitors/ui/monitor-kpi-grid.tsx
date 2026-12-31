@@ -1,8 +1,7 @@
 'use client';
 
 import { useDateFormatter } from '@/shared/lib/date';
-import { Card, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
-import { Skeleton } from '@statter/ui/components/skeleton';
+import { MetricCell, MetricStrip } from '@/shared/ui/metric-strip';
 
 interface MonitorKpiGridProps {
   isLoading: boolean;
@@ -39,41 +38,6 @@ const sslMonthsLeft = (iso: string | null): number | null => {
   return Math.max(0, Math.round((ms / (1000 * 60 * 60 * 24 * 30.44)) * 10) / 10);
 };
 
-interface StatCardProps {
-  label: string;
-  isLoading: boolean;
-  value: React.ReactNode;
-  unit?: string;
-  sub?: string;
-  accent?: 'default' | 'emerald' | 'rose' | 'amber';
-}
-
-const accentText: Record<NonNullable<StatCardProps['accent']>, string> = {
-  default: '',
-  emerald: 'text-emerald-600',
-  rose: 'text-rose-600',
-  amber: 'text-amber-600',
-};
-
-const StatCard = ({ label, isLoading, value, unit, sub, accent = 'default' }: StatCardProps) => (
-  <Card>
-    <CardHeader className="gap-2">
-      <CardDescription className="uppercase tracking-wide text-xs">{label}</CardDescription>
-      {isLoading ? (
-        <Skeleton className="h-9 w-28" />
-      ) : (
-        <div className="flex items-baseline gap-1.5">
-          <CardTitle className={`text-3xl font-semibold tabular-nums ${accentText[accent]}`}>
-            {value}
-          </CardTitle>
-          {unit ? <span className="text-sm text-neutral-500">{unit}</span> : null}
-        </div>
-      )}
-      <p className="min-h-4 text-xs text-neutral-400">{isLoading ? '' : (sub ?? '')}</p>
-    </CardHeader>
-  </Card>
-);
-
 const MonitorKpiGrid = ({
   isLoading,
   hasData,
@@ -101,8 +65,8 @@ const MonitorKpiGrid = ({
   const uptimeValue = !hasData || uptime30dPct == null ? '—' : `${uptime30dPct}%`;
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <StatCard
+    <MetricStrip className="sm:grid-cols-3">
+      <MetricCell
         label="Uptime · 30 days"
         isLoading={isLoading}
         value={uptimeValue}
@@ -114,7 +78,7 @@ const MonitorKpiGrid = ({
         }
       />
 
-      <StatCard
+      <MetricCell
         label="SLO · 30 days"
         isLoading={isLoading}
         value={!hasData ? '—' : `${budgetLeftPct}%`}
@@ -130,7 +94,7 @@ const MonitorKpiGrid = ({
         sub={`Target ${sloTargetPct}% · budget left`}
       />
 
-      <StatCard
+      <MetricCell
         label="SSL certificate"
         isLoading={isLoading}
         value={months != null ? String(months) : '—'}
@@ -139,7 +103,7 @@ const MonitorKpiGrid = ({
         accent={months != null && months < 1 ? 'rose' : 'default'}
       />
 
-      <StatCard
+      <MetricCell
         label="Minimum response · 30 days"
         isLoading={isLoading}
         value={toSeconds(minMs)}
@@ -147,7 +111,7 @@ const MonitorKpiGrid = ({
         sub={minMs != null ? `${Math.round(minMs)} ms` : undefined}
       />
 
-      <StatCard
+      <MetricCell
         label="Average response · 30 days"
         isLoading={isLoading}
         value={toSeconds(avgMs)}
@@ -155,7 +119,7 @@ const MonitorKpiGrid = ({
         sub={avgMs != null ? `${Math.round(avgMs)} ms` : undefined}
       />
 
-      <StatCard
+      <MetricCell
         label="Maximum response · 30 days"
         isLoading={isLoading}
         value={toSeconds(maxMs)}
@@ -163,7 +127,7 @@ const MonitorKpiGrid = ({
         sub={maxMs != null ? `${Math.round(maxMs)} ms` : undefined}
         accent={maxMs != null && maxMs > 1000 ? 'amber' : 'default'}
       />
-    </div>
+    </MetricStrip>
   );
 };
 

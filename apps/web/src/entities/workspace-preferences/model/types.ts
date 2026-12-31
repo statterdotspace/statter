@@ -39,6 +39,9 @@ export type MaintenanceDisplayProperty =
   | 'createdAt'
   | 'user';
 
+/** Toggleable columns/fields a workspace member row or card can show. */
+export type MemberDisplayProperty = 'icon' | 'title' | 'role' | 'status';
+
 export interface ListDisplayPreferences {
   sortBy: string;
   sortOrder: 'ASC' | 'DESC';
@@ -51,6 +54,7 @@ export interface WorkspacePreferences {
   monitorsDisplay?: ListDisplayPreferences;
   incidentsDisplay?: ListDisplayPreferences;
   maintenanceDisplay?: ListDisplayPreferences;
+  membersDisplay?: ListDisplayPreferences;
 }
 
 /** The per-list Display slices a member can save. */

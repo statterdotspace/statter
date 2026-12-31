@@ -6,21 +6,15 @@ import {
   useStatusPageLayout,
 } from '@/features/status-page';
 import { Button } from '@statter/ui/components/button';
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@statter/ui/components/empty';
 import { MegaphoneOff, Plus } from 'lucide-react';
 import { Skeleton } from '@statter/ui/components/skeleton';
+import { SectionEmpty } from '@/shared/ui/section-empty';
+import { SettingsSection } from '@/shared/ui/settings-layout';
 import { IncidentCard } from './incidents/incident-card';
 import { CreateIncidentDialog } from './incidents/create-incident-dialog';
 import { IncidentUpdateDialog } from './incidents/incident-update-dialog';
 import { useIncidentFilters } from '../../model/use-incident-filters';
 import { IncidentFilters } from './incidents/incident-filters';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 interface IncidentsTabProps {
   statusPageId: string;
@@ -44,58 +38,61 @@ const IncidentsTab = ({ statusPageId }: IncidentsTabProps) => {
   });
 
   return (
-    <div className="flex flex-col max-w-3xl mx-auto gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h4 className="font-medium">Incidents</h4>
-          <p className="text-muted-foreground text-xs">
-            Publish an update at each stage. Subscribers hear about it as you post.
-          </p>
-        </div>
-        <Button className="gap-2" onClick={() => incidents.handleCreateOpenChange(true)}>
-          <Plus className="size-4" />
-          Publish incident
-        </Button>
-      </div>
-
-      <IncidentFilters filters={filters} />
+    <div className="flex max-w-3xl flex-col gap-4">
+      <SettingsSection
+        flush
+        title="Incidents"
+        description="Publish an update at each stage. Subscribers hear about it as you post."
+        action={
+          <Button className="gap-2" onClick={() => incidents.handleCreateOpenChange(true)}>
+            <Plus className="size-4" />
+            Publish incident
+          </Button>
+        }
+      >
+        <IncidentFilters filters={filters} />
+      </SettingsSection>
 
       {incidents.isLoading ? (
-        <Skeleton className="h-72 w-full rounded-xl" />
+        <div className="flex flex-col gap-3">
+          {[0, 1, 2].map((key) => (
+            <div key={key} className="space-y-2 rounded-lg border border-border px-4 py-3">
+              <div className="flex items-center gap-3">
+                <Skeleton className="h-3.5 w-24" />
+                <Skeleton className="h-3.5 w-20" />
+              </div>
+              <Skeleton className="h-4 w-1/2" />
+              <Skeleton className="h-3 w-1/3" />
+            </div>
+          ))}
+        </div>
       ) : incidents.isError ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>Could not load incidents</EmptyTitle>
-          </EmptyHeader>
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-6 text-center">
+          <p className="text-sm font-medium text-foreground">Could not load incidents</p>
           <Button variant="outline" onClick={() => incidents.retry()}>
             Try again
           </Button>
-        </Empty>
+        </div>
       ) : incidents.incidents.length === 0 && !hasFilters && page === 1 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia>
-              <EmptyIllustration icon={MegaphoneOff} />
-            </EmptyMedia>
-            <EmptyTitle>No incidents yet</EmptyTitle>
-            <EmptyDescription>
-              When something breaks, one incident here keeps answering the question so your
-              engineers can stay on the fix.
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <SectionEmpty
+          icon={MegaphoneOff}
+          title="No incidents yet"
+          description="When something breaks, one incident here keeps answering the question so your engineers can stay on the fix."
+        />
       ) : incidents.incidents.length === 0 ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>No matching incidents</EmptyTitle>
-            <EmptyDescription>Try another search or change your filters.</EmptyDescription>
-          </EmptyHeader>
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-6 text-center">
+          <div>
+            <p className="text-sm font-medium text-foreground">No matching incidents</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              Try another search or change your filters.
+            </p>
+          </div>
           <Button variant="outline" size="sm" onClick={filters.clearFilters}>
             Clear filters
           </Button>
-        </Empty>
+        </div>
       ) : (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-3">
           {incidents.incidents.map((incident) => (
             <IncidentCard
               key={incident.id}
@@ -109,7 +106,7 @@ const IncidentsTab = ({ statusPageId }: IncidentsTabProps) => {
 
       {incidents.meta && !incidents.isError && (
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span>
+          <span className="tabular-nums">
             {incidents.meta.total} incidents · Page {incidents.meta.page} of{' '}
             {incidents.meta.totalPages}
           </span>

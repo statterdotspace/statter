@@ -37,10 +37,17 @@ const IncidentsPageClient = () => {
   return (
     <PageContainer>
       <PageHeader>
-        <PageTitle>Incidents</PageTitle>
+        <div className="flex min-w-0 items-baseline gap-2">
+          <PageTitle>Incidents</PageTitle>
+          {listQuery.data?.meta ? (
+            <span className="text-sm text-muted-foreground tabular-nums">
+              {listQuery.data.meta.total}
+            </span>
+          ) : null}
+        </div>
       </PageHeader>
-      <PageContent className="space-y-4">
-        <PageDescription>
+      <PageContent className="flex flex-col gap-3">
+        <PageDescription className="text-xs text-muted-foreground">
           Every outage Statter has opened, from the first failed check to the note that closed it.
         </PageDescription>
 

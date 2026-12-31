@@ -34,14 +34,14 @@ const RoutingMap = ({
     <section
       aria-labelledby="routing-map-title"
       className={cn(
-        'flex flex-col overflow-hidden border-border bg-card',
-        expanded ? 'fixed inset-0 z-50' : 'rounded-xl border'
+        'flex flex-col overflow-hidden border-border bg-background',
+        expanded ? 'fixed inset-0 z-50' : 'rounded-lg border'
       )}
     >
-      <header className="flex items-center gap-3 border-b border-border px-5 py-3">
+      <header className="flex items-center gap-3 border-b border-border px-4 py-2.5">
         <Workflow className="size-4 text-muted-foreground" aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 id="routing-map-title" className="text-sm font-semibold text-foreground">
+          <h2 id="routing-map-title" className="text-sm font-medium text-foreground">
             Routing map
           </h2>
           <p className="truncate text-xs text-muted-foreground">

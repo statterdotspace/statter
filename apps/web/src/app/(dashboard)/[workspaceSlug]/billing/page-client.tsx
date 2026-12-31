@@ -1,5 +1,6 @@
 'use client';
 
+import { DetailsSection } from '@/shared/ui/details-layout';
 import {
   PageContainer,
   PageContent,
@@ -16,24 +17,22 @@ const BillingPageClient = () => {
         <PageTitle>Billing</PageTitle>
       </PageHeader>
       <PageContent>
-        <section className="mb-6">
-          <PageDescription className="mb-4">
-            Your plan, the quotas that come with it, and the card every invoice is charged to.
-          </PageDescription>
+        <PageDescription className="mb-6">
+          Your plan, the quotas that come with it, and the card every invoice is charged to.
+        </PageDescription>
 
-          <BillingSummaryCard />
-        </section>
+        <div className="space-y-8 pb-4">
+          <DetailsSection title="Current plan">
+            <BillingSummaryCard />
+          </DetailsSection>
 
-        <section>
-          <div className="mb-4">
-            <h3 className="font-heading text-base font-semibold">Compare plans</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              See every feature side by side. You can upgrade or downgrade at any time.
-            </p>
-          </div>
-
-          <PlanComparison />
-        </section>
+          <DetailsSection
+            title="Compare plans"
+            description="See every feature side by side. You can upgrade or downgrade at any time."
+          >
+            <PlanComparison />
+          </DetailsSection>
+        </div>
       </PageContent>
     </PageContainer>
   );

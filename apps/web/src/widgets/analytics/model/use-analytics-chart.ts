@@ -23,7 +23,6 @@ export interface AnalyticsChartModel {
   unit: 'ms' | '%' | '';
 }
 
-
 export const useAnalyticsChart = (
   timeseries: AnalyticsTimeseriesResponse | undefined,
   metric: AnalyticsChartMetric,
@@ -89,7 +88,7 @@ export const useAnalyticsChart = (
 
     const config: ChartConfig = {
       up: { label: 'Up', color: 'var(--primary)' },
-      down: { label: 'Down', color: 'var(--chart-2)' },
+      down: { label: 'Down', color: 'var(--destructive)' },
     };
 
     const data = sortedBuckets.map(([bucket, rows]) => ({

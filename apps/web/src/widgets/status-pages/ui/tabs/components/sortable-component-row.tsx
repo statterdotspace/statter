@@ -31,8 +31,8 @@ const SortableComponentRow = ({
     <li
       ref={ref}
       className={cn(
-        'bg-background flex items-center justify-between gap-2 rounded-lg border px-3 py-2',
-        isDragging && 'opacity-60 shadow-lg'
+        'group/component flex h-10 items-center justify-between gap-2 rounded-md bg-background pr-0.5 pl-2 transition-colors hover:bg-muted/40',
+        isDragging && 'opacity-60 shadow-md ring-1 ring-border'
       )}
     >
       <div className="flex min-w-0 items-center gap-2">
@@ -44,9 +44,9 @@ const SortableComponentRow = ({
         >
           <GripVertical className="size-4" />
         </button>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium">{component.name}</p>
-          <p className="text-muted-foreground truncate text-xs">
+        <div className="flex min-w-0 items-baseline gap-2">
+          <p className="truncate text-sm text-foreground">{component.name}</p>
+          <p className="truncate text-xs text-muted-foreground">
             {component.monitorId ? 'Linked to a monitor' : 'Informational only'}
             {component.isVisible ? '' : ' · hidden'}
           </p>

@@ -14,16 +14,8 @@ import {
   AlertDialogTrigger,
 } from '@statter/ui/components/alert-dialog';
 import { Button } from '@statter/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
 import { Input } from '@statter/ui/components/input';
-import { Skeleton } from '@statter/ui/components/skeleton';
+import { SettingsRow, SettingsSection, SettingsSkeleton } from '@/shared/ui/settings-layout';
 
 interface WorkspaceGeneralSettingsProps {
   workspaceName: string;
@@ -31,17 +23,15 @@ interface WorkspaceGeneralSettingsProps {
   workspaceLogoUrl: string | null;
   isLoading: boolean;
   isSaving: boolean;
-  isUploadingLogo: boolean;
+  /** Name, slug or a selected logo differ from what is saved. */
+  isDirty: boolean;
   isDeleting: boolean;
   onWorkspaceNameChange: (value: string) => void;
   onWorkspaceSlugChange: (value: string) => void;
-  onSaveWorkspaceName: (event?: BaseSyntheticEvent) => void;
-  onSaveWorkspaceSlug: (event?: BaseSyntheticEvent) => void;
+  onSave: (event?: BaseSyntheticEvent) => void;
   logoInputRef: RefObject<HTMLInputElement | null>;
   onLogoFileChange: (event: ChangeEvent<HTMLInputElement>) => void;
   onSelectLogo: () => void;
-  onUploadLogo: () => void;
-  hasSelectedLogo: boolean;
   selectedLogoFileName: string | null;
   onConfirmDelete: () => void;
 }
@@ -52,154 +42,116 @@ const WorkspaceGeneralSettings = ({
   workspaceLogoUrl,
   isLoading,
   isSaving,
-  isUploadingLogo,
+  isDirty,
   isDeleting,
   onWorkspaceNameChange,
   onWorkspaceSlugChange,
-  onSaveWorkspaceName,
-  onSaveWorkspaceSlug,
+  onSave,
   logoInputRef,
   onLogoFileChange,
   onSelectLogo,
-  onUploadLogo,
-  hasSelectedLogo,
   selectedLogoFileName,
   onConfirmDelete,
 }: WorkspaceGeneralSettingsProps) => {
   const { uploadsEnabled } = useInstanceConfig();
 
+  if (isLoading) {
+    return <SettingsSkeleton sections={[uploadsEnabled ? 3 : 2, 1]} />;
+  }
+
   return (
-    <section className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>Workspace Name</CardTitle>
-          <CardDescription>This is the name of your workspace on Statter.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <Skeleton className="h-10 rounded-lg" />
-          ) : (
-            <form id="workspace-name-form" onSubmit={onSaveWorkspaceName}>
-              <Input
-                id="workspace-name"
-                value={workspaceName}
-                maxLength={32}
-                placeholder="Workspace name"
-                onChange={(event) => onWorkspaceNameChange(event.target.value)}
-              />
-            </form>
-          )}
-        </CardContent>
-        <CardFooter className="justify-between gap-3">
-          <p className="text-sm text-muted-foreground">Max 32 characters.</p>
-          <Button
-            type="submit"
-            form="workspace-name-form"
-            disabled={isLoading || isSaving || !workspaceName.trim()}
+    <div className="flex flex-col gap-8">
+      <form onSubmit={onSave}>
+        <SettingsSection title="General" description="How this workspace is named and addressed.">
+          <SettingsRow
+            label="Workspace name"
+            htmlFor="workspace-name"
+            description="The name of your workspace on Statter. Max 32 characters."
           >
-            {isSaving ? 'Saving...' : 'Save Changes'}
-          </Button>
-        </CardFooter>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Workspace Slug</CardTitle>
-          <CardDescription>This is your workspace&apos;s unique slug on Statter.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <Skeleton className="h-10 rounded-lg" />
-          ) : (
-            <form id="workspace-slug-form" onSubmit={onSaveWorkspaceSlug}>
-              <WorkspaceSlugInput
-                id="workspace-slug"
-                value={workspaceSlug}
-                maxLength={48}
-                placeholder="workspace-slug"
-                onChange={(event) => onWorkspaceSlugChange(event.target.value)}
-              />
-            </form>
-          )}
-        </CardContent>
-        <CardFooter className="justify-between gap-3">
-          <p className="text-sm text-muted-foreground">
-            Only lowercase letters, numbers, and dashes. Max 48 characters.
-          </p>
-          <Button
-            type="submit"
-            form="workspace-slug-form"
-            disabled={isLoading || isSaving || !workspaceSlug.trim()}
-          >
-            {isSaving ? 'Saving...' : 'Save Changes'}
-          </Button>
-        </CardFooter>
-      </Card>
-
-      {uploadsEnabled ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Workspace Logo</CardTitle>
-            <CardDescription>Upload a logo for your workspace.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <input
-              ref={logoInputRef}
-              type="file"
-              accept="image/*"
-              onChange={onLogoFileChange}
-              className="hidden"
+            <Input
+              id="workspace-name"
+              value={workspaceName}
+              maxLength={32}
+              placeholder="Workspace name"
+              onChange={(event) => onWorkspaceNameChange(event.target.value)}
             />
+          </SettingsRow>
 
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="flex size-12 items-center justify-center overflow-hidden rounded-md border bg-background">
-                {workspaceLogoUrl ? (
-                  <img
-                    src={workspaceLogoUrl}
-                    alt="Workspace logo"
-                    className="size-full object-cover"
-                  />
+          <SettingsRow
+            label="Workspace slug"
+            htmlFor="workspace-slug"
+            description="Your workspace's unique slug on Statter. Only lowercase letters, numbers, and dashes. Max 48 characters."
+          >
+            <WorkspaceSlugInput
+              id="workspace-slug"
+              value={workspaceSlug}
+              maxLength={48}
+              placeholder="workspace-slug"
+              onChange={(event) => onWorkspaceSlugChange(event.target.value)}
+            />
+          </SettingsRow>
+
+          {uploadsEnabled ? (
+            <SettingsRow
+              label="Workspace logo"
+              description={
+                selectedLogoFileName ? (
+                  <span className="block truncate" title={selectedLogoFileName}>
+                    Selected: {selectedLogoFileName}. It is uploaded when you save.
+                  </span>
                 ) : (
-                  <Building2 className="size-5 text-muted-foreground" />
-                )}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-3">
+                  'Recommended size: 160x160px.'
+                )
+              }
+            >
+              <div className="flex items-center justify-end gap-3">
+                <input
+                  ref={logoInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={onLogoFileChange}
+                  className="hidden"
+                />
+                <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40">
+                  {workspaceLogoUrl ? (
+                    <img
+                      src={workspaceLogoUrl}
+                      alt="Workspace logo"
+                      className="size-full object-cover"
+                    />
+                  ) : (
+                    <Building2 className="size-5 text-muted-foreground" />
+                  )}
+                </div>
                 <Button type="button" variant="outline" onClick={onSelectLogo}>
                   Select Logo
                 </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={onUploadLogo}
-                  disabled={!hasSelectedLogo || isUploadingLogo}
-                >
-                  {isUploadingLogo ? 'Uploading...' : 'Upload Logo'}
-                </Button>
               </div>
-            </div>
-          </CardContent>
-          <CardFooter className="justify-between gap-3">
-            <p className="text-sm text-muted-foreground">Recommended size: 160x160px.</p>
-            {selectedLogoFileName ? (
-              <p className="max-w-[260px] truncate text-sm text-muted-foreground">
-                {selectedLogoFileName}
-              </p>
-            ) : (
-              <span />
-            )}
-          </CardFooter>
-        </Card>
-      ) : null}
+            </SettingsRow>
+          ) : null}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Delete Workspace</CardTitle>
-          <CardDescription>
-            Permanently delete this workspace and all related monitors and incidents.
-          </CardDescription>
-        </CardHeader>
-        <CardFooter className="justify-end gap-3">
+          <div className="flex items-center justify-end gap-3 bg-muted/30 px-3 py-2.5">
+            {isDirty && !isSaving ? (
+              <span className="text-xs text-muted-foreground">Unsaved changes</span>
+            ) : null}
+            <Button
+              type="submit"
+              disabled={
+                isLoading || isSaving || !isDirty || !workspaceName.trim() || !workspaceSlug.trim()
+              }
+            >
+              {isSaving ? 'Saving...' : 'Save Changes'}
+            </Button>
+          </div>
+        </SettingsSection>
+      </form>
+
+      <SettingsSection title="Danger zone">
+        <SettingsRow
+          label={<span className="text-destructive">Delete workspace</span>}
+          description="Permanently delete this workspace and all related monitors and incidents."
+          align="end"
+        >
           <AlertDialog>
             <AlertDialogTrigger
               render={
@@ -231,9 +183,9 @@ const WorkspaceGeneralSettings = ({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </CardFooter>
-      </Card>
-    </section>
+        </SettingsRow>
+      </SettingsSection>
+    </div>
   );
 };
 

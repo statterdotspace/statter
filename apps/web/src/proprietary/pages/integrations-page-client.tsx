@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: LicenseRef-Statter-Proprietary
 'use client';
 
-import { Badge } from '@statter/ui/components/badge';
 import { useIntegrationCapabilities } from '@/proprietary/entities/integration';
 import {
   PageContainer,
@@ -20,9 +19,9 @@ const IntegrationsPageClient = () => {
       <PageHeader>
         <PageTitle>Integrations</PageTitle>
         {capabilities && capabilities.maxConnections > 0 ? (
-          <Badge variant="outline" className="tabular-nums">
+          <p className="text-xs text-muted-foreground tabular-nums">
             {capabilities.used} of {capabilities.maxConnections} connections
-          </Badge>
+          </p>
         ) : null}
       </PageHeader>
       <PageContent className="flex flex-col gap-6">

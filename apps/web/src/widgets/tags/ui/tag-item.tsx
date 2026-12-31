@@ -19,25 +19,25 @@ const TagItem = ({ tag, workspaceSlug, onEdit, onDelete }: TagItemProps) => {
   const count = tag.monitorCount ?? 0;
 
   return (
-    <li className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3">
-      <div className="flex items-center gap-3">
-        <div
+    <li className="flex h-12 items-center justify-between gap-3 pr-1.5 pl-3 transition-colors hover:bg-muted/40">
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span
           className={cn(
-            'size-7 flex border rounded-md items-center justify-center p-1',
+            'flex size-6 shrink-0 items-center justify-center rounded-md border',
             tag.color
               ? TAG_COLOR_CLASSES[tag.color as keyof typeof TAG_COLOR_CLASSES]
-              : 'border-border'
+              : 'border-border text-muted-foreground'
           )}
         >
-          <TagIcon className={cn('size-3.5 shrink-0', !tag.color && 'text-muted-foreground')} />
-        </div>
-        <span className="text-sm font-medium">{tag.name}</span>
+          <TagIcon className="size-3" />
+        </span>
+        <span className="truncate text-sm font-medium text-foreground">{tag.name}</span>
       </div>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
         <Link
           href={`/${workspaceSlug}/monitors?tag=${tag.id}`}
-          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'tabular-nums')}
         >
           {count} {count === 1 ? 'monitor' : 'monitors'}
         </Link>

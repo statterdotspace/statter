@@ -1,15 +1,8 @@
 'use client';
 
 import { useStatusPageGeneral } from '@/features/status-page';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
+import { SettingsRow, SettingsSection } from '@/shared/ui/settings-layout';
 import { Input } from '@statter/ui/components/input';
-import { Label } from '@statter/ui/components/label';
 import { Textarea } from '@statter/ui/components/textarea';
 
 interface PageDetailsSectionProps {
@@ -19,42 +12,28 @@ interface PageDetailsSectionProps {
 const PageDetailsSection = ({ form }: PageDetailsSectionProps) => {
   const { errors } = form.formState;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Page details</CardTitle>
-        <CardDescription>How the page introduces itself to visitors.</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="general-name">Name</Label>
-          <Input id="general-name" {...form.register('name')} />
-          {errors.name ? <p className="text-destructive text-xs">{errors.name.message}</p> : null}
-        </div>
+    <SettingsSection title="Page details" description="How the page introduces itself to visitors.">
+      <SettingsRow label="Name" htmlFor="general-name" error={errors.name?.message}>
+        <Input id="general-name" {...form.register('name')} />
+      </SettingsRow>
 
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="general-slug">Address</Label>
-          <Input id="general-slug" {...form.register('slug')} />
-          <p className="text-muted-foreground text-xs">
-            Changing this breaks existing links to /status/&lt;address&gt;.
-          </p>
-          {errors.slug ? <p className="text-destructive text-xs">{errors.slug.message}</p> : null}
-        </div>
+      <SettingsRow
+        label="Address"
+        htmlFor="general-slug"
+        description="Changing this breaks existing links to /status/<address>."
+        error={errors.slug?.message}
+      >
+        <Input id="general-slug" {...form.register('slug')} />
+      </SettingsRow>
 
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="general-headline">Headline</Label>
-          <Input id="general-headline" {...form.register('headline')} />
-        </div>
+      <SettingsRow label="Headline" htmlFor="general-headline">
+        <Input id="general-headline" {...form.register('headline')} />
+      </SettingsRow>
 
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="general-description">Description</Label>
-          <Textarea
-            id="general-description"
-            className="min-h-20"
-            {...form.register('description')}
-          />
-        </div>
-      </CardContent>
-    </Card>
+      <SettingsRow label="Description" htmlFor="general-description" layout="stacked">
+        <Textarea id="general-description" className="min-h-20" {...form.register('description')} />
+      </SettingsRow>
+    </SettingsSection>
   );
 };
 

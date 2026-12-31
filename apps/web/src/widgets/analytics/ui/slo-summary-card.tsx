@@ -3,23 +3,6 @@
 import type { MouseEvent } from 'react';
 import { Activity } from 'lucide-react';
 import {
-  Empty,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-  EmptyDescription,
-} from '@statter/ui/components/empty';
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
-import { Badge } from '@statter/ui/components/badge';
-import {
   Pagination,
   PaginationContent,
   PaginationItem,
@@ -38,30 +21,66 @@ import {
 } from '@statter/ui/components/table';
 import { formatDuration, formatUptime } from '@/entities/analytics';
 import type { SloSummaryResponse } from '@/entities/analytics';
-import { useSloTable } from '../model/use-slo-table';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
+import { cn } from '@/shared/lib/utils';
+import { DetailsSection } from '@/shared/ui/details-layout';
+import { StatusDot, type StatusDotMeta } from '@/shared/ui/list-meta';
+import { SLO_PAGE_SIZE, useSloTable } from '../model/use-slo-table';
+import { AnalyticsSectionEmpty } from './analytics-section-empty';
 
 interface SloSummaryCardProps {
   data?: SloSummaryResponse;
   isLoading?: boolean;
+  className?: string;
 }
 
-export const SloSummaryCard = ({ data, isLoading }: SloSummaryCardProps) => {
+const TITLE = 'SLO / Error budget';
+const DESCRIPTION = 'Uptime against the target of each monitor';
+
+const breachingMeta: StatusDotMeta = {
+  label: 'Breaching',
+  dotClass: 'bg-destructive',
+  textClass: 'text-destructive',
+};
+
+const headRowClass =
+  'hover:bg-transparent [&>th]:h-8 [&>th]:px-3 [&>th]:text-xs [&>th]:font-medium [&>th]:text-muted-foreground';
+
+const SloTableHead = () => (
+  <TableHeader>
+    <TableRow className={headRowClass}>
+      <TableHead>Monitor</TableHead>
+      <TableHead className="text-right">Target</TableHead>
+      <TableHead className="text-right">Actual</TableHead>
+      <TableHead className="text-right">Downtime</TableHead>
+      <TableHead className="text-right">Budget left</TableHead>
+      <TableHead className="text-right">Burn</TableHead>
+    </TableRow>
+  </TableHeader>
+);
+
+export const SloSummaryCard = ({ data, isLoading, className }: SloSummaryCardProps) => {
   const table = useSloTable(data?.monitors);
 
   if (isLoading || !data) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>SLO / Error budget</CardTitle>
-          <CardDescription>Uptime against the target of each monitor</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-8 w-full" />
-        </CardContent>
-      </Card>
+      <DetailsSection title={TITLE} description={DESCRIPTION} className={className}>
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <Table className="text-sm">
+            <SloTableHead />
+            <TableBody>
+              {Array.from({ length: Math.min(SLO_PAGE_SIZE, 5) }).map((_, i) => (
+                <TableRow key={i} className="h-10 hover:bg-transparent">
+                  {Array.from({ length: 6 }).map((__, j) => (
+                    <TableCell key={j} className={cn('px-3 py-1.5', j > 0 && 'text-right')}>
+                      <Skeleton className={cn('h-3.5', j === 0 ? 'w-32' : 'ml-auto w-12')} />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </DetailsSection>
     );
   }
 
@@ -71,140 +90,140 @@ export const SloSummaryCard = ({ data, isLoading }: SloSummaryCardProps) => {
   };
 
   return (
-    <Card>
-      <CardHeader className="border-b pb-4">
-        <CardTitle>SLO / Error budget</CardTitle>
-        <CardDescription>Uptime against the target of each monitor</CardDescription>
-        <CardAction>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <span>
-              Avg uptime: <b className="text-foreground">{formatUptime(data.averageUptimePct)}</b>
+    <DetailsSection
+      title={TITLE}
+      description={DESCRIPTION}
+      className={className}
+      action={
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <span>
+            Avg uptime{' '}
+            <span className="font-medium text-foreground tabular-nums">
+              {formatUptime(data.averageUptimePct)}
             </span>
-            <span>·</span>
-            <span>
-              Breaching:{' '}
-              <b className={data.breachingCount > 0 ? 'text-red-600' : 'text-emerald-600'}>
-                {data.breachingCount}
-              </b>
-            </span>
-          </div>
-        </CardAction>
-      </CardHeader>
-      <CardContent className="px-0">
-        <Table>
-          <TableHeader className="bg-muted/40">
-            <TableRow>
-              <TableHead className="px-4">Monitor</TableHead>
-              <TableHead className="px-4 text-right">Target</TableHead>
-              <TableHead className="px-4 text-right">Actual</TableHead>
-              <TableHead className="px-4 text-right">Downtime</TableHead>
-              <TableHead className="px-4 text-right">Budget left</TableHead>
-              <TableHead className="px-4 text-right">Burn</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {table.totalRows === 0 && (
-              <TableRow className="hover:bg-transparent">
-                <TableCell colSpan={6} className="px-4 py-6 text-center text-muted-foreground">
-                  <Empty>
-                    <EmptyHeader>
-                      <EmptyMedia>
-                        <EmptyIllustration icon={Activity} className="w-24" />
-                      </EmptyMedia>
-                      <EmptyTitle>No monitors yet</EmptyTitle>
-                      <EmptyDescription>
-                        Add a monitor to track uptime and error budgets.
-                      </EmptyDescription>
-                    </EmptyHeader>
-                  </Empty>
-                </TableCell>
-              </TableRow>
-            )}
-            {table.rows.map((monitor) => (
-              <TableRow key={monitor.monitorId}>
-                <TableCell className="px-4">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{monitor.monitorName}</span>
-                    {monitor.isBreaching && (
-                      <Badge variant="destructive" className="text-xs">
-                        Breaching
-                      </Badge>
-                    )}
-                  </div>
-                </TableCell>
-                <TableCell className="px-4 text-right font-mono text-xs">
-                  {formatUptime(monitor.sloTargetPct)}
-                </TableCell>
-                <TableCell
-                  className={`px-4 text-right font-mono text-xs ${
-                    monitor.isBreaching ? 'text-red-600' : 'text-emerald-600'
-                  }`}
-                >
-                  {formatUptime(monitor.actualUptimePct)}
-                </TableCell>
-                <TableCell className="px-4 text-right font-mono text-xs text-muted-foreground">
-                  {formatDuration(monitor.downSeconds)}
-                </TableCell>
-                <TableCell className="px-4 text-right font-mono text-xs">
-                  {formatDuration(monitor.errorBudgetRemainingSeconds)}
-                </TableCell>
-                <TableCell className="px-4 text-right">
-                  <BurnBar pct={monitor.errorBudgetBurnPct} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </CardContent>
-      {table.totalRows > 0 && (
-        <CardFooter className="flex-wrap justify-between gap-2">
-          <span className="text-xs text-muted-foreground">
-            {table.rangeStart}–{table.rangeEnd} of {table.totalRows} monitors
           </span>
-          {table.totalPages > 1 && (
-            <Pagination className="mx-0 w-auto justify-end">
-              <PaginationContent>
-                <PaginationItem>
-                  <PaginationPrevious
-                    href="#"
-                    aria-disabled={table.page === 1}
-                    className={table.page === 1 ? 'pointer-events-none opacity-50' : undefined}
-                    onClick={(event: MouseEvent<HTMLAnchorElement>) =>
-                      onPage(event, table.page - 1)
-                    }
-                  />
-                </PaginationItem>
-
-                {table.visiblePages.map((pageNumber) => (
-                  <PaginationItem key={pageNumber}>
-                    <PaginationLink
-                      href="#"
-                      isActive={pageNumber === table.page}
-                      onClick={(event: MouseEvent<HTMLAnchorElement>) => onPage(event, pageNumber)}
+          <span aria-hidden>·</span>
+          <span>
+            Breaching{' '}
+            <span
+              className={cn(
+                'font-medium tabular-nums',
+                data.breachingCount > 0
+                  ? 'text-rose-600 dark:text-rose-400'
+                  : 'text-emerald-600 dark:text-emerald-400'
+              )}
+            >
+              {data.breachingCount}
+            </span>
+          </span>
+        </div>
+      }
+    >
+      {table.totalRows === 0 ? (
+        <AnalyticsSectionEmpty
+          icon={Activity}
+          title="No monitors yet"
+          description="Add a monitor to track uptime and error budgets."
+        />
+      ) : (
+        <div className="overflow-hidden rounded-lg border border-border">
+          <div className="overflow-x-auto">
+            <Table className="text-sm">
+              <SloTableHead />
+              <TableBody>
+                {table.rows.map((monitor) => (
+                  <TableRow
+                    key={monitor.monitorId}
+                    className="h-10 hover:bg-muted/40 [&>td]:px-3 [&>td]:py-1.5"
+                  >
+                    <TableCell className="max-w-64">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="truncate font-medium" title={monitor.monitorName}>
+                          {monitor.monitorName}
+                        </span>
+                        {monitor.isBreaching ? <StatusDot meta={breachingMeta} /> : null}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">
+                      {formatUptime(monitor.sloTargetPct)}
+                    </TableCell>
+                    <TableCell
+                      className={cn(
+                        'text-right tabular-nums',
+                        monitor.isBreaching
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-emerald-600 dark:text-emerald-400'
+                      )}
                     >
-                      {pageNumber}
-                    </PaginationLink>
-                  </PaginationItem>
+                      {formatUptime(monitor.actualUptimePct)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">
+                      {formatDuration(monitor.downSeconds)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatDuration(monitor.errorBudgetRemainingSeconds)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <BurnBar pct={monitor.errorBudgetBurnPct} />
+                    </TableCell>
+                  </TableRow>
                 ))}
+              </TableBody>
+            </Table>
+          </div>
+          <div className="flex min-h-10 flex-wrap items-center justify-between gap-2 border-t border-border px-3 py-1">
+            <span className="text-xs text-muted-foreground tabular-nums">
+              {table.rangeStart}–{table.rangeEnd} of {table.totalRows} monitors
+            </span>
+            {table.totalPages > 1 && (
+              <Pagination className="mx-0 w-auto justify-end">
+                <PaginationContent>
+                  <PaginationItem>
+                    <PaginationPrevious
+                      href="#"
+                      aria-disabled={table.page === 1}
+                      className={table.page === 1 ? 'pointer-events-none opacity-50' : undefined}
+                      onClick={(event: MouseEvent<HTMLAnchorElement>) =>
+                        onPage(event, table.page - 1)
+                      }
+                    />
+                  </PaginationItem>
 
-                <PaginationItem>
-                  <PaginationNext
-                    href="#"
-                    aria-disabled={table.page === table.totalPages}
-                    className={
-                      table.page === table.totalPages ? 'pointer-events-none opacity-50' : undefined
-                    }
-                    onClick={(event: MouseEvent<HTMLAnchorElement>) =>
-                      onPage(event, table.page + 1)
-                    }
-                  />
-                </PaginationItem>
-              </PaginationContent>
-            </Pagination>
-          )}
-        </CardFooter>
+                  {table.visiblePages.map((pageNumber) => (
+                    <PaginationItem key={pageNumber}>
+                      <PaginationLink
+                        href="#"
+                        isActive={pageNumber === table.page}
+                        onClick={(event: MouseEvent<HTMLAnchorElement>) =>
+                          onPage(event, pageNumber)
+                        }
+                      >
+                        {pageNumber}
+                      </PaginationLink>
+                    </PaginationItem>
+                  ))}
+
+                  <PaginationItem>
+                    <PaginationNext
+                      href="#"
+                      aria-disabled={table.page === table.totalPages}
+                      className={
+                        table.page === table.totalPages
+                          ? 'pointer-events-none opacity-50'
+                          : undefined
+                      }
+                      onClick={(event: MouseEvent<HTMLAnchorElement>) =>
+                        onPage(event, table.page + 1)
+                      }
+                    />
+                  </PaginationItem>
+                </PaginationContent>
+              </Pagination>
+            )}
+          </div>
+        </div>
       )}
-    </Card>
+    </DetailsSection>
   );
 };
 
@@ -212,18 +231,20 @@ const BurnBar = ({ pct }: { pct: number }) => {
   const clamped = Math.min(100, Math.max(0, pct));
   const color =
     clamped >= 100
-      ? 'bg-red-500'
+      ? 'bg-destructive'
       : clamped >= 75
         ? 'bg-orange-500'
         : clamped >= 50
-          ? 'bg-yellow-500'
+          ? 'bg-amber-500'
           : 'bg-emerald-500';
   return (
     <div className="flex items-center justify-end gap-2">
-      <div className="h-2 w-20 overflow-hidden rounded-full bg-muted">
-        <div className={`h-full ${color}`} style={{ width: `${clamped}%` }} />
+      <div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted">
+        <div className={cn('h-full rounded-full', color)} style={{ width: `${clamped}%` }} />
       </div>
-      <span className="w-12 text-right font-mono text-xs">{clamped.toFixed(0)}%</span>
+      <span className="w-10 text-right text-xs tabular-nums text-muted-foreground">
+        {clamped.toFixed(0)}%
+      </span>
     </div>
   );
 };

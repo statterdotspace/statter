@@ -10,8 +10,17 @@ const ExportSlaReportButton = (scope: ExportSlaReportButtonProps) => {
   const { exportReport, isExporting } = useExportSlaReport(scope);
 
   return (
-    <Button variant="outline" onClick={exportReport} disabled={isExporting} className="font-normal">
-      {isExporting ? <Loader2 className="animate-spin" /> : <Download />}
+    <Button
+      variant="outline"
+      onClick={exportReport}
+      disabled={isExporting}
+      className="gap-1.5 font-normal"
+    >
+      {isExporting ? (
+        <Loader2 className="size-4 animate-spin" />
+      ) : (
+        <Download className="size-4 text-muted-foreground" />
+      )}
       Export SLA report
     </Button>
   );

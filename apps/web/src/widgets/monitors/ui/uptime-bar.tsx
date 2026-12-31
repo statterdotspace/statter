@@ -1,6 +1,7 @@
 import { subDays } from 'date-fns';
 import type { MonitorDailyUptime } from '@/entities';
 import { formatInTimezone, UTC_TIMEZONE } from '@/shared/lib/date';
+import { cn } from '@/shared/lib/utils';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@statter/ui/components/tooltip';
 
 type SegmentStatus = 'up' | 'degraded' | 'down' | 'nodata';
@@ -15,7 +16,7 @@ const segmentClass: Record<SegmentStatus, string> = {
   up: 'bg-emerald-500',
   degraded: 'bg-yellow-400',
   down: 'bg-rose-500',
-  nodata: 'bg-neutral-200',
+  nodata: 'bg-muted',
 };
 
 const formatDowntime = (seconds: number): string => {
@@ -52,7 +53,7 @@ const UptimeBar = ({ dailyUptime }: UptimeBarProps) => {
   });
 
   return (
-    <div className="flex h-6 items-end gap-[2px]">
+    <div className="flex h-6 w-full items-stretch gap-[2px]">
       {segments.map(({ day, data }, i) => {
         const status: SegmentStatus =
           data && data.hasData ? segmentStatus(data.uptimePct) : 'nodata';
@@ -64,9 +65,16 @@ const UptimeBar = ({ dailyUptime }: UptimeBarProps) => {
 
         return (
           <Tooltip key={i}>
-            <TooltipTrigger>
-              <div className={`h-6 w-2 cursor-default ${segmentClass[status]}`} />
-            </TooltipTrigger>
+            <TooltipTrigger
+              render={
+                <div
+                  className={cn(
+                    'min-w-1 flex-1 cursor-default rounded-[2px] transition-opacity hover:opacity-70',
+                    segmentClass[status]
+                  )}
+                />
+              }
+            />
             <TooltipContent side="top">
               <p className="text-xs">{tooltip}</p>
             </TooltipContent>

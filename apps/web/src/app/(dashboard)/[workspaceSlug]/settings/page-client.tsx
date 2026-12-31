@@ -1,5 +1,6 @@
 'use client';
 
+import type { BaseSyntheticEvent } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useSettings } from '@/entities/workspace';
 import { useWorkspaceLogoUpload, useWorkspaceSettingsForm } from '@/features/workspace';
@@ -51,6 +52,14 @@ const SettingsPageClient = () => {
     isPending: uploadWorkspaceLogoMutation.isPending,
   });
 
+  // One Save for the whole block. The logo goes first: saving a new slug
+  // redirects, so the fields are saved last.
+  const handleSaveGeneral = async (event?: BaseSyntheticEvent) => {
+    event?.preventDefault();
+    if (!(await workspaceLogoUpload.uploadSelected())) return;
+    await workspaceSettings.handleSaveWorkspace();
+  };
+
   const handleDeleteWorkspace = async () => {
     try {
       await deleteWorkspaceMutation.mutateAsync();
@@ -88,18 +97,15 @@ const SettingsPageClient = () => {
           workspaceSlug={workspaceSettings.workspaceSlug}
           workspaceLogoUrl={workspaceQuery.data?.logoUrl ?? null}
           isLoading={workspaceQuery.isLoading}
-          isSaving={workspaceSettings.isSubmitting}
-          isUploadingLogo={workspaceLogoUpload.isSubmitting}
+          isSaving={workspaceSettings.isSubmitting || workspaceLogoUpload.isSubmitting}
+          isDirty={workspaceSettings.isDirty || workspaceLogoUpload.hasFile}
           isDeleting={deleteWorkspaceMutation.isPending}
           onWorkspaceNameChange={workspaceSettings.onWorkspaceNameChange}
           onWorkspaceSlugChange={workspaceSettings.onWorkspaceSlugChange}
-          onSaveWorkspaceName={workspaceSettings.handleSaveWorkspaceName}
-          onSaveWorkspaceSlug={workspaceSettings.handleSaveWorkspaceSlug}
+          onSave={handleSaveGeneral}
           logoInputRef={workspaceLogoUpload.inputRef}
           onLogoFileChange={workspaceLogoUpload.onFileChange}
           onSelectLogo={workspaceLogoUpload.selectFile}
-          onUploadLogo={workspaceLogoUpload.uploadSelected}
-          hasSelectedLogo={workspaceLogoUpload.hasFile}
           selectedLogoFileName={workspaceLogoUpload.fileName}
           onConfirmDelete={handleDeleteWorkspace}
         />

@@ -49,14 +49,13 @@ const MaintenanceWindowsTableRow = ({
   return (
     <TableRow
       className={cn(
-        'h-14',
-        view.isActive && 'bg-primary/[0.03] hover:bg-primary/[0.06]',
+        'group/row h-11 hover:bg-muted/40',
         view.isCompleted && 'text-muted-foreground'
       )}
     >
       <TableCell
         className={cn(
-          'relative max-w-[320px]',
+          'relative max-w-[360px] py-1.5',
           view.isActive &&
             'before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary'
         )}
@@ -64,71 +63,72 @@ const MaintenanceWindowsTableRow = ({
         <button
           type="button"
           onClick={() => onEdit(window)}
-          className="group/name flex min-w-0 items-center gap-2.5 text-left"
+          className="group/name flex min-w-0 items-center gap-2 text-left"
         >
           {has('icon') ? (
             <span
-              className={cn(
-                'flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground',
-                view.isActive && 'border-primary/30 text-primary'
-              )}
+              className={cn('flex shrink-0 text-muted-foreground', view.isActive && 'text-primary')}
               title={view.phaseMeta.label}
             >
               <PhaseIcon className="size-3.5" aria-hidden />
             </span>
           ) : null}
-          <span className="flex min-w-0 flex-col">
-            <span
-              className={cn(
-                'truncate font-medium transition-colors group-hover/name:text-primary',
-                view.isCompleted ? 'text-foreground/70' : 'text-foreground'
-              )}
-            >
-              {window.name}
-            </span>
-            {has('description') && window.description ? (
-              <span className="truncate text-xs text-muted-foreground">{window.description}</span>
-            ) : null}
+          <span
+            className={cn(
+              'shrink-0 truncate font-medium transition-colors group-hover/name:text-primary',
+              view.isCompleted ? 'text-foreground/70' : 'text-foreground'
+            )}
+          >
+            {window.name}
           </span>
+          {has('description') && window.description ? (
+            <span
+              className="min-w-0 truncate text-xs text-muted-foreground"
+              title={window.description}
+            >
+              {window.description}
+            </span>
+          ) : null}
         </button>
       </TableCell>
       {has('status') ? (
-        <TableCell>
+        <TableCell className="py-1.5">
           <MaintenancePhaseIndicator view={view} />
         </TableCell>
       ) : null}
       {has('schedule') ? (
-        <TableCell className="max-w-[260px]">
+        <TableCell className="max-w-[260px] py-1.5">
           <MaintenanceSchedule view={view} />
         </TableCell>
       ) : null}
       {has('recurrence') ? (
-        <TableCell>
+        <TableCell className="py-1.5">
           <MaintenanceRecurrence view={view} />
         </TableCell>
       ) : null}
       {has('scope') ? (
-        <TableCell className="max-w-[200px]">
+        <TableCell className="max-w-[200px] py-1.5">
           <MaintenanceScope view={view} />
         </TableCell>
       ) : null}
       {has('statusPages') ? (
-        <TableCell>
+        <TableCell className="py-1.5">
           <MaintenanceStatusPages view={view} />
         </TableCell>
       ) : null}
       {has('createdAt') ? (
-        <TableCell className="text-xs text-muted-foreground">
+        <TableCell className="py-1.5 text-xs text-muted-foreground">
           <MaintenanceCreatedAt view={view} />
         </TableCell>
       ) : null}
       {has('user') ? (
-        <TableCell>
-          <MaintenanceCreator view={view} />
+        <TableCell className="py-1.5">
+          <MaintenanceCreator view={view} showName={false} />
         </TableCell>
       ) : null}
-      <TableCell>
+      <TableCell className="w-10 py-1.5 text-right">
         <MaintenanceWindowActionsMenu
+          revealOnHover
           isDeleting={isDeleting}
           onEdit={() => onEdit(window)}
           onDelete={() => onDelete(window.id)}
@@ -146,10 +146,10 @@ const MaintenanceWindowsTable = ({
   const has = (property: string) => displayProperties.includes(property);
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-background">
-      <Table>
+    <div className="overflow-x-auto rounded-lg border border-border bg-background">
+      <Table className="text-sm">
         <TableHeader>
-          <TableRow className="bg-muted/50">
+          <TableRow className="hover:bg-transparent [&>th]:h-8 [&>th]:text-xs [&>th]:font-medium [&>th]:text-muted-foreground">
             <TableHead>Name</TableHead>
             {has('status') ? <TableHead>Status</TableHead> : null}
             {has('schedule') ? <TableHead>Schedule</TableHead> : null}

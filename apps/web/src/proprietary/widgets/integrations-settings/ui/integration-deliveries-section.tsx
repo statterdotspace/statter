@@ -12,13 +12,6 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { Button } from '@statter/ui/components/button';
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@statter/ui/components/empty';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import {
   Table,
@@ -36,7 +29,7 @@ import {
 import type { IntegrationConnection, IntegrationTarget } from '@/proprietary/entities/integration';
 import { EditorOnly } from '@/proprietary/features/integration';
 import { cn } from '@/shared/lib/utils';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
+import { SectionEmpty } from '@/shared/ui/section-empty';
 import { RelativeTime, StatusDot } from '@/shared/ui/list-meta';
 import { useConnectionDeliveries, type DeliveryRow } from '../model/use-connection-deliveries';
 
@@ -197,23 +190,18 @@ const IntegrationDeliveriesSection = ({
           </Button>
         </div>
       ) : rows.length === 0 ? (
-        <Empty className="rounded-lg border border-dashed border-border bg-background p-4">
-          <EmptyHeader>
-            <EmptyMedia>
-              <EmptyIllustration
-                icon={ScrollText}
-                accents={[Ticket, Send, TriangleAlert]}
-                className="w-28"
-              />
-            </EmptyMedia>
-            <EmptyTitle>{filter === 'all' ? 'Nothing sent yet' : 'No deliveries here'}</EmptyTitle>
-            <EmptyDescription>
-              {filter === 'all'
-                ? 'The first delivery appears when a routed incident opens, or when someone files an issue from an incident.'
-                : 'No delivery of this connection has this status right now.'}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
+        <SectionEmpty
+          icon={ScrollText}
+          accents={[Ticket, Send, TriangleAlert]}
+          illustrationClassName="w-28"
+          className="rounded-lg border border-dashed border-border bg-background p-4"
+          title={filter === 'all' ? 'Nothing sent yet' : 'No deliveries here'}
+          description={
+            filter === 'all'
+              ? 'The first delivery appears when a routed incident opens, or when someone files an issue from an incident.'
+              : 'No delivery of this connection has this status right now.'
+          }
+        />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border bg-background">
           <Table>

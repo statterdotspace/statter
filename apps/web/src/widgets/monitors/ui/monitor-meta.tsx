@@ -12,7 +12,9 @@ const MonitorTagList = ({ view, className }: { view: MonitorRowView; className?:
   <CollapsedList items={view.tags} className={className} />
 );
 
-const MonitorCreator = ({ view }: { view: MonitorRowView }) => <UserBadge user={view.creator} />;
+const MonitorCreator = ({ view, showName }: { view: MonitorRowView; showName?: boolean }) => (
+  <UserBadge user={view.creator} showName={showName} />
+);
 
 const uptimeTextClass: Record<UptimeTone, string> = {
   good: 'text-foreground/80',
@@ -53,4 +55,31 @@ const MonitorCreatedAt = ({ view }: { view: MonitorRowView }) => (
   <RelativeTime relative={view.createdRelative} exact={view.createdExact} />
 );
 
-export { MonitorCreatedAt, MonitorCreator, MonitorStatusIndicator, MonitorTagList, MonitorUptime };
+/** How often the monitor runs, as "every 1m"; the unit is what scans. */
+const MonitorInterval = ({ view, className }: { view: MonitorRowView; className?: string }) => (
+  <span className={cn('whitespace-nowrap tabular-nums', className)} title="Check interval">
+    {view.intervalLabel}
+  </span>
+);
+
+/** When the latest result came in; a monitor that never ran shows a dash. */
+const MonitorLastCheck = ({ view, className }: { view: MonitorRowView; className?: string }) =>
+  view.lastCheck ? (
+    <RelativeTime
+      relative={view.lastCheck.relative}
+      exact={view.lastCheck.exact}
+      className={className}
+    />
+  ) : (
+    <span className={cn('text-muted-foreground', className)}>—</span>
+  );
+
+export {
+  MonitorCreatedAt,
+  MonitorCreator,
+  MonitorInterval,
+  MonitorLastCheck,
+  MonitorStatusIndicator,
+  MonitorTagList,
+  MonitorUptime,
+};

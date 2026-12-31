@@ -1,16 +1,9 @@
 'use client';
 
 import { useStatusPageAccess } from '@/features/status-page';
+import { SettingsRow, SettingsSection } from '@/shared/ui/settings-layout';
 import { Button } from '@statter/ui/components/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
 import { Input } from '@statter/ui/components/input';
-import { Label } from '@statter/ui/components/label';
 
 interface PasswordSectionProps {
   form: ReturnType<typeof useStatusPageAccess>['form'];
@@ -21,40 +14,39 @@ interface PasswordSectionProps {
 const PasswordSection = ({ form, statusPage, clearPassword }: PasswordSectionProps) => {
   const { errors } = form.formState;
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Password</CardTitle>
-        <CardDescription>
-          {statusPage?.hasPassword
-            ? 'A password is set. Enter a new one to replace it, or leave blank to keep it.'
-            : 'Choose the password you will share with your customers.'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <Label htmlFor="access-password">
-            {statusPage?.hasPassword ? 'New password' : 'Password'}
-          </Label>
-          <Input
-            id="access-password"
-            type="password"
-            autoComplete="new-password"
-            {...form.register('password')}
-          />
-          {errors.password ? (
-            <p className="text-destructive text-xs">{errors.password.message}</p>
-          ) : null}
-        </div>
+    <SettingsSection
+      title="Password"
+      description={
+        statusPage?.hasPassword
+          ? 'A password is set. Enter a new one to replace it, or leave blank to keep it.'
+          : 'Choose the password you will share with your customers.'
+      }
+    >
+      <SettingsRow
+        label={statusPage?.hasPassword ? 'New password' : 'Password'}
+        htmlFor="access-password"
+        error={errors.password?.message}
+      >
+        <Input
+          id="access-password"
+          type="password"
+          autoComplete="new-password"
+          {...form.register('password')}
+        />
+      </SettingsRow>
 
-        {statusPage?.hasPassword ? (
-          <div>
-            <Button type="button" variant="outline" size="sm" onClick={clearPassword}>
-              Remove password and make public
-            </Button>
-          </div>
-        ) : null}
-      </CardContent>
-    </Card>
+      {statusPage?.hasPassword ? (
+        <SettingsRow
+          label="Remove password"
+          description="Clears the password and makes the page public again."
+          align="end"
+        >
+          <Button type="button" variant="outline" size="sm" onClick={clearPassword}>
+            Remove password and make public
+          </Button>
+        </SettingsRow>
+      ) : null}
+    </SettingsSection>
   );
 };
 

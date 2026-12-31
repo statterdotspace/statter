@@ -7,6 +7,7 @@ import {
   EmptyTitle,
   EmptyDescription,
 } from '@statter/ui/components/empty';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 import {
   Activity,
@@ -49,7 +50,6 @@ import { useMaintenanceDisplay } from '../model/use-maintenance-display';
 import { useMaintenanceWindowsList } from '../model/use-maintenance-windows-list';
 import { MaintenanceWindowsListItem } from './maintenance-windows-list-item';
 import { MaintenanceWindowsTable } from './maintenance-windows-table';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 
 const sortOptions = [
   { sortBy: 'startsAt', sortOrder: 'DESC', label: 'Latest start' },
@@ -57,6 +57,30 @@ const sortOptions = [
   ...createdAtSortOptions,
   ...nameSortOptions,
 ] as const satisfies readonly SortOption<MaintenanceWindowSortField>[];
+
+const MaintenanceWindowsSkeleton = ({ viewMode }: { viewMode: ListViewMode }) =>
+  viewMode === 'rows' ? (
+    <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
+      {Array.from({ length: 8 }).map((_, index) => (
+        <div key={index} className="flex h-11 items-center gap-3 px-3">
+          <Skeleton className="size-3.5 rounded-sm" />
+          <Skeleton className="h-3.5 w-40" />
+          <Skeleton className="hidden h-3 w-32 sm:block" />
+          <div className="ml-auto flex items-center gap-3">
+            <Skeleton className="h-3 w-20" />
+            <Skeleton className="h-3 w-24" />
+            <Skeleton className="hidden h-3 w-16 md:block" />
+          </div>
+        </div>
+      ))}
+    </div>
+  ) : (
+    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      {Array.from({ length: 6 }).map((_, index) => (
+        <Skeleton key={index} className="h-52 rounded-xl" />
+      ))}
+    </div>
+  );
 
 export const MaintenanceWindowsList = () => {
   const maintenanceDisplay = useMaintenanceDisplay();
@@ -68,7 +92,7 @@ export const MaintenanceWindowsList = () => {
   const edit = useEditMaintenanceWindow();
 
   return (
-    <section className="space-y-4">
+    <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <SearchFilters
           className="w-full"
@@ -123,13 +147,7 @@ export const MaintenanceWindowsList = () => {
         />
       </div>
 
-      {list.isLoading && (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} className="h-56 rounded-xl" />
-          ))}
-        </div>
-      )}
+      {list.isLoading ? <MaintenanceWindowsSkeleton viewMode={display.viewMode} /> : null}
 
       {!list.isLoading && list.windows.length === 0 && (
         <Empty className="md:mt-20">
