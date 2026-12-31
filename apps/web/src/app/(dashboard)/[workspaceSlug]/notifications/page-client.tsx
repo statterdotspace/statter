@@ -52,8 +52,8 @@ const NotificationsPageClient = () => {
       <PageHeader>
         <PageTitle>Notifications</PageTitle>
       </PageHeader>
-      <PageContent>
-        <PageDescription className="mb-6">
+      <PageContent className="flex flex-col gap-3">
+        <PageDescription className="text-xs text-muted-foreground">
           Where alerts can be delivered — email, Slack, Telegram or{' '}
           <DocLink href={DOCS.WEBHOOKS}>a webhook of your own</DocLink>. Which of them an incident
           actually reaches is decided by the routing rules under Alerting.

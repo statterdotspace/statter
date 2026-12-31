@@ -86,7 +86,7 @@ const IntegrationConnectionCard = ({
     <li
       id={anchorId}
       className={cn(
-        'scroll-mt-24 overflow-hidden rounded-xl border border-border bg-card text-card-foreground',
+        'scroll-mt-24 overflow-hidden rounded-lg border border-border bg-card text-card-foreground',
         view.needsReauth && 'border-destructive/40',
         view.isPending && 'border-amber-500/40'
       )}

@@ -34,8 +34,16 @@ export const PageHeader = ({
   </div>
 );
 
-export const PageTitle = ({ children }: { children: React.ReactNode }) => (
-  <h2 className="flex items-center text-lg leading-tight font-semibold">{children}</h2>
+export const PageTitle = ({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) => (
+  <h2 className={cn('flex items-center text-lg leading-tight font-semibold', className)}>
+    {children}
+  </h2>
 );
 
 export const PageContent = ({
@@ -52,7 +60,7 @@ export const PageDescription = ({
 }: {
   children: React.ReactNode;
   className?: string;
-}) => <p className={cn('text-sm text-neutral-500', className)}>{children}</p>;
+}) => <p className={cn('text-sm text-muted-foreground', className)}>{children}</p>;
 
 export const DocLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
   <Link

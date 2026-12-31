@@ -18,8 +18,8 @@ import { RoutingMap } from './routing-map';
 
 const OverviewSkeleton = () => (
   <div className="flex flex-col gap-5" aria-busy="true" aria-label="Loading">
-    <Skeleton className="h-52 w-full rounded-xl" />
-    <Skeleton className="h-72 w-full rounded-xl" />
+    <Skeleton className="h-48 w-full rounded-lg" />
+    <Skeleton className="h-72 w-full rounded-lg" />
   </div>
 );
 
@@ -91,8 +91,8 @@ const AlertingPage = () => {
                     onOpenSection={page.changeSection}
                   />
                 ) : (
-                  <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed border-border p-5 sm:flex-row sm:items-center">
-                    <Workflow className="size-5 shrink-0 text-muted-foreground" aria-hidden />
+                  <div className="flex flex-col items-start gap-3 rounded-lg border border-dashed border-border px-4 py-3 sm:flex-row sm:items-center">
+                    <Workflow className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                     <p className="flex-1 text-sm text-muted-foreground">
                       Once you add notification rules, a map of where each kind of incident goes
                       appears here.

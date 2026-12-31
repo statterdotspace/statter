@@ -119,7 +119,7 @@ const IntegrationProviderCatalog = ({
     return (
       <div className={GRID} aria-busy="true" aria-label="Loading trackers">
         {Array.from({ length: 4 }).map((_, index) => (
-          <Skeleton key={index} className="h-40 rounded-xl" />
+          <Skeleton key={index} className="h-40 rounded-lg" />
         ))}
       </div>
     );
@@ -137,7 +137,7 @@ const IntegrationProviderCatalog = ({
           <li
             key={card.provider}
             className={cn(
-              'flex min-h-40 flex-col gap-3 rounded-xl border border-border bg-card p-4 text-card-foreground transition-colors',
+              'flex min-h-40 flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground transition-colors',
               card.state === 'attention' && 'border-destructive/40',
               card.state === 'pending' && 'border-amber-500/40',
               isMuted && 'bg-muted'
@@ -230,16 +230,16 @@ const IntegrationLockedPanel = ({
   >
     <EmptyIllustration icon={Lock} accents={[Ticket, Plug, KeyRound]} className="w-36 shrink-0" />
     <div className="flex min-w-0 flex-col gap-2">
-      <h2 id="integrations-locked" className="text-sm font-semibold text-foreground">
+      <h2 id="integrations-locked" className="text-sm font-medium text-foreground">
         {isCloud
           ? `Issue trackers are part of the ${INTEGRATION_REQUIRED_PLAN} plan`
           : 'Issue trackers need an Enterprise license'}
       </h2>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         File every incident into GitHub or GitLab automatically, keep the issue in sync and see who
         picked it up — without leaving Statter.
       </p>
-      <div>
+      <div className="mt-1">
         <UpgradeLink workspaceSlug={workspaceSlug} className={buttonVariants({ size: 'sm' })}>
           {isCloud ? 'View plans' : 'Enter license'}
         </UpgradeLink>

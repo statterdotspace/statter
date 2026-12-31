@@ -9,6 +9,7 @@ import {
 } from '@/entities/analytics';
 import { ExportSlaReportButton } from '@/features/analytics';
 import { DateRangePicker } from '@statter/ui/components/date-range-picker';
+import { cn } from '@/shared/lib/utils';
 import { useAnalytics } from '../model/use-analytics';
 import { useAnalyticsInsights } from '../model/use-analytics-insights';
 import { AnalyticsChartCard } from './analytics-chart-card';
@@ -18,6 +19,16 @@ import { BreakdownCard, type BreakdownTab } from './breakdown-card';
 import { IncidentStatusCard } from './incident-status-card';
 import { IncidentTrendCard } from './incident-trend-card';
 import { SloSummaryCard } from './slo-summary-card';
+
+/**
+ * Two sections side by side from `lg`, stacked below it. The row draws the
+ * hairline above itself; when stacked, the second block draws its own.
+ */
+const splitRowClass = 'grid gap-x-10 gap-y-5 border-t border-border pt-5 lg:grid-cols-2';
+/** Second `DetailsSection` of a row: it already has a top hairline — drop it side by side. */
+const splitSecondSectionClass = 'lg:border-t-0 lg:pt-0';
+/** Second non-section block (a tabbed breakdown): add the hairline only when stacked. */
+const splitSecondBlockClass = 'border-t border-border pt-5 lg:border-t-0 lg:pt-0';
 
 const formatMs = (ms: number): string =>
   ms >= 1000 ? `${(ms / 1000).toFixed(2)} s` : `${Math.round(ms)} ms`;
@@ -110,24 +121,29 @@ export const AnalyticsView = () => {
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <AnalyticsFiltersBar value={filters} onChange={setFilters} />
-        <div className="flex flex-wrap items-center gap-2">
-          <ExportSlaReportButton
-            range={range}
-            monitorId={filters.monitorId}
-            domain={filters.domain}
-          />
-          <DateRangePicker value={range} onChange={setRange} />
-        </div>
-      </div>
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <AnalyticsFiltersBar
+          value={filters}
+          onChange={setFilters}
+          actions={
+            <>
+              <DateRangePicker value={range} onChange={setRange} />
+              <ExportSlaReportButton
+                range={range}
+                monitorId={filters.monitorId}
+                domain={filters.domain}
+              />
+            </>
+          }
+        />
 
-      <AnalyticsSummaryCards
-        summary={insights.summary}
-        slo={slo}
-        isLoading={timeseriesLoading || sloLoading}
-      />
+        <AnalyticsSummaryCards
+          summary={insights.summary}
+          slo={slo}
+          isLoading={timeseriesLoading || sloLoading}
+        />
+      </div>
 
       <AnalyticsChartCard
         timeseries={timeseries}
@@ -136,40 +152,57 @@ export const AnalyticsView = () => {
         metric="latency"
         percentile={percentile}
         onPercentileChange={setPercentile}
-        height={300}
+        height={280}
       />
 
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className={splitRowClass}>
         <AnalyticsChartCard
           timeseries={timeseries}
           isLoading={timeseriesLoading}
           isHourly={isHourly}
           metric="uptime"
-          height={240}
+          height={220}
         />
         <AnalyticsChartCard
           timeseries={timeseries}
           isLoading={timeseriesLoading}
           isHourly={isHourly}
           metric="volume"
-          height={240}
+          height={220}
+          className={splitSecondSectionClass}
         />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-3">
+      <div className={cn(splitRowClass, 'lg:grid-cols-3')}>
         <IncidentStatusCard data={incidents} isLoading={incidentsLoading} />
-        <div className="lg:col-span-2">
-          <IncidentTrendCard data={incidents} isLoading={incidentsLoading} isHourly={isHourly} />
-        </div>
+        <IncidentTrendCard
+          data={incidents}
+          isLoading={incidentsLoading}
+          isHourly={isHourly}
+          className={cn(splitSecondSectionClass, 'lg:col-span-2')}
+        />
       </div>
 
       <SloSummaryCard data={slo} isLoading={sloLoading} />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <BreakdownCard tabs={monitorTabs} isLoading={breakdownLoading} />
-        <BreakdownCard tabs={regionTabs} isLoading={breakdownLoading} />
-        <BreakdownCard tabs={statusTabs} isLoading={breakdownLoading} />
-        <BreakdownCard tabs={issuesTabs} isLoading={breakdownLoading} />
+      <div className={splitRowClass}>
+        <BreakdownCard title="Monitors" tabs={monitorTabs} isLoading={breakdownLoading} />
+        <BreakdownCard
+          title="Regions"
+          tabs={regionTabs}
+          isLoading={breakdownLoading}
+          className={splitSecondBlockClass}
+        />
+      </div>
+
+      <div className={splitRowClass}>
+        <BreakdownCard title="Check results" tabs={statusTabs} isLoading={breakdownLoading} />
+        <BreakdownCard
+          title="Issues"
+          tabs={issuesTabs}
+          isLoading={breakdownLoading}
+          className={splitSecondBlockClass}
+        />
       </div>
     </div>
   );

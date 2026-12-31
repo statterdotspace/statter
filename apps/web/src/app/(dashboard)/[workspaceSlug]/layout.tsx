@@ -49,7 +49,7 @@ export default async function AppLayout({ children, params }: AppLayoutProps) {
             currentUser={currentUser}
           />
           <div className="relative isolate flex flex-1 flex-col overflow-hidden rounded-xl bg-background">
-            <GridBackground />
+            {/* <GridBackground /> */}
             <LicenseBanner
               workspaceSlug={selectedWorkspaceSlug}
               isAdmin={currentUser.role === 'ADMIN'}

@@ -2,6 +2,7 @@ import type {
   IncidentDisplayProperty,
   ListDisplayPreferences,
   MaintenanceDisplayProperty,
+  MemberDisplayProperty,
   MonitorDisplayProperty,
 } from './types';
 
@@ -99,4 +100,20 @@ export const DEFAULT_MAINTENANCE_DISPLAY: ListDisplayPreferences = {
     'statusPages',
     'user',
   ],
+};
+
+/** Canonical order of workspace member columns; see `MONITOR_DISPLAY_PROPERTIES`. */
+export const MEMBERS_DISPLAY_PROPERTIES: readonly DisplayPropertyOption<MemberDisplayProperty>[] = [
+  { value: 'icon', label: 'Icon' },
+  { value: 'title', label: 'Email', locked: true },
+  { value: 'role', label: 'Role' },
+  { value: 'status', label: 'Status' },
+];
+
+/** The members list has no sort control: the API always returns newest first. */
+export const DEFAULT_MEMBERS_DISPLAY: ListDisplayPreferences = {
+  sortBy: 'createdAt',
+  sortOrder: 'DESC',
+  viewMode: 'rows',
+  displayProperties: ['icon', 'title', 'role', 'status'],
 };

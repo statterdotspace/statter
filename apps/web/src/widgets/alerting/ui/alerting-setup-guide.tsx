@@ -20,9 +20,9 @@ interface AlertingSetupGuideProps {
 }
 
 const stateIcon = (step: SetupStep) => {
-  if (step.state === 'done') return <Check className="size-4" aria-hidden />;
-  if (step.state === 'warning') return <CircleAlert className="size-4" aria-hidden />;
-  return <step.icon className="size-4" aria-hidden />;
+  if (step.state === 'done') return <Check className="size-3.5" aria-hidden />;
+  if (step.state === 'warning') return <CircleAlert className="size-3.5" aria-hidden />;
+  return <step.icon className="size-3.5" aria-hidden />;
 };
 
 const stateLabel: Record<SetupStep['state'], string> = {
@@ -48,11 +48,11 @@ const AlertingSetupGuide = ({
 }: AlertingSetupGuideProps) => (
   <section
     aria-labelledby="alerting-guide-title"
-    className="overflow-hidden rounded-xl border border-border bg-card"
+    className="overflow-hidden rounded-lg border border-border bg-background"
   >
-    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+    <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
       <div className="min-w-0 flex-1">
-        <h2 id="alerting-guide-title" className="text-sm font-semibold text-foreground">
+        <h2 id="alerting-guide-title" className="text-sm font-medium text-foreground">
           {isComplete ? 'Alerting is set up' : 'How alerting works'}
         </h2>
         <p className="text-xs text-muted-foreground">
@@ -86,9 +86,9 @@ const AlertingSetupGuide = ({
         id="alerting-guide-steps"
         className="grid gap-px border-t border-border bg-border sm:grid-cols-2 lg:grid-cols-[minmax(9rem,0.7fr)_repeat(4,minmax(0,1fr))]"
       >
-        <li className="flex flex-col gap-2 bg-secondary p-4">
-          <span className="flex size-8 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-            <Zap className="size-4" aria-hidden />
+        <li className="flex flex-col gap-2 bg-muted/30 p-3">
+          <span className="flex size-6 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <Zap className="size-3.5" aria-hidden />
           </span>
           <div>
             <p className="text-sm font-medium text-foreground">Monitor fails</p>
@@ -102,18 +102,18 @@ const AlertingSetupGuide = ({
             <li
               key={step.id}
               className={cn(
-                'relative flex flex-col gap-2 bg-card p-4',
+                'relative flex flex-col gap-2 bg-background p-3',
                 isNext && 'bg-primary/[0.03]'
               )}
             >
               <ArrowRight
-                className="absolute top-6 -left-2.5 z-10 hidden size-4 rounded-full bg-card text-muted-foreground lg:block"
+                className="absolute top-4 -left-2.5 z-10 hidden size-4 rounded-full bg-background text-muted-foreground lg:block"
                 aria-hidden
               />
               <div className="flex items-center gap-2">
                 <span
                   className={cn(
-                    'flex size-8 items-center justify-center rounded-full border',
+                    'flex size-6 shrink-0 items-center justify-center rounded-full border',
                     step.state === 'done' &&
                       'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
                     step.state === 'warning' &&

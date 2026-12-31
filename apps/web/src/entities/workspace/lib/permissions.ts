@@ -9,3 +9,12 @@ export const canWriteWorkspace = (role: WorkspaceMembershipRole | null | undefin
   role === 'owner' || role === 'admin';
 
 export const WRITE_RESTRICTED_HINT = 'Only editors can do this';
+
+/**
+ * Mirrors the API's member/invitation removal rule: owners manage everyone,
+ * admins manage plain members only, members manage nobody.
+ */
+export const canManageMember = (
+  currentRole: WorkspaceMembershipRole | null | undefined,
+  targetRole: WorkspaceMembershipRole
+): boolean => currentRole === 'owner' || (currentRole === 'admin' && targetRole === 'member');

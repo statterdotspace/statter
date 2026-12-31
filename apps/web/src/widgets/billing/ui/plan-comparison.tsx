@@ -1,32 +1,29 @@
 'use client';
 
-import { useState } from 'react';
 import { Check, ChevronDown, Minus } from 'lucide-react';
 import {
   PLAN_FEATURE_GROUPS,
   PLAN_TIERS,
-  useSubscription,
   type FeatureValue,
   type PlanTier,
 } from '@/entities/billing';
 import { WORKSPACE_PLAN_ORDER, type WorkspacePlan } from '@/entities/workspace';
-import { useCheckout } from '@/features/billing';
 import { Badge } from '@statter/ui/components/badge';
 import { Button } from '@statter/ui/components/button';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { cn } from '@/shared/lib/utils';
-import { Card } from '@statter/ui/components';
+import { usePlanComparison } from '../model/use-plan-comparison';
 
 const GRID_COLS = 'grid grid-cols-[minmax(9rem,1.6fr)_repeat(4,minmax(7rem,1fr))]';
 
 const FeatureCell = ({ value, highlight }: { value: FeatureValue; highlight: boolean }) => (
-  <div className={cn('flex items-center px-4 py-3 text-sm', highlight && 'bg-primary/[0.04]')}>
+  <div className={cn('flex items-center px-3 py-2 text-sm', highlight && 'bg-primary/[0.04]')}>
     {typeof value === 'string' ? (
-      <span className="font-medium text-foreground/90">{value}</span>
+      <span className="text-foreground/90 tabular-nums">{value}</span>
     ) : value ? (
-      <Check className="size-4 text-primary" strokeWidth={2.5} />
+      <Check className="size-3.5 text-primary" strokeWidth={2.5} />
     ) : (
-      <Minus className="size-4 text-muted-foreground/40" />
+      <Minus className="size-3.5 text-muted-foreground/40" />
     )}
   </div>
 );
@@ -51,13 +48,13 @@ const PlanHeaderCell = ({
   return (
     <div
       className={cn(
-        'flex flex-col gap-3 px-4 py-4',
+        'flex flex-col gap-2.5 px-3 py-3',
         highlight && 'bg-primary/[0.04]',
         isCurrent && 'bg-primary/[0.06]'
       )}
     >
       <div className="flex items-center gap-2">
-        <span className="font-heading text-sm font-semibold">{tier.name}</span>
+        <span className="text-sm font-semibold">{tier.name}</span>
         {isCurrent ? (
           <Badge variant="secondary">Current</Badge>
         ) : (
@@ -66,7 +63,7 @@ const PlanHeaderCell = ({
       </div>
 
       <div className="flex items-baseline gap-1">
-        <span className="font-heading text-2xl font-semibold tracking-tight">
+        <span className="text-lg font-semibold tracking-tight tabular-nums">
           ${tier.priceMonthly}
         </span>
         <span className="text-xs text-muted-foreground">/ mo</span>
@@ -96,31 +93,24 @@ const PlanHeaderCell = ({
 };
 
 const PlanComparison = () => {
-  const subscriptionQuery = useSubscription();
-  const { openCheckout, isOpening } = useCheckout();
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const { isLoading, currentPlan, openCheckout, isOpening, collapsed, toggleGroup } =
+    usePlanComparison();
 
-  const toggleGroup = (name: string) => setCollapsed((prev) => ({ ...prev, [name]: !prev[name] }));
-
-  if (subscriptionQuery.isLoading) {
-    return <Skeleton className="h-[520px] rounded-xl" />;
+  if (isLoading) {
+    return <Skeleton className="h-[520px] rounded-lg" />;
   }
 
-  const currentPlan = subscriptionQuery.data?.plan ?? 'free';
-
   return (
-    <Card className="overflow-x-auto py-0">
+    <div className="overflow-x-auto rounded-lg border border-border bg-background">
       <div className="min-w-[52rem]">
         <div
           className={cn(
             GRID_COLS,
-            'sticky top-0 z-10 divide-x divide-border border-b border-border bg-card'
+            'sticky top-0 z-10 divide-x divide-border border-b border-border bg-background'
           )}
         >
-          <div className="flex items-end px-4 py-4">
-            <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              Compare plans
-            </span>
+          <div className="flex items-end px-3 py-3">
+            <span className="text-xs font-medium text-muted-foreground">Features</span>
           </div>
           {PLAN_TIERS.map((tier) => (
             <PlanHeaderCell
@@ -136,17 +126,15 @@ const PlanComparison = () => {
         {PLAN_FEATURE_GROUPS.map((group) => {
           const isCollapsed = collapsed[group.name];
           return (
-            <div key={group.name} className="border-b bg-background border-border last:border-b-0">
+            <div key={group.name} className="border-b border-border last:border-b-0">
               <button
                 type="button"
                 onClick={() => toggleGroup(group.name)}
-                className="flex w-full items-center gap-2 bg-background px-4 py-2.5 text-left text-sm font-medium transition-colors hover:bg-muted/40"
+                aria-expanded={!isCollapsed}
+                className="flex h-8 w-full items-center gap-1.5 bg-muted/30 px-3 text-left text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
               >
                 <ChevronDown
-                  className={cn(
-                    'size-4 text-muted-foreground transition-transform',
-                    isCollapsed && '-rotate-90'
-                  )}
+                  className={cn('size-3.5 transition-transform', isCollapsed && '-rotate-90')}
                 />
                 {group.name}
               </button>
@@ -157,7 +145,7 @@ const PlanComparison = () => {
                     key={row.label}
                     className={cn(GRID_COLS, 'divide-x divide-border border-t border-border')}
                   >
-                    <div className="flex items-center px-4 py-3 text-sm text-muted-foreground">
+                    <div className="flex items-center px-3 py-2 text-sm text-muted-foreground">
                       {row.label}
                     </div>
                     {PLAN_TIERS.map((tier) => (
@@ -173,7 +161,7 @@ const PlanComparison = () => {
           );
         })}
       </div>
-    </Card>
+    </div>
   );
 };
 

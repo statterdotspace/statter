@@ -1,7 +1,7 @@
 'use client';
 
+import { SettingsRow } from '@/shared/ui/settings-layout';
 import { Input } from '@statter/ui/components/input';
-import { Label } from '@statter/ui/components/label';
 
 interface ColorFieldProps {
   id: string;
@@ -12,8 +12,7 @@ interface ColorFieldProps {
 }
 
 const ColorField = ({ id, label, value, disabled, onChange }: ColorFieldProps) => (
-  <div className="flex flex-col gap-1">
-    <Label htmlFor={id}>{label}</Label>
+  <SettingsRow label={label} htmlFor={id}>
     <div className="flex items-center gap-2">
       <input
         type="color"
@@ -31,7 +30,7 @@ const ColorField = ({ id, label, value, disabled, onChange }: ColorFieldProps) =
         onChange={(event) => onChange(event.target.value)}
       />
     </div>
-  </div>
+  </SettingsRow>
 );
 
 export { ColorField };

@@ -49,12 +49,14 @@ const InviteTokenPageClient = ({ token }: InviteTokenPageClientProps) => {
   }, [router, token]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-50 px-4">
-      <div className="w-full max-w-md rounded-xl border bg-background p-6 text-center">
+    <main className="flex min-h-screen items-center justify-center bg-muted/40 px-4 py-12">
+      <div className="w-full max-w-sm rounded-lg border border-border bg-background p-6 text-center">
         {errorMessage ? (
-          <div className="space-y-4">
-            <h1 className="text-xl font-semibold">Invitation failed</h1>
-            <p className="text-muted-foreground">{errorMessage}</p>
+          <div className="flex flex-col items-center gap-4">
+            <div className="space-y-1">
+              <h1 className="text-base font-semibold">Invitation failed</h1>
+              <p className="text-sm text-muted-foreground">{errorMessage}</p>
+            </div>
             <Button
               type="button"
               onClick={() => {
@@ -66,9 +68,9 @@ const InviteTokenPageClient = ({ token }: InviteTokenPageClientProps) => {
             </Button>
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-3">
-            <Loader2 className="size-6 animate-spin text-muted-foreground" />
-            <p className="text-muted-foreground">Accepting invitation...</p>
+          <div className="flex items-center justify-center gap-2">
+            <Loader2 className="size-4 animate-spin text-muted-foreground" />
+            <p className="text-sm text-muted-foreground">Accepting invitation...</p>
           </div>
         )}
       </div>
@@ -77,4 +79,3 @@ const InviteTokenPageClient = ({ token }: InviteTokenPageClientProps) => {
 };
 
 export { InviteTokenPageClient };
-

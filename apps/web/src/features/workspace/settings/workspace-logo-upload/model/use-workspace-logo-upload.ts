@@ -14,17 +14,20 @@ const useWorkspaceLogoUpload = ({ onUpload, isPending }: UseWorkspaceLogoUploadO
     logoFile.inputRef.current?.click();
   };
 
-  const uploadSelected = async () => {
+  /** Resolves `true` when there was nothing to upload or the upload succeeded. */
+  const uploadSelected = async (): Promise<boolean> => {
     const file = logoFile.getFile();
     if (!file) {
-      return;
+      return true;
     }
 
     try {
       await onUpload(file);
       logoFile.clear();
+      return true;
     } catch {
       // Mutation hook handles toast errors.
+      return false;
     }
   };
 

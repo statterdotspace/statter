@@ -4,7 +4,7 @@ import { useState } from 'react';
 import {
   CalendarClock,
   Clock,
-  EllipsisVertical,
+  MoreHorizontal,
   Pause,
   Pencil,
   Play,
@@ -82,13 +82,13 @@ const RotationRow = ({
     <li
       id={alertingRowId('rotation', schedule.id)}
       className={cn(
-        'group flex min-h-[4.5rem] items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/40',
+        'group/row flex min-h-14 items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/40',
         !schedule.enabled && 'bg-muted/20',
         ALERTING_ROW_FOCUS_CLASS
       )}
     >
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40 text-muted-foreground">
-        <CalendarClock className="size-4" aria-hidden />
+      <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
+        <CalendarClock className="size-3.5" aria-hidden />
       </span>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -127,12 +127,12 @@ const RotationRow = ({
             <Button
               size="icon-sm"
               variant="ghost"
-              className="shrink-0 text-muted-foreground"
+              className="shrink-0 text-muted-foreground opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100 data-popup-open:bg-muted"
               aria-label={`Actions for ${schedule.name}`}
             />
           }
         >
-          <EllipsisVertical />
+          <MoreHorizontal />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-44">
           <DropdownMenuItem onClick={onEdit}>
@@ -208,7 +208,7 @@ const OnCallSchedulesCard = ({ policies }: OnCallSchedulesCardProps) => {
           }
         />
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
           {schedules.map((schedule) => (
             <RotationRow
               key={schedule.id}

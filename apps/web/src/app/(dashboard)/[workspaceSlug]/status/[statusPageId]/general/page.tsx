@@ -15,7 +15,7 @@ export default async function GeneralSectionPage({ params }: SectionPageProps) {
 
   return (
     <PageContainer>
-      <PageContent>
+      <PageContent className="py-6">
         <GeneralTab statusPageId={statusPageId} />
       </PageContent>
     </PageContainer>

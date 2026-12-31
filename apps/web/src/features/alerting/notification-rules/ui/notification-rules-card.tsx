@@ -7,7 +7,7 @@ import {
   ArrowUp,
   BellRing,
   CornerDownRight,
-  EllipsisVertical,
+  MoreHorizontal,
   Filter,
   ListFilter,
   Pause,
@@ -157,7 +157,7 @@ const NotificationRulesCard = ({
           }
         />
       ) : (
-        <ol className="flex flex-col gap-2">
+        <ol className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
           {rules.map((rule, index) => {
             const blocker = shadowing.get(rule.id);
             const status = !rule.enabled
@@ -172,13 +172,13 @@ const NotificationRulesCard = ({
                 key={rule.id}
                 id={alertingRowId('rule', rule.id)}
                 className={cn(
-                  'group flex min-h-[4.5rem] items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/40',
+                  'group/row flex min-h-14 items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/40',
                   !rule.enabled && 'bg-muted/20',
                   ALERTING_ROW_FOCUS_CLASS
                 )}
               >
                 <span
-                  className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40 font-mono text-xs text-muted-foreground tabular-nums"
+                  className="flex size-5 shrink-0 items-center justify-center rounded border border-border font-mono text-[11px] text-muted-foreground tabular-nums"
                   aria-label={`Checked ${index + 1} of ${rules.length}`}
                 >
                   {index + 1}
@@ -229,12 +229,12 @@ const NotificationRulesCard = ({
                       <Button
                         size="icon-sm"
                         variant="ghost"
-                        className="shrink-0 text-muted-foreground"
+                        className="shrink-0 text-muted-foreground opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100 data-popup-open:bg-muted"
                         aria-label={`Actions for ${rule.name}`}
                       />
                     }
                   >
-                    <EllipsisVertical />
+                    <MoreHorizontal />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
                     <DropdownMenuItem onClick={() => openEdit(rule)}>
@@ -279,9 +279,9 @@ const NotificationRulesCard = ({
           })}
 
           {fallsThrough ? (
-            <li className="flex min-h-14 items-center gap-3 rounded-xl border border-dashed border-border px-4 py-2.5 text-xs text-muted-foreground">
-              <span className="flex size-9 shrink-0 items-center justify-center">
-                <CornerDownRight className="size-4" aria-hidden />
+            <li className="flex min-h-11 items-center gap-3 bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+              <span className="flex size-5 shrink-0 items-center justify-center">
+                <CornerDownRight className="size-3.5" aria-hidden />
               </span>
               <span>
                 <span className="font-medium text-foreground/80">No rule matched?</span> The

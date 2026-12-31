@@ -3,6 +3,8 @@ export { IncidentList } from './ui/incident-list';
 export { IncidentDetailsPageHeader } from './ui/incident-details-page-header';
 export { IncidentDetailsSummaryCard } from './ui/incident-details-summary-card';
 export { IncidentDetailsSidebar } from './ui/incident-details-sidebar';
+export { IncidentDetailsLayout } from './ui/incident-details-layout';
 export { IncidentDetailsLoadingState } from './ui/incident-details-loading-state';
 export { IncidentDetailsNotFoundState } from './ui/incident-details-not-found-state';
 export { useIncidentsDisplay } from './model/use-incidents-display';
+export { useIncidentDetails } from './model/use-incident-details';

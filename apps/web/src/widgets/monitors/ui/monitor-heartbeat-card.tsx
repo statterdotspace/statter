@@ -1,94 +1,71 @@
 'use client';
 
-import { Activity, CircleCheck, TriangleAlert } from 'lucide-react';
+import { CalendarClock, History, Hourglass } from 'lucide-react';
 import type { Monitor } from '@/entities';
 import { HeartbeatPingPanel, useHeartbeatStatus } from '@/features/monitor';
 import { useDateFormatter } from '@/shared/lib/date';
-import { cn } from '@/shared/lib/utils';
-import { Badge } from '@statter/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
+import { DetailsSection } from '@/shared/ui/details-layout';
+import { StatusDot, type StatusDotMeta } from '@/shared/ui/list-meta';
+import { PropertyList, PropertyRow } from '@/shared/ui/property-list';
 
 interface MonitorHeartbeatCardProps {
   monitor: Monitor;
 }
 
 /**
- * Heartbeat-only panel on the monitor detail page: when the last ping arrived,
+ * Heartbeat-only section on the monitor detail page: when the last ping arrived,
  * when the next one is expected, and the ping URL to wire a job up with.
  */
 const MonitorHeartbeatCard = ({ monitor }: MonitorHeartbeatCardProps) => {
   const status = useHeartbeatStatus(monitor);
   const formatter = useDateFormatter();
 
-  const stateBadge = status.isOverdue
-    ? {
-        label: 'Overdue',
-        icon: TriangleAlert,
-        className:
-          'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-300',
-      }
+  const state: StatusDotMeta = status.isOverdue
+    ? { label: 'Overdue', dotClass: 'bg-destructive', textClass: 'text-destructive' }
     : status.hasPinged
-      ? {
-          label: 'Healthy',
-          icon: CircleCheck,
-          className:
-            'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
-        }
+      ? { label: 'Healthy', dotClass: 'bg-emerald-500', textClass: 'text-muted-foreground' }
       : {
           label: 'Awaiting first ping',
-          icon: Activity,
-          className: 'border-neutral-200 bg-neutral-50 text-neutral-600',
+          dotClass: 'bg-muted-foreground/40',
+          textClass: 'text-muted-foreground',
         };
 
-  const StateIcon = stateBadge.icon;
-
   return (
-    <Card>
-      <CardHeader className="gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <CardTitle className="text-base font-semibold">Heartbeat</CardTitle>
-          <Badge variant="outline" className={cn('gap-1 border', stateBadge.className)}>
-            <StateIcon className="size-3.5" />
-            {stateBadge.label}
-          </Badge>
+    <DetailsSection
+      title={
+        <>
+          Heartbeat
+          <StatusDot meta={state} pulse={status.isOverdue} />
           {status.scheduleLabel ? (
-            <Badge variant="outline" className="border-neutral-200 font-mono text-neutral-600">
+            <span className="inline-flex h-5 items-center rounded-md border border-border bg-muted/60 px-1.5 font-mono text-[11px] font-normal text-muted-foreground">
               {status.scheduleLabel}
-            </Badge>
+            </span>
           ) : null}
-        </div>
-        <CardDescription>
-          A dead man&apos;s switch — an incident opens when a ping fails to arrive in time.
-        </CardDescription>
-      </CardHeader>
+        </>
+      }
+      description={
+        <>A dead man&apos;s switch — an incident opens when a ping fails to arrive in time.</>
+      }
+    >
+      <PropertyList className="-mx-2 sm:max-w-md">
+        <PropertyRow label="Last ping" icon={History}>
+          <span className="truncate tabular-nums">
+            {formatter.dateTime(status.lastPingAt, 'Never')}
+          </span>
+        </PropertyRow>
+        <PropertyRow label="Next expected" icon={CalendarClock}>
+          <span className="truncate tabular-nums">
+            {status.isCron ? 'per cron' : formatter.dateTime(status.nextExpectedAt, '—')}
+          </span>
+        </PropertyRow>
+        <PropertyRow label="Grace" icon={Hourglass}>
+          <span className="truncate tabular-nums">{status.gracePeriodSeconds}s</span>
+        </PropertyRow>
+      </PropertyList>
 
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
-          <Stat label="Last ping" value={formatter.dateTime(status.lastPingAt, 'Never')} />
-          <Stat
-            label="Next expected"
-            value={status.isCron ? 'per cron' : formatter.dateTime(status.nextExpectedAt, '—')}
-          />
-          <Stat label="Grace" value={`${status.gracePeriodSeconds}s`} />
-        </div>
-
-        <HeartbeatPingPanel config={status.config} />
-      </CardContent>
-    </Card>
+      <HeartbeatPingPanel config={status.config} />
+    </DetailsSection>
   );
 };
-
-const Stat = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex flex-col gap-0.5">
-    <span className="text-xs font-medium tracking-wide text-neutral-500 uppercase">{label}</span>
-    <span className="font-medium text-neutral-900 dark:text-neutral-100">{value}</span>
-  </div>
-);
 
 export { MonitorHeartbeatCard };

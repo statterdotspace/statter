@@ -1,22 +1,34 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@statter/ui/components/alert';
-import { Badge } from '@statter/ui/components/badge';
-import { Card, CardContent, CardHeader } from '@statter/ui/components/card';
-import { Skeleton } from '@statter/ui/components/skeleton';
 import {
   ActivateLicenseForm,
   DeactivateLicenseDialog,
   RefreshLicenseButton,
 } from '@/features/license';
 import { useDateFormatter } from '@/shared/lib/date';
+import { StatusDot, type StatusDotMeta } from '@/shared/ui/list-meta';
+import { SettingsRow, SettingsSection, SettingsSkeleton } from '@/shared/ui/settings-layout';
 import { useLicenseSettings } from '../model/use-license-settings';
 
+const EDITION_META: Record<'enterprise' | 'community', StatusDotMeta> = {
+  enterprise: {
+    label: 'Enterprise',
+    dotClass: 'bg-primary',
+    textClass: 'text-foreground',
+  },
+  community: {
+    label: 'Community',
+    dotClass: 'bg-muted-foreground/50',
+    textClass: 'text-muted-foreground',
+  },
+};
+
 const Row = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
-    <dt className="text-sm text-muted-foreground">{label}</dt>
-    <dd className="text-sm font-medium">{children}</dd>
-  </div>
+  <SettingsRow label={label} align="end" className="py-2.5">
+    <span className="text-right text-sm break-all text-foreground">{children}</span>
+  </SettingsRow>
 );
 
 const LicenseSettings = () => {
@@ -34,7 +46,7 @@ const LicenseSettings = () => {
   const format = useDateFormatter();
 
   if (isLoading) {
-    return <Skeleton className="h-64 rounded-xl" />;
+    return <SettingsSkeleton sections={[5, 1]} />;
   }
 
   if (isError || !status) {
@@ -47,70 +59,67 @@ const LicenseSettings = () => {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between pb-0 text-lg font-semibold">
-          <span>License</span>
-          <Badge variant={isLicensed ? 'default' : 'secondary'}>
-            {isLicensed ? 'Enterprise' : 'Community'}
-          </Badge>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          {needsAttention ? (
+    <div className="flex flex-col gap-8 pb-4">
+      <SettingsSection
+        title={
+          <>
+            License
+            <StatusDot meta={EDITION_META[isLicensed ? 'enterprise' : 'community']} />
+          </>
+        }
+        description={needsAttention ? undefined : stateDescription}
+        action={
+          hasStoredLicense ? (
+            <>
+              <RefreshLicenseButton />
+              <DeactivateLicenseDialog />
+            </>
+          ) : null
+        }
+      >
+        {needsAttention ? (
+          <div className="p-3">
             <Alert variant={status.state === 'grace' ? 'default' : 'destructive'}>
               <AlertTitle>{stateLabel}</AlertTitle>
               <AlertDescription>{stateDescription}</AlertDescription>
             </Alert>
-          ) : (
-            <p className="text-sm text-muted-foreground">{stateDescription}</p>
-          )}
-
-          <dl className="flex flex-col gap-2">
-            <Row label="Status">{stateLabel}</Row>
-            {status.fingerprint ? <Row label="License ID">{status.fingerprint}</Row> : null}
-            <Row label="Expires">{format.date(status.expiresAt, '—')}</Row>
-            {status.graceEndsAt ? (
-              <Row label="Grace period ends">{format.dateTime(status.graceEndsAt)}</Row>
-            ) : null}
-            <Row label="Last checked">{format.dateTime(status.lastValidatedAt, 'Never')}</Row>
-            {status.lastValidationError ? (
-              <Row label="Last check result">{status.lastValidationError.replace(/_/g, ' ')}</Row>
-            ) : null}
-            <Row label="Instance ID">
-              <span className="font-mono text-xs">{status.instanceId}</span>
-            </Row>
-          </dl>
-
-          {hasStoredLicense ? (
-            <div className="flex flex-wrap gap-3">
-              <RefreshLicenseButton />
-              <DeactivateLicenseDialog />
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
+          </div>
+        ) : null}
+        <Row label="Status">{stateLabel}</Row>
+        {status.fingerprint ? <Row label="License ID">{status.fingerprint}</Row> : null}
+        <Row label="Expires">{format.date(status.expiresAt, '—')}</Row>
+        {status.graceEndsAt ? (
+          <Row label="Grace period ends">{format.dateTime(status.graceEndsAt)}</Row>
+        ) : null}
+        <Row label="Last checked">{format.dateTime(status.lastValidatedAt, 'Never')}</Row>
+        {status.lastValidationError ? (
+          <Row label="Last check result">{status.lastValidationError.replace(/_/g, ' ')}</Row>
+        ) : null}
+        <Row label="Instance ID">
+          <span className="font-mono text-xs">{status.instanceId}</span>
+        </Row>
+      </SettingsSection>
 
       {features.length > 0 ? (
-        <Card>
-          <CardHeader className="pb-0 text-lg font-semibold">Unlocked features</CardHeader>
-          <CardContent>
-            <ul className="list-disc pl-5 text-sm">
-              {features.map((feature) => (
-                <li key={feature.key}>{feature.label}</li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
+        <SettingsSection title="Unlocked features">
+          <ul className="grid gap-x-6 gap-y-1.5 px-3 py-3 text-sm sm:grid-cols-2">
+            {features.map((feature) => (
+              <li key={feature.key} className="flex items-start gap-2">
+                <Check className="mt-0.5 size-3.5 shrink-0 text-primary" strokeWidth={2.5} />
+                <span className="leading-snug text-foreground/90">{feature.label}</span>
+              </li>
+            ))}
+          </ul>
+        </SettingsSection>
       ) : null}
 
-      <Card>
-        <CardHeader className="pb-0 text-lg font-semibold">
-          {hasStoredLicense ? 'Replace the license' : 'Activate a license'}
-        </CardHeader>
-        <CardContent>
-          <ActivateLicenseForm />
-        </CardContent>
-      </Card>
+      <SettingsSection title={hasStoredLicense ? 'Replace the license' : 'Activate a license'}>
+        <div className="px-3 py-4">
+          <div className="max-w-xl">
+            <ActivateLicenseForm />
+          </div>
+        </div>
+      </SettingsSection>
     </div>
   );
 };

@@ -6,3 +6,6 @@ export { WorkspaceMembersSettings } from './ui/workspace-members-settings';
 export { WorkspaceLogoActions } from './ui/workspace-logo-actions';
 export { WorkspaceSettingsCard } from './ui/workspace-settings-card';
 export { AccountSettings } from './ui/account-settings';
+export { useWorkspaceMembers } from './model/use-workspace-members';
+export { WorkspaceMembersDisplay } from './ui/workspace-members-display';
+export { useMembersDisplay } from './model/use-members-display';

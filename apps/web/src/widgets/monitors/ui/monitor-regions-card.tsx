@@ -3,27 +3,20 @@
 import type { Monitor } from '@/entities';
 import { useMonitorRegionStates, type RegionTone } from '@/features/monitor';
 import { cn } from '@/shared/lib/utils';
-import { Badge } from '@statter/ui/components/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
+import { DetailsSection } from '@/shared/ui/details-layout';
 
 const toneDot: Record<RegionTone, string> = {
   up: 'bg-emerald-500',
   down: 'bg-rose-500',
   degraded: 'bg-amber-500',
-  unknown: 'bg-neutral-300 dark:bg-neutral-600',
+  unknown: 'bg-muted-foreground/40',
 };
 
 const toneChip: Record<RegionTone, string> = {
-  up: 'border-neutral-200 dark:border-neutral-800',
+  up: 'border-border',
   down: 'border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/40',
   degraded: 'border-amber-200 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/40',
-  unknown: 'border-dashed border-neutral-200 dark:border-neutral-800',
+  unknown: 'border-dashed border-border',
 };
 
 interface MonitorRegionsCardProps {
@@ -42,50 +35,47 @@ const MonitorRegionsCard = ({ monitor }: MonitorRegionsCardProps) => {
   if (regions.isLoading || regions.chips.length === 0) return null;
 
   return (
-    <Card size="sm">
-      <CardHeader className="gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <CardTitle>{regions.headline}</CardTitle>
+    <DetailsSection
+      title={
+        <>
+          {regions.headline}
           {regions.downCount > 0 ? (
-            <Badge
-              variant="outline"
+            <span
               className={cn(
-                'border',
+                'inline-flex h-5 items-center rounded-full border px-2 text-[11px] font-medium tabular-nums',
                 regions.isConfirmedDown
                   ? 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
                   : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300'
               )}
             >
               {regions.downCount} / {regions.requiredConfirmations} confirmations
-            </Badge>
-          ) : null}
-        </div>
-        <CardDescription className="text-xs">{regions.summary}</CardDescription>
-      </CardHeader>
-
-      <CardContent>
-        <div className="flex flex-wrap gap-2">
-          {regions.chips.map((chip) => (
-            <span
-              key={chip.region}
-              className={cn(
-                'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs',
-                toneChip[chip.tone]
-              )}
-            >
-              <span className={cn('size-1.5 shrink-0 rounded-full', toneDot[chip.tone])} />
-              <span className="font-medium">{chip.label}</span>
-              <span className="text-neutral-500">{chip.detail}</span>
-              {chip.failureNote ? (
-                <span className="font-medium text-rose-600 dark:text-rose-400">
-                  {chip.failureNote}
-                </span>
-              ) : null}
             </span>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+          ) : null}
+        </>
+      }
+      description={regions.summary}
+    >
+      <div className="flex flex-wrap gap-1.5">
+        {regions.chips.map((chip) => (
+          <span
+            key={chip.region}
+            className={cn(
+              'inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs',
+              toneChip[chip.tone]
+            )}
+          >
+            <span className={cn('size-1.5 shrink-0 rounded-full', toneDot[chip.tone])} />
+            <span className="font-medium text-foreground">{chip.label}</span>
+            <span className="text-muted-foreground">{chip.detail}</span>
+            {chip.failureNote ? (
+              <span className="font-medium text-rose-600 dark:text-rose-400">
+                {chip.failureNote}
+              </span>
+            ) : null}
+          </span>
+        ))}
+      </div>
+    </DetailsSection>
   );
 };
 

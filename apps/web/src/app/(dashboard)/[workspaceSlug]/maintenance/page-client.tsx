@@ -17,8 +17,8 @@ const MaintenancePageClient = () => {
         <PageTitle>Maintenance</PageTitle>
         <CreateMaintenanceWindowDialog />
       </PageHeader>
-      <PageContent className="space-y-4">
-        <PageDescription>
+      <PageContent className="flex flex-col gap-3">
+        <PageDescription className="text-xs text-muted-foreground">
           A planned window keeps checks running but holds back alerts and status-page updates, so a
           deploy never pages anyone.
         </PageDescription>

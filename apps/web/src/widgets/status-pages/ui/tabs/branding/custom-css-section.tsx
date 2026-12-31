@@ -1,13 +1,7 @@
 'use client';
 
 import { PlanGate, upgradeHint, useStatusPageBranding } from '@/features/status-page';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
+import { SettingsRow, SettingsSection } from '@/shared/ui/settings-layout';
 import { Switch } from '@statter/ui/components/switch';
 import { Textarea } from '@statter/ui/components/textarea';
 
@@ -25,38 +19,37 @@ const CustomCssSection = ({ form, capabilities }: CustomCssSectionProps) => {
       title="Custom CSS and branding"
       description="Fine-tune your status page with custom styles and remove the Powered by Statter footer."
     >
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">Custom CSS</CardTitle>
-          <CardDescription>
-            Appended to the public page. Rules that can run script are stripped on save.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
+      <SettingsSection title="Custom CSS" description="Styles and footer of the public page.">
+        <SettingsRow
+          label="Stylesheet"
+          htmlFor="branding-custom-css"
+          description="Appended to the public page. Rules that can run script are stripped on save."
+          layout="stacked"
+        >
           <Textarea
+            id="branding-custom-css"
             className="min-h-40 font-mono text-xs"
             placeholder=".status-header { letter-spacing: -0.02em; }"
             disabled={!canCss}
             {...form.register('customCss')}
           />
+        </SettingsRow>
 
-          <label className="flex items-center justify-between gap-3 text-sm">
-            <span className="flex flex-col">
-              <span className="flex items-center gap-2">Remove Statter branding</span>
-              <span className="text-muted-foreground text-xs">
-                Hides the &quot;Powered by Statter&quot; footer.
-              </span>
-            </span>
-            <Switch
-              checked={form.watch('hideBranding')}
-              onCheckedChange={(checked) =>
-                form.setValue('hideBranding', checked, { shouldDirty: true })
-              }
-              disabled={!canHideBranding}
-            />
-          </label>
-        </CardContent>
-      </Card>
+        <SettingsRow
+          label="Remove Statter branding"
+          description='Hides the "Powered by Statter" footer.'
+          align="end"
+          asLabel
+        >
+          <Switch
+            checked={form.watch('hideBranding')}
+            onCheckedChange={(checked) =>
+              form.setValue('hideBranding', checked, { shouldDirty: true })
+            }
+            disabled={!canHideBranding}
+          />
+        </SettingsRow>
+      </SettingsSection>
     </PlanGate>
   );
 };

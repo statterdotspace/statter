@@ -1,66 +1,72 @@
-import { Globe, Link2, Timer } from 'lucide-react';
+'use client';
+
+import { ExternalLink, History, Timer } from 'lucide-react';
 import type { Monitor } from '@/entities';
-import {
-  monitorEnvironmentClass,
-  monitorEnvironmentLabel,
-  monitorRegionLabel,
-} from '@/entities/monitor';
-import { cn } from '@/shared/lib/utils';
-import { Badge } from '@statter/ui/components/badge';
-import { Card, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
+import { MonitorTypeIcon } from '@/entities/monitor';
+import { RelativeTime, StatusDot } from '@/shared/ui/list-meta';
+import { useMonitorDetailsView } from '../model/use-monitor-details-view';
 
 interface MonitorDetailsSummaryCardProps {
   monitor: Monitor;
 }
 
+/**
+ * The top of the monitor page: the name as the title and one quiet line with
+ * the current state, type, target, cadence and the latest result.
+ */
 const MonitorDetailsSummaryCard = ({ monitor }: MonitorDetailsSummaryCardProps) => {
+  const view = useMonitorDetailsView(monitor);
+
   return (
-    <Card>
-      <CardHeader className="gap-2">
-        <CardTitle className="truncate text-xl font-semibold text-neutral-900">
+    <div className="space-y-3">
+      <div className="space-y-2">
+        <h1 className="text-2xl leading-tight font-semibold tracking-tight break-words text-foreground">
           {monitor.name}
-        </CardTitle>
-        {/* Badges sit on their own line so a long name never squeezes them. */}
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            variant="outline"
-            className={cn('border', monitorEnvironmentClass[monitor.environment])}
-          >
-            {monitorEnvironmentLabel[monitor.environment]}
-          </Badge>
-          {/* Tags are what routing rules match on, so they belong up front. */}
-          {(monitor.tags ?? []).map((tag) => (
-            <Badge key={tag} variant="outline" className="border-neutral-200 text-neutral-600">
-              #{tag}
-            </Badge>
-          ))}
-          {monitor.latencyBudget?.enabled ? (
-            <Badge
-              variant="outline"
-              className="border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-700 dark:bg-violet-950/50 dark:text-violet-300"
-              title={`An incident opens after ${monitor.latencyBudget.forConsecutiveChecks} checks above the ceiling`}
-            >
-              p{monitor.latencyBudget.percentile} &lt; {monitor.latencyBudget.thresholdMs}ms
-            </Badge>
+        </h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+          <StatusDot meta={view.healthMeta} pulse={view.health === 'down'} />
+          <span className="inline-flex items-center gap-1.5">
+            <MonitorTypeIcon type={monitor.type} className="size-3.5" />
+            {view.typeLabel}
+          </span>
+          {view.target ? (
+            view.isUrlTarget ? (
+              <a
+                href={view.target}
+                target="_blank"
+                rel="noreferrer"
+                title={view.target}
+                className="inline-flex min-w-0 max-w-full items-center gap-1 transition-colors hover:text-foreground hover:underline"
+              >
+                <span className="truncate">{view.target}</span>
+                <ExternalLink className="size-3 shrink-0" />
+              </a>
+            ) : (
+              <span className="truncate font-mono" title={view.target}>
+                {view.target}
+              </span>
+            )
+          ) : null}
+          <span className="inline-flex items-center gap-1.5 tabular-nums">
+            <Timer className="size-3.5" aria-hidden />
+            {view.intervalLabel}
+          </span>
+          {view.lastCheck ? (
+            <span className="inline-flex items-center gap-1.5">
+              <History className="size-3.5" aria-hidden />
+              Checked{' '}
+              <RelativeTime relative={view.lastCheck.relative} exact={view.lastCheck.exact} />
+            </span>
           ) : null}
         </div>
-        <CardDescription className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-neutral-500">
-          <span className="inline-flex items-center gap-1.5">
-            <Link2 className="size-3.5" />
-            {monitor.url}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Globe className="size-3.5" />
-            {(monitor.regions ?? []).map(monitorRegionLabel).join(', ')} ·{' '}
-            {monitor.type.toUpperCase()}
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Timer className="size-3.5" />
-            every {monitor.intervalSeconds}s
-          </span>
-        </CardDescription>
-      </CardHeader>
-    </Card>
+      </div>
+
+      {monitor.description ? (
+        <p className="text-sm leading-relaxed whitespace-pre-wrap break-words text-foreground">
+          {monitor.description}
+        </p>
+      ) : null}
+    </div>
   );
 };
 

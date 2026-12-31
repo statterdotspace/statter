@@ -35,82 +35,84 @@ interface IncidentTableRowProps {
   has: (property: string) => boolean;
 }
 
+/** Row actions stay out of the way until the row is hovered or focused. */
+const revealOnHoverClass =
+  'text-muted-foreground opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100';
+
 const IncidentTableRow = ({ incident, workspaceSlug, has }: IncidentTableRowProps) => {
   const view = useIncidentRowView(incident);
   const PhaseIcon = view.phaseMeta.icon;
 
   return (
-    <TableRow
-      className={cn('h-14', view.isAlarming && 'bg-destructive/[0.03] hover:bg-destructive/[0.06]')}
-    >
+    <TableRow className="group/row h-10 hover:bg-muted/40">
       <TableCell
         className={cn(
-          'relative max-w-[360px]',
+          'relative max-w-[420px] py-1.5',
           view.isAlarming &&
             'before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-destructive'
         )}
       >
         <Link
           href={`/${workspaceSlug}/monitors/${incident.monitorId}/incidents/${incident.id}`}
-          className="group/name flex min-w-0 items-center gap-2.5"
+          className="group/name flex min-w-0 items-center gap-2"
         >
           {has('icon') ? (
             <span
               className={cn(
-                'flex size-7 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground',
-                view.isAlarming && 'border-destructive/30 text-destructive'
+                'flex shrink-0 text-muted-foreground',
+                view.isAlarming && 'text-destructive'
               )}
               title={view.phaseMeta.label}
             >
               <PhaseIcon className="size-3.5" aria-hidden />
             </span>
           ) : null}
-          <span className="flex min-w-0 flex-col">
-            <span className="truncate font-medium text-foreground transition-colors group-hover/name:text-primary">
-              {incident.monitor.name}
-            </span>
-            {has('summary') ? (
-              <span className="truncate text-xs text-muted-foreground">{view.summary}</span>
-            ) : null}
+          <span className="shrink-0 truncate font-medium text-foreground transition-colors group-hover/name:text-primary">
+            {incident.monitor.name}
           </span>
+          {has('summary') ? (
+            <span className="min-w-0 truncate text-xs text-muted-foreground" title={view.summary}>
+              {view.summary}
+            </span>
+          ) : null}
         </Link>
       </TableCell>
       {has('status') ? (
-        <TableCell>
+        <TableCell className="py-1.5">
           <IncidentPhaseIndicator view={view} />
         </TableCell>
       ) : null}
       {has('severity') ? (
-        <TableCell>
+        <TableCell className="py-1.5">
           <IncidentSeverityIndicator view={view} />
         </TableCell>
       ) : null}
       {has('trigger') ? (
-        <TableCell>
+        <TableCell className="py-1.5">
           <IncidentTrigger view={view} />
         </TableCell>
       ) : null}
       {has('regions') ? (
-        <TableCell className="max-w-[160px]">
+        <TableCell className="max-w-[180px] py-1.5">
           <IncidentRegions view={view} />
         </TableCell>
       ) : null}
       {has('startedAt') ? (
-        <TableCell className="text-xs text-muted-foreground">
+        <TableCell className="py-1.5 text-xs text-muted-foreground">
           <IncidentStartedAt view={view} />
         </TableCell>
       ) : null}
       {has('duration') ? (
-        <TableCell>
-          <IncidentDuration view={view} />
+        <TableCell className="py-1.5">
+          <IncidentDuration view={view} className="px-0" />
         </TableCell>
       ) : null}
       {has('owner') ? (
-        <TableCell>
+        <TableCell className="py-1.5">
           <IncidentOwner view={view} />
         </TableCell>
       ) : null}
-      <TableCell className="text-right">
+      <TableCell className="py-1.5 text-right">
         <PublishToStatusPageButton
           incidentId={incident.id}
           monitorId={incident.monitorId}
@@ -118,6 +120,7 @@ const IncidentTableRow = ({ incident, workspaceSlug, has }: IncidentTableRowProp
           variant="ghost"
           size="sm"
           label="Publish"
+          className={revealOnHoverClass}
         />
       </TableCell>
     </TableRow>
@@ -128,10 +131,10 @@ const IncidentTable = ({ incidents, workspaceSlug, displayProperties }: Incident
   const has = (property: string) => displayProperties.includes(property);
 
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-background">
-      <Table>
+    <div className="overflow-x-auto rounded-lg border border-border bg-background">
+      <Table className="text-sm">
         <TableHeader>
-          <TableRow className="bg-muted/50">
+          <TableRow className="hover:bg-transparent [&>th]:h-8 [&>th]:text-xs [&>th]:font-medium [&>th]:text-muted-foreground">
             <TableHead>Monitor</TableHead>
             {has('status') ? <TableHead>Status</TableHead> : null}
             {has('severity') ? <TableHead>Severity</TableHead> : null}

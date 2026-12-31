@@ -4,7 +4,7 @@ import { useState } from 'react';
 import {
   BellRing,
   Clock,
-  EllipsisVertical,
+  MoreHorizontal,
   Layers,
   Pencil,
   Plus,
@@ -121,7 +121,7 @@ const EscalationPoliciesCard = ({
           }
         />
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
           {policies.map((policy) => {
             const users = rulesUsing(policy.id);
             const status = policy.isDefault
@@ -136,12 +136,12 @@ const EscalationPoliciesCard = ({
                 key={policy.id}
                 id={alertingRowId('policy', policy.id)}
                 className={cn(
-                  'group flex min-h-[4.5rem] items-center gap-3 rounded-xl border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/40',
+                  'group/row flex min-h-14 items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/40',
                   ALERTING_ROW_FOCUS_CLASS
                 )}
               >
-                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40 text-muted-foreground">
-                  <Layers className="size-4" aria-hidden />
+                <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
+                  <Layers className="size-3.5" aria-hidden />
                 </span>
 
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -191,12 +191,12 @@ const EscalationPoliciesCard = ({
                       <Button
                         size="icon-sm"
                         variant="ghost"
-                        className="shrink-0 text-muted-foreground"
+                        className="shrink-0 text-muted-foreground opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100 data-popup-open:bg-muted"
                         aria-label={`Actions for ${policy.name}`}
                       />
                     }
                   >
-                    <EllipsisVertical />
+                    <MoreHorizontal />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48">
                     <DropdownMenuItem onClick={() => openEdit(policy)}>

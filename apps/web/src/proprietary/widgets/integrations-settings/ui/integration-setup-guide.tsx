@@ -56,7 +56,7 @@ const IntegrationSetupGuide = ({
   return (
     <section
       aria-labelledby="integration-guide-title"
-      className="overflow-hidden rounded-xl border border-border bg-card"
+      className="overflow-hidden rounded-lg border border-border bg-card"
     >
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
         <div className="min-w-0 flex-1">

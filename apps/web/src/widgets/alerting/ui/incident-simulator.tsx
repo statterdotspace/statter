@@ -50,15 +50,15 @@ const IncidentSimulator = (props: IncidentSimulatorProps) => {
   return (
     <section
       aria-labelledby="incident-simulator-title"
-      className="grid overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-[18rem_minmax(0,1fr)]"
+      className="grid overflow-hidden rounded-lg border border-border bg-background lg:grid-cols-[18rem_minmax(0,1fr)]"
     >
-      <div className="flex flex-col gap-4 border-b border-border bg-muted/30 p-5 lg:border-r lg:border-b-0">
+      <div className="flex flex-col gap-4 border-b border-border bg-muted/30 p-4 lg:border-r lg:border-b-0">
         <div className="flex items-start gap-2.5">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-background text-muted-foreground ring-1 ring-border">
+          <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
             <FlaskConical className="size-4" aria-hidden />
           </span>
           <div>
-            <h2 id="incident-simulator-title" className="text-sm font-semibold text-foreground">
+            <h2 id="incident-simulator-title" className="text-sm font-medium text-foreground">
               What happens when a monitor fails?
             </h2>
             <p className="text-xs text-muted-foreground">
@@ -155,7 +155,7 @@ const IncidentSimulator = (props: IncidentSimulatorProps) => {
         ) : null}
       </div>
 
-      <ol className="flex flex-col p-5" aria-live="polite">
+      <ol className="flex flex-col p-4" aria-live="polite">
         {result.steps.map((step, index) => (
           <li key={index} className="grid grid-cols-[6.5rem_1rem_minmax(0,1fr)] gap-x-3">
             <span className="pt-0.5 text-right text-xs text-muted-foreground tabular-nums">
@@ -164,7 +164,7 @@ const IncidentSimulator = (props: IncidentSimulatorProps) => {
             <span className="relative flex justify-center" aria-hidden>
               <span
                 className={cn(
-                  'relative z-10 mt-1.5 size-2.5 rounded-full ring-4 ring-card',
+                  'relative z-10 mt-1.5 size-2.5 rounded-full ring-4 ring-background',
                   step.tone === 'warning' && 'bg-amber-500',
                   step.tone === 'default' && 'bg-primary',
                   step.tone === 'muted' && 'bg-muted-foreground/40'

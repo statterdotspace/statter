@@ -7,10 +7,10 @@ interface AuthHeaderProps {
 
 const AuthHeader = ({ title, subtitle }: AuthHeaderProps) => {
   return (
-    <div className="mb-3 flex flex-col items-center">
-      <Logotype mode="dark" className="size-11" />
-      <h2 className="mt-2 text-xl font-medium text-neutral-900">{title}</h2>
-      <p className="text-sm text-neutral-500">{subtitle}</p>
+    <div className="mb-6 flex flex-col items-center text-center">
+      <Logotype mode="dark" className="size-9 rounded-md" />
+      <h2 className="mt-4 text-lg font-semibold tracking-tight text-foreground">{title}</h2>
+      <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
     </div>
   );
 };

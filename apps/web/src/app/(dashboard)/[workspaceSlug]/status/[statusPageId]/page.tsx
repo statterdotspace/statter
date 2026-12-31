@@ -15,7 +15,7 @@ export default async function ComponentsSectionPage({ params }: SectionPageProps
 
   return (
     <PageContainer>
-      <PageContent>
+      <PageContent className="py-6">
         <ComponentsTab statusPageId={statusPageId} />
       </PageContent>
     </PageContainer>

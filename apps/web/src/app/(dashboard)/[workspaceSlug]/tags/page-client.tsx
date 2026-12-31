@@ -45,14 +45,19 @@ const TagsPageClient = () => {
   return (
     <PageContainer>
       <PageHeader>
-        <PageTitle>Tags</PageTitle>
+        <div className="flex min-w-0 items-baseline gap-2">
+          <PageTitle>Tags</PageTitle>
+          {tagsQuery.data ? (
+            <span className="text-sm text-muted-foreground tabular-nums">{tags.length}</span>
+          ) : null}
+        </div>
         <Button size="lg" className="gap-2" onClick={() => setCreateOpen(true)}>
           <Plus className="size-4" />
           Create tag
         </Button>
       </PageHeader>
-      <PageContent className="flex flex-col gap-4">
-        <PageDescription>
+      <PageContent className="flex flex-col gap-3">
+        <PageDescription className="text-xs text-muted-foreground">
           Labels that group monitors across the workspace — filter by a tag anywhere a monitor list
           appears.
         </PageDescription>

@@ -1,16 +1,13 @@
 'use client';
 
-import { ChevronRight, ShieldCheck } from 'lucide-react';
-import {
-  formatDaysRemaining,
-  sslExpiryClass,
-  sslGradeClass,
-  type SslSnapshot,
-} from '@/entities/ssl';
+import { ChevronRight } from 'lucide-react';
+import { sslGradeClass, type SslSnapshot } from '@/entities/ssl';
 import { useDateFormatter } from '@/shared/lib/date';
 import { cn } from '@/shared/lib/utils';
-import { Badge } from '@statter/ui/components/badge';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@statter/ui/components/card';
+import { DetailsSection } from '@/shared/ui/details-layout';
+import { StatusDot } from '@/shared/ui/list-meta';
+import { Skeleton } from '@statter/ui/components/skeleton';
+import { sslExpiryMeta, sslGradeChipClass } from '../lib/ssl-view';
 
 interface SslCertificateCardProps {
   snapshot: SslSnapshot | null;
@@ -25,6 +22,14 @@ const formatHsts = (enabled: boolean, maxAgeSeconds: number | null) => {
   return days >= 365 ? `Enabled · ${Math.round(days / 365)}y` : `Enabled · ${days}d`;
 };
 
+/** A labelled block under the facts grid: chain, names, grading notes. */
+const CertificateDetail = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  <div className="grid gap-1 border-t border-border px-3 py-2.5 sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-3">
+    <p className="text-xs text-muted-foreground">{label}</p>
+    <div className="min-w-0 text-xs text-foreground/80">{children}</div>
+  </div>
+);
+
 /**
  * The whole chain, every day: expiry is the obvious failure, but a weak cipher
  * suite is the one that shows up in an audit.
@@ -33,7 +38,18 @@ const SslCertificateCard = ({ snapshot, isLoading }: SslCertificateCardProps) =>
   const formatter = useDateFormatter();
 
   if (isLoading) {
-    return <div className="h-56 animate-pulse rounded-2xl bg-neutral-100" />;
+    return (
+      <DetailsSection title="TLS certificate">
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
+          {Array.from({ length: 8 }, (_, index) => (
+            <div key={index} className="space-y-1.5 bg-background px-3 py-2.5">
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-4 w-24" />
+            </div>
+          ))}
+        </div>
+      </DetailsSection>
+    );
   }
 
   if (!snapshot) return null;
@@ -49,93 +65,87 @@ const SslCertificateCard = ({ snapshot, isLoading }: SslCertificateCardProps) =>
     ['Hostname match', snapshot.hostnameMatch ? 'Yes' : 'No'],
   ];
 
+  const hasDetails =
+    snapshot.chain.length > 0 || snapshot.sans.length > 0 || snapshot.gradeNotes.length > 0;
+
   return (
-    <Card>
-      <CardHeader className="gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <ShieldCheck className="size-5 text-teal-500" />
-          <CardTitle className="text-base font-semibold text-neutral-900">
-            TLS certificate
-          </CardTitle>
+    <DetailsSection
+      title={
+        <>
+          TLS certificate
           {snapshot.grade ? (
-            <Badge variant="outline" className={cn('border', sslGradeClass[snapshot.grade])}>
+            <span className={cn(sslGradeChipClass, sslGradeClass[snapshot.grade])}>
               {snapshot.grade}
               {snapshot.gradeScore !== null ? ` · ${snapshot.gradeScore}` : ''}
-            </Badge>
+            </span>
           ) : null}
-          <Badge variant="outline" className={cn('border', sslExpiryClass(snapshot.daysRemaining))}>
-            {formatDaysRemaining(snapshot.daysRemaining)}
-          </Badge>
+          <StatusDot meta={sslExpiryMeta(snapshot.daysRemaining)} />
           {snapshot.selfSigned ? (
-            <Badge variant="outline" className="border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
+            <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
               Self-signed
-            </Badge>
+            </span>
           ) : null}
-        </div>
-        <CardDescription>
-          {snapshot.host}:{snapshot.port} · checked {formatter.dateTime(snapshot.checkedAt)}
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent className="space-y-4">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+        </>
+      }
+      description={`${snapshot.host}:${snapshot.port} · checked ${formatter.dateTime(snapshot.checkedAt)}`}
+    >
+      <div className="overflow-hidden rounded-lg border border-border">
+        <dl className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
           {facts.map(([label, value]) => (
-            <div key={label}>
-              <dt className="text-xs font-medium text-neutral-500 uppercase tracking-wide">
-                {label}
-              </dt>
-              <dd className="mt-0.5 truncate text-sm font-medium text-neutral-900" title={value}>
+            <div key={label} className="min-w-0 space-y-0.5 bg-background px-3 py-2.5">
+              <dt className="truncate text-xs text-muted-foreground">{label}</dt>
+              <dd className="truncate text-sm text-foreground" title={value}>
                 {value}
               </dd>
             </div>
           ))}
         </dl>
 
-        {snapshot.chain.length > 0 ? (
-          <div className="border-t border-neutral-100 pt-3">
-            <p className="mb-1.5 text-xs font-medium text-neutral-500 uppercase tracking-wide">
-              Chain
-            </p>
-            <div className="flex flex-wrap items-center gap-1 text-xs text-neutral-600">
-              {snapshot.chain.map((link, index) => (
-                <span key={link.fingerprint256 ?? index} className="inline-flex items-center gap-1">
-                  {index > 0 ? <ChevronRight className="size-3 text-neutral-300" /> : null}
-                  <span
-                    className="rounded-md border border-neutral-200 px-1.5 py-0.5"
-                    title={`Valid to ${formatter.longDate(link.validTo)}${link.keyBits ? ` · ${link.keyBits}-bit` : ''}`}
-                  >
-                    {link.subject ?? 'Unknown'}
-                    {link.isRoot ? ' (root)' : ''}
-                  </span>
-                </span>
-              ))}
-            </div>
-          </div>
-        ) : null}
+        {hasDetails ? (
+          <div>
+            {snapshot.chain.length > 0 ? (
+              <CertificateDetail label="Chain">
+                <div className="flex flex-wrap items-center gap-1">
+                  {snapshot.chain.map((link, index) => (
+                    <span
+                      key={link.fingerprint256 ?? index}
+                      className="inline-flex items-center gap-1"
+                    >
+                      {index > 0 ? (
+                        <ChevronRight className="size-3 text-muted-foreground/60" />
+                      ) : null}
+                      <span
+                        className="inline-flex h-5 items-center rounded-md border border-border bg-muted/60 px-1.5 text-[11px] leading-none text-muted-foreground"
+                        title={`Valid to ${formatter.longDate(link.validTo)}${link.keyBits ? ` · ${link.keyBits}-bit` : ''}`}
+                      >
+                        {link.subject ?? 'Unknown'}
+                        {link.isRoot ? ' (root)' : ''}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+              </CertificateDetail>
+            ) : null}
 
-        {snapshot.sans.length > 0 ? (
-          <div className="border-t border-neutral-100 pt-3">
-            <p className="mb-1.5 text-xs font-medium text-neutral-500 uppercase tracking-wide">
-              Covers {snapshot.sans.length} name(s)
-            </p>
-            <p className="text-xs text-neutral-600">{snapshot.sans.join(', ')}</p>
-          </div>
-        ) : null}
+            {snapshot.sans.length > 0 ? (
+              <CertificateDetail label={`Covers ${snapshot.sans.length} name(s)`}>
+                <p className="break-words">{snapshot.sans.join(', ')}</p>
+              </CertificateDetail>
+            ) : null}
 
-        {snapshot.gradeNotes.length > 0 ? (
-          <div className="border-t border-neutral-100 pt-3">
-            <p className="mb-1.5 text-xs font-medium text-neutral-500 uppercase tracking-wide">
-              Grading notes
-            </p>
-            <ul className="list-inside list-disc space-y-0.5 text-xs text-neutral-600">
-              {snapshot.gradeNotes.map((note) => (
-                <li key={note}>{note}</li>
-              ))}
-            </ul>
+            {snapshot.gradeNotes.length > 0 ? (
+              <CertificateDetail label="Grading notes">
+                <ul className="list-inside list-disc space-y-0.5">
+                  {snapshot.gradeNotes.map((note) => (
+                    <li key={note}>{note}</li>
+                  ))}
+                </ul>
+              </CertificateDetail>
+            ) : null}
           </div>
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </DetailsSection>
   );
 };
 

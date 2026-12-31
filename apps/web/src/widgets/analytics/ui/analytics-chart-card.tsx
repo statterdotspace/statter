@@ -9,14 +9,6 @@ import {
 } from '@/entities/analytics';
 import { useDateFormatter } from '@/shared/lib/date';
 import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@statter/ui/components/card';
-import {
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
@@ -31,8 +23,11 @@ import {
   SelectValue,
 } from '@statter/ui/components/select';
 import { Skeleton } from '@statter/ui/components/skeleton';
+import { ChartNoAxesCombined } from 'lucide-react';
+import { DetailsSection } from '@/shared/ui/details-layout';
 import { useAnalyticsChart } from '../model/use-analytics-chart';
 import { SelectGroup } from '@statter/ui/components';
+import { AnalyticsSectionEmpty } from './analytics-section-empty';
 
 interface AnalyticsChartCardProps {
   timeseries?: AnalyticsTimeseriesResponse;
@@ -128,38 +123,38 @@ export const AnalyticsChartCard = ({
   ];
 
   return (
-    <Card className={className}>
-      <CardHeader className="border-b pb-4">
-        <CardTitle>{meta.title}</CardTitle>
-        <CardDescription>{meta.description}</CardDescription>
-        {metric === 'latency' && onPercentileChange ? (
-          <CardAction>
-            <Select
-              items={Object.fromEntries(
-                latencyPercentileOptions.map((option) => [option.value, option.label])
-              )}
-              value={percentile}
-              onValueChange={(value) => value && onPercentileChange(value as LatencyPercentile)}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  {latencyPercentileOptions.map((option) => (
-                    <SelectItem key={option.value} value={option.value} title={option.hint}>
-                      {option.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </CardAction>
-        ) : null}
-      </CardHeader>
-      <CardContent className="px-2 pt-2 sm:px-4">
+    <DetailsSection
+      className={className}
+      title={meta.title}
+      description={meta.description}
+      action={
+        metric === 'latency' && onPercentileChange ? (
+          <Select
+            items={Object.fromEntries(
+              latencyPercentileOptions.map((option) => [option.value, option.label])
+            )}
+            value={percentile}
+            onValueChange={(value) => value && onPercentileChange(value as LatencyPercentile)}
+          >
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectGroup>
+                {latencyPercentileOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value} title={option.hint}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        ) : null
+      }
+    >
+      <div>
         {isLoading ? (
-          <Skeleton className="w-full" style={{ height }} />
+          <Skeleton className="w-full rounded-lg" style={{ height }} />
         ) : hasData ? (
           <ChartContainer config={config} className="aspect-auto w-full" style={{ height }}>
             {isStackedBars ? (
@@ -171,7 +166,7 @@ export const AnalyticsChartCard = ({
                     dataKey={s.key}
                     stackId="checks"
                     fill={`var(--color-${s.key})`}
-                    radius={s.key === series[series.length - 1]?.key ? [4, 4, 0, 0] : 0}
+                    radius={s.key === series[series.length - 1]?.key ? [2, 2, 0, 0] : 0}
                   />
                 ))}
               </BarChart>
@@ -208,14 +203,13 @@ export const AnalyticsChartCard = ({
             )}
           </ChartContainer>
         ) : (
-          <div
-            className="flex items-center justify-center text-sm text-muted-foreground"
+          <AnalyticsSectionEmpty
+            icon={ChartNoAxesCombined}
+            title="No data available"
             style={{ height }}
-          >
-            No data available
-          </div>
+          />
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </DetailsSection>
   );
 };

@@ -1,22 +1,37 @@
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from '@statter/ui/components/breadcrumb';
 
 interface MonitorDetailsPageHeaderProps {
   workspaceSlug: string;
+  /** Absent while the monitor could not be found — the trail ends in "Not found". */
+  monitorName?: string;
 }
 
-const MonitorDetailsPageHeader = ({ workspaceSlug }: MonitorDetailsPageHeaderProps) => {
+const MonitorDetailsPageHeader = ({
+  workspaceSlug,
+  monitorName,
+}: MonitorDetailsPageHeaderProps) => {
   return (
-    <div className="flex min-w-0 items-center gap-3">
-      <Link
-        href={`/${workspaceSlug}/monitors`}
-        className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200 px-2.5 text-sm text-neutral-600 transition-colors hover:bg-neutral-100"
-      >
-        <ArrowLeft className="size-3.5" />
-        Back
-      </Link>
-      <p className="truncate text-lg leading-tight font-semibold text-neutral-900">Monitor Details</p>
-    </div>
+    <Breadcrumb className="min-w-0">
+      <BreadcrumbList className="flex-nowrap gap-1 text-xs sm:text-sm">
+        <BreadcrumbItem className="shrink-0">
+          <BreadcrumbLink render={<Link href={`/${workspaceSlug}/monitors`} />}>
+            Monitors
+          </BreadcrumbLink>
+        </BreadcrumbItem>
+        <BreadcrumbSeparator />
+        <BreadcrumbItem className="min-w-0">
+          <BreadcrumbPage className="truncate">{monitorName ?? 'Not found'}</BreadcrumbPage>
+        </BreadcrumbItem>
+      </BreadcrumbList>
+    </Breadcrumb>
   );
 };
 

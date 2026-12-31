@@ -28,8 +28,8 @@ const AlertingSectionHeader = ({
 }) => (
   <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
     <div className="min-w-0 space-y-1">
-      <h2 className="text-base font-semibold text-foreground">{title}</h2>
-      <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>
+      <h2 className="text-sm font-medium text-foreground">{title}</h2>
+      <p className="max-w-2xl text-xs text-muted-foreground">{description}</p>
     </div>
     {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
   </header>
@@ -37,14 +37,15 @@ const AlertingSectionHeader = ({
 
 /** Rows of the same height as the real ones, so nothing jumps when data lands. */
 const AlertingListSkeleton = ({ rows = 3 }: { rows?: number }) => (
-  <div className="flex flex-col gap-2" aria-busy="true" aria-label="Loading">
+  <div
+    className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background"
+    aria-busy="true"
+    aria-label="Loading"
+  >
     {Array.from({ length: rows }).map((_, index) => (
-      <div
-        key={index}
-        className="flex h-[4.5rem] items-center gap-3 rounded-xl border border-border bg-card px-4"
-      >
-        <Skeleton className="size-9 rounded-lg" />
-        <div className="flex flex-1 flex-col gap-2">
+      <div key={index} className="flex h-14 items-center gap-3 px-3">
+        <Skeleton className="size-4 rounded-sm" />
+        <div className="flex flex-1 flex-col gap-1.5">
           <Skeleton className="h-3.5 w-48" />
           <Skeleton className="h-3 w-80 max-w-full" />
         </div>

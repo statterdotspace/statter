@@ -15,7 +15,7 @@ export default async function DomainSectionPage({ params }: SectionPageProps) {
 
   return (
     <PageContainer>
-      <PageContent>
+      <PageContent className="py-6">
         <DomainTab statusPageId={statusPageId} />
       </PageContent>
     </PageContainer>

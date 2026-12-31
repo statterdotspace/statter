@@ -1,7 +1,15 @@
 import type { MonitorPeriodStat } from '@/entities';
-import { Card } from '@statter/ui/components/card';
+import { cn } from '@/shared/lib/utils';
+import { DetailsSection } from '@/shared/ui/details-layout';
 import { Skeleton } from '@statter/ui/components/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@statter/ui/components/table';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@statter/ui/components/table';
 
 interface MonitorUptimeReportCardProps {
   rows: MonitorPeriodStat[];
@@ -27,37 +35,38 @@ const formatUptime = (pct: number): string => {
 
 const MonitorUptimeReportCard = ({ rows, isLoading }: MonitorUptimeReportCardProps) => {
   return (
-    <Card>
-      <div className="overflow-x-auto">
-        <Table>
+    <DetailsSection title="Uptime report">
+      <div className="overflow-x-auto rounded-lg border border-border">
+        <Table className="text-sm">
           <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead className="uppercase text-xs tracking-wide">Time period</TableHead>
-              <TableHead className="uppercase text-xs tracking-wide">Uptime</TableHead>
-              <TableHead className="uppercase text-xs tracking-wide">Downtime</TableHead>
-              <TableHead className="uppercase text-xs tracking-wide">Incidents</TableHead>
-              <TableHead className="uppercase text-xs tracking-wide">Longest incident</TableHead>
-              <TableHead className="uppercase text-xs tracking-wide">Avg. incident</TableHead>
+            <TableRow className="hover:bg-transparent [&>th]:h-8 [&>th]:text-xs [&>th]:font-medium [&>th]:text-muted-foreground">
+              <TableHead>Time period</TableHead>
+              <TableHead>Uptime</TableHead>
+              <TableHead>Downtime</TableHead>
+              <TableHead>Incidents</TableHead>
+              <TableHead>Longest incident</TableHead>
+              <TableHead>Avg. incident</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading
               ? Array.from({ length: 7 }).map((_, i) => (
-                  <TableRow key={i}>
+                  <TableRow key={i} className="h-9">
                     {Array.from({ length: 6 }).map((__, j) => (
-                      <TableCell key={j}>
-                        <Skeleton className="h-4 w-16" />
+                      <TableCell key={j} className="py-1.5">
+                        <Skeleton className="h-3.5 w-14" />
                       </TableCell>
                     ))}
                   </TableRow>
                 ))
               : rows.map((row) => (
-                  <TableRow key={row.period}>
-                    <TableCell className="text-neutral-500">{row.period}</TableCell>
+                  <TableRow key={row.period} className="h-9 hover:bg-muted/40 [&>td]:py-1.5">
+                    <TableCell className="text-muted-foreground">{row.period}</TableCell>
                     <TableCell
-                      className={
-                        row.uptimePct >= 100 ? 'tabular-nums' : 'tabular-nums text-amber-600'
-                      }
+                      className={cn(
+                        'tabular-nums',
+                        row.uptimePct < 100 && 'text-amber-600 dark:text-amber-400'
+                      )}
                     >
                       {formatUptime(row.uptimePct)}
                     </TableCell>
@@ -65,7 +74,10 @@ const MonitorUptimeReportCard = ({ rows, isLoading }: MonitorUptimeReportCardPro
                       {formatDuration(row.downtimeSeconds)}
                     </TableCell>
                     <TableCell
-                      className={row.incidents > 0 ? 'tabular-nums text-rose-600' : 'tabular-nums'}
+                      className={cn(
+                        'tabular-nums',
+                        row.incidents > 0 && 'text-rose-600 dark:text-rose-400'
+                      )}
                     >
                       {row.incidents}
                     </TableCell>
@@ -78,7 +90,7 @@ const MonitorUptimeReportCard = ({ rows, isLoading }: MonitorUptimeReportCardPro
           </TableBody>
         </Table>
       </div>
-    </Card>
+    </DetailsSection>
   );
 };
 

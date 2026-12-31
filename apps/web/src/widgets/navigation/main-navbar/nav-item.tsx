@@ -21,6 +21,14 @@ type Props = {
   activePath?: string;
 };
 
+/** Plane-like rows: 32px tall, muted until hovered, the active one on a quiet fill. */
+const ITEM_CLASS = 'flex h-8 items-center gap-2 rounded-md px-2 text-sm transition-colors';
+const ITEM_IDLE_CLASS =
+  'text-sidebar-foreground/75 hover:bg-foreground/5 hover:text-sidebar-foreground';
+const ITEM_ACTIVE_CLASS = 'bg-foreground/[0.07] font-medium text-sidebar-foreground';
+const ICON_CLASS = 'size-4 shrink-0 text-muted-foreground';
+const ICON_ACTIVE_CLASS = 'text-sidebar-foreground';
+
 const isSubLinkActive = (activePath: string, { path, exact }: SubLink) =>
   exact ? activePath === path : activePath === path || activePath.startsWith(`${path}/`);
 
@@ -48,15 +56,11 @@ const NavItem = React.memo(
         <li>
           <Link
             href={path}
-            className={cn(
-              'hover:bg-foreground/5 group flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-all',
-              {
-                'bg-primary/10 hover:bg-primary/15 text-primary': isActive,
-              }
-            )}
+            aria-current={isActive ? 'page' : undefined}
+            className={cn(ITEM_CLASS, isActive ? ITEM_ACTIVE_CLASS : ITEM_IDLE_CLASS)}
           >
-            {Icon && <Icon className="size-4" />}
-            {name}
+            {Icon && <Icon className={cn(ICON_CLASS, isActive && ICON_ACTIVE_CLASS)} />}
+            <span className="truncate">{name}</span>
           </Link>
         </li>
       );
@@ -65,22 +69,21 @@ const NavItem = React.memo(
     const link = (
       <Link
         href={path}
-        className={cn(
-          'group flex flex-1 items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-all',
-          { 'text-primary': isActive }
-        )}
+        aria-current={isActive ? 'page' : undefined}
+        className="group flex h-8 min-w-0 flex-1 items-center gap-2 px-2 text-sm"
       >
-        {Icon && <Icon className="size-4" />}
-        {name}
+        {Icon && <Icon className={cn(ICON_CLASS, isActive && ICON_ACTIVE_CLASS)} />}
+        <span className="truncate">{name}</span>
       </Link>
     );
 
     return (
       <li>
         <div
-          className={cn('hover:bg-foreground/5 flex items-center rounded-lg pr-1 transition-all', {
-            'bg-primary/10 hover:bg-primary/15': isActive,
-          })}
+          className={cn(
+            'flex items-center rounded-md pr-1 transition-colors',
+            isActive ? ITEM_ACTIVE_CLASS : ITEM_IDLE_CLASS
+          )}
         >
           {link}
           <button
@@ -88,14 +91,10 @@ const NavItem = React.memo(
             onClick={() => setOverride(!isOpen)}
             aria-expanded={isOpen}
             aria-label={isOpen ? `Collapse ${name}` : `Expand ${name}`}
-            className="hover:bg-foreground/10 cursor-pointer rounded-md p-1 transition-colors"
+            className="cursor-pointer rounded p-1 text-muted-foreground transition-colors hover:bg-foreground/10 hover:text-foreground"
           >
             <ChevronRight
-              className={cn(
-                'size-3.5 text-neutral-500 transition-transform duration-200',
-                isOpen && 'rotate-90',
-                isActive && 'text-primary'
-              )}
+              className={cn('size-3.5 transition-transform duration-200', isOpen && 'rotate-90')}
             />
           </button>
         </div>
@@ -106,7 +105,7 @@ const NavItem = React.memo(
             isOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
           )}
         >
-          <ul className="ml-4.25 flex flex-col gap-0.5 overflow-hidden border-l border-neutral-200 pl-2 [&>*:first-child]:mt-1 [&>*:last-child]:mb-1">
+          <ul className="ml-4 flex flex-col gap-px overflow-hidden border-l border-sidebar-border pl-2 [&>*:first-child]:mt-0.5 [&>*:last-child]:mb-1">
             {subLinks.map((subLink) => (
               <li key={subLink.path}>
                 <Link
@@ -114,9 +113,8 @@ const NavItem = React.memo(
                   aria-current={isSubLinkActive(activePath, subLink) ? 'page' : undefined}
                   tabIndex={isOpen ? undefined : -1}
                   className={cn(
-                    'hover:bg-foreground/5 block rounded-lg px-2.5 py-1.5 text-sm font-medium text-neutral-600 transition-all',
-                    isSubLinkActive(activePath, subLink) &&
-                      'bg-primary/10 hover:bg-primary/15 text-primary'
+                    'block h-7 truncate rounded-md px-2 text-[13px] leading-7 transition-colors',
+                    isSubLinkActive(activePath, subLink) ? ITEM_ACTIVE_CLASS : ITEM_IDLE_CLASS
                   )}
                 >
                   {subLink.name}

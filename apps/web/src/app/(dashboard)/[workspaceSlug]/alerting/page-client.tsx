@@ -17,7 +17,7 @@ const AlertingPageClient = () => (
     </PageHeader>
 
     <div className="shrink-0 border-b border-border px-6 py-2.5">
-      <PageDescription className="mx-auto max-w-5xl">
+      <PageDescription className="mx-auto max-w-5xl text-xs text-muted-foreground">
         Decide who hears about an incident, who gets called if nobody answers, and{' '}
         <DocLink href={DOCS.ALERTING}>whose turn it is</DocLink> to carry the pager.
       </PageDescription>

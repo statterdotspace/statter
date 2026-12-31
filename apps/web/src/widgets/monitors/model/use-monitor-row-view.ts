@@ -3,6 +3,7 @@
 import { formatDistanceToNowStrict } from 'date-fns';
 import type { Monitor } from '@/entities';
 import {
+  formatDurationSeconds,
   getMonitorHealth,
   getMonitorTarget,
   isMonitorHealthAlarming,
@@ -28,6 +29,7 @@ const uptimeTone = (pct: number): UptimeTone => {
 export const useMonitorRowView = (monitor: Monitor) => {
   const formatter = useDateFormatter();
   const health = getMonitorHealth(monitor);
+  const lastCheckAt = monitor.lastCheck?.checkedAt ?? monitor.lastCheckAt ?? null;
 
   return {
     health,
@@ -40,6 +42,13 @@ export const useMonitorRowView = (monitor: Monitor) => {
     creator: toUserBadge(monitor.createdBy),
     createdRelative: formatDistanceToNowStrict(new Date(monitor.createdAt), { addSuffix: true }),
     createdExact: formatter.dateTime(monitor.createdAt),
+    intervalLabel: formatDurationSeconds(monitor.intervalSeconds),
+    lastCheck: lastCheckAt
+      ? {
+          relative: formatDistanceToNowStrict(new Date(lastCheckAt), { addSuffix: true }),
+          exact: formatter.dateTimeSeconds(lastCheckAt),
+        }
+      : null,
     uptime:
       monitor.uptime30dPct !== null
         ? { pct: monitor.uptime30dPct, tone: uptimeTone(monitor.uptime30dPct) }

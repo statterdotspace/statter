@@ -72,14 +72,21 @@ const MonitorsPageClient = () => {
   return (
     <PageContainer>
       <PageHeader>
-        <PageTitle>Monitors</PageTitle>
+        <div className="flex min-w-0 items-baseline gap-2">
+          <PageTitle>Monitors</PageTitle>
+          {listQuery.data?.meta ? (
+            <span className="text-sm text-muted-foreground tabular-nums">
+              {listQuery.data.meta.total}
+            </span>
+          ) : null}
+        </div>
         <Button size="lg" className="gap-2" onClick={() => setCreateOpen(true)}>
-          <Plus className="size-4" />
+          <Plus className="size-3.5" />
           Add monitor
         </Button>
       </PageHeader>
-      <PageContent className="flex flex-col gap-4">
-        <PageDescription>
+      <PageContent className="flex flex-col gap-3">
+        <PageDescription className="text-xs text-muted-foreground">
           The endpoints Statter checks on a schedule, from every region you enable, and the state
           each one is in right now.
         </PageDescription>
@@ -142,6 +149,7 @@ const MonitorsPageClient = () => {
           onToggleSelect={monitorSelection.handleToggleSelection}
           onEdit={handleEdit}
           onDelete={deleteMonitor.openForDelete}
+          onCreate={() => setCreateOpen(true)}
         />
 
         {listQuery.data?.meta ? (

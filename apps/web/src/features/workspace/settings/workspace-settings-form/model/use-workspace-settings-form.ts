@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useEffect } from 'react';
+import { useEffect, type BaseSyntheticEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { slugify } from '@statter/utils';
 import { updateWorkspaceSchema } from '@/entities';
@@ -69,44 +69,52 @@ const useWorkspaceSettingsForm = ({
     });
   };
 
-  const handleSaveWorkspaceName = form.handleSubmit(async (values) => {
-    const name = values.name?.trim() ?? '';
-    if (!name) {
-      form.setError('name', {
-        type: 'validate',
-        message: 'Workspace name is required',
-      });
-      return;
-    }
+  /** Whether name or slug differ from what is stored. */
+  const isDirty =
+    Boolean(workspace) &&
+    (workspaceName.trim() !== workspace?.name || workspaceSlug !== workspace?.slug);
 
-    try {
-      await onSave({ name });
-    } catch {
-      // Mutation hook handles toast errors.
-    }
-  });
+  /**
+   * Saves name and slug together, sending only what changed. Resolves `true`
+   * once the workspace is saved (or there was nothing to save).
+   */
+  const handleSaveWorkspace = async (event?: BaseSyntheticEvent): Promise<boolean> => {
+    let saved = false;
 
-  const handleSaveWorkspaceSlug = form.handleSubmit(async (values) => {
-    const slug = normalizeWorkspaceSlug(values.slug ?? '');
-    if (!slug) {
-      form.setError('slug', {
-        type: 'validate',
-        message: 'Workspace slug is required',
-      });
-      return;
-    }
+    await form.handleSubmit(async (values) => {
+      const name = values.name?.trim() ?? '';
+      const slug = normalizeWorkspaceSlug(values.slug ?? '');
 
-    form.setValue('slug', slug, {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
+      if (!name) {
+        form.setError('name', { type: 'validate', message: 'Workspace name is required' });
+        return;
+      }
+      if (!slug) {
+        form.setError('slug', { type: 'validate', message: 'Workspace slug is required' });
+        return;
+      }
 
-    try {
-      await onSave({ slug });
-    } catch {
-      // Mutation hook handles toast errors.
-    }
-  });
+      form.setValue('slug', slug, { shouldDirty: true, shouldValidate: true });
+
+      const payload: UpdateWorkspacePayload = {};
+      if (name !== workspace?.name) payload.name = name;
+      if (slug !== workspace?.slug) payload.slug = slug;
+
+      if (Object.keys(payload).length === 0) {
+        saved = true;
+        return;
+      }
+
+      try {
+        await onSave(payload);
+        saved = true;
+      } catch {
+        // Mutation hook handles toast errors.
+      }
+    })(event);
+
+    return saved;
+  };
 
   return {
     form,
@@ -114,8 +122,8 @@ const useWorkspaceSettingsForm = ({
     workspaceSlug,
     onWorkspaceNameChange,
     onWorkspaceSlugChange,
-    handleSaveWorkspaceName,
-    handleSaveWorkspaceSlug,
+    isDirty,
+    handleSaveWorkspace,
     isSubmitting: isPending,
     reset,
   };

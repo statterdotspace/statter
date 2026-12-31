@@ -16,9 +16,9 @@ const ComponentDropArea = ({
   componentsById,
   onRemoveComponent,
 }: ComponentDropAreaProps) => (
-  <ul className="flex min-h-14 flex-col gap-1 p-2">
+  <ul className="flex min-h-12 flex-col gap-0.5 p-1">
     {componentIds.length === 0 ? (
-      <li className="text-muted-foreground flex min-h-[3.375rem] items-center justify-center rounded-lg border border-dashed px-3 py-2 text-xs">
+      <li className="flex min-h-10 items-center justify-center rounded-md px-3 py-2 text-xs text-muted-foreground">
         Drop components here to add them to this group.
       </li>
     ) : (

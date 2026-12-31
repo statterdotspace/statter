@@ -34,7 +34,8 @@ import {
 import { ConnectChannelDialog } from './connect-channel-dialog';
 import { EmailDestinationsDialog } from './email-destinations-dialog';
 import type { EmailDestinationsDiff } from '../model/use-notifications';
-import { Card } from '@statter/ui/components';
+import { Skeleton } from '@statter/ui/components/skeleton';
+import { StatusDot } from '@/shared/ui/list-meta';
 
 type ChannelIcon = React.ComponentType<React.SVGProps<SVGSVGElement>>;
 
@@ -76,10 +77,10 @@ interface NotificationsListProps {
 }
 
 /**
- * Each channel is one card in the grid; its border turns on once at least one
- * destination of that channel is connected. The card itself stays compact —
+ * Each channel is one row of the list; a green dot marks it once at least one
+ * destination of that channel is connected. The row itself stays compact —
  * all destinations, their settings and removal live inside the dialog the
- * Connect / Edit button opens, so every card is the same height.
+ * Connect / Edit button opens.
  */
 export const NotificationsList = ({
   notifications,
@@ -149,12 +150,16 @@ export const NotificationsList = ({
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, index) => (
-          <div
-            key={index}
-            className="h-32 animate-pulse rounded-xl border border-border bg-muted/40"
-          />
+      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
+        {Array.from({ length: 8 }).map((_, index) => (
+          <div key={index} className="flex h-14 items-center gap-3 px-3">
+            <Skeleton className="size-7 rounded-md" />
+            <div className="flex flex-1 flex-col gap-1.5">
+              <Skeleton className="h-3.5 w-32" />
+              <Skeleton className="h-3 w-72 max-w-full" />
+            </div>
+            <Skeleton className="h-7 w-24" />
+          </div>
         ))}
       </div>
     );
@@ -162,7 +167,7 @@ export const NotificationsList = ({
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-background">
         {notificationChannelDefs.map((def) => {
           const Icon = channelIcons[def.channel];
           const destinations = destinationsByChannel[def.channel] ?? [];
@@ -172,42 +177,44 @@ export const NotificationsList = ({
           const isLocked = !isConnected && lockedChannels.includes(def.channel);
 
           return (
-            <Card
+            <li
               key={def.channel}
-              className={cn(
-                'flex h-full flex-col rounded-xl border bg-card p-4 transition-colors justify-between',
-                isConnected
-                  ? 'border-primary/50 dark:border-primary/40'
-                  : 'border-dashed border-border hover:border-foreground/30'
-              )}
+              className="flex min-h-14 items-center gap-3 px-3 py-2 transition-colors hover:bg-muted/40"
             >
-              <div className="flex items-start gap-3">
-                {Icon ? (
-                  <span
-                    className={cn(
-                      'flex size-10 shrink-0 items-center justify-center rounded-full border transition-colors',
-                      isConnected
-                        ? 'border-primary/40 bg-primary/10 text-primary dark:bg-primary/40 dark:text-primary'
-                        : 'border-border text-muted-foreground'
-                    )}
-                    aria-hidden="true"
-                  >
-                    <Icon className="size-5" />
-                  </span>
-                ) : null}
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-foreground">{def.label}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{def.description}</p>
+              <span
+                className={cn(
+                  'flex size-7 shrink-0 items-center justify-center rounded-md border border-border',
+                  isConnected ? 'text-foreground' : 'text-muted-foreground'
+                )}
+                aria-hidden="true"
+              >
+                {Icon ? <Icon className="size-4" /> : null}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <p className="truncate text-sm font-medium text-foreground">{def.label}</p>
+                  {isConnected ? (
+                    <StatusDot
+                      meta={{
+                        label:
+                          destinations.length > 1
+                            ? `${destinations.length} connected`
+                            : 'Connected',
+                        dotClass: 'bg-emerald-500',
+                        textClass: 'text-emerald-700 dark:text-emerald-400',
+                      }}
+                    />
+                  ) : null}
                 </div>
+                <p className="truncate text-xs text-muted-foreground" title={def.description}>
+                  {def.description}
+                </p>
               </div>
 
               {isLocked ? (
                 <UpgradeLink
                   workspaceSlug={workspaceSlug}
-                  className={cn(
-                    buttonVariants({ variant: 'secondary', size: 'sm' }),
-                    'mt-4 w-full'
-                  )}
+                  className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'shrink-0')}
                 >
                   <Sparkles className="size-3.5" />
                   Upgrade to Premium
@@ -216,7 +223,7 @@ export const NotificationsList = ({
                 <Button
                   variant={'secondary'}
                   size="sm"
-                  className="mt-4 w-full"
+                  className="shrink-0"
                   onClick={() => handlePrimary(def, destinations)}
                 >
                   {isConnected ? (
@@ -232,10 +239,10 @@ export const NotificationsList = ({
                   )}
                 </Button>
               )}
-            </Card>
+            </li>
           );
         })}
-      </div>
+      </ul>
 
       <ConnectChannelDialog
         open={Boolean(activeDef)}

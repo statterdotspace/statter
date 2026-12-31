@@ -21,7 +21,7 @@ const TagActionsMenu = ({ onEdit, onDelete }: TagActionsMenuProps) => {
             size="icon-sm"
             variant="ghost"
             aria-label="Tag actions"
-            className="rounded-xl border border-transparent text-neutral-600 hover:border-neutral-200"
+            className="text-muted-foreground"
           />
         }
       >

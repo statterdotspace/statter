@@ -21,12 +21,8 @@ const NavSection = React.memo(
   function NavSection({ title, links, activePath, matchExact = false }: Props) {
     return (
       <div>
-        {title && (
-          <h6 className="mb-2 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
-            {title}
-          </h6>
-        )}
-        <ul className="flex flex-col gap-1">
+        {title && <h6 className="mb-1 px-2 text-xs font-medium text-muted-foreground">{title}</h6>}
+        <ul className="flex flex-col gap-px">
           {links.map((link) => {
             const isActive = matchExact
               ? activePath === link.path

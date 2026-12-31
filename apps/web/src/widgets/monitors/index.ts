@@ -3,6 +3,8 @@ export { MonitorDetailsLoadingState } from './ui/monitor-details-loading-state';
 export { MonitorDetailsNotFoundState } from './ui/monitor-details-not-found-state';
 export { MonitorDetailsPageHeader } from './ui/monitor-details-page-header';
 export { MonitorDetailsSummaryCard } from './ui/monitor-details-summary-card';
+export { MonitorDetailsSidebar } from './ui/monitor-details-sidebar';
+export { UptimeBar } from './ui/uptime-bar';
 export { MonitorKpiGrid } from './ui/monitor-kpi-grid';
 export { MonitorUptimeReportCard } from './ui/monitor-uptime-report-card';
 export { MonitorLatencyChartCard } from './ui/monitor-latency-chart-card';

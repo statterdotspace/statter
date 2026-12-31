@@ -18,13 +18,15 @@ const SslPageClient = () => {
       <PageHeader>
         <PageTitle>Certificates</PageTitle>
       </PageHeader>
-      <PageContent className="space-y-4">
-        <PageDescription>
+      <PageContent className="flex flex-col gap-5">
+        <PageDescription className="text-xs text-muted-foreground">
           Expiry dates for the TLS certificates behind your monitored hosts, warned about early
           enough to renew them calmly.
         </PageDescription>
 
-        <SslWatchlist workspaceSlug={params.workspaceSlug} />
+        <div>
+          <SslWatchlist workspaceSlug={params.workspaceSlug} />
+        </div>
       </PageContent>
     </PageContainer>
   );

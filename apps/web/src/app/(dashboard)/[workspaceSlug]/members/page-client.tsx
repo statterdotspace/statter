@@ -1,8 +1,5 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { getErrorMessage, workspaceApi } from '@/shared/api';
 import {
   PageContainer,
   PageContent,
@@ -10,11 +7,15 @@ import {
   PageHeader,
   PageTitle,
 } from '@/shared/ui/page-wrapper';
-import { CopyInviteLink, InviteMembersDialog, WorkspaceMembersSettings } from '@/widgets/settings';
+import {
+  CopyInviteLink,
+  InviteMembersDialog,
+  useMembersDisplay,
+  useWorkspaceMembers,
+  WorkspaceMembersDisplay,
+  WorkspaceMembersSettings,
+} from '@/widgets/settings';
 import { PendingVerificationsCard } from '@/widgets/pending-verifications';
-import { toast } from 'sonner';
-import type { WorkspaceMemberRow } from '@/entities';
-import { useMemberSelection } from '@/features/workspace/member-selection/member-selection';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,103 +27,46 @@ import {
   AlertDialogTitle,
 } from '@statter/ui/components/alert-dialog';
 
-const MEMBERS_PAGE_SIZE = 10;
-
 const MembersPageClient = () => {
-  const queryClient = useQueryClient();
-  const selection = useMemberSelection();
-  const [deleteTarget, setDeleteTarget] = useState<WorkspaceMemberRow | null>(null);
-  const deleting = useRef(false);
-  const [page, setPage] = useState(1);
-  const [processingRowId, setProcessingRowId] = useState<string | null>(null);
-
-  const membersQuery = useQuery({
-    queryKey: ['workspace-members', page, MEMBERS_PAGE_SIZE],
-    placeholderData: keepPreviousData,
-    queryFn: () =>
-      workspaceApi.listMembers({
-        page,
-        perPage: MEMBERS_PAGE_SIZE,
-      }),
-  });
-
-  const revokeInvitationMutation = useMutation({
-    mutationFn: (invitationId: string) => workspaceApi.revokeInvitation(invitationId),
-  });
-
-  const removeMemberMutation = useMutation({
-    mutationFn: (memberId: string) => workspaceApi.removeMember(memberId),
-  });
-
-  const refreshMembers = async () => {
-    await queryClient.invalidateQueries({ queryKey: ['workspace-members'] });
-  };
-
-  const openDeleteDialog = (id: string) => {
-    const row = membersQuery.data?.data.find((member) => member.id === id);
-    if (row && !deleting.current) setDeleteTarget(row);
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!deleteTarget || deleting.current) return;
-    deleting.current = true;
-    setProcessingRowId(deleteTarget.id);
-    try {
-      if (deleteTarget.status === 'invited') {
-        await revokeInvitationMutation.mutateAsync(deleteTarget.id);
-        toast.success('Invitation revoked.');
-      } else {
-        await removeMemberMutation.mutateAsync(deleteTarget.id);
-        toast.success('Member removed.');
-      }
-      selection.toggle(deleteTarget, false);
-      setDeleteTarget(null);
-      await refreshMembers();
-    } catch (error) {
-      toast.error(getErrorMessage(error));
-    } finally {
-      deleting.current = false;
-      setProcessingRowId(null);
-    }
-  };
-
-  useEffect(() => {
-    const totalPages = membersQuery.data?.meta.totalPages ?? 1;
-    if (page > totalPages) {
-      setPage(totalPages);
-    }
-  }, [membersQuery.data?.meta.totalPages, page]);
+  const members = useWorkspaceMembers();
+  const { deleteTarget, processingRowId } = members;
+  const membersDisplay = useMembersDisplay();
+  const { display } = membersDisplay;
 
   return (
     <PageContainer>
       <PageHeader>
         <PageTitle>Members</PageTitle>
         <div className="flex flex-wrap items-center gap-2">
-          <InviteMembersDialog onInvited={refreshMembers} />
+          <InviteMembersDialog onInvited={members.refreshMembers} />
           <CopyInviteLink />
         </div>
       </PageHeader>
       <PageContent>
-        <PageDescription className="mb-6">
+        <PageDescription className="mb-5">
           People with access to this workspace, plus invitations still waiting to be accepted.
         </PageDescription>
         <PendingVerificationsCard />
-        <WorkspaceMembersSettings
-          rows={membersQuery.data?.data ?? []}
-          meta={membersQuery.data?.meta}
-          page={page}
-          isLoading={membersQuery.isLoading}
-          processingRowId={processingRowId}
-          onRevoke={openDeleteDialog}
-          onRemove={openDeleteDialog}
-          onPageChange={setPage}
+        <WorkspaceMembersDisplay
+          className="mb-3"
+          viewMode={display.viewMode}
+          onViewModeChange={membersDisplay.setViewMode}
+          displayProperties={display.displayProperties}
+          onDisplayPropertiesChange={membersDisplay.setDisplayProperties}
         />
-        <AlertDialog
-          open={Boolean(deleteTarget)}
-          onOpenChange={(open) => {
-            if (!open && !deleting.current) setDeleteTarget(null);
-          }}
-        >
+        <WorkspaceMembersSettings
+          rows={members.rows}
+          meta={members.meta}
+          page={members.page}
+          isLoading={members.isLoading}
+          processingRowId={processingRowId}
+          viewMode={display.viewMode}
+          displayProperties={display.displayProperties}
+          onRevoke={members.openDeleteDialog}
+          onRemove={members.openDeleteDialog}
+          onPageChange={members.setPage}
+        />
+        <AlertDialog open={Boolean(deleteTarget)} onOpenChange={members.handleDeleteOpenChange}>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
@@ -141,7 +85,7 @@ const MembersPageClient = () => {
                 disabled={processingRowId !== null}
                 onClick={(event) => {
                   event.preventDefault();
-                  void handleConfirmDelete();
+                  void members.handleConfirmDelete();
                 }}
               >
                 {processingRowId !== null

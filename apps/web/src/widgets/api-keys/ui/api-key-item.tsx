@@ -1,10 +1,11 @@
 'use client';
 
-import { format, formatDistanceToNow } from 'date-fns';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@statter/ui/components/tooltip';
+import { TableCell, TableRow } from '@statter/ui/components/table';
 import { cn } from '@/shared/lib/utils';
-import { maskApiKey, scopeLabel } from '@/entities/api-key';
-import type { ApiKey, ApiKeyStatus } from '@/entities/api-key';
+import { maskApiKey } from '@/entities/api-key';
+import type { ApiKey } from '@/entities/api-key';
+import { CollapsedList, RelativeTime, StatusDot } from '@/shared/ui/list-meta';
+import { useApiKeyRowView } from '../model/use-api-key-row-view';
 import { ApiKeyActionsMenu } from './api-key-actions-menu';
 
 interface ApiKeyItemProps {
@@ -14,83 +15,53 @@ interface ApiKeyItemProps {
   onDelete: (apiKey: ApiKey) => void;
 }
 
-const VISIBLE_SCOPES = 2;
-
-/** Active is the resting state, so only the states worth noticing are labelled. */
-const statusNote: Record<ApiKeyStatus, { label: string; className: string } | null> = {
-  active: null,
-  expired: { label: 'Expired', className: 'text-neutral-500' },
-  revoked: { label: 'Revoked', className: 'text-destructive' },
-};
-
-const formatDate = (iso: string) => format(new Date(iso), 'd MMM yyyy');
-
 const ApiKeyItem = ({ apiKey, onEdit, onRevoke, onDelete }: ApiKeyItemProps) => {
-  const note = statusNote[apiKey.status];
-  const visibleScopes = apiKey.scopes.slice(0, VISIBLE_SCOPES);
-  const hiddenScopes = apiKey.scopes.slice(VISIBLE_SCOPES);
-
-  const lastUsed = apiKey.lastUsedAt
-    ? `Used ${formatDistanceToNow(new Date(apiKey.lastUsedAt), { addSuffix: true })}`
-    : 'Never used';
-
-  const lifetime = apiKey.revokedAt
-    ? `revoked ${formatDate(apiKey.revokedAt)}`
-    : apiKey.expiresAt
-      ? `expires ${formatDate(apiKey.expiresAt)}`
-      : 'no expiry';
+  const view = useApiKeyRowView(apiKey);
 
   return (
-    <li
-      className={cn(
-        'flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-muted/40',
-        apiKey.status !== 'active' && 'opacity-70'
-      )}
-    >
-      <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex items-baseline gap-2">
-          <span className="truncate text-sm font-medium">{apiKey.name}</span>
-          <code className="shrink-0 font-mono text-xs text-neutral-400">
+    <TableRow className="group/row h-10 hover:bg-muted/40 [&>td]:py-1.5">
+      <TableCell className="max-w-[280px]">
+        <span className="flex min-w-0 items-baseline gap-2">
+          <span
+            className={cn(
+              'truncate font-medium',
+              view.isActive ? 'text-foreground' : 'text-muted-foreground'
+            )}
+            title={apiKey.name}
+          >
+            {apiKey.name}
+          </span>
+          <code className="shrink-0 font-mono text-xs text-muted-foreground">
             {maskApiKey(apiKey.prefix, apiKey.last4)}
           </code>
-          {note ? (
-            <span className={cn('shrink-0 text-xs font-medium', note.className)}>{note.label}</span>
-          ) : null}
-        </div>
-
-        <p className="truncate text-xs text-neutral-500">
-          {visibleScopes.map((scope) => scopeLabel(scope)).join(' · ')}
-          {hiddenScopes.length > 0 ? (
-            <>
-              {' · '}
-              <Tooltip>
-                <TooltipTrigger
-                  render={<span className="cursor-default underline decoration-dotted" />}
-                >
-                  +{hiddenScopes.length} more
-                </TooltipTrigger>
-                <TooltipContent side="top">
-                  {hiddenScopes.map((scope) => scopeLabel(scope)).join(', ')}
-                </TooltipContent>
-              </Tooltip>
-            </>
-          ) : null}
-        </p>
-      </div>
-
-      <div className="flex shrink-0 items-center gap-3">
-        <p className="hidden text-xs text-neutral-500 sm:block">
-          {lastUsed} · {lifetime}
-        </p>
-
+        </span>
+      </TableCell>
+      <TableCell className="max-w-[240px]">
+        <CollapsedList items={view.scopes} visible={2} />
+      </TableCell>
+      <TableCell>
+        <StatusDot meta={view.status} />
+      </TableCell>
+      <TableCell className="text-xs text-muted-foreground">
+        {view.lastUsed ? (
+          <RelativeTime relative={view.lastUsed.relative} exact={view.lastUsed.exact} />
+        ) : (
+          'Never'
+        )}
+      </TableCell>
+      <TableCell className="text-xs whitespace-nowrap text-muted-foreground">
+        {view.lifetime}
+      </TableCell>
+      <TableCell className="w-10 text-right">
         <ApiKeyActionsMenu
-          isActive={apiKey.status === 'active'}
+          revealOnHover
+          isActive={view.isActive}
           onEdit={() => onEdit(apiKey)}
           onRevoke={() => onRevoke(apiKey)}
           onDelete={() => onDelete(apiKey)}
         />
-      </div>
-    </li>
+      </TableCell>
+    </TableRow>
   );
 };
 

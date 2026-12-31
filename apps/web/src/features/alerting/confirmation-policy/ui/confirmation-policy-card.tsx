@@ -27,7 +27,7 @@ const ConfirmationPolicyCard = () => {
         description="Avoid false alarms: a monitor is checked from several regions, and an incident only opens once enough of them see it failing."
       />
 
-      <div className="grid gap-6 rounded-xl border border-border bg-card p-5 md:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="grid gap-6 rounded-lg border border-border bg-background p-4 md:grid-cols-[minmax(0,1fr)_18rem]">
         <div className="flex flex-col gap-3">
           <div className="flex max-w-xs flex-col gap-1.5">
             <FieldLabel
@@ -53,7 +53,7 @@ const ConfirmationPolicyCard = () => {
           <p className="text-sm text-muted-foreground">{policy.description}</p>
 
           {policy.isSingleRegionPlan ? (
-            <p className="flex items-start gap-2 rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+            <p className="flex items-start gap-2 rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
               <Info className="mt-px size-3.5 shrink-0" aria-hidden />
               Your plan checks each monitor from one region, so there is nothing to confirm yet —
               every failure opens an incident. Multi-region monitoring is available on the Business
@@ -62,20 +62,20 @@ const ConfirmationPolicyCard = () => {
           ) : null}
         </div>
 
-        <div className="flex flex-col justify-center gap-3 rounded-lg bg-muted/40 p-4">
+        <div className="flex flex-col justify-center gap-3 rounded-md border border-border bg-muted/30 p-3">
           <p className="text-xs font-medium text-muted-foreground">Example</p>
           <div className="flex items-center gap-2" aria-hidden>
             {Array.from({ length: policy.example.regions }).map((_, index) => (
               <span
                 key={index}
                 className={cn(
-                  'flex size-9 items-center justify-center rounded-full border',
+                  'flex size-7 items-center justify-center rounded-full border',
                   index < policy.example.needed
                     ? 'border-destructive/40 bg-destructive/10 text-destructive'
                     : 'border-border bg-background text-muted-foreground'
                 )}
               >
-                <Globe className="size-4" />
+                <Globe className="size-3.5" />
               </span>
             ))}
           </div>

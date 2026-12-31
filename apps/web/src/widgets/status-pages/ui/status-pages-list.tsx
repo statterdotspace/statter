@@ -2,18 +2,17 @@
 
 import Link from 'next/link';
 import {
+  Activity,
+  Check,
   ExternalLink,
   Globe,
+  Link2,
   MoreHorizontal,
   ShieldCheck,
   Trash2,
-  Activity,
-  Link2,
-  Check,
 } from 'lucide-react';
 import { useInstanceConfig } from '@/entities/instance';
 import type { StatusPage } from '@/entities/status-page';
-import { Badge } from '@statter/ui/components/badge';
 import { Button } from '@statter/ui/components/button';
 import {
   AlertDialog,
@@ -36,11 +35,20 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@statter/ui/components/empty';
+import { EmptyIllustration } from '@/shared/ui/empty-illustration';
 import { SearchFilters } from '@/shared/ui/search-filters';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { CreateStatusPageDialog, PlanGate } from '@/features/status-page';
+import { StatusDot, type StatusDotMeta } from '@/shared/ui/list-meta';
 import { useStatusPagesList } from '../model/use-status-pages-list';
-import { EmptyIllustration } from '@/shared/ui/empty-illustration';
+import { StatusBadge } from './tabs/domain/status-badge';
+
+const PUBLISH_META: Record<'published' | 'draft', StatusDotMeta> = {
+  published: { label: 'Published', dotClass: 'bg-emerald-500', textClass: 'text-muted-foreground' },
+  draft: { label: 'Draft', dotClass: 'bg-muted-foreground/40', textClass: 'text-muted-foreground' },
+};
+
+const listFrameClass = 'divide-y divide-border overflow-hidden rounded-lg border border-border';
 
 interface StatusPagesListProps {
   workspaceSlug: string;
@@ -50,7 +58,7 @@ const StatusPagesList = ({ workspaceSlug }: StatusPagesListProps) => {
   const list = useStatusPagesList();
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3">
       <SearchFilters
         search={{
           value: list.search,
@@ -69,7 +77,7 @@ const StatusPagesList = ({ workspaceSlug }: StatusPagesListProps) => {
 
       <PlanGate
         preview={
-          <ul className="flex flex-col gap-2">
+          <ul className={listFrameClass}>
             {STATUS_PAGE_PREVIEW.map((statusPage) => (
               <StatusPageRow
                 key={statusPage.id}
@@ -85,9 +93,13 @@ const StatusPagesList = ({ workspaceSlug }: StatusPagesListProps) => {
         description="Keep customers informed with a branded status page, component groups and email subscriptions."
       >
         {list.isLoading ? (
-          <div className="flex flex-col gap-2">
+          <div className={listFrameClass}>
             {[0, 1, 2].map((key) => (
-              <Skeleton key={key} className="h-20 w-full rounded-xl" />
+              <div key={key} className="flex h-12 items-center gap-3 px-3">
+                <Skeleton className="h-3.5 w-40" />
+                <Skeleton className="h-3.5 w-16" />
+                <Skeleton className="ml-auto h-3.5 w-32" />
+              </div>
             ))}
           </div>
         ) : list.statusPages.length === 0 ? (
@@ -107,7 +119,7 @@ const StatusPagesList = ({ workspaceSlug }: StatusPagesListProps) => {
             </EmptyHeader>
           </Empty>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <ul className={listFrameClass}>
             {list.statusPages.map((statusPage) => (
               <StatusPageRow
                 key={statusPage.id}
@@ -218,51 +230,53 @@ const StatusPageRow = ({ statusPage, workspaceSlug, onDelete }: StatusPageRowPro
       : `${statusPageBaseUrl}/status/${statusPage.slug}`;
 
   return (
-    <li>
-      <div className="p-2 bg-zinc-50 border border-neutral-200 rounded-xl">
-        <div className="flex items-center justify-between gap-4 rounded-lg px-4 py-3 shadow-md shadow-foreground/7.5 bg-background">
-          <Link href={editorHref} className="flex min-w-0 flex-1 flex-col gap-1">
-            <div className="flex items-center gap-2">
-              <span className="truncate font-medium">{statusPage.name}</span>
-              <Badge variant={statusPage.isPublished ? 'default' : 'outline'}>
-                {statusPage.isPublished ? 'Published' : 'Draft'}
-              </Badge>
-              {statusPage.visibility !== 'public' ? (
-                <Badge variant="secondary" className="gap-1">
-                  <ShieldCheck className="size-3" />
-                  {statusPage.visibility === 'password' ? 'Password' : 'IP restricted'}
-                </Badge>
-              ) : null}
-            </div>
-            <span className="text-muted-foreground truncate text-xs">
-              {statusPage.customDomain
-                ? `${statusPage.customDomain} · ${statusPage.domainStatus}`
-                : `/status/${statusPage.slug}`}
+    <li className="group/row flex h-12 items-center gap-3 pr-1.5 pl-3 transition-colors hover:bg-muted/40">
+      <Link href={editorHref} className="group/name flex min-w-0 flex-1 items-center gap-3">
+        <span className="truncate text-sm font-medium text-foreground transition-colors group-hover/name:text-primary">
+          {statusPage.name}
+        </span>
+        <StatusDot meta={PUBLISH_META[statusPage.isPublished ? 'published' : 'draft']} />
+        {statusPage.visibility !== 'public' ? (
+          <span className="inline-flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+            <ShieldCheck className="size-3" />
+            {statusPage.visibility === 'password' ? 'Password' : 'IP restricted'}
+          </span>
+        ) : null}
+        <span className="ml-auto flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+          <span className="truncate font-mono">
+            {statusPage.customDomain ?? `/status/${statusPage.slug}`}
+          </span>
+          {statusPage.customDomain ? (
+            <span className="hidden shrink-0 sm:inline-flex">
+              <StatusBadge status={statusPage.domainStatus} />
             </span>
-          </Link>
+          ) : null}
+        </span>
+      </Link>
 
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              nativeButton={false}
-              render={<Link href={publicHref} target="_blank" rel="noreferrer" />}
-            >
-              <ExternalLink className="size-4" />
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" />}>
-                <MoreHorizontal className="size-4" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={onDelete} className="text-destructive">
-                  <Trash2 className="size-4" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
+      <div className="flex shrink-0 items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Open public page"
+          nativeButton={false}
+          render={<Link href={publicHref} target="_blank" rel="noreferrer" />}
+        >
+          <ExternalLink className="size-4" />
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button variant="ghost" size="icon-sm" aria-label="Status page actions" />}
+          >
+            <MoreHorizontal className="size-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={onDelete} className="text-destructive">
+              <Trash2 className="size-4" />
+              Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </li>
   );

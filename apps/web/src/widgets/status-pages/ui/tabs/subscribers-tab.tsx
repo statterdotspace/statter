@@ -6,7 +6,7 @@ import {
   useStatusPageSubscribers,
 } from '@/features/status-page';
 import { ENV_CONFIG } from '@/shared/config';
-import { Skeleton } from '@statter/ui/components/skeleton';
+import { SettingsSkeleton } from '@/shared/ui/settings-layout';
 import { SubscriptionSettings } from './subscribers/subscription-settings';
 import { SubscriptionFeeds } from './subscribers/subscription-feeds';
 import { SubscriberList } from './subscribers/subscriber-list';
@@ -21,7 +21,7 @@ const SubscribersTab = ({ statusPageId }: SubscribersTabProps) => {
   const { capabilities } = useStatusPageCapabilities();
 
   if (subscribers.isLoading || !statusPage) {
-    return <Skeleton className="h-72 w-full rounded-xl" />;
+    return <SettingsSkeleton className="max-w-3xl" sections={[4, 3, 3]} />;
   }
 
   const publicUrl =
@@ -33,7 +33,7 @@ const SubscribersTab = ({ statusPageId }: SubscribersTabProps) => {
   const badgeUrl = `${ENV_CONFIG.API_URL}/public/status-pages/${statusPage.slug}/badge.svg`;
 
   return (
-    <div className="flex max-w-3xl mx-auto flex-col gap-4">
+    <div className="flex max-w-3xl flex-col gap-8">
       <SubscriptionSettings
         statusPage={statusPage}
         update={update}

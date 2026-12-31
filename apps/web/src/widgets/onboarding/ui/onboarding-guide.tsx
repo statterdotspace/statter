@@ -41,10 +41,10 @@ function OnboardingGuideInner({ workspaceId, workspaceSlug, userId }: Onboarding
           update({ collapsed: !nextOpen, ...(nextOpen ? { dismissed: false } : {}) })
         }
       >
-        <PopoverContent side="top" align="end" sideOffset={12} className="p-0 w-[360px]">
-          <div className="border-b border-border bg-muted/40 p-4">
+        <PopoverContent side="top" align="end" sideOffset={12} className="w-[340px] gap-0 p-0">
+          <div className="border-b border-border px-4 pt-3 pb-3">
             <div className="flex items-center justify-between gap-3">
-              <PopoverTitle className="text-base font-semibold">
+              <PopoverTitle className="text-sm font-semibold">
                 {allComplete ? 'You’re all set!' : 'Complete setup'}
               </PopoverTitle>
               <Button
@@ -63,31 +63,50 @@ function OnboardingGuideInner({ workspaceId, workspaceSlug, userId }: Onboarding
                 ? 'Your Statter workspace is ready to go.'
                 : 'Set up your workspace to get the most out of Statter.'}
             </PopoverDescription>
-            <p aria-live="polite" className="mt-3 text-xs text-muted-foreground">
-              {count} of {onboardingSteps.length} completed
-            </p>
+            <div className="mt-3 flex items-center gap-2">
+              <div aria-hidden="true" className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full rounded-full bg-primary transition-[width]"
+                  style={{ width: `${(count / onboardingSteps.length) * 100}%` }}
+                />
+              </div>
+              <p aria-live="polite" className="text-xs text-muted-foreground tabular-nums">
+                {count} of {onboardingSteps.length} completed
+              </p>
+            </div>
           </div>
-          <div className="p-4">
-            <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+          <div className="p-2">
+            <ul className="flex flex-col">
               {onboardingSteps.map(({ id, label, path }) => (
                 <li key={id}>
                   <Link
                     href={`/${workspaceSlug}/${path}`}
                     onClick={() => update({ collapsed: true })}
-                    className="flex min-h-12 items-center gap-3 px-3 py-3 text-sm font-medium text-popover-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                    className="group flex h-9 items-center gap-2.5 rounded-md px-2 text-sm text-popover-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
                   >
                     {progress.completed[id] ? (
-                      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                        <Check aria-hidden="true" className="size-4" />
+                      <span className="flex size-4 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                        <Check aria-hidden="true" className="size-3" />
                         <span className="sr-only">Completed:</span>
                       </span>
                     ) : (
-                      <span className="size-6 shrink-0 rounded-full border-2 border-dotted border-muted-foreground/50">
+                      <span className="size-4 shrink-0 rounded-full border border-dashed border-muted-foreground/60">
                         <span className="sr-only">Incomplete:</span>
                       </span>
                     )}
-                    <span className="flex-1">{label}</span>
-                    <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+                    <span
+                      className={
+                        progress.completed[id]
+                          ? 'flex-1 text-muted-foreground line-through'
+                          : 'flex-1'
+                      }
+                    >
+                      {label}
+                    </span>
+                    <ChevronRight
+                      aria-hidden="true"
+                      className="size-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                    />
                   </Link>
                 </li>
               ))}
@@ -96,7 +115,7 @@ function OnboardingGuideInner({ workspaceId, workspaceSlug, userId }: Onboarding
               type="button"
               onClick={() => update({ dismissed: true })}
               variant="secondary"
-              className="mt-4 w-full"
+              className="mt-2 w-full"
             >
               Dismiss guide
             </Button>
