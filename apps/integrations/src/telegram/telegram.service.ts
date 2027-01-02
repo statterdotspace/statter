@@ -1,8 +1,7 @@
 import { HttpStatus, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { HttpService } from '@nestjs/axios';
-import { firstValueFrom } from 'rxjs';
 import { Bot } from 'grammy';
+import { StatterApiClient } from '../common/statter-api.client';
 
 @Injectable()
 export class TelegramService implements OnModuleInit, OnModuleDestroy {
@@ -10,16 +9,12 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
   private bot!: Bot;
 
   private readonly botToken: string;
-  private readonly apiUrl: string;
-  private readonly internalApiKey: string;
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly httpService: HttpService
+    private readonly statterApi: StatterApiClient
   ) {
     this.botToken = this.configService.getOrThrow<string>('TELEGRAM_BOT_TOKEN');
-    this.apiUrl = this.configService.getOrThrow<string>('API_URL');
-    this.internalApiKey = this.configService.getOrThrow<string>('INTERNAL_API_KEY');
   }
 
   onModuleInit() {
@@ -37,13 +32,7 @@ export class TelegramService implements OnModuleInit, OnModuleDestroy {
       }
 
       try {
-        await firstValueFrom(
-          this.httpService.post(
-            `${this.apiUrl}/notifications/internal/telegram/connect`,
-            { token, chatId },
-            { headers: { 'x-internal-api-key': this.internalApiKey } }
-          )
-        );
+        await this.statterApi.post('/notifications/internal/telegram/connect', { token, chatId });
 
         await ctx.reply(
           '✅ Successfully connected! You will now receive monitor alerts in this chat.'

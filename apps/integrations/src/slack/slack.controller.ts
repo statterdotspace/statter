@@ -1,9 +1,9 @@
 import { BadRequestException, Controller, Get, Query, Redirect } from '@nestjs/common';
-import { SlackOAuthService } from './slack-oauth.service';
+import { SlackService } from './slack.service';
 
 @Controller('slack')
-export class SlackOAuthController {
-  constructor(private readonly slackOAuthService: SlackOAuthService) {}
+export class SlackController {
+  constructor(private readonly slackService: SlackService) {}
 
   @Get('callback')
   @Redirect()
@@ -12,7 +12,7 @@ export class SlackOAuthController {
       throw new BadRequestException('Missing code or state');
     }
 
-    const redirectUrl = await this.slackOAuthService.handleCallback(code, workspaceId);
+    const redirectUrl = await this.slackService.handleCallback(code, workspaceId);
     return { url: redirectUrl };
   }
 }

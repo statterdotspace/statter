@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
+import { StatterApiClient } from '../common/statter-api.client';
 
 interface SlackOAuthResponse {
   ok: boolean;
@@ -11,25 +12,22 @@ interface SlackOAuthResponse {
 }
 
 @Injectable()
-export class SlackOAuthService {
-  private readonly logger = new Logger(SlackOAuthService.name);
+export class SlackService {
+  private readonly logger = new Logger(SlackService.name);
 
   private readonly clientId: string;
   private readonly clientSecret: string;
   private readonly redirectUri: string;
-  private readonly apiUrl: string;
-  private readonly internalApiKey: string;
   private readonly frontendUrl: string;
 
   constructor(
     private readonly configService: ConfigService,
-    private readonly httpService: HttpService
+    private readonly httpService: HttpService,
+    private readonly statterApi: StatterApiClient
   ) {
     this.clientId = this.configService.getOrThrow<string>('SLACK_CLIENT_ID');
     this.clientSecret = this.configService.getOrThrow<string>('SLACK_CLIENT_SECRET');
     this.redirectUri = this.configService.getOrThrow<string>('SLACK_REDIRECT_URI');
-    this.apiUrl = this.configService.getOrThrow<string>('API_URL');
-    this.internalApiKey = this.configService.getOrThrow<string>('INTERNAL_API_KEY');
     this.frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
   }
 
@@ -56,17 +54,11 @@ export class SlackOAuthService {
       return `${this.frontendUrl}/notifications?error=slack_oauth_failed`;
     }
 
-    await firstValueFrom(
-      this.httpService.post(
-        `${this.apiUrl}/notifications/internal/slack/connect`,
-        {
-          workspaceId,
-          webhookUrl: data.incoming_webhook.url,
-          teamName: data.team?.name ?? '',
-        },
-        { headers: { 'x-internal-api-key': this.internalApiKey } }
-      )
-    );
+    await this.statterApi.post('/notifications/internal/slack/connect', {
+      workspaceId,
+      webhookUrl: data.incoming_webhook.url,
+      teamName: data.team?.name ?? '',
+    });
 
     return `${this.frontendUrl}/notifications?connected=slack`;
   }

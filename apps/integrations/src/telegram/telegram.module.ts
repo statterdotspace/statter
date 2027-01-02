@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
-import { HttpModule } from '@nestjs/axios';
+import { StatterApiModule } from '../common/statter-api.module';
 import { TelegramService } from './telegram.service';
 
 @Module({
-  imports: [HttpModule],
+  imports: [StatterApiModule],
   providers: [TelegramService],
 })
 export class TelegramModule {}
