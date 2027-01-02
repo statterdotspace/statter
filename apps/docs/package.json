@@ -2,6 +2,7 @@
   "name": "docs",
   "version": "0.0.1",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "dev": "tsx scripts/generate-static-docs.mts && next dev --port 4001",
     "build": "tsx scripts/generate-static-docs.mts && next build",

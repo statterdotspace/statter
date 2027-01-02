@@ -1,5 +1,5 @@
 import { NotificationChannel, WorkspacePlan } from '@statter/database';
-import { COMMUNITY_TIER, EntitlementTier, NotificationChannelCapabilities } from '../types';
+import { NotificationChannelCapabilities } from '../types';
 
 /**
  * The team-messenger destinations, which sit on the same pricing row as Slack,
@@ -24,12 +24,11 @@ export const CHAT_NOTIFICATION_CHANNELS: NotificationChannel[] = [
  * now would cut off free workspaces that already deliver through them.
  */
 export const NOTIFICATION_CHANNEL_CAPABILITIES: Record<
-  EntitlementTier,
+  WorkspacePlan,
   NotificationChannelCapabilities
 > = {
   [WorkspacePlan.FREE]: { chatChannels: false },
   [WorkspacePlan.PREMIUM]: { chatChannels: true },
   [WorkspacePlan.BUSINESS]: { chatChannels: true },
   [WorkspacePlan.ENTERPRISE]: { chatChannels: true },
-  [COMMUNITY_TIER]: { chatChannels: true },
 };

@@ -7,8 +7,11 @@ export class RedisService implements OnModuleDestroy {
   private readonly client: Redis;
 
   constructor(private readonly configService: ConfigService) {
-    // rediss:// turns on TLS with certificate verification (ioredis parses the URL).
-    this.client = new Redis(this.configService.getOrThrow<string>('redis.url'), {
+    this.client = new Redis({
+      host: this.configService.get<string>('redis.host') ?? 'localhost',
+      port: this.configService.get<number>('redis.port') ?? 6379,
+      password: this.configService.get<string>('redis.password') || undefined,
+      db: this.configService.get<number>('redis.db') ?? 0,
       keyPrefix: this.configService.get<string>('redis.keyPrefix') ?? 'statter:',
       lazyConnect: false,
       maxRetriesPerRequest: 3,
@@ -46,18 +49,6 @@ export class RedisService implements OnModuleDestroy {
 
   async take(key: string): Promise<string | null> {
     return await this.client.getdel(key);
-  }
-
-  async addToSet(key: string, member: string): Promise<void> {
-    await this.client.sadd(key, member);
-  }
-
-  async removeFromSet(key: string, member: string): Promise<void> {
-    await this.client.srem(key, member);
-  }
-
-  async getSetMembers(key: string): Promise<string[]> {
-    return await this.client.smembers(key);
   }
 
   async del(key: string): Promise<void> {

@@ -1,12 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { In, Raw, Repository } from 'typeorm';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EnumUserRole, UserOrm } from '@statter/database';
+import { UserOrm } from '@statter/database';
 import { normalizeEmail } from '@statter/utils';
 import type { CreateUserParams, UpdateUserParams } from './types/user-params.types';
-
-/** Serialises first-admin detection across concurrent sign-ups (and replicas). */
-const FIRST_ADMIN_LOCK_KEY = 7_340_001;
 
 const AUTH_SELECT = {
   id: true,
@@ -33,10 +30,6 @@ const emailEqualsIgnoreCase = (email: string) =>
 @Injectable()
 export class UsersService {
   constructor(@InjectRepository(UserOrm) private readonly usersRepo: Repository<UserOrm>) {}
-
-  async countAll() {
-    return await this.usersRepo.count({ withDeleted: true });
-  }
 
   async findById(id: string) {
     return await this.usersRepo.findOne({ where: { id } });
@@ -102,37 +95,5 @@ export class UsersService {
     }
 
     return await this.usersRepo.save(params);
-  }
-
-  /** Count and insert share a transaction behind an advisory lock, so two concurrent first sign-ups cannot both become administrators. */
-  async createAsFirstAdmin(params: CreateUserParams) {
-    return await this.usersRepo.manager.transaction(async (manager) => {
-      await manager.query('SELECT pg_advisory_xact_lock($1)', [FIRST_ADMIN_LOCK_KEY]);
-      const repo = manager.getRepository(UserOrm);
-      const isFirst = (await repo.count({ withDeleted: true })) === 0;
-      const user = await repo.save(
-        isFirst ? { ...params, role: EnumUserRole.ADMIN, verifiedAt: new Date() } : params
-      );
-      return { user, isFirst };
-    });
-  }
-
-  async upsertAsFirstAdmin(params: CreateUserParams) {
-    return await this.usersRepo.manager.transaction(async (manager) => {
-      await manager.query('SELECT pg_advisory_xact_lock($1)', [FIRST_ADMIN_LOCK_KEY]);
-      const repo = manager.getRepository(UserOrm);
-      const isFirst = (await repo.count({ withDeleted: true })) === 0;
-      const existing = await repo.findOne({
-        where: { email: emailEqualsIgnoreCase(params.email) },
-        order: { createdAt: 'ASC' },
-      });
-      return await repo.save({
-        ...params,
-        ...(existing
-          ? { id: existing.id, ...(existing.verifiedAt ? {} : { passwordHash: null }) }
-          : {}),
-        ...(isFirst ? { role: EnumUserRole.ADMIN } : {}),
-      });
-    });
   }
 }

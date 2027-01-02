@@ -1,7 +1,7 @@
 {
   "name": "@statter/source",
   "version": "0.0.1",
-  "license": "SEE LICENSE IN LICENSE.MD",
+  "license": "UNLICENSED",
   "private": true,
   "packageManager": "yarn@1.22.22",
   "workspaces": [
@@ -14,8 +14,6 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "check-types": "turbo run check-types",
-    "check:licenses": "node scripts/check-license-headers.mjs",
-    "test:scripts": "bash scripts/tests/run.sh",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "start:api": "turbo run dev --filter=api",
     "start:web": "turbo run dev --filter=web",
@@ -23,8 +21,7 @@
     "start:status": "turbo run dev --filter=status",
     "start:worker": "turbo run dev --filter=worker",
     "start:scheduler": "turbo run dev --filter=scheduler",
-    "start:slack-bot": "turbo run dev --filter=slack-bot",
-    "start:telegram-bot": "turbo run dev --filter=telegram-bot",
+    "start:integrations": "turbo run dev --filter=integrations",
     "docker:up": "docker compose -f ./infra/docker/docker-compose.yml up -d --build",
     "docker:down": "docker compose -f ./infra/docker/docker-compose.yml down -v",
     "build:migrations": "tsc -p packages/database/tsconfig.migrations.json",

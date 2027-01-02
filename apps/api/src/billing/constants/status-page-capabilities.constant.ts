@@ -1,5 +1,5 @@
 import { WorkspacePlan } from '@statter/database';
-import { COMMUNITY_TIER, EntitlementTier, StatusPageCapabilities } from '../types';
+import { StatusPageCapabilities } from '../types';
 
 /**
  * What each plan may do with status pages. This is the single source of truth
@@ -10,7 +10,7 @@ import { COMMUNITY_TIER, EntitlementTier, StatusPageCapabilities } from '../type
  * the operational controls teams buy it for (custom domain, access control,
  * embeds, extra channels); Enterprise adds white-label branding.
  */
-export const STATUS_PAGE_CAPABILITIES: Record<EntitlementTier, StatusPageCapabilities> = {
+export const STATUS_PAGE_CAPABILITIES: Record<WorkspacePlan, StatusPageCapabilities> = {
   [WorkspacePlan.FREE]: {
     maxPages: 0,
     maxHistoryDays: 0,
@@ -78,25 +78,6 @@ export const STATUS_PAGE_CAPABILITIES: Record<EntitlementTier, StatusPageCapabil
     customColors: true,
     customCss: true,
     hideBranding: true,
-    layoutPresets: true,
-    themeToggle: true,
-    componentGroups: true,
-    embeds: true,
-    emailSubscribers: true,
-    slackSubscribers: true,
-    telegramSubscribers: true,
-    rssFeed: true,
-  },
-  [COMMUNITY_TIER]: {
-    maxPages: 3,
-    maxHistoryDays: 30,
-    customDomain: false,
-    passwordProtection: true,
-    ipRestriction: false,
-    customLogo: true,
-    customColors: true,
-    customCss: false,
-    hideBranding: false,
     layoutPresets: true,
     themeToggle: true,
     componentGroups: true,

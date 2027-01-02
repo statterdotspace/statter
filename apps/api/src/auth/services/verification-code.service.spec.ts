@@ -1,11 +1,9 @@
-import { HttpException } from '@nestjs/common';
 import { RedisService } from '../../core/modules/redis/redis.service';
 import { VerificationCheck, VerificationType } from '../constants/verification.constants';
 import { VerificationCodeService } from './verification-code.service';
 
 const fakeRedis = () => {
   const store = new Map<string, string>();
-  const sets = new Map<string, Set<string>>();
   return {
     store,
     get: jest.fn(async (key: string) => store.get(key) ?? null),
@@ -26,15 +24,6 @@ const fakeRedis = () => {
       return value;
     }),
     del: jest.fn(async (key: string) => void store.delete(key)),
-    ttl: jest.fn(async (key: string) => (store.has(key) ? 300_000 : -2)),
-    addToSet: jest.fn(async (key: string, member: string) => {
-      if (!sets.has(key)) sets.set(key, new Set());
-      sets.get(key)?.add(member);
-    }),
-    removeFromSet: jest.fn(async (key: string, member: string) => {
-      sets.get(key)?.delete(member);
-    }),
-    getSetMembers: jest.fn(async (key: string) => [...(sets.get(key) ?? [])]),
   };
 };
 
@@ -106,12 +95,12 @@ describe('VerificationCodeService', () => {
 
   it('keeps attempts separate per email and type', async () => {
     const { service } = setup();
-    const code = await service.create(email, VerificationType.LICENSE_CHANGE);
-    await service.create('other@example.com', VerificationType.LICENSE_CHANGE);
+    const code = await service.create(email, VerificationType.CHANGE_PASSWORD);
+    await service.create('other@example.com', VerificationType.CHANGE_PASSWORD);
     for (let i = 0; i < VerificationCodeService.OTP_MAX_ATTEMPTS; i++) {
-      await service.verify('other@example.com', '000000', VerificationType.LICENSE_CHANGE);
+      await service.verify('other@example.com', '000000', VerificationType.CHANGE_PASSWORD);
     }
-    expect(await service.verify(email, code, VerificationType.LICENSE_CHANGE)).toBe(
+    expect(await service.verify(email, code, VerificationType.CHANGE_PASSWORD)).toBe(
       VerificationCheck.VERIFIED
     );
   });
@@ -122,76 +111,5 @@ describe('VerificationCodeService', () => {
     expect(await service.verify(email, code, VerificationType.EMAIL)).toBe(
       VerificationCheck.VERIFIED
     );
-  });
-
-  it('rate-limits re-issuing a license-change code', async () => {
-    const { service } = setup();
-    await service.create(email, VerificationType.LICENSE_CHANGE);
-    await expect(service.create(email, VerificationType.LICENSE_CHANGE)).rejects.toBeInstanceOf(
-      HttpException
-    );
-  });
-
-  it('does not apply the cooldown to other code types', async () => {
-    const { service } = setup();
-    await service.create(email, VerificationType.LOGIN_TWO_FACTOR);
-    await expect(service.create(email, VerificationType.LOGIN_TWO_FACTOR)).resolves.toEqual(
-      expect.any(String)
-    );
-  });
-
-  describe('owner-visible registration codes', () => {
-    it('keeps the plaintext for the owner only when asked', async () => {
-      const { service } = setup();
-      await service.create(email, VerificationType.EMAIL);
-      expect(await service.listDisplayCodes()).toEqual([]);
-
-      const code = await service.create(email, VerificationType.EMAIL, { showToOwner: true });
-      expect(await service.listDisplayCodes()).toEqual([
-        { email, code, expiresAt: expect.any(Date) },
-      ]);
-    });
-
-    it('never stores the plaintext of other code types', async () => {
-      const { service } = setup();
-      await service.create(email, VerificationType.LICENSE_CHANGE, { showToOwner: true });
-      await service.create(email, VerificationType.LOGIN_TWO_FACTOR, { showToOwner: true });
-      expect(await service.listDisplayCodes()).toEqual([]);
-    });
-
-    it('removes it once the code is confirmed', async () => {
-      const { service } = setup();
-      const code = await service.create(email, VerificationType.EMAIL, { showToOwner: true });
-      await service.verify(email, code, VerificationType.EMAIL);
-      expect(await service.listDisplayCodes()).toEqual([]);
-    });
-
-    it('replaces it when a new code is issued, and drops it if mail is on by then', async () => {
-      const { service } = setup();
-      await service.create(email, VerificationType.EMAIL, { showToOwner: true });
-      const second = await service.create(email, VerificationType.EMAIL, { showToOwner: true });
-      expect(await service.listDisplayCodes()).toEqual([
-        { email, code: second, expiresAt: expect.any(Date) },
-      ]);
-      await service.create(email, VerificationType.EMAIL);
-      expect(await service.listDisplayCodes()).toEqual([]);
-    });
-
-    it('removes it when the attempts are used up', async () => {
-      const { service } = setup();
-      const code = await service.create(email, VerificationType.EMAIL, { showToOwner: true });
-      for (let i = 0; i < VerificationCodeService.OTP_MAX_ATTEMPTS; i++) {
-        await service.verify(email, wrong(code), VerificationType.EMAIL);
-      }
-      expect(await service.listDisplayCodes()).toEqual([]);
-    });
-
-    it('prunes index entries whose code has expired', async () => {
-      const { service, redis } = setup();
-      await service.create(email, VerificationType.EMAIL, { showToOwner: true });
-      redis.store.delete(`verification:display:email:${email}`);
-      expect(await service.listDisplayCodes()).toEqual([]);
-      expect(await redis.getSetMembers('verification:display-index')).toEqual([]);
-    });
   });
 });

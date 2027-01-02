@@ -1,5 +1,4 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
-import { limitMessage } from '../../billing/helpers/entitlement-message';
 import { RequestContext } from '../../core/types/request-context.types';
 import { getWorkspaceLimits } from '../../workspace/helpers/workspace-entitlement';
 import { MonitorService } from '../monitor.service';
@@ -16,12 +15,8 @@ export class MonitorLimitGuard implements CanActivate {
 
     const monitorCount = await this.monitorService.countByWorkspaceId(request.workspace.id);
 
-    const { maxMonitors } = getWorkspaceLimits(request.workspace);
-
-    if (monitorCount >= maxMonitors) {
-      throw new ForbiddenException(
-        limitMessage('Monitor limit reached for your current plan', 'monitors', maxMonitors)
-      );
+    if (monitorCount >= getWorkspaceLimits(request.workspace).maxMonitors) {
+      throw new ForbiddenException('Monitor limit reached for your current plan');
     }
 
     return true;

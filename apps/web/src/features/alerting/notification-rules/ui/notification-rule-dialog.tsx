@@ -20,7 +20,6 @@ import { monitorEnvironmentLabel, monitorEnvironmentOptions } from '@/entities/m
 import { notificationTargetSummary, type NotificationConfig } from '@/entities/notification';
 import type { EscalationPolicy } from '@/entities/escalation-policy';
 import type { OnCallSchedule } from '@/entities/on-call-schedule';
-import type { IssueTrackerTargetOption } from '@/shared/lib/enterprise-slots';
 import type { CreateNotificationRulePayload, NotificationRule } from '@/entities/notification-rule';
 import { cn } from '@/shared/lib/utils';
 import { StatusDot } from '@/shared/ui/list-meta';
@@ -71,7 +70,7 @@ interface NotificationRuleDialogProps {
   rule?: NotificationRule | null;
   rules: NotificationRule[];
   notifications: NotificationConfig[];
-  integrationTargets: IssueTrackerTargetOption[];
+  integrationTargets: { id: string; label: string }[];
   policies: EscalationPolicy[];
   schedules: OnCallSchedule[];
   onSubmit: (payload: CreateNotificationRulePayload) => Promise<unknown>;

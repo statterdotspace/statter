@@ -47,10 +47,6 @@ export class WorkspaceService {
     });
   }
 
-  async countAll() {
-    return await this.workspaceRepo.count();
-  }
-
   async create(params: Partial<WorkspaceOrm>) {
     return await this.workspaceRepo.save(params);
   }

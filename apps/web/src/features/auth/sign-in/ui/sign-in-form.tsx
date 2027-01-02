@@ -9,7 +9,6 @@ import { AuthSocialButtons } from '../../shared/ui/auth-social-buttons';
 import { SignInCredentialsForm } from './sign-in-credentials-form';
 import { SignInOtpForm } from './sign-in-otp-form';
 import { useSignInForm } from '../model/use-sign-in-form';
-import { useInstanceConfig } from '@/entities/instance';
 
 const SignInForm = () => {
   const searchParams = useSearchParams();
@@ -24,8 +23,6 @@ const SignInForm = () => {
     handleOtpSubmit,
     resetOtpStage,
   } = useSignInForm({ redirectTarget });
-
-  const { canRegister, needsBootstrap } = useInstanceConfig();
 
   const googleAuthUrl = authApi.getGoogleAuthUrl();
   const githubAuthUrl = authApi.getGithubAuthUrl();
@@ -54,31 +51,19 @@ const SignInForm = () => {
         <AuthSocialButtons googleAuthUrl={googleAuthUrl} githubAuthUrl={githubAuthUrl} />
       ) : null}
 
-      {needsBootstrap && !isOtpStage ? (
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          This instance has no accounts yet.{' '}
-          <Link href={ROUTES.SIGN_UP} className="font-medium text-primary">
-            Create the first administrator
-          </Link>
-        </p>
-      ) : null}
-
-      {/* An invitee (redirect target present) can still sign up on a closed instance. */}
-      {canRegister || redirectTarget ? (
-        <p className="mt-6 text-center text-sm text-muted-foreground">
-          Don&apos;t have an account?{' '}
-          <Link
-            href={
-              redirectTarget
-                ? `${ROUTES.SIGN_UP}?redirect=${encodeURIComponent(redirectTarget)}`
-                : ROUTES.SIGN_UP
-            }
-            className="font-medium text-primary"
-          >
-            Sign Up
-          </Link>
-        </p>
-      ) : null}
+      <p className="mt-6 text-center text-sm text-muted-foreground">
+        Don&apos;t have an account?{' '}
+        <Link
+          href={
+            redirectTarget
+              ? `${ROUTES.SIGN_UP}?redirect=${encodeURIComponent(redirectTarget)}`
+              : ROUTES.SIGN_UP
+          }
+          className="font-medium text-primary"
+        >
+          Sign Up
+        </Link>
+      </p>
     </div>
   );
 };

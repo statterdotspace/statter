@@ -1,4 +1,3 @@
-import { useInstanceConfig } from '@/entities/instance';
 import { WorkspaceSlugInput } from '@/entities/workspace';
 import type { BaseSyntheticEvent, ChangeEvent, RefObject } from 'react';
 import { Building2, Trash2 } from 'lucide-react';
@@ -53,10 +52,8 @@ const WorkspaceGeneralSettings = ({
   selectedLogoFileName,
   onConfirmDelete,
 }: WorkspaceGeneralSettingsProps) => {
-  const { uploadsEnabled } = useInstanceConfig();
-
   if (isLoading) {
-    return <SettingsSkeleton sections={[uploadsEnabled ? 3 : 2, 1]} />;
+    return <SettingsSkeleton sections={[3, 1]} />;
   }
 
   return (
@@ -91,44 +88,42 @@ const WorkspaceGeneralSettings = ({
             />
           </SettingsRow>
 
-          {uploadsEnabled ? (
-            <SettingsRow
-              label="Workspace logo"
-              description={
-                selectedLogoFileName ? (
-                  <span className="block truncate" title={selectedLogoFileName}>
-                    Selected: {selectedLogoFileName}. It is uploaded when you save.
-                  </span>
+          <SettingsRow
+            label="Workspace logo"
+            description={
+              selectedLogoFileName ? (
+                <span className="block truncate" title={selectedLogoFileName}>
+                  Selected: {selectedLogoFileName}. It is uploaded when you save.
+                </span>
+              ) : (
+                'Recommended size: 160x160px.'
+              )
+            }
+          >
+            <div className="flex items-center justify-end gap-3">
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept="image/*"
+                onChange={onLogoFileChange}
+                className="hidden"
+              />
+              <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40">
+                {workspaceLogoUrl ? (
+                  <img
+                    src={workspaceLogoUrl}
+                    alt="Workspace logo"
+                    className="size-full object-cover"
+                  />
                 ) : (
-                  'Recommended size: 160x160px.'
-                )
-              }
-            >
-              <div className="flex items-center justify-end gap-3">
-                <input
-                  ref={logoInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={onLogoFileChange}
-                  className="hidden"
-                />
-                <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted/40">
-                  {workspaceLogoUrl ? (
-                    <img
-                      src={workspaceLogoUrl}
-                      alt="Workspace logo"
-                      className="size-full object-cover"
-                    />
-                  ) : (
-                    <Building2 className="size-5 text-muted-foreground" />
-                  )}
-                </div>
-                <Button type="button" variant="outline" onClick={onSelectLogo}>
-                  Select Logo
-                </Button>
+                  <Building2 className="size-5 text-muted-foreground" />
+                )}
               </div>
-            </SettingsRow>
-          ) : null}
+              <Button type="button" variant="outline" onClick={onSelectLogo}>
+                Select Logo
+              </Button>
+            </div>
+          </SettingsRow>
 
           <div className="flex items-center justify-end gap-3 bg-muted/30 px-3 py-2.5">
             {isDirty && !isSaving ? (

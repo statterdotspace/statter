@@ -11,9 +11,6 @@ import {
 } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import { OnCallScheduleOrm, WorkspaceOrm } from '@statter/database';
-import { LicenseFeature } from '@statter/utils';
-import { RequiresFeature } from '../../core/decorators/requires-feature.decorator';
-import { FeatureGuard } from '../../core/guards/feature.guard';
 import { Auth } from '../../auth/decorators/auth.decorator';
 import { CurrentWorkspace } from '../../workspace/decorators/current-workspace.decorator';
 import { WorkspaceExistsGuard } from '../../workspace/guards/workspace-exists.guard';
@@ -40,8 +37,7 @@ import { ApiWorkspaceScoped } from '../../core/swagger/swagger.decorators';
 @ApiTags(SWAGGER_TAGS.NOTIFICATIONS)
 @ApiWorkspaceScoped()
 @Controller('on-call-schedules')
-@UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard, FeatureGuard)
-@RequiresFeature(LicenseFeature.ESCALATION_POLICIES)
+@UseGuards(WorkspaceHeaderGuard, WorkspaceExistsGuard, WorkspaceMemberGuard)
 @Auth()
 export class OnCallScheduleController {
   constructor(private readonly onCallScheduleService: OnCallScheduleService) {}

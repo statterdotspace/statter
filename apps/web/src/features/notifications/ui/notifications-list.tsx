@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { UpgradeLink } from '@/entities/instance';
 import { PlusIcon, Settings2, Sparkles } from 'lucide-react';
 import {
   notificationChannelDefs,
@@ -212,13 +212,13 @@ export const NotificationsList = ({
               </div>
 
               {isLocked ? (
-                <UpgradeLink
-                  workspaceSlug={workspaceSlug}
+                <Link
+                  href={workspaceSlug ? `/${workspaceSlug}/billing` : '/billing'}
                   className={cn(buttonVariants({ variant: 'secondary', size: 'sm' }), 'shrink-0')}
                 >
                   <Sparkles className="size-3.5" />
                   Upgrade to Premium
-                </UpgradeLink>
+                </Link>
               ) : (
                 <Button
                   variant={'secondary'}

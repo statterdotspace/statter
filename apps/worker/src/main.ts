@@ -1,5 +1,4 @@
-import { validateSecrets } from '@statter/config';
-import { isSelfHosted, parseWorkerRegion } from '@statter/utils';
+import { parseWorkerRegion } from '@statter/utils';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -17,10 +16,6 @@ const JSON_BODY_LIMIT = '10mb';
 async function bootstrap() {
   // Fail fast on an unknown WORKER_REGION, before the app binds a port.
   const region = parseWorkerRegion(process.env['WORKER_REGION']);
-
-  if (isSelfHosted()) {
-    validateSecrets([{ name: 'INTERNAL_API_KEY', value: process.env['INTERNAL_API_KEY'], minLength: 32 }]);
-  }
 
   const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
 

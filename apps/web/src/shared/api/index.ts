@@ -6,13 +6,12 @@ export {
 } from './api-client';
 export { authApi } from './auth-api';
 export { billingApi } from './billing-api';
-export { instanceApi, CLOUD_INSTANCE_CONFIG } from './instance-api';
-export { licenseApi } from './license-api';
-export { instanceSettingsApi } from './instance-settings-api';
 export { notificationsApi } from './notifications-api';
 export { workspaceApi } from './workspace-api';
 export { tagApi } from './tag-api';
 export { apiKeyApi } from './api-key-api';
+export { auditLogApi } from './audit-log-api';
+export { integrationApi } from './integration-api';
 export { monitorApi } from './monitor-api';
 export { checkApi } from './check-api';
 export { incidentApi } from './incident-api';

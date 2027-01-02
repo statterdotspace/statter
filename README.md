@@ -23,6 +23,7 @@ yarn start:api          # NestJS API on :4000
 yarn start:web          # Next.js frontend on :3000
 yarn start:scheduler
 yarn start:worker
+yarn start:integrations    # Slack OAuth + Telegram bot on :4002
 ```
 
 ## Common tasks
@@ -52,8 +53,7 @@ yarn turbo run build --affected
 | `apps/web`             | Next.js frontend (Feature-Sliced Design)              |
 | `apps/scheduler`       | POSTs check jobs to the regional workers on a cron    |
 | `apps/worker`          | HTTP service: runs check jobs, reports results to the API |
-| `apps/slack-bot`       | Slack OAuth / notification service                    |
-| `apps/telegram-bot`    | Telegram bot service                                  |
+| `apps/integrations`    | Slack OAuth + Telegram bot service (one app, module per provider) |
 | `packages/database`    | TypeORM entities, `DatabaseModule`, migrations        |
 | `packages/config`      | NestJS config factories                               |
 | `packages/utils`       | Shared types & helpers                                |
@@ -109,8 +109,8 @@ yarn migration:generate ./packages/database/src/migrations/<Name>
 See [AGENTS.md](AGENTS.md) for the full architecture overview and coding
 conventions.
 
-## Licensing
+## License
 
-Statter is licensed under the [Apache License 2.0](LICENSE.MD), except for
-content under `proprietary/` directories, which is source-available under
-[LICENSE_PROPRIETARY.md](LICENSE_PROPRIETARY.md).
+Statter is a closed, proprietary commercial project. Copyright 2026-present Statter.
+All rights reserved; see [LICENSE.MD](LICENSE.MD). The code may not be copied,
+modified, distributed or used without the written permission of the copyright holder.

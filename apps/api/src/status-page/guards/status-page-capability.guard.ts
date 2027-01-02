@@ -1,7 +1,6 @@
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { RequestContext } from '../../core/types/request-context.types';
-import { requiresLicenseMessage } from '../../billing/helpers/entitlement-message';
 import { getStatusPageCapabilities } from '../../billing/helpers/get-status-page-capabilities';
 import { STATUS_PAGE_CAPABILITY_LABELS } from '../../billing/constants/status-page-capabilities.constant';
 import { getWorkspacePlan } from '../../workspace/helpers/workspace-entitlement';
@@ -33,9 +32,8 @@ export class StatusPageCapabilityGuard implements CanActivate {
     const capabilities = getStatusPageCapabilities(getWorkspacePlan(request.workspace));
     if (capabilities[capability]) return true;
 
-    const label = STATUS_PAGE_CAPABILITY_LABELS[capability];
     throw new ForbiddenException(
-      requiresLicenseMessage(`Your current plan does not include ${label}`, label)
+      `Your current plan does not include ${STATUS_PAGE_CAPABILITY_LABELS[capability]}`
     );
   }
 }

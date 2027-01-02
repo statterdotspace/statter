@@ -7,12 +7,10 @@ import {
   CheckOrm,
   CheckRollupDailyOrm,
   DatabaseModule,
-  InstanceLicenseOrm,
   IntegrationDeliveryOrm,
   MonitorOrm,
 } from '@statter/database';
 import { ScheduleModule } from '@nestjs/schedule';
-import { EditionService } from './edition.service';
 import { CheckDispatchService } from './check-dispatch.service';
 import { MonitorDispatchService } from './monitor-dispatch.service';
 import { CheckRollupService } from './check-rollup.service';
@@ -31,11 +29,9 @@ import { IntegrationDeliveryPruneService } from './integration-delivery-prune.se
       CheckRollupDailyOrm,
       AuditLogOrm,
       IntegrationDeliveryOrm,
-      InstanceLicenseOrm,
     ]),
   ],
   providers: [
-    EditionService,
     CheckDispatchService,
     MonitorDispatchService,
     CheckRollupService,

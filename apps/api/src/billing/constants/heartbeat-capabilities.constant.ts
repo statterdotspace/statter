@@ -1,5 +1,5 @@
 import { WorkspacePlan } from '@statter/database';
-import { COMMUNITY_TIER, EntitlementTier, HeartbeatCapabilities } from '../types';
+import { HeartbeatCapabilities } from '../types';
 
 /**
  * Which plans may create heartbeat monitors. Single source of truth for
@@ -9,10 +9,9 @@ import { COMMUNITY_TIER, EntitlementTier, HeartbeatCapabilities } from '../types
  * Heartbeat monitoring is a Premium feature, matching the pricing table on the
  * marketing site.
  */
-export const HEARTBEAT_CAPABILITIES: Record<EntitlementTier, HeartbeatCapabilities> = {
+export const HEARTBEAT_CAPABILITIES: Record<WorkspacePlan, HeartbeatCapabilities> = {
   [WorkspacePlan.FREE]: { enabled: false },
   [WorkspacePlan.PREMIUM]: { enabled: true },
   [WorkspacePlan.BUSINESS]: { enabled: true },
   [WorkspacePlan.ENTERPRISE]: { enabled: true },
-  [COMMUNITY_TIER]: { enabled: true },
 };

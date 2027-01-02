@@ -20,10 +20,6 @@ import {
   StatusPageSubscriberStatus,
   StatusPageVisibility,
 } from '@statter/database';
-import { isSelfHosted } from '@statter/utils';
-import { getSelfHostedTier } from '../billing/helpers/get-effective-plan';
-import { getStatusPageCapabilities } from '../billing/helpers/get-status-page-capabilities';
-import { isCustomDomainServed } from './helpers/is-custom-domain-served';
 import { formatDomain } from './helpers/normalize-domain';
 import { StatusPageService } from './services/status-page.service';
 import { verifyPassword } from '../auth/helpers/password.helpers';
@@ -75,9 +71,7 @@ export class PublicStatusPageController {
   @ApiQuery({ name: 'domain', description: 'The custom domain (host) to resolve.' })
   @ApiOkResponse({ schema: { type: 'object', properties: { slug: { type: 'string' } } } })
   async resolveDomain(@Query('domain') domain: string) {
-    const page = isCustomDomainServed()
-      ? await this.statusPageService.findByCustomDomain(formatDomain(domain))
-      : null;
+    const page = await this.statusPageService.findByCustomDomain(formatDomain(domain));
 
     if (!page || !page.isPublished || page.domainStatus !== StatusPageDomainStatus.ACTIVE) {
       throw new NotFoundException('No status page is served from that domain');
@@ -96,15 +90,11 @@ export class PublicStatusPageController {
   @ApiOperation({ summary: 'Get page access gate', description: 'Returns what kind of gate (public/password) the page shell should render before loading content.' })
   @ApiOkResponse({ description: 'Minimal page metadata and its visibility.' })
   getAccess(@CurrentStatusPage() statusPage: StatusPageOrm) {
-    // Self-hosted: branding follows the license tier on read, like the snapshot does.
-    // Cloud is unchanged (the plan listener clears branding on downgrade).
-    const capabilities = isSelfHosted() ? getStatusPageCapabilities(getSelfHostedTier()) : null;
-
     return {
       name: statusPage.name,
       visibility: statusPage.visibility,
-      logoUrl: !capabilities || capabilities.customLogo ? statusPage.logoUrl : null,
-      brandColor: !capabilities || capabilities.customColors ? statusPage.brandColor : null,
+      logoUrl: statusPage.logoUrl,
+      brandColor: statusPage.brandColor,
       defaultTheme: statusPage.defaultTheme,
     };
   }
