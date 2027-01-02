@@ -12,7 +12,6 @@ import paddleConfig from './server/paddle.config';
 import statusPageConfig from './server/status-page.config';
 import monitorSecretsConfig from './server/monitor-secrets.config';
 import integrationsConfig from './server/integrations.config';
-import deploymentConfig from './server/deployment.config';
 
 export const serverConfig = [
   databaseConfig,
@@ -29,7 +28,6 @@ export const serverConfig = [
   statusPageConfig,
   monitorSecretsConfig,
   integrationsConfig,
-  deploymentConfig,
 ];
 
 export {
@@ -47,10 +45,6 @@ export {
   statusPageConfig,
   monitorSecretsConfig,
   integrationsConfig,
-  deploymentConfig,
 };
 
 export * from './server/types';
-export { MAIL_DRIVERS } from './server/mail.config';
-export type { MailDriver } from './server/mail.config';
-export * from './lib/assert-secrets';

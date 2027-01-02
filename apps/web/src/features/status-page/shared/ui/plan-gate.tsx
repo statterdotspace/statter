@@ -1,10 +1,10 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { Sparkles } from 'lucide-react';
 import { buttonVariants } from '@statter/ui/components/button';
-import { UpgradeLink, useDeploymentMode } from '@/entities/instance';
 import { cn } from '@/shared/lib/utils';
 
 interface PlanGateProps {
@@ -32,10 +32,9 @@ const PlanGate = ({
   variant = 'overlay',
 }: PlanGateProps) => {
   const { workspaceSlug } = useParams<{ workspaceSlug: string }>();
-  const { isCloud } = useDeploymentMode();
   if (!plan) return <>{children}</>;
 
-  const upgradeLabel = isCloud ? `Upgrade to ${plan}` : 'Enterprise license required';
+  const upgradeLabel = `Upgrade to ${plan}`;
 
   if (variant === 'inline') {
     return (
@@ -47,14 +46,14 @@ const PlanGate = ({
         >
           {preview ?? children}
         </div>
-        <UpgradeLink
-          workspaceSlug={workspaceSlug}
+        <Link
+          href={workspaceSlug ? `/${workspaceSlug}/billing` : '/billing'}
           className={cn(buttonVariants({ variant: 'outline' }), 'shrink-0 gap-1.5')}
         >
           <Sparkles className="size-3.5 text-primary" aria-hidden="true" />
           <span className="sr-only">{title}: </span>
           {upgradeLabel}
-        </UpgradeLink>
+        </Link>
       </div>
     );
   }
@@ -78,12 +77,12 @@ const PlanGate = ({
             {title}
           </h3>
           <p className="text-xs text-muted-foreground">{description}</p>
-          <UpgradeLink
-            workspaceSlug={workspaceSlug}
+          <Link
+            href={workspaceSlug ? `/${workspaceSlug}/billing` : '/billing'}
             className={cn(buttonVariants({ variant: 'default' }), 'mt-1')}
           >
             {upgradeLabel}
-          </UpgradeLink>
+          </Link>
         </div>
       </div>
     </div>

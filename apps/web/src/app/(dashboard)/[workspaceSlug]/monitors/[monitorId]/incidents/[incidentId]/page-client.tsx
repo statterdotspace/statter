@@ -11,7 +11,7 @@ import {
   IncidentDetailsSummaryCard,
   useIncidentDetails,
 } from '@/widgets/incidents';
-import { IncidentExternalIssuesCard } from '@/proprietary/widgets/incident-external-issues';
+import { IncidentExternalIssuesCard } from '@/widgets/incident-external-issues';
 
 interface IncidentDetailsPageClientProps {
   workspaceSlug: string;

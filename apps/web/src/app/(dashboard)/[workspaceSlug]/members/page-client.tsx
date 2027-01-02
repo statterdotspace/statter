@@ -15,7 +15,6 @@ import {
   WorkspaceMembersDisplay,
   WorkspaceMembersSettings,
 } from '@/widgets/settings';
-import { PendingVerificationsCard } from '@/widgets/pending-verifications';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -46,7 +45,6 @@ const MembersPageClient = () => {
         <PageDescription className="mb-5">
           People with access to this workspace, plus invitations still waiting to be accepted.
         </PageDescription>
-        <PendingVerificationsCard />
         <WorkspaceMembersDisplay
           className="mb-3"
           viewMode={display.viewMode}

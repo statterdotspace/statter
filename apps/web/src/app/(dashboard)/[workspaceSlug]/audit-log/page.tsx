@@ -1,4 +1,4 @@
-import { AuditLogPageClient } from '@/proprietary/pages/audit-log-page-client';
+import { AuditLogPageClient } from './page-client';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {

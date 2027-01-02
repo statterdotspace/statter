@@ -19,7 +19,6 @@ out/
 **/.env*
 .env*
 !**/.env.example
-!infra/docker/.env.selfhosted.example
 
 # Git
 .git/

@@ -5,7 +5,6 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { serverConfig } from '@statter/config';
-import { isCloud, isSelfHosted } from '@statter/utils';
 import { AppController } from './app.controller';
 import { DatabaseModule } from '@statter/database';
 import { UsersModule } from './users/users.module';
@@ -20,7 +19,6 @@ import { RedisService } from './core/modules/redis/redis.service';
 import { RedisThrottlerStorage } from './core/modules/throttler/redis-throttler.storage';
 import { DEFAULT_THROTTLE } from './core/modules/throttler/throttler.constants';
 import { MailerModule } from './core/modules/mailer/mailer.module';
-import { InstanceSettingsModule } from './core/modules/instance-settings/instance-settings.module';
 import { InvitationsModule } from './invitations/invitations.module';
 import { MembersModule } from './members/members.module';
 import { PreferencesModule } from './preferences/preferences.module';
@@ -34,9 +32,8 @@ import { StatusPageModule } from './status-page/status-page.module';
 import { SslModule } from './ssl/ssl.module';
 import { ApiKeyModule } from './api-key/api-key.module';
 import { HeartbeatModule } from './heartbeat/heartbeat.module';
-import { InstanceModule } from './instance/instance.module';
-import { LicenseModule } from './license/license.module';
-import { ENTERPRISE_MODULES } from './proprietary';
+import { AuditLogModule } from './audit-log/audit-log.module';
+import { IntegrationsModule } from './integrations/integrations.module';
 
 @Module({
   imports: [
@@ -52,7 +49,6 @@ import { ENTERPRISE_MODULES } from './proprietary';
         storage: new RedisThrottlerStorage(redisService),
       }),
     }),
-    InstanceSettingsModule,
     MailerModule,
     StorageModule,
     UsersModule,
@@ -65,7 +61,8 @@ import { ENTERPRISE_MODULES } from './proprietary';
     MembersModule,
     PreferencesModule,
     NotificationsModule,
-    ...(isCloud() ? [PaddleModule, BillingModule] : []),
+    PaddleModule,
+    BillingModule,
     AnalyticsModule,
     MaintenanceWindowModule,
     IncidentModule,
@@ -73,9 +70,8 @@ import { ENTERPRISE_MODULES } from './proprietary';
     SslModule,
     ApiKeyModule,
     HeartbeatModule,
-    InstanceModule,
-    ...(isSelfHosted() ? [LicenseModule] : []),
-    ...ENTERPRISE_MODULES,
+    AuditLogModule,
+    IntegrationsModule,
   ],
   controllers: [AppController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

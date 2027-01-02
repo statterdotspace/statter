@@ -1,7 +1,7 @@
 import { WorkspacePlan } from '@statter/database';
-import { COMMUNITY_TIER, EntitlementTier, AuditLogCapabilities } from '../types';
+import { AuditLogCapabilities } from '../types';
 
-export const AUDIT_LOG_CAPABILITIES: Record<EntitlementTier, AuditLogCapabilities> = {
+export const AUDIT_LOG_CAPABILITIES: Record<WorkspacePlan, AuditLogCapabilities> = {
   [WorkspacePlan.FREE]: {
     enabled: false,
     retentionDays: 0,
@@ -21,10 +21,5 @@ export const AUDIT_LOG_CAPABILITIES: Record<EntitlementTier, AuditLogCapabilitie
     enabled: true,
     retentionDays: 365,
     export: true,
-  },
-  [COMMUNITY_TIER]: {
-    enabled: false,
-    retentionDays: 0,
-    export: false,
   },
 };

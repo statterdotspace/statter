@@ -14,7 +14,6 @@ import { Button } from '@statter/ui/components/button';
 import { Skeleton } from '@statter/ui/components/skeleton';
 import { PageHeader } from '@/shared/ui/page-wrapper';
 import { Switch } from '@statter/ui/components/switch';
-import { useInstanceConfig } from '@/entities/instance';
 import { useStatusPage, useStatusPagePublish } from '@/features/status-page';
 
 interface StatusPageEditorHeaderProps {
@@ -29,12 +28,11 @@ interface StatusPageEditorHeaderProps {
 const StatusPageEditorHeader = ({ statusPageId, workspaceSlug }: StatusPageEditorHeaderProps) => {
   const { statusPage } = useStatusPage(statusPageId);
   const publish = useStatusPagePublish(statusPageId);
-  const { statusPageBaseUrl } = useInstanceConfig();
 
   const publicHref =
     statusPage?.customDomain && statusPage.domainStatus === 'active'
       ? `https://${statusPage.customDomain}`
-      : `${statusPageBaseUrl}/status/${statusPage?.slug ?? ''}`;
+      : `${process.env.NEXT_PUBLIC_STATUS_URL}/status/${statusPage?.slug ?? ''}`;
 
   return (
     <PageHeader className="gap-3">

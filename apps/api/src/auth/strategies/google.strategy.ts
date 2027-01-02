@@ -1,12 +1,15 @@
+import { Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config/dist';
 import { PassportStrategy } from '@nestjs/passport';
 import { Strategy } from 'passport-oauth2';
 import { getOAuthProfile, strategyConfig } from './oauth.utils';
 import type { OAuthProviderConfig } from '@statter/config';
 import type { OAuthProfile } from '../types/oauth.types';
 
-/** Registers itself with passport under its name; `OAuthStrategyRegistry` builds it when the provider is enabled. */
+@Injectable()
 export class GoogleOAuthStrategy extends PassportStrategy(Strategy, 'google') {
-  constructor(settings: OAuthProviderConfig) {
+  constructor(private readonly configService: ConfigService) {
+    const settings = configService.get<OAuthProviderConfig>('oauth.google');
     const { options } = strategyConfig('google', settings);
 
     super(options);

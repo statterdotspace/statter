@@ -38,9 +38,7 @@ away.
    unknown region is rejected.
 
    Adding a brand-new city is one entry in `MONITOR_REGIONS` (id, city, country,
-   flag, continent), plus one line in `STATTER_REGIONS` in
-   `scripts/lib/selfhosted-common.sh` for the installer (a test fails if the two
-   lists drift). The database columns are plain `varchar`, so there is no
+   flag, continent). The database columns are plain `varchar`, so there is no
    migration; rebuild `@statter/utils` and redeploy.
 2. **Provision a VPS in that location** and install Docker.
 3. **Give it a reachable address.** The worker needs no database and no broker:

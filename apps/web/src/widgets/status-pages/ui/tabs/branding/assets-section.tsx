@@ -1,6 +1,5 @@
 'use client';
 
-import { useInstanceConfig } from '@/entities/instance';
 import { PlanGate, upgradeHint, useStatusPageBranding } from '@/features/status-page';
 import { Button } from '@statter/ui/components/button';
 import { SettingsRow, SettingsSection } from '@/shared/ui/settings-layout';
@@ -15,7 +14,6 @@ interface AssetsSectionProps {
 }
 
 const AssetsSection = ({ form, capabilities, uploadAsset }: AssetsSectionProps) => {
-  const { uploadsEnabled } = useInstanceConfig();
   const canBrand = capabilities?.customLogo ?? false;
   const logoInputRef = useRef<HTMLInputElement>(null);
   const faviconInputRef = useRef<HTMLInputElement>(null);
@@ -37,18 +35,17 @@ const AssetsSection = ({ form, capabilities, uploadAsset }: AssetsSectionProps) 
               disabled={!canBrand}
               {...form.register('logoUrl')}
             />
-            {uploadsEnabled ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="gap-2"
-                disabled={!canBrand}
-                onClick={() => logoInputRef.current?.click()}
-              >
-                <Upload className="size-4" />
-                Upload
-              </Button>
-            ) : null}
+
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-2"
+              disabled={!canBrand}
+              onClick={() => logoInputRef.current?.click()}
+            >
+              <Upload className="size-4" />
+              Upload
+            </Button>
           </div>
           <input
             ref={logoInputRef}
@@ -71,18 +68,17 @@ const AssetsSection = ({ form, capabilities, uploadAsset }: AssetsSectionProps) 
               disabled={!canBrand}
               {...form.register('faviconUrl')}
             />
-            {uploadsEnabled ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="gap-2"
-                disabled={!canBrand}
-                onClick={() => faviconInputRef.current?.click()}
-              >
-                <Upload className="size-4" />
-                Upload
-              </Button>
-            ) : null}
+
+            <Button
+              type="button"
+              variant="outline"
+              className="gap-2"
+              disabled={!canBrand}
+              onClick={() => faviconInputRef.current?.click()}
+            >
+              <Upload className="size-4" />
+              Upload
+            </Button>
           </div>
           <input
             ref={faviconInputRef}

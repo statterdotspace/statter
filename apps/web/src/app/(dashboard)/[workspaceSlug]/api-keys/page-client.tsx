@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { UpgradeLink, useDeploymentMode } from '@/entities/instance';
 import { KeyRound, Link2, Lock, Plus, ShieldCheck } from 'lucide-react';
 import { Button, buttonVariants } from '@statter/ui/components/button';
 import { useApiKeyCapabilities, useApiKeys } from '@/entities/api-key';
@@ -30,7 +30,6 @@ import { SectionEmpty } from '@/shared/ui/section-empty';
 
 const ApiKeysPageClient = () => {
   const params = useParams<{ workspaceSlug: string }>();
-  const { isCloud } = useDeploymentMode();
   const apiKeysQuery = useApiKeys();
   const capabilitiesQuery = useApiKeyCapabilities();
 
@@ -87,19 +86,15 @@ const ApiKeysPageClient = () => {
           <SectionEmpty
             icon={KeyRound}
             accents={[ShieldCheck, Link2, Lock]}
-            title={
-              isCloud
-                ? 'API access is a Business feature'
-                : 'API access needs an Enterprise license'
-            }
-            description={`${isCloud ? 'Upgrade' : 'Activate a license'} to create scoped keys for the CLI, CI pipelines, inbound webhooks and heartbeat pings.`}
+            title="API access is a Business feature"
+            description="Upgrade to create scoped keys for the CLI, CI pipelines, inbound webhooks and heartbeat pings."
             action={
-              <UpgradeLink
-                workspaceSlug={params.workspaceSlug}
+              <Link
+                href={`/${params.workspaceSlug}/billing`}
                 className={buttonVariants({ size: 'lg' })}
               >
-                {isCloud ? 'View plans' : 'Enter license'}
-              </UpgradeLink>
+                View plans
+              </Link>
             }
           />
         )}

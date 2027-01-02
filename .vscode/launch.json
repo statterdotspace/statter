@@ -112,9 +112,9 @@
     {
       "type": "node",
       "request": "launch",
-      "name": "Debug telegram-bot with Nx",
+      "name": "Debug integrations with Nx",
       "runtimeExecutable": "yarn",
-      "runtimeArgs": ["nx", "serve", "telegram-bot"],
+      "runtimeArgs": ["nx", "serve", "integrations"],
       "env": {
         "NODE_OPTIONS": "--inspect=9236"
       },
@@ -122,22 +122,7 @@
       "internalConsoleOptions": "neverOpen",
       "skipFiles": ["<node_internals>/**"],
       "sourceMaps": true,
-      "outFiles": ["${workspaceFolder}/apps/telegram-bot/dist/**/*.(m|c|)js", "!**/node_modules/**"]
-    },
-    {
-      "type": "node",
-      "request": "launch",
-      "name": "Debug slack-bot with Nx",
-      "runtimeExecutable": "yarn",
-      "runtimeArgs": ["nx", "serve", "slack-bot"],
-      "env": {
-        "NODE_OPTIONS": "--inspect=9237"
-      },
-      "console": "integratedTerminal",
-      "internalConsoleOptions": "neverOpen",
-      "skipFiles": ["<node_internals>/**"],
-      "sourceMaps": true,
-      "outFiles": ["${workspaceFolder}/apps/slack-bot/dist/**/*.(m|c|)js", "!**/node_modules/**"]
+      "outFiles": ["${workspaceFolder}/apps/integrations/dist/**/*.(m|c|)js", "!**/node_modules/**"]
     }
   ]
 }

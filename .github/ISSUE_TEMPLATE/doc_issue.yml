@@ -47,7 +47,7 @@ body:
     id: willing-to-work
     attributes:
       label: Are you willing to work on this issue?
-      description: This is absolutely not required, but we are happy to guide you in the contribution process.
+      description: This is optional.
       options:
         - "Yes, I am willing to submit a PR!"
         - "No, just reporting"

@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react';
-import { useInstanceConfig } from '@/entities/instance';
 import type { StatusPage } from '@/entities/status-page';
 import { Button } from '@statter/ui/components/button';
 import {
@@ -223,11 +222,10 @@ const STATUS_PAGE_PREVIEW: StatusPageRowProps['statusPage'][] = [
 
 const StatusPageRow = ({ statusPage, workspaceSlug, onDelete }: StatusPageRowProps) => {
   const editorHref = `/${workspaceSlug}/status/${statusPage.id}`;
-  const { statusPageBaseUrl } = useInstanceConfig();
   const publicHref =
     statusPage.customDomain && statusPage.domainStatus === 'active'
       ? `https://${statusPage.customDomain}`
-      : `${statusPageBaseUrl}/status/${statusPage.slug}`;
+      : `${process.env.NEXT_PUBLIC_STATUS_URL}/status/${statusPage.slug}`;
 
   return (
     <li className="group/row flex h-12 items-center gap-3 pr-1.5 pl-3 transition-colors hover:bg-muted/40">
